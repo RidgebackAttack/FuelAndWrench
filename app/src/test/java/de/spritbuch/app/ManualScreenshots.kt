@@ -94,6 +94,7 @@ class ManualScreenshots {
         step("09-refuel-foreign") { go("refuelEdit/${DemoData.CAR}/${DemoData.DK_REFUEL}"); waitText(s(R.string.fx_currency)) }
         step("10-service-hu") { go("serviceEdit/${DemoData.CAR}/${DemoData.HU}"); waitText(s(R.string.hu_result)) }
         step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_stints_info)) }
+        step("11b-tire-renew") { go("tireRenew/${DemoData.CAR}/demo-winter"); waitText(s(R.string.tire_renew_which)) }
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
         step("13-stats-total") { scrollTo(s(R.string.total_cost_title)) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }

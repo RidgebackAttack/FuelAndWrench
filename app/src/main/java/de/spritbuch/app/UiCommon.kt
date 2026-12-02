@@ -158,6 +158,9 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
         composable("tireSetEdit/{vehicleId}/{id}") {
             TireSetEditScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("id") ?: "new")
         }
+        composable("tireRenew/{vehicleId}/{id}") {
+            TireRenewScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("id") ?: "")
+        }
         composable("docEdit/{vehicleId}/{id}") {
             DocEditScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("id") ?: "new")
         }

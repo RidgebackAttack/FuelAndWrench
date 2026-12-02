@@ -44,18 +44,32 @@ import kotlinx.coroutines.launch
 data class SetTread(val entry: ServiceEntry, val values: Map<String, Double>, val stored: Boolean)
 
 fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
+    // Je Position der jüngste Wert – so bleibt nach dem Erneuern einer Achse das Profil der anderen erhalten
+    val merged = mutableMapOf<String, Double>()
+    var first: Pair<ServiceEntry, Boolean>? = null
     for (s in tireHistory.sortedByDescending { it.timestamp }) {
         val t = TreadCodec.parse(s.treadDepth)
-        if (s.removedTireSetId == set.id) {
-            val m = t.mapNotNull { (k, v) -> v.old?.let { k to it } }.toMap()
-            if (m.isNotEmpty()) return SetTread(s, m, stored = true)
+        val parts = buildList {
+            if (s.removedTireSetId == set.id) add(true to t.mapNotNull { (k, v) -> v.old?.let { k to it } }.toMap())
+            if (s.tireSetId == set.id || s.renewedSetId == set.id) add(false to t.mapNotNull { (k, v) -> v.new?.let { k to it } }.toMap())
         }
-        if (s.tireSetId == set.id) {
-            val m = t.mapNotNull { (k, v) -> v.new?.let { k to it } }.toMap()
-            if (m.isNotEmpty()) return SetTread(s, m, stored = false)
+        for ((stored, m) in parts) {
+            if (m.isEmpty()) continue
+            if (first == null) first = s to stored
+            m.forEach { (k, mm) -> merged.putIfAbsent(k, mm) }
         }
     }
-    return null
+    val (entry, stored) = first ?: return null
+    val order = listOf("VL", "VR", "HL", "HR", "V", "H")
+    return SetTread(entry, merged.toSortedMap(compareBy { order.indexOf(it).let { i -> if (i < 0) 99 else i } }), stored)
+}
+
+/** Vorne mindestens 0,5 mm mehr Profil als hinten? Dann gehören die besseren Reifen nach hinten (nur Autos). */
+fun betterTiresFront(tread: SetTread?): Boolean {
+    val v = tread?.values ?: return false
+    val front = listOfNotNull(v["VL"], v["VR"])
+    val rear = listOfNotNull(v["HL"], v["HR"])
+    return front.isNotEmpty() && rear.isNotEmpty() && front.average() - rear.average() >= 0.5
 }
 
 /** Radsatz-Karte für den Service-Reiter. */
@@ -108,6 +122,9 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
             } else {
                 Text(str(R.string.no_tread_yet), style = MaterialTheme.typography.bodySmall)
             }
+            if (betterTiresFront(tread)) {
+                Text(str(R.string.tire_better_rear), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            }
         }
     }
 }
@@ -115,7 +132,21 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
 /** Laufleistung (gesamt, aktueller Einsatz) und Abrieb als kurze Zeilen. */
 @Composable
 fun MileageLines(v: Vehicle, m: TireMileage.Result) {
-    if (m.stints.isEmpty()) return
+    if (m.stints.isEmpty() && !m.renewed) return
+    val per = if (v.distanceUnit == "mi") 3000 else 5000
+    if (m.renewed) {
+        // Nach dem Erneuern einer Achse: Kilometer und Abrieb je Achse
+        fun km(a: TireMileage.Axle) = a.km.dist(v.distanceUnit).let { if (a.incomplete) str(R.string.tire_km_min, it) else it }
+        Text(str(R.string.tire_km_axles, km(m.front), km(m.rear)), style = MaterialTheme.typography.bodySmall)
+        val wear = listOfNotNull(
+            m.front.wearPer1000?.let { str(R.string.tire_wear_front, (it * per / 1000).fmt(1)) },
+            m.rear.wearPer1000?.let { str(R.string.tire_wear_rear, (it * per / 1000).fmt(1)) },
+        )
+        if (wear.isNotEmpty()) {
+            Text(str(R.string.tire_wear_axles, per.dist(v.distanceUnit), wear.joinToString(" · ")), style = MaterialTheme.typography.bodySmall)
+        }
+        return
+    }
     val total = m.totalKm.dist(v.distanceUnit)
     Text(
         str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, total) +
@@ -123,7 +154,6 @@ fun MileageLines(v: Vehicle, m: TireMileage.Result) {
         style = MaterialTheme.typography.bodySmall,
     )
     m.wearPer1000?.let { w ->
-        val per = if (v.distanceUnit == "mi") 3000 else 5000
         Text(str(R.string.tire_wear, (w * per / 1000).fmt(1), per.dist(v.distanceUnit)), style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -212,6 +242,12 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
             Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Neue Reifen auf einer Achse: eigener Ablauf mit Service-Eintrag
+            if (!isNew) {
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { nav.navigate("tireRenew/$vehicleId/$setId") }, modifier = Modifier.fillMaxWidth(),
+                ) { Text(str(R.string.tire_renew_button)) }
+            }
             SectionTitle(str(R.string.tire_kind))
             SingleChips(Options.tireTypes, season) { season = it }
             LabeledSwitch(str(R.string.different_axles), !same) { same = !it }
@@ -244,9 +280,16 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                 val m = remember(tireHistory, odoNow) {
                     TireMileage.compute(setId, tireHistory, maxOf(odoNow, history.maxOfOrNull { it.odometer } ?: 0))
                 }
-                if (m.stints.isNotEmpty()) {
+                if (m.stints.isNotEmpty() || m.renewed) {
                     SectionTitle(str(R.string.tire_stints))
                     MileageLines(v, m)
+                    // Erneuerte Achsen mit Datum
+                    listOfNotNull(
+                        m.front.renewedTs?.let { str(if (moto) R.string.front_wheel else R.string.front_axle) to it },
+                        m.rear.renewedTs?.let { str(if (moto) R.string.rear_wheel else R.string.rear_axle) to it },
+                    ).forEach { (axle, ts) ->
+                        Text(str(R.string.tire_renewed_on, axle, ts.date()), style = MaterialTheme.typography.bodySmall)
+                    }
                     m.stints.asReversed().forEach { s ->
                         Row(Modifier.fillMaxWidth()) {
                             Text(
@@ -334,7 +377,7 @@ object TireAge {
 
 /** DOT-Eingabe mit sofortiger Anzeige von Herstellungswoche und Alter. */
 @Composable
-private fun DotField(label: String, value: String, onChange: (String) -> Unit) {
+internal fun DotField(label: String, value: String, onChange: (String) -> Unit) {
     val digits = value.filter { it.isDigit() }
     val years = TireAge.years(digits)
     OutlinedTextField(

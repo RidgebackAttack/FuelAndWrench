@@ -133,6 +133,13 @@ Under **Service** you manage tire sets (summer, winter, all-season) with brand, 
 
 <br clear="right">
 
+<img src="img/en/11b-tire-renew.png" width="300" align="right">
+
+**New tires on one axle**: in the wheel set, tap “New tires on one axle…”, choose the axle and enter the new tires with DOT. The app adds a tire entry to the service history. Mileage and wear restart on that axle from that day, the other axle keeps counting. If a set has at least 0.5 mm more tread at the front than at the rear, the card points it out: the better tires belong on the rear axle, which keeps the car on track and stable.
+
+<br clear="right">
+
+
 ## Costs
 
 <img src="img/en/06-costs.png" width="300" align="right">

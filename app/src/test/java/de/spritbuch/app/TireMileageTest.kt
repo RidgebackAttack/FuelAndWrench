@@ -62,3 +62,63 @@ class TireMileageTest {
         assertEquals(3_000, TireMileage.compute("W", h, 30_000).currentKm)
     }
 }
+
+class TireMileageAxleTest {
+    private fun change(ts: Long, odo: Int, mount: String, remove: String = "", tread: String = "") = ServiceEntry(
+        vehicleId = "v", timestamp = ts, odometer = odo, category = "Reifen",
+        tireSetId = mount, removedTireSetId = remove, treadDepth = tread,
+    )
+    private fun renew(ts: Long, odo: Int, set: String, axles: String, tread: String = "") = ServiceEntry(
+        vehicleId = "v", timestamp = ts, odometer = odo, category = "Reifen",
+        renewedSetId = set, renewedAxles = axles, treadDepth = tread,
+    )
+
+    @Test fun renewedFrontCountsFromRenewalWhileMounted() {
+        val h = listOf(
+            change(1, 10_000, mount = "W"),
+            renew(2, 14_000, "W", AXLE_FRONT),
+        )
+        val r = TireMileage.compute("W", h, 15_500)
+        assertEquals(5_500, r.totalKm)
+        assertEquals(1_500, r.front.km)
+        assertEquals(5_500, r.rear.km)
+        assertTrue(r.renewed)
+        assertFalse(r.front.incomplete)
+    }
+
+    @Test fun renewalOfStoredSetStartsAtZeroForThatAxle() {
+        val h = listOf(
+            change(1, 10_000, mount = "W"),
+            change(2, 16_000, mount = "S", remove = "W"),
+            renew(3, 18_000, "W", AXLE_REAR),
+            change(4, 22_000, mount = "W", remove = "S"),
+        )
+        val r = TireMileage.compute("W", h, 25_000)
+        assertEquals(9_000, r.totalKm)
+        assertEquals(3_000, r.rear.km)
+        assertEquals(9_000, r.front.km)
+    }
+
+    @Test fun renewalHidesOldGapsForThatAxle() {
+        val h = listOf(
+            change(1, 50_000, mount = "W", remove = "S"), // S war vorher schon drauf → unvollständig
+            change(2, 55_000, mount = "S", remove = "W"),
+            renew(3, 56_000, "S", AXLE_FRONT),
+        )
+        val r = TireMileage.compute("S", h, 58_000)
+        assertTrue(r.rear.incomplete)
+        assertFalse(r.front.incomplete)
+        assertEquals(2_000, r.front.km)
+    }
+
+    @Test fun wearPerAxleAfterRenewal() {
+        val h = listOf(
+            change(1, 10_000, mount = "W", tread = "VL::6.0;VR::6.0;HL::6.0;HR::6.0"),
+            renew(2, 12_000, "W", AXLE_FRONT, tread = "VL::8.0;VR::8.0"),
+            change(3, 22_000, mount = "S", remove = "W", tread = "VL:7.0:;VR:7.0:;HL:4.0:;HR:4.0:"),
+        )
+        val r = TireMileage.compute("W", h, 22_000)
+        assertEquals(0.1, r.front.wearPer1000!!, 1e-9)   // 1 mm auf 10.000 km
+        assertEquals(0.1667, r.rear.wearPer1000!!, 1e-3) // 2 mm auf 12.000 km
+    }
+}

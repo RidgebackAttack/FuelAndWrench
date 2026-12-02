@@ -765,3 +765,21 @@ tire_wear	Wear approx. %1$s mm per %2$s	Abrieb ca. %1$s mm je %2$s	Slid ca. %1$s
 tire_stints	Mileage per season	Laufleistung je Saison	Kørsel pr. sæson
 tire_stints_info	Calculated from your wheel changes. Changes without an odometer reading are missing here.	Berechnet aus deinen Radwechseln. Wechsel ohne Kilometerstand fehlen hier.	Beregnet ud fra dine hjulskift. Skift uden kilometertal mangler her.
 tire_stint_since	since %1$s	seit %1$s	siden %1$s
+tire_km_axles	Driven: front %1$s · rear %2$s	Gefahren: vorne %1$s · hinten %2$s	Kørt: for %1$s · bag %2$s
+tire_km_min	at least %1$s	mind. %1$s	mindst %1$s
+tire_wear_axles	Wear per %1$s: %2$s	Abrieb je %1$s: %2$s	Slid pr. %1$s: %2$s
+tire_wear_front	front approx. %1$s mm	vorne ca. %1$s mm	for ca. %1$s mm
+tire_wear_rear	rear approx. %1$s mm	hinten ca. %1$s mm	bag ca. %1$s mm
+tire_better_rear	More tread at the front than at the rear – the better tires belong on the rear axle: it keeps the car on track and stable, especially in the wet and when braking.	Vorne mehr Profil als hinten – die besseren Reifen gehören auf die Hinterachse: Sie hält das Auto in der Spur und stabil, gerade bei Nässe und beim Bremsen.	Mere mønster foran end bagpå – de bedste dæk hører til på bagakslen: den holder bilen i sporet og stabil, især i vådt føre og ved opbremsning.
+tire_renew	Renew tires	Reifen erneuern	Forny dæk
+tire_renew_button	New tires on one axle…	Neue Reifen auf einer Achse …	Nye dæk på en aksel …
+tire_renew_pick_axle	Choose at least one axle.	Wähle mindestens eine Achse.	Vælg mindst én aksel.
+tire_renew_both	both axles	beide Achsen	begge aksler
+tire_renew_both_moto	both wheels	beide Räder	begge hjul
+tire_renew_title	New tires: %1$s	Neue Reifen: %1$s	Nye dæk: %1$s
+tire_renew_info	New tires for the set “%1$s”. Mileage and wear restart on the renewed axle; the other axle keeps counting. A tire entry is added to the service history.	Neue Reifen für den Satz „%1$s“. Laufleistung und Abrieb zählen auf der erneuerten Achse neu, die andere zählt weiter. In der Service-Historie entsteht ein Reifen-Eintrag.	Nye dæk til sættet “%1$s”. Kørsel og slid tælles forfra på den fornyede aksel, den anden tæller videre. Der oprettes en dækpost i servicehistorikken.
+tire_renew_which	Which axle got new tires?	Welche Achse hat neue Reifen bekommen?	Hvilken aksel har fået nye dæk?
+tire_renew_rear_tip	Tip: new tires belong on the rear axle, the better of the old ones to the front. The rear axle keeps the car on track and stable – a worn rear is more likely to break away in the wet or when braking. If the workshop fitted the new tires at the rear, choose “Rear axle” here.	Tipp: Neue Reifen gehören auf die Hinterachse, die besseren alten nach vorn. Die Hinterachse hält das Auto in der Spur und stabil – ist sie abgefahren, bricht das Heck bei Nässe oder beim Bremsen eher aus. Hat die Werkstatt die neuen hinten montiert, wähle hier „Hinterachse“.	Tip: nye dæk hører til på bagakslen, de bedste gamle foran. Bagakslen holder bilen i sporet og stabil – er den slidt, skrider bagenden lettere ud i vådt føre eller ved opbremsning. Har værkstedet monteret de nye bagpå, så vælg “Bagaksel” her.
+tire_renew_new_tires	New tires	Neue Reifen	Nye dæk
+tire_renew_tread_info	Tread depth of the new tires (optional) – the starting point for wear.	Profiltiefe der neuen Reifen (freiwillig) – Ausgangswert für den Abrieb.	Mønsterdybde på de nye dæk (valgfrit) – udgangspunkt for sliddet.
+tire_renewed_on	%1$s renewed on %2$s	%1$s erneuert am %2$s	%1$s fornyet den %2$s
