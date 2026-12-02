@@ -93,7 +93,7 @@ class ManualScreenshots {
         }
         step("09-refuel-foreign") { go("refuelEdit/${DemoData.CAR}/${DemoData.DK_REFUEL}"); waitText(s(R.string.fx_currency)) }
         step("10-service-hu") { go("serviceEdit/${DemoData.CAR}/${DemoData.HU}"); waitText(s(R.string.hu_result)) }
-        step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_stints)) }
+        step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_stints_info)) }
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
         step("13-stats-total") { scrollTo(s(R.string.total_cost_title)) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
@@ -297,14 +297,14 @@ object DemoData {
         // Service
         fun svc(id: String, v: String, at: Long, km: Int, title: String, cat: String, cost: Double, block: (ServiceEntry) -> ServiceEntry = { it }) =
             runBlocking { db.services().upsert(block(ServiceEntry(id = id, vehicleId = v, timestamp = at, odometer = km, title = title, category = cat, cost = cost, workshop = "Freie Werkstatt"))) }
-        svc("s1", CAR, ts(2025, 5, 12), 136_400, "Ölwechsel", "Wartung", 189.0) { it.copy(oilChange = true, oilAmount = 6.5) }
-        svc(HU, CAR, ts(2025, 9, 8), 141_900, "HU/TÜV", HU_CATEGORY, 145.5) { it.copy(huResult = HU_OK, workshop = "Prüfstelle") }
-        svc("s3", CAR, ts(2026, 3, 18), 151_200, "Bremsbeläge vorne", "Reparatur", 318.0)
-        svc("s0", CAR, ts(2025, 10, 20), 146_500, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = "demo-winter", removedTireSetId = SUMMER, treadDepth = "VL:7.0:6.1;VR:7.0:6.1;HL:6.9:6.0;HR:6.9:6.0") }
-        svc("s4", CAR, ts(2026, 4, 2), 152_000, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = SUMMER, removedTireSetId = "demo-winter", treadDepth = "VL:5.6:6.6;VR:5.6:6.6;HL:5.5:6.5;HR:5.5:6.5") }
-        svc("s5", CAR, ts(2026, 6, 20), 156_000, "Öl nachgefüllt", OIL_TOPUP, 14.9) { it.copy(oilAmount = 0.5, workshop = "") }
-        svc("s6", CAR, ts(2026, 9, 1), 160_800, "Öl nachgefüllt", OIL_TOPUP, 0.0) { it.copy(oilAmount = 0.4, workshop = "") }
-        svc("s7", CAR, ts(2026, 7, 4), 157_500, "Wäsche & Pflege", "Pflege", 24.0) { it.copy(workshop = "") }
+        svc("s1", CAR, ts(2025, 5, 12), 131_000, "Ölwechsel", "Wartung", 189.0) { it.copy(oilChange = true, oilAmount = 6.5) }
+        svc(HU, CAR, ts(2025, 9, 8), 136_000, "HU/TÜV", HU_CATEGORY, 145.5) { it.copy(huResult = HU_OK, workshop = "Prüfstelle") }
+        svc("s3", CAR, ts(2026, 3, 18), 143_800, "Bremsbeläge vorne", "Reparatur", 318.0)
+        svc("s0", CAR, ts(2025, 10, 20), 137_800, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = "demo-winter", removedTireSetId = SUMMER, treadDepth = "VL:7.0:6.1;VR:7.0:6.1;HL:6.9:6.0;HR:6.9:6.0") }
+        svc("s4", CAR, ts(2026, 4, 2), 144_400, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = SUMMER, removedTireSetId = "demo-winter", treadDepth = "VL:5.6:6.6;VR:5.6:6.6;HL:5.5:6.5;HR:5.5:6.5") }
+        svc("s5", CAR, ts(2026, 6, 20), 147_400, "Öl nachgefüllt", OIL_TOPUP, 14.9) { it.copy(oilAmount = 0.5, workshop = "") }
+        svc("s6", CAR, ts(2026, 9, 1), 150_600, "Öl nachgefüllt", OIL_TOPUP, 0.0) { it.copy(oilAmount = 0.4, workshop = "") }
+        svc("s7", CAR, ts(2026, 7, 4), 148_000, "Wäsche & Pflege", "Pflege", 24.0) { it.copy(workshop = "") }
         svc("b1", BIKE, ts(2026, 3, 22), bodo - 4200, "Ölwechsel", "Wartung", 95.0) { it.copy(oilChange = true, oilAmount = 3.2) }
         svc("b2", BIKE, ts(2026, 4, 15), bodo - 3800, "HU/TÜV", HU_CATEGORY, 98.0) { it.copy(huResult = HU_MINOR, workshop = "Prüfstelle", note = "Kennzeichenbeleuchtung") }
         svc("b3", BIKE, ts(2026, 5, 30), bodo - 2500, "Kettensatz", "Reparatur", 265.0)
@@ -315,7 +315,7 @@ object DemoData {
         db.tireSets().upsert(TireSet(id = "demo-bike-tires", vehicleId = BIKE, season = "Ganzjahresreifen", brandFront = "Pirelli", modelFront = "Diablo Rosso IV", sizeFront = "120/70 ZR17", brandRear = "Pirelli", modelRear = "Diablo Rosso IV", sizeRear = "180/55 ZR17", dotFront = "0825", dotRear = "2224"))
 
         // Erinnerungen und Kosten
-        db.reminders().upsert(Reminder(id = "rm1", vehicleId = CAR, title = "Ölwechsel", intervalKm = 18_000, lastDoneKm = 136_400, intervalMonths = 24, lastDoneDate = ts(2025, 5, 12)))
+        db.reminders().upsert(Reminder(id = "rm1", vehicleId = CAR, title = "Ölwechsel", intervalKm = 23_000, lastDoneKm = 131_000, intervalMonths = 24, lastDoneDate = ts(2025, 5, 12)))
         db.reminders().upsert(Reminder(id = "$CAR-hu", vehicleId = CAR, title = "HU/TÜV", intervalKm = 0, intervalMonths = 24, lastDoneDate = ts(2025, 9, 8)))
         db.reminders().upsert(Reminder(id = "rm3", vehicleId = BIKE, title = "Kette schmieren", intervalKm = 800, lastDoneKm = bodo - 300, warnBeforeKm = 100))
         for (y in 2025..2026) {
