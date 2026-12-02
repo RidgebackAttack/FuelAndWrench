@@ -60,7 +60,7 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
 
 /** Radsatz-Karte für den Service-Reiter. */
 @Composable
-fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, onClick: () -> Unit) {
+fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mileage: TireMileage.Result? = null, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -94,6 +94,7 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, on
                     },
                 )
             }
+            mileage?.let { MileageLines(v, it) }
             if (tread != null) {
                 Text(
                     str(
@@ -108,6 +109,22 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, on
                 Text(str(R.string.no_tread_yet), style = MaterialTheme.typography.bodySmall)
             }
         }
+    }
+}
+
+/** Laufleistung (gesamt, aktueller Einsatz) und Abrieb als kurze Zeilen. */
+@Composable
+fun MileageLines(v: Vehicle, m: TireMileage.Result) {
+    if (m.stints.isEmpty()) return
+    val total = m.totalKm.dist(v.distanceUnit)
+    Text(
+        str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, total) +
+            (m.currentKm?.takeIf { m.stints.size > 1 }?.let { " · " + str(R.string.tire_km_current, it.dist(v.distanceUnit)) } ?: ""),
+        style = MaterialTheme.typography.bodySmall,
+    )
+    m.wearPer1000?.let { w ->
+        val per = if (v.distanceUnit == "mi") 3000 else 5000
+        Text(str(R.string.tire_wear, (w * per / 1000).fmt(1), per.dist(v.distanceUnit)), style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -138,8 +155,12 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
     var dotF by rememberSaveable { mutableStateOf("") }
     var dotR by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    // Für die Laufleistung je Saison
+    val history by repo.services(vehicleId).collectAsStateWithLifecycle(emptyList())
+    var odoNow by remember { mutableStateOf(0) }
 
     LaunchedEffect(setId) {
+        odoNow = repo.currentOdometer(vehicleId)
         val v = repo.getVehicle(vehicleId)
         veh = v
         val t = if (isNew) TireSet(vehicleId = vehicleId) else repo.getTireSet(setId) ?: return@LaunchedEffect
@@ -217,6 +238,27 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                 note, { note = it }, label = { Text(str(R.string.tire_note_hint)) }, minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
+            val v = veh
+            if (!isNew && v != null) {
+                val tireHistory = history.filter { it.category == "Reifen" }
+                val m = remember(tireHistory, odoNow) {
+                    TireMileage.compute(setId, tireHistory, maxOf(odoNow, history.maxOfOrNull { it.odometer } ?: 0))
+                }
+                if (m.stints.isNotEmpty()) {
+                    SectionTitle(str(R.string.tire_stints))
+                    MileageLines(v, m)
+                    m.stints.asReversed().forEach { s ->
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(
+                                if (s.toTs == null) str(R.string.tire_stint_since, s.fromTs.date()) else "${s.fromTs.date()} – ${s.toTs.date()}",
+                                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                            )
+                            Text(s.km.dist(v.distanceUnit), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    Text(str(R.string.tire_stints_info), style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
     }
 

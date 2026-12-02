@@ -127,6 +127,7 @@ Mehrere Kategorien lassen sich kombinieren, „Alle“ setzt den Filter zurück.
 Unter **Service** verwaltest du deine Reifensätze (Sommer, Winter, Ganzjahr) mit Marke, Modell und Größe, beim Motorrad getrennt für vorne und hinten.
 
 - **Reifenalter**: Trag die letzten 4 Ziffern der DOT-Nummer je Achse ein (z. B. 2321 = Woche 23/2021). Ab 6 Jahren erscheint ein Hinweis, ab 8 Jahren eine Warnung.
+- **Laufleistung**: Aus deinen Radwechseln berechnet die App, wie viele Kilometer jeder Radsatz gefahren ist, insgesamt und je Saison. Beim montierten Satz zählt sie bis zum aktuellen Kilometerstand mit. Mit der Profiltiefe beim Montieren und Einlagern ergibt sich der ungefähre Abrieb. Fehlt bei einem Wechsel der Kilometerstand, steht „mindestens“ davor.
 - **Radwechsel**: Ein Service-Eintrag „Radwechsel“ merkt sich, welcher Satz montiert ist, und auf Wunsch die Profiltiefe.
 - **Erinnerung „von O bis O“**: Ab Oktober bzw. ab Ostern erinnert die App an den Wechsel, bis du ihn einträgst oder „Erledigt“ antippst. Das gilt nur bei zwei Sätzen und nicht bei Ganzjahresreifen.
 

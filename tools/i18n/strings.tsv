@@ -758,3 +758,10 @@ search_hint	Search	Suchen	Søg
 search_clear	Clear search	Suche leeren	Ryd søgning
 search_none	No matches	Keine Treffer	Ingen resultater
 search_close	Close search	Suche schließen	Luk søgning
+tire_km_total	Driven: %1$s	Gefahren: %1$s	Kørt: %1$s
+tire_km_at_least	Driven: at least %1$s	Gefahren: mindestens %1$s	Kørt: mindst %1$s
+tire_km_current	this season %1$s	diese Saison %1$s	denne sæson %1$s
+tire_wear	Wear approx. %1$s mm per %2$s	Abrieb ca. %1$s mm je %2$s	Slid ca. %1$s mm pr. %2$s
+tire_stints	Mileage per season	Laufleistung je Saison	Kørsel pr. sæson
+tire_stints_info	Calculated from your wheel changes. Changes without an odometer reading are missing here.	Berechnet aus deinen Radwechseln. Wechsel ohne Kilometerstand fehlen hier.	Beregnet ud fra dine hjulskift. Skift uden kilometertal mangler her.
+tire_stint_since	since %1$s	seit %1$s	siden %1$s

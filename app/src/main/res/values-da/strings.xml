@@ -131,7 +131,7 @@
     <string name="privacy_network_info">Fra = kun GPS, uden netværkstrafik (kræver frit udsyn til himlen). Til = hurtigere positionering også under tage; på telefoner med Google-tjenester går den via Google.</string>
     <string name="privacy_tiles_info">Kortet henter kortfliser fra tile.openstreetmap.org; serveren ser det viste kortudsnit.</string>
     <string name="default_reminders">Standardpåmindelser</string>
-    <string name="default_reminders_info">Oprettes automatisk for hvert køretøj, så snart en kilometertal kendes, og synkroniseres med alle enheder. Kilometertallet ved oprettelsen gælder som sidst udført; det kan justeres i påmindelsen.</string>
+    <string name="default_reminders_info">Oprettes automatisk for hvert køretøj, så snart et kilometertal kendes, og synkroniseres med alle enheder. Kilometertallet ved oprettelsen gælder som sidst udført; det kan justeres i påmindelsen.</string>
     <string name="add_template">Tilføj skabelon</string>
     <string name="sync_now">Synkronisér</string>
     <string name="vehicle">Køretøj</string>
@@ -188,7 +188,7 @@
     <string name="service_import">Serviceimport</string>
     <string name="svc_import_found">%1$s fundet</string>
     <string name="svc_import_skipped">, %1$s sprunget over</string>
-    <string name="svc_import_info">Eksisterende poster oprettes ikke to gange. Passende påmindelser (f.eks. olieskift) sættes til den seneste kilometertal.</string>
+    <string name="svc_import_info">Eksisterende poster oprettes ikke to gange. Passende påmindelser (f.eks. olieskift) sættes til det seneste kilometertal.</string>
     <string name="already_present">, %1$d findes allerede</string>
     <string name="chart_title">Forbrugshistorik (%1$s)</string>
     <string name="chart_min">min %1$s</string>
@@ -254,7 +254,7 @@
     <string name="new_">Ny</string>
     <string name="workshop">Værksted</string>
     <string name="service_note_hint">Note (dele, fakturanummer …)</string>
-    <string name="service_reminder_info">Hvis der findes en påmindelse med samme navn (f.eks. olieskift), markeres den som udført ved denne kilometertal.</string>
+    <string name="service_reminder_info">Hvis der findes en påmindelse med samme navn (f.eks. olieskift), markeres den som udført ved dette kilometertal.</string>
     <string name="service_delete_q">Slet servicepost?</string>
     <string name="tread_depth">Mønsterdybde</string>
     <string name="mounted_lower">monteret</string>
@@ -727,6 +727,13 @@
     <string name="search_clear">Ryd søgning</string>
     <string name="search_none">Ingen resultater</string>
     <string name="search_close">Luk søgning</string>
+    <string name="tire_km_total">Kørt: %1$s</string>
+    <string name="tire_km_at_least">Kørt: mindst %1$s</string>
+    <string name="tire_km_current">denne sæson %1$s</string>
+    <string name="tire_wear">Slid ca. %1$s mm pr. %2$s</string>
+    <string name="tire_stints">Kørsel pr. sæson</string>
+    <string name="tire_stints_info">Beregnet ud fra dine hjulskift. Skift uden kilometertal mangler her.</string>
+    <string name="tire_stint_since">siden %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

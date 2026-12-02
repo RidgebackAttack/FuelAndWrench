@@ -727,6 +727,13 @@
     <string name="search_clear">Clear search</string>
     <string name="search_none">No matches</string>
     <string name="search_close">Close search</string>
+    <string name="tire_km_total">Driven: %1$s</string>
+    <string name="tire_km_at_least">Driven: at least %1$s</string>
+    <string name="tire_km_current">this season %1$s</string>
+    <string name="tire_wear">Wear approx. %1$s mm per %2$s</string>
+    <string name="tire_stints">Mileage per season</string>
+    <string name="tire_stints_info">Calculated from your wheel changes. Changes without an odometer reading are missing here.</string>
+    <string name="tire_stint_since">since %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

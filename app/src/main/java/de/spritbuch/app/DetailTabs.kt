@@ -444,7 +444,7 @@ fun VehicleDetailContent(
                         }
                         1 -> refuelItems(nav, v, refuelYears, stats, distances)
                         2 -> {
-                            tireSetItems(nav, v, tireSets, services)
+                            tireSetItems(nav, v, tireSets, services, currentOdo)
                             serviceItems(nav, v, services, serviceFilter, serviceQuery, lineColor, dotColor) {
                                 serviceFilter = it
                                 ServiceFilter.save(ctx, vehicleId, it)
@@ -692,8 +692,10 @@ private fun TireSeasonBanner(nav: NavController, v: Vehicle, services: List<Serv
 }
 
 /** Radsätze mit Status (montiert/eingelagert) und letzter Profiltiefe. */
-private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: List<TireSet>, services: List<ServiceEntry>) {
+private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: List<TireSet>, services: List<ServiceEntry>, currentOdo: Int) {
     val tireHistory = services.filter { it.category == "Reifen" }
+    // Radwechsel können nach der letzten Betankung liegen – dann zählt deren Kilometerstand
+    val odoNow = maxOf(currentOdo, services.maxOfOrNull { it.odometer } ?: 0)
     val mountedId = tireHistory.filter { it.tireSetId.isNotBlank() }.maxByOrNull { it.timestamp }?.tireSetId
     item(key = "tires-head") {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -711,7 +713,10 @@ private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: Lis
         }
     }
     items(sets, key = { "set-" + it.id }) { set ->
-        TireSetCard(v, set, mounted = set.id == mountedId, tread = lastTreadOf(set, tireHistory)) {
+        TireSetCard(
+            v, set, mounted = set.id == mountedId, tread = lastTreadOf(set, tireHistory),
+            mileage = TireMileage.compute(set.id, tireHistory, odoNow),
+        ) {
             nav.navigate("tireSetEdit/${v.id}/${set.id}")
         }
     }

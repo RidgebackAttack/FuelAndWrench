@@ -127,6 +127,7 @@ Kategorier kan kombineres, “Alle” nulstiller. Bilag og rapporter vises som s
 Under **Service** administrerer du dæksæt (sommer, vinter, helår) med mærke, model og størrelse, på motorcykel separat for og bag.
 
 - **Dækalder**: indtast de sidste 4 cifre i DOT-nummeret pr. aksel (f.eks. 2321 = uge 23/2021). Fra 6 år vises et hint, fra 8 år en advarsel.
+- **Kørsel**: ud fra dine hjulskift beregner appen, hvor langt hvert hjulsæt har kørt, i alt og pr. sæson. For det monterede sæt tæller den op til det aktuelle kilometertal. Sammen med mønsterdybden ved montering og opbevaring giver det det omtrentlige slid. Mangler et skift kilometertallet, står der “mindst”.
 - **Hjulskift**: en servicepost “Hjulskift” husker, hvilket sæt der er monteret, og om ønsket mønsterdybden.
 - **Sæsonpåmindelse**: fra oktober og fra påske minder appen om skiftet, indtil du registrerer det eller trykker “Udført”. Kun ved to sæt og ikke ved helårsdæk.
 

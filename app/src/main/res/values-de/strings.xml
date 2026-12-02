@@ -727,6 +727,13 @@
     <string name="search_clear">Suche leeren</string>
     <string name="search_none">Keine Treffer</string>
     <string name="search_close">Suche schließen</string>
+    <string name="tire_km_total">Gefahren: %1$s</string>
+    <string name="tire_km_at_least">Gefahren: mindestens %1$s</string>
+    <string name="tire_km_current">diese Saison %1$s</string>
+    <string name="tire_wear">Abrieb ca. %1$s mm je %2$s</string>
+    <string name="tire_stints">Laufleistung je Saison</string>
+    <string name="tire_stints_info">Berechnet aus deinen Radwechseln. Wechsel ohne Kilometerstand fehlen hier.</string>
+    <string name="tire_stint_since">seit %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

@@ -93,7 +93,7 @@ class ManualScreenshots {
         }
         step("09-refuel-foreign") { go("refuelEdit/${DemoData.CAR}/${DemoData.DK_REFUEL}"); waitText(s(R.string.fx_currency)) }
         step("10-service-hu") { go("serviceEdit/${DemoData.CAR}/${DemoData.HU}"); waitText(s(R.string.hu_result)) }
-        step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_dot_title)) }
+        step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_stints)) }
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
         step("13-stats-total") { scrollTo(s(R.string.total_cost_title)) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
@@ -300,7 +300,8 @@ object DemoData {
         svc("s1", CAR, ts(2025, 5, 12), 136_400, "Ölwechsel", "Wartung", 189.0) { it.copy(oilChange = true, oilAmount = 6.5) }
         svc(HU, CAR, ts(2025, 9, 8), 141_900, "HU/TÜV", HU_CATEGORY, 145.5) { it.copy(huResult = HU_OK, workshop = "Prüfstelle") }
         svc("s3", CAR, ts(2026, 3, 18), 151_200, "Bremsbeläge vorne", "Reparatur", 318.0)
-        svc("s4", CAR, ts(2026, 4, 2), 152_000, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = SUMMER, removedTireSetId = "demo-winter", treadDepth = "6,5") }
+        svc("s0", CAR, ts(2025, 10, 20), 146_500, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = "demo-winter", removedTireSetId = SUMMER, treadDepth = "VL:7.0:6.1;VR:7.0:6.1;HL:6.9:6.0;HR:6.9:6.0") }
+        svc("s4", CAR, ts(2026, 4, 2), 152_000, "Radwechsel", "Reifen", 40.0) { it.copy(tireSetId = SUMMER, removedTireSetId = "demo-winter", treadDepth = "VL:5.6:6.6;VR:5.6:6.6;HL:5.5:6.5;HR:5.5:6.5") }
         svc("s5", CAR, ts(2026, 6, 20), 156_000, "Öl nachgefüllt", OIL_TOPUP, 14.9) { it.copy(oilAmount = 0.5, workshop = "") }
         svc("s6", CAR, ts(2026, 9, 1), 160_800, "Öl nachgefüllt", OIL_TOPUP, 0.0) { it.copy(oilAmount = 0.4, workshop = "") }
         svc("s7", CAR, ts(2026, 7, 4), 157_500, "Wäsche & Pflege", "Pflege", 24.0) { it.copy(workshop = "") }
