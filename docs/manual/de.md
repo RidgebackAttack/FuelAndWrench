@@ -135,7 +135,7 @@ Unter **Service** verwaltest du deine Reifensätze (Sommer, Winter, Ganzjahr) mi
 
 <img src="img/de/11b-tire-renew.png" width="300" align="right">
 
-**Neue Reifen auf einer Achse**: Im Radsatz auf „Neue Reifen auf einer Achse …“ tippen, die Achse wählen und die neuen Reifen mit DOT eintragen. Die App legt dafür einen Reifen-Eintrag in der Service-Historie an. Laufleistung und Abrieb zählen auf dieser Achse ab dem Tag neu, die andere Achse zählt weiter. Hat ein Satz vorne mindestens 0,5 mm mehr Profil als hinten, weist die Karte darauf hin: Die besseren Reifen gehören auf die Hinterachse, weil sie das Auto in der Spur und stabil hält.
+**Neue Reifen auf einer Achse**: Im Radsatz auf „Neue Reifen auf einer Achse …“ tippen, die Achse wählen und die neuen Reifen mit DOT eintragen. Die App legt dafür einen Reifen-Eintrag in der Service-Historie an. Laufleistung und Abrieb zählen auf dieser Achse ab dem Tag neu, die andere Achse zählt weiter. Hat ein Satz vorne mindestens 0,5 mm mehr Profil als hinten, weist die Karte darauf hin: Die Reifen mit mehr Profil gehören auf die Hinterachse, weil sie das Auto in der Spur und stabil hält.
 
 <br clear="right">
 

@@ -739,7 +739,7 @@
     <string name="tire_wear_axles">Abrieb je %1$s: %2$s</string>
     <string name="tire_wear_front">vorne ca. %1$s mm</string>
     <string name="tire_wear_rear">hinten ca. %1$s mm</string>
-    <string name="tire_better_rear">Vorne mehr Profil als hinten – die besseren Reifen gehören auf die Hinterachse: Sie hält das Auto in der Spur und stabil, gerade bei Nässe und beim Bremsen.</string>
+    <string name="tire_better_rear">Vorne mehr Profil als hinten. Die Reifen mit mehr Profil gehören auf die Hinterachse – sie hält das Auto in der Spur und stabil, gerade bei Nässe und beim Bremsen.</string>
     <string name="tire_renew">Reifen erneuern</string>
     <string name="tire_renew_button">Neue Reifen auf einer Achse …</string>
     <string name="tire_renew_pick_axle">Wähle mindestens eine Achse.</string>
@@ -748,7 +748,7 @@
     <string name="tire_renew_title">Neue Reifen: %1$s</string>
     <string name="tire_renew_info">Neue Reifen für den Satz „%1$s“. Laufleistung und Abrieb zählen auf der erneuerten Achse neu, die andere zählt weiter. In der Service-Historie entsteht ein Reifen-Eintrag.</string>
     <string name="tire_renew_which">Welche Achse hat neue Reifen bekommen?</string>
-    <string name="tire_renew_rear_tip">Tipp: Neue Reifen gehören auf die Hinterachse, die besseren alten nach vorn. Die Hinterachse hält das Auto in der Spur und stabil – ist sie abgefahren, bricht das Heck bei Nässe oder beim Bremsen eher aus. Hat die Werkstatt die neuen hinten montiert, wähle hier „Hinterachse“.</string>
+    <string name="tire_renew_rear_tip">Tipp: Die Reifen mit dem meisten Profil gehören immer auf die Hinterachse. Sie hält das Auto in der Spur und stabil – sind die Hinterreifen abgefahren, bricht das Heck bei Nässe oder beim Bremsen eher aus. Neue Reifen kommen also nach hinten, die bisherigen Hinterreifen nach vorn. Hat die Werkstatt die neuen hinten montiert, wähle hier „Hinterachse“.</string>
     <string name="tire_renew_new_tires">Neue Reifen</string>
     <string name="tire_renew_tread_info">Profiltiefe der neuen Reifen (freiwillig) – Ausgangswert für den Abrieb.</string>
     <string name="tire_renewed_on">%1$s erneuert am %2$s</string>

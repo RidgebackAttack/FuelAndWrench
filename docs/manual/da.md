@@ -135,7 +135,7 @@ Under **Service** administrerer du dæksæt (sommer, vinter, helår) med mærke,
 
 <img src="img/da/11b-tire-renew.png" width="300" align="right">
 
-**Nye dæk på en aksel**: tryk i hjulsættet på “Nye dæk på en aksel …”, vælg akslen og indtast de nye dæk med DOT. Appen opretter en dækpost i servicehistorikken. Kørsel og slid tælles forfra på den aksel fra den dag, den anden aksel tæller videre. Har et sæt mindst 0,5 mm mere mønster foran end bagpå, gør kortet opmærksom på det: de bedste dæk hører til på bagakslen, som holder bilen i sporet og stabil.
+**Nye dæk på en aksel**: tryk i hjulsættet på “Nye dæk på en aksel …”, vælg akslen og indtast de nye dæk med DOT. Appen opretter en dækpost i servicehistorikken. Kørsel og slid tælles forfra på den aksel fra den dag, den anden aksel tæller videre. Har et sæt mindst 0,5 mm mere mønster foran end bagpå, gør kortet opmærksom på det: dækkene med mest mønster hører til på bagakslen, som holder bilen i sporet og stabil.
 
 <br clear="right">
 
