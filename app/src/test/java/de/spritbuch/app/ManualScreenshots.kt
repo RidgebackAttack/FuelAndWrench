@@ -96,13 +96,19 @@ class ManualScreenshots {
         step("11-tire-set") { go("tireSetEdit/${DemoData.CAR}/${DemoData.SUMMER}"); scrollTo(s(R.string.tire_stints_info)) }
         step("11b-tire-renew") { go("tireRenew/${DemoData.CAR}/demo-winter"); waitText(s(R.string.tire_renew_which)) }
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
-        step("13-stats-total") { scrollTo(s(R.string.forecast_title, "").trim()) }
+        step("13-stats-total") { scrollTo(ctx.getString(R.string.forecast_title, "").trim()) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
         step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); scrollTo(s(R.string.reg_title)) }
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
+
+        // Beispiel der Fahrzeugakte mit den Testdaten
+        runCatching {
+            val car = kotlinx.coroutines.runBlocking { db.vehicles().get(DemoData.CAR) }!!
+            kotlinx.coroutines.runBlocking { Dossier.build(ctx, car) }.copyTo(File(dir, "fahrzeugakte.pdf"), overwrite = true)
+        }.onFailure { failed += "fahrzeugakte"; println("Fahrzeugakte: ${it.message}") }
 
         if (failed.isNotEmpty()) println("Handbuch-Screenshots ohne Ergebnis ($lang): $failed")
     }
