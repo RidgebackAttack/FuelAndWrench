@@ -256,6 +256,11 @@ fun templateIdKey(t: String): String = (if (t == OIL_TEMPLATE) "ölwechsel" else
 class Prefs(ctx: Context) {
     private val sp = ctx.applicationContext.getSharedPreferences("spritbuch", Context.MODE_PRIVATE)
 
+    /** Erinnerungen in der Übersicht aufgeklappt (alle) oder eingeklappt (nur Fälliges, schmal). */
+    var remindersExpanded: Boolean
+        get() = sp.getBoolean("remindersExpanded", false)
+        set(v) = sp.edit().putBoolean("remindersExpanded", v).apply()
+
     var url: String
         get() = sp.getString("url", "") ?: ""
         set(v) = sp.edit().putString("url", v.trim()).apply()

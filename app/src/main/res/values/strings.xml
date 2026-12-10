@@ -795,6 +795,8 @@
     <string name="rem_group_due">Due soon</string>
     <string name="rem_group_plan">On track</string>
     <string name="rem_group_expiry">Expiry dates</string>
+    <string name="collapse">Collapse</string>
+    <string name="expand">Expand</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

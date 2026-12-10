@@ -828,3 +828,5 @@ rem_group_plan	On track	Im Plan	Efter planen
 rem_group_expiry	Expiry dates	Ablaufdaten	Udløbsdatoer
 pl_rem_more#one	%d more on track	%d weitere im Plan	%d mere efter planen
 pl_rem_more#other	%d more on track	%d weitere im Plan	%d mere efter planen
+collapse	Collapse	Einklappen	Fold sammen
+expand	Expand	Aufklappen	Fold ud

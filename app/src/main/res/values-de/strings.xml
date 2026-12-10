@@ -795,6 +795,8 @@
     <string name="rem_group_due">Bald fällig</string>
     <string name="rem_group_plan">Im Plan</string>
     <string name="rem_group_expiry">Ablaufdaten</string>
+    <string name="collapse">Einklappen</string>
+    <string name="expand">Aufklappen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

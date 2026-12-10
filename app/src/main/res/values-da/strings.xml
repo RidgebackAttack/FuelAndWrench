@@ -795,6 +795,8 @@
     <string name="rem_group_due">Forfalder snart</string>
     <string name="rem_group_plan">Efter planen</string>
     <string name="rem_group_expiry">Udløbsdatoer</string>
+    <string name="collapse">Fold sammen</string>
+    <string name="expand">Fold ud</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

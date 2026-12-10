@@ -51,6 +51,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.MutableState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
@@ -311,6 +315,7 @@ fun VehicleDetailContent(
     var expenseQuery by remember(vehicleId) { mutableStateOf("") }
     // Lupe in der Kopfzeile (nur bei Service und Kosten); offen = Kopfzeile wird zum Suchfeld
     var searchOpen by remember(vehicleId) { mutableStateOf(false) }
+    val remExpanded = remember { mutableStateOf(Prefs(ctx).remindersExpanded) }
     val searchable = pager.currentPage == 2 || pager.currentPage == 3
     fun closeSearch() { searchOpen = false; serviceQuery = ""; expenseQuery = "" }
     LaunchedEffect(pager.currentPage) { if (!searchable) closeSearch() }
@@ -443,6 +448,7 @@ fun VehicleDetailContent(
                                 }
                             },
                             openTab = { scope.launch { pager.animateScrollToPage(it) } },
+                            remExpanded = remExpanded,
                             )
                             // Fahrzeugdokumente (Fahrzeugschein, Versicherungskarte, aktueller TÜV-Bericht) und Steckbrief
                             documentItems(nav, v, services)
@@ -450,7 +456,6 @@ fun VehicleDetailContent(
                         }
                         1 -> refuelItems(nav, v, refuelYears, stats, distances)
                         2 -> {
-                            reminderItems(nav, v, reminders, currentOdo, du) { r -> scope.launch { repo.completeReminder(r, currentOdo) } }
                             tireSetItems(nav, v, tireSets, services, currentOdo)
                             serviceItems(nav, v, services, serviceFilter, serviceQuery, lineColor, dotColor) {
                                 serviceFilter = it
@@ -481,6 +486,7 @@ private fun LazyListScope.overviewItems(
     onEditOdometer: () -> Unit,
     onDone: (Reminder) -> Unit,
     openTab: (Int) -> Unit,
+    remExpanded: MutableState<Boolean>,
 ) {
     if (v.archived) item {
         Card(
@@ -572,33 +578,60 @@ private fun LazyListScope.overviewItems(
             }
         }
     }
-    item {
+    // Erinnerungen: aufgeklappt alle als Karten, eingeklappt nur Fälliges als schmale Zeilen
+    val sortedRem = reminders.sortedBy { it.state(currentOdo).urgency }
+    val dueRem = sortedRem.filter { it.state(currentOdo).let { s -> s.overdue || s.warn } }
+    item(key = "rem-head") {
+        val ctx = LocalContext.current
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SectionTitle(str(R.string.reminders)) }
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable(enabled = reminders.isNotEmpty()) {
+                    remExpanded.value = !remExpanded.value; Prefs(ctx).remindersExpanded = remExpanded.value
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SectionTitle(str(R.string.reminders) + if (reminders.isNotEmpty()) " (${reminders.size})" else "")
+                if (reminders.isNotEmpty()) Icon(
+                    if (remExpanded.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = str(if (remExpanded.value) R.string.collapse else R.string.expand),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
             TextButton(onClick = { nav.navigate("reminderEdit/${v.id}/new") }) { Text(str(R.string.plus_new)) }
         }
     }
-    // Ausführlich nur, was bald fällig oder überfällig ist; alle Erinnerungen stehen im Service-Reiter
-    val sortedRem = reminders.sortedBy { it.state(currentOdo).urgency }
-    val dueRem = sortedRem.filter { it.state(currentOdo).let { s -> s.overdue || s.warn } }
-    val laterRem = sortedRem - dueRem.toSet()
     if (reminders.isEmpty()) item {
         Text(str(R.string.no_reminders), style = MaterialTheme.typography.bodySmall)
     }
-    if (dueRem.isEmpty() && laterRem.isNotEmpty()) item(key = "rem-all-ok") {
-        val next = laterRem.first()
-        TextButton(onClick = { openTab(2) }) {
-            Text(str(R.string.rem_all_ok, next.title, ReminderChecker.short(next, next.state(currentOdo), du)))
+    if (!remExpanded.value && reminders.isNotEmpty()) {
+        item(key = "rem-slim") {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    if (dueRem.isEmpty()) {
+                        val next = sortedRem.first()
+                        Text(
+                            str(R.string.rem_all_ok, next.title, ReminderChecker.short(next, next.state(currentOdo), du)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(vertical = 10.dp),
+                        )
+                    }
+                    dueRem.forEach { r ->
+                        ReminderRow(r, r.state(currentOdo), du, reminderProgress(r, currentOdo), onClick = { nav.navigate("reminderEdit/${v.id}/${r.id}") }, onDone = {
+                            when {
+                                r.isHu -> nav.navigate("serviceEdit/${v.id}/new-hu")
+                                r.byExpiry -> nav.navigate("reminderEdit/${v.id}/${r.id}")
+                                else -> onDone(r)
+                            }
+                        })
+                    }
+                }
+            }
         }
-    } else if (laterRem.isNotEmpty()) item(key = "rem-more") {
-        TextButton(onClick = { openTab(2) }) { Text(plural(R.plurals.pl_rem_more, laterRem.size, laterRem.size)) }
     }
-    items(dueRem, key = { "rem-" + it.id }) { r ->
+    if (remExpanded.value) items(sortedRem, key = { "rem-" + it.id }) { r ->
         val st = r.state(currentOdo)
         val warn = st.overdue || st.warn
-        val kmProgress = if (r.byKm) (currentOdo - r.lastDoneKm).toFloat() / r.intervalKm else 0f
-        val dateProgress = r.dueDate?.let { d -> (now() - r.lastDoneDate).toFloat() / (d - r.lastDoneDate).coerceAtLeast(1) } ?: 0f
-        val progress = maxOf(kmProgress, dateProgress).coerceIn(0f, 1f)
+        val progress = reminderProgress(r, currentOdo)
         Card(
             onClick = { nav.navigate("reminderEdit/${v.id}/${r.id}") },
             modifier = Modifier.fillMaxWidth(),
@@ -824,63 +857,32 @@ private fun YearChips(chips: List<String>) {
     ) { chips.forEach { InfoChip(it, small = true) } }
 }
 
-/**
- * Alle Erinnerungen im Service-Reiter: kompakte Zeilen, gruppiert nach „Bald fällig“, „Im Plan“ und „Ablaufdaten“.
- * Antippen öffnet die Erinnerung; fällige haben direkt einen Haken zum Erledigen.
- */
-private fun LazyListScope.reminderItems(nav: NavController, v: Vehicle, reminders: List<Reminder>, currentOdo: Int, du: String, onDone: (Reminder) -> Unit) {
-    item(key = "rem-head") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SectionTitle(str(R.string.reminders)) }
-            TextButton(onClick = { nav.navigate("reminderEdit/${v.id}/new") }) { Text(str(R.string.plus_new)) }
-        }
-    }
-    if (reminders.isEmpty()) {
-        item(key = "rem-none") { Text(str(R.string.no_reminders), style = MaterialTheme.typography.bodySmall) }
-        return
-    }
-    val withState = reminders.map { it to it.state(currentOdo) }.sortedBy { it.second.urgency }
-    val due = withState.filter { it.second.overdue || it.second.warn }
-    val plan = withState.filter { (r, s) -> !s.overdue && !s.warn && !r.byExpiry }
-    val expiry = withState.filter { (r, s) -> !s.overdue && !s.warn && r.byExpiry }
-    item(key = "rem-card") {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                listOf(R.string.rem_group_due to due, R.string.rem_group_plan to plan, R.string.rem_group_expiry to expiry)
-                    .filter { it.second.isNotEmpty() }
-                    .forEach { (label, list) ->
-                        Text(str(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
-                        list.forEach { (r, st) -> ReminderRow(r, st, du, onClick = { nav.navigate("reminderEdit/${v.id}/${r.id}") }, onDone = {
-                            when {
-                                r.isHu -> nav.navigate("serviceEdit/${v.id}/new-hu")
-                                r.byExpiry -> nav.navigate("reminderEdit/${v.id}/${r.id}")
-                                else -> onDone(r)
-                            }
-                        }) }
-                    }
-            }
-        }
-    }
+/** Wie weit das Intervall verstrichen ist (0…1), nach km oder Zeit – der höhere Wert zählt. */
+private fun reminderProgress(r: Reminder, currentOdo: Int): Float {
+    val km = if (r.byKm) (currentOdo - r.lastDoneKm).toFloat() / r.intervalKm else 0f
+    val date = r.dueDate?.let { d -> (now() - r.lastDoneDate).toFloat() / (d - r.lastDoneDate).coerceAtLeast(1) } ?: 0f
+    return maxOf(km, date).coerceIn(0f, 1f)
 }
 
+/** Schmale Erinnerung (eingeklappt): Titel, Restzeit, „Erledigt“ und ein dünner Fortschrittsbalken. */
 @Composable
-private fun ReminderRow(r: Reminder, st: ReminderState, du: String, onClick: () -> Unit, onDone: () -> Unit) {
-    val dot = when {
-        st.overdue -> MaterialTheme.colorScheme.error
-        st.warn -> Color(0xFFEF6C00)
-        else -> Color(0xFF2E7D32)
-    }
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(dot))
-        Text(r.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(start = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(ReminderChecker.short(r, st, du), style = MaterialTheme.typography.bodySmall, color = if (st.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        if (st.overdue || st.warn) {
-            IconButton(onClick = onDone, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Check, contentDescription = str(if (r.byExpiry) R.string.renewed else R.string.done))
+private fun ReminderRow(r: Reminder, st: ReminderState, du: String, progress: Float, onClick: () -> Unit, onDone: () -> Unit) {
+    val warn = st.overdue || st.warn
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(r.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    ReminderChecker.short(r, st, du), style = MaterialTheme.typography.bodySmall,
+                    color = if (st.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            TextButton(onClick = onDone) { Text(str(if (r.byExpiry) R.string.renewed else R.string.done)) }
         }
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+        )
     }
 }
