@@ -1,0 +1,1 @@
+Påmindelser tilbage i oversigten, kan foldes sammen: sammenfoldet vises kun det forfaldne som smal linje med statuslinje, udfoldet vises alle.

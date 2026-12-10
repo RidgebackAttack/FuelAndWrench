@@ -1,0 +1,1 @@
+Erinnerungen wieder in der Übersicht, zum Ein- und Ausklappen: eingeklappt nur Fälliges als schmale Zeile mit Fortschrittsbalken, aufgeklappt alle.

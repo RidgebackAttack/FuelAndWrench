@@ -1,0 +1,1 @@
+Reminders back on the overview, collapsible: collapsed shows only what is due as a slim row with a progress bar, expanded shows all.
