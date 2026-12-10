@@ -61,7 +61,7 @@ class ManualScreenshots {
     @Test @Config(qualifiers = "da-w393dp-h852dp-xhdpi") fun danish() = shoot("da")
 
     /** Kontrollbild im dunklen Design (nur als Artefakt, nicht im Handbuch). */
-    @Test @Config(qualifiers = "de-night-w393dp-h852dp-xhdpi") fun germanDark() {
+    @Test @Config(qualifiers = "de-w393dp-h852dp-night-xhdpi") fun germanDark() {
         assumeTrue(System.getProperty("fw.manual") == "true")
         dir = File(System.getProperty("fw.manualDir") ?: "build/manual", "check-dark").apply { mkdirs() }
         DemoData.seed(db)
