@@ -790,6 +790,11 @@
     <string name="dossier_date">Datum</string>
     <string name="dossier_page">Seite %1$d</string>
     <string name="share">Teilen</string>
+    <string name="rem_short_over">überfällig</string>
+    <string name="rem_all_ok">Alles im Plan · nächste: %1$s (%2$s)</string>
+    <string name="rem_group_due">Bald fällig</string>
+    <string name="rem_group_plan">Im Plan</string>
+    <string name="rem_group_expiry">Ablaufdaten</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
@@ -857,5 +862,9 @@
     <plurals name="pl_crashes">
         <item quantity="one">%d Absturz gespeichert</item>
         <item quantity="other">%d Abstürze gespeichert</item>
+    </plurals>
+    <plurals name="pl_rem_more">
+        <item quantity="one">%d weitere im Plan</item>
+        <item quantity="other">%d weitere im Plan</item>
     </plurals>
 </resources>

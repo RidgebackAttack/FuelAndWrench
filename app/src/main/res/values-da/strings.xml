@@ -790,6 +790,11 @@
     <string name="dossier_date">Dato</string>
     <string name="dossier_page">Side %1$d</string>
     <string name="share">Del</string>
+    <string name="rem_short_over">overskredet</string>
+    <string name="rem_all_ok">Alt efter planen · næste: %1$s (%2$s)</string>
+    <string name="rem_group_due">Forfalder snart</string>
+    <string name="rem_group_plan">Efter planen</string>
+    <string name="rem_group_expiry">Udløbsdatoer</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>
@@ -857,5 +862,9 @@
     <plurals name="pl_crashes">
         <item quantity="one">%d nedbrud gemt</item>
         <item quantity="other">%d nedbrud gemt</item>
+    </plurals>
+    <plurals name="pl_rem_more">
+        <item quantity="one">%d mere efter planen</item>
+        <item quantity="other">%d mere efter planen</item>
     </plurals>
 </resources>

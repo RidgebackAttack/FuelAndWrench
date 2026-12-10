@@ -187,6 +187,8 @@ Unter **Fahrzeug bearbeiten → Zulassung** wählst du „Ganzjährig“ oder �
 
 Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwechsel alle 30.000 km oder 2 Jahre“. Rechtzeitig vorher kommt eine Benachrichtigung. Ein passender Service-Eintrag (gleicher Titel) setzt die Erinnerung automatisch zurück. Die HU-Erinnerung legst du am einfachsten über **Fahrzeug bearbeiten → HU/TÜV fällig** an.
 
+**Wo sie stehen**: Alle Erinnerungen findest du im Reiter **Service** ganz oben – kompakt, gruppiert nach *Bald fällig*, *Im Plan* und *Ablaufdaten*. Die Übersicht zeigt nur, was bald fällig oder überfällig ist; darunter führt „… weitere im Plan“ in den Service-Reiter.
+
 **Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählst du bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippst du auf **Erneuert** und trägst das neue Datum ein.
 
 ## Spritpreise

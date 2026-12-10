@@ -187,6 +187,8 @@ Under **Edit vehicle → Registration**, choose “All year” or “Seasonal”
 
 Reminders work by distance, by time or both, e.g. “oil change every 30,000 km or 2 years”. A notification comes in good time beforehand. A matching service entry (same title) resets the reminder automatically. The inspection reminder is easiest to set via **Edit vehicle → Inspection due**.
 
+**Where they are**: all reminders are at the top of the **Service** tab – compact, grouped into *Due soon*, *On track* and *Expiry dates*. The overview only shows what is due soon or overdue; “… more on track” below it leads to the Service tab.
+
 **Expiry dates**: for things with a fixed date – first aid kit, insurance notice period, warranty, vignette – choose **Expiry date** at the top of a new reminder and pick the date. The notification comes 30 days before. Once renewed, tap **Renewed** and enter the new date.
 
 ## Fuel prices

@@ -108,6 +108,15 @@ object ReminderChecker {
         },
     ).joinToString(" · ")
 
+    /** Kurzform für Listenzeilen: „überfällig“, „8.200 km“, „Sep. 2027“ oder ein Ablaufdatum. */
+    fun short(r: Reminder, st: ReminderState, unit: String): String {
+        if (st.overdue) return str(R.string.rem_short_over)
+        return listOfNotNull(
+            st.remainingKm?.dist(unit),
+            r.dueDate?.let { if (r.byExpiry) it.date() else it.monthYear() },
+        ).joinToString(" · ")
+    }
+
     suspend fun checkAll(ctx: Context) {
         ctx.repo.db.vehicles().getAll().forEach { check(ctx, it.id) }
     }

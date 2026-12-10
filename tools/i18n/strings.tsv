@@ -821,3 +821,10 @@ dossier_work	Work	Arbeit	Arbejde
 dossier_date	Date	Datum	Dato
 dossier_page	Page %1$d	Seite %1$d	Side %1$d
 share	Share	Teilen	Del
+rem_short_over	overdue	überfällig	overskredet
+rem_all_ok	All on track · next: %1$s (%2$s)	Alles im Plan · nächste: %1$s (%2$s)	Alt efter planen · næste: %1$s (%2$s)
+rem_group_due	Due soon	Bald fällig	Forfalder snart
+rem_group_plan	On track	Im Plan	Efter planen
+rem_group_expiry	Expiry dates	Ablaufdaten	Udløbsdatoer
+pl_rem_more#one	%d more on track	%d weitere im Plan	%d mere efter planen
+pl_rem_more#other	%d more on track	%d weitere im Plan	%d mere efter planen

@@ -187,6 +187,8 @@ Under **Rediger køretøj → Indregistrering** vælger du “Hele året” elle
 
 Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver 30.000 km eller 2 år”. En notifikation kommer i god tid. En matchende servicepost (samme titel) nulstiller påmindelsen automatisk. Synspåmindelsen opretter du nemmest via **Rediger køretøj → Syn forfalder**.
 
+**Hvor de står**: alle påmindelser finder du øverst under fanen **Service** – kompakt, grupperet i *Forfalder snart*, *Efter planen* og *Udløbsdatoer*. Oversigten viser kun det, der snart forfalder eller er overskredet; “… mere efter planen” nedenunder fører til Service-fanen.
+
 **Udløbsdatoer**: til ting med en fast dato – førstehjælpskasse, forsikringens opsigelsesfrist, garanti, vignet – vælger du **Udløbsdato** øverst i en ny påmindelse og vælger datoen. Notifikationen kommer 30 dage før. Når den er fornyet, trykker du på **Fornyet** og indtaster den nye dato.
 
 ## Brændstofpriser
