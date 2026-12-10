@@ -1,0 +1,1 @@
+Reminders as slim rows with time left and due date, expandable one by one or all at once. Specs before documents. Documents as tiles with previews.
