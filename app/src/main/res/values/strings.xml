@@ -797,6 +797,11 @@
     <string name="rem_group_expiry">Expiry dates</string>
     <string name="collapse">Collapse</string>
     <string name="expand">Expand</string>
+    <string name="rem_left_km">%1$s left</string>
+    <string name="rem_last_done">Last done: %1$s</string>
+    <string name="rem_every">Every %1$s</string>
+    <string name="expand_all">Expand all</string>
+    <string name="collapse_all">Collapse all</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>
@@ -868,5 +873,17 @@
     <plurals name="pl_rem_more">
         <item quantity="one">%d more on track</item>
         <item quantity="other">%d more on track</item>
+    </plurals>
+    <plurals name="pl_days_left">
+        <item quantity="one">%d day left</item>
+        <item quantity="other">%d days left</item>
+    </plurals>
+    <plurals name="pl_months_left">
+        <item quantity="one">%d month left</item>
+        <item quantity="other">%d months left</item>
+    </plurals>
+    <plurals name="pl_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
     </plurals>
 </resources>

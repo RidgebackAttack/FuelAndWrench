@@ -110,12 +110,35 @@ object ReminderChecker {
 
     /** Kurzform für Listenzeilen: „überfällig“, „8.200 km“, „Sep. 2027“ oder ein Ablaufdatum. */
     fun short(r: Reminder, st: ReminderState, unit: String): String {
-        if (st.overdue) return str(R.string.rem_short_over)
-        return listOfNotNull(
-            st.remainingKm?.dist(unit),
-            r.dueDate?.let { if (r.byExpiry) it.date() else it.monthYear() },
-        ).joinToString(" · ")
+        if (st.overdue) return str(R.string.rem_short_over) + (r.dueDate?.let { " · " + (if (r.byExpiry) it.date() else it.monthYear()) } ?: "")
+        val km = st.remainingKm?.let { str(R.string.rem_left_km, it.dist(unit)) }
+        val time = st.remainingDays?.let { d -> timeLeft(d.toInt()) }
+        val date = r.dueDate?.let { if (r.byExpiry) it.date() else it.monthYear() }
+        return when {
+            km != null && time != null -> "$km · $time ($date)"
+            km != null -> km
+            time != null -> "$time · $date"
+            else -> ""
+        }
     }
+
+    /** „noch 45 Tage“ unter zwei Monaten, sonst „noch 9 Monate“. */
+    fun timeLeft(days: Int): String =
+        if (days < 60) plural(R.plurals.pl_days_left, days, days)
+        else (days / 30.44).let { kotlin.math.round(it).toInt() }.let { plural(R.plurals.pl_months_left, it, it) }
+
+    /** Details der aufgeklappten Zeile: Fälligkeit und wann zuletzt erledigt. */
+    fun details(r: Reminder, st: ReminderState, unit: String): String = listOfNotNull(
+        describe(r, st, unit).takeIf { it.isNotBlank() },
+        if (r.byExpiry) null else listOfNotNull(
+            r.lastDoneDate.takeIf { it > 0 }?.date(),
+            r.lastDoneKm.takeIf { it > 0 && r.byKm }?.dist(unit),
+        ).takeIf { it.isNotEmpty() }?.let { str(R.string.rem_last_done, it.joinToString(" · ")) },
+        if (r.byExpiry) null else listOfNotNull(
+            r.intervalKm.takeIf { it > 0 }?.dist(unit),
+            r.intervalMonths.takeIf { it > 0 }?.let { plural(R.plurals.pl_months, it, it) },
+        ).takeIf { it.isNotEmpty() }?.let { str(R.string.rem_every, it.joinToString(" / ")) },
+    ).joinToString("\n")
 
     suspend fun checkAll(ctx: Context) {
         ctx.repo.db.vehicles().getAll().forEach { check(ctx, it.id) }

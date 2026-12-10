@@ -108,13 +108,13 @@ object PageRenderer {
 
 /** Vorschau der ersten Seite (Foto oder PDF). */
 @Composable
-fun PageThumbnail(name: String, modifier: Modifier) {
+fun PageThumbnail(name: String, modifier: Modifier, alignment: Alignment = Alignment.Center) {
     val ctx = LocalContext.current
     val file = remember(name) { AttachmentStore.file(ctx, name) }
     val bmp by produceState<ImageBitmap?>(null, name) { value = PageRenderer.render(file, 0, 320) }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
         val b = bmp
-        if (b != null) Image(b, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (b != null) Image(b, contentDescription = null, contentScale = ContentScale.Crop, alignment = alignment, modifier = Modifier.fillMaxSize())
         else Icon(Icons.Default.Description, contentDescription = null)
     }
 }

@@ -189,7 +189,7 @@ Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver
 
 <img src="img/da/03b-reminders.png" width="300" align="right">
 
-**Fold sammen og ud**: tryk på overskriften **Påmindelser**. Foldet sammen ser du kun det, der snart forfalder eller er overskredet – som en smal linje med statuslinje og “Udført”; forfalder intet, står der “Alt efter planen · næste: …”. Foldet ud vises alle påmindelser med statuslinje. Appen husker indstillingen.
+**Fold sammen og ud**: alle påmindelser står som en smal linje med resttid, forfaldsdato og statuslinje. Tryk på en for at folde den ud – med detaljer, **Udført** og **Rediger**; **Fold alle ud** åbner dem alle på én gang.
 
 <br clear="right">
 

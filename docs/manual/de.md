@@ -189,7 +189,7 @@ Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwe
 
 <img src="img/de/03b-reminders.png" width="300" align="right">
 
-**Ein- und ausklappen**: Tippe auf die Überschrift **Erinnerungen**. Eingeklappt siehst du nur, was bald fällig oder überfällig ist – als schmale Zeile mit Fortschrittsbalken und „Erledigt“; ist nichts fällig, steht dort „Alles im Plan · nächste: …“. Aufgeklappt stehen alle Erinnerungen mit Fortschrittsbalken. Die App merkt sich die Einstellung.
+**Ein- und ausklappen**: Alle Erinnerungen stehen als schmale Zeile mit Restzeit, Fälligkeit und Fortschrittsbalken. Antippen klappt eine auf – mit Details, **Erledigt** und **Bearbeiten**; **Alle aufklappen** öffnet alle auf einmal.
 
 <br clear="right">
 

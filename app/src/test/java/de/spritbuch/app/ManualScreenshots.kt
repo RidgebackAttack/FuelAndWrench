@@ -76,15 +76,15 @@ class ManualScreenshots {
         assumeTrue(System.getProperty("fw.manual") == "true")
         dir = File(System.getProperty("fw.manualDir") ?: "build/manual", lang).apply { mkdirs() }
         DemoData.seed(db)
+        DemoData.seedDocuments(ctx, db)
         scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
         waitText(DemoData.CAR_NAME)
 
         step("01-vehicles") { }
         step("02-overview") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)) }
         step("03-overview-more") { click(s(R.string.tab_overview)); scrollTo(s(R.string.specs)) }
-        step("03b-reminders") { click(s(R.string.tab_overview)); scrollTo(s(R.string.reminders)) }
-        step("03c-reminders-open") { click(s(R.string.reminders)); scrollTo(s(R.string.reminders)) }
-        runCatching { click(s(R.string.reminders)) } // wieder einklappen
+        step("03b-reminders") { click(s(R.string.tab_overview)); scrollTo(s(R.string.reminders)); runCatching { click(db.reminders().let { kotlinx.coroutines.runBlocking { it.forVehicle(DemoData.CAR) } }.first { it.byKm }.title) }; scrollTo(s(R.string.reminders)) }
+        step("03c-documents") { scrollTo(s(R.string.documents)) }
         step("04-refuels") { click(s(R.string.tab_refuels_short)); waitText("2026", true) }
         step("05-service") { click(s(R.string.tab_service)); waitText(s(R.string.filter_all)) }
         step("06-costs") { click(s(R.string.tab_costs)) }
@@ -232,6 +232,29 @@ object DemoData {
     const val SUMMER = "demo-summer"
 
     private fun ts(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0) }.timeInMillis
+
+    /** Beispieldokumente mit gezeichneten Vorschaubildern (keine echten Papiere). */
+    fun seedDocuments(ctx: android.content.Context, db: AppDatabase) = runBlocking {
+        fun card(name: String, bg: Int, paper: Int, accent: Int) {
+            val b = android.graphics.Bitmap.createBitmap(640, 420, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(b)
+            c.drawColor(bg)
+            val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            p.color = paper; c.drawRoundRect(60f, 50f, 580f, 370f, 18f, 18f, p)
+            p.color = accent; c.drawRect(90f, 80f, 330f, 104f, p)
+            p.color = 0xFFB8BEC6.toInt()
+            for (i in 0 until 6) c.drawRect(90f, 130f + i * 34f, 90f + 420f - (i % 3) * 90f, 146f + i * 34f, p)
+            AttachmentStore.file(ctx, name).apply { parentFile?.mkdirs() }.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+        }
+        card("demo-schein.jpg", 0xFF7D8A6A.toInt(), 0xFFE9E4D2.toInt(), 0xFF6F7F92.toInt())
+        card("demo-versicherung.jpg", 0xFF5B6F8F.toInt(), 0xFFF3F6FB.toInt(), 0xFF2B5AA8.toInt())
+        val v = db.vehicles().get(CAR) ?: return@runBlocking
+        val docs = listOf(
+            VehicleDoc(type = VehicleDoc.TYPE_REGISTRATION, files = listOf("demo-schein.jpg")),
+            VehicleDoc(type = VehicleDoc.TYPE_INSURANCE, date = ts(2026, 1, 1), files = listOf("demo-versicherung.jpg")),
+        )
+        db.vehicles().upsert(v.copy(documents = VehicleDoc.encodeList(docs)))
+    }
 
     fun seed(db: AppDatabase) = runBlocking {
         val rnd = Random(42)

@@ -189,7 +189,7 @@ Reminders work by distance, by time or both, e.g. “oil change every 30,000 km 
 
 <img src="img/en/03b-reminders.png" width="300" align="right">
 
-**Collapse and expand**: tap the **Reminders** heading. Collapsed, you only see what is due soon or overdue – as a slim row with a progress bar and “Done”; if nothing is due, it says “All on track · next: …”. Expanded, all reminders are shown with progress bars. The app remembers the setting.
+**Collapse and expand**: every reminder is a slim row with time left, due date and progress bar. Tap one to expand it – with details, **Done** and **Edit**; **Expand all** opens all of them at once.
 
 <br clear="right">
 

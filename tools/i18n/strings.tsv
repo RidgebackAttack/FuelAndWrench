@@ -830,3 +830,14 @@ pl_rem_more#one	%d more on track	%d weitere im Plan	%d mere efter planen
 pl_rem_more#other	%d more on track	%d weitere im Plan	%d mere efter planen
 collapse	Collapse	Einklappen	Fold sammen
 expand	Expand	Aufklappen	Fold ud
+rem_left_km	%1$s left	noch %1$s	%1$s tilbage
+rem_last_done	Last done: %1$s	Zuletzt: %1$s	Sidst: %1$s
+rem_every	Every %1$s	Alle %1$s	Hver %1$s
+expand_all	Expand all	Alle aufklappen	Fold alle ud
+collapse_all	Collapse all	Alle zuklappen	Fold alle sammen
+pl_days_left#one	%d day left	noch %d Tag	%d dag tilbage
+pl_days_left#other	%d days left	noch %d Tage	%d dage tilbage
+pl_months_left#one	%d month left	noch %d Monat	%d måned tilbage
+pl_months_left#other	%d months left	noch %d Monate	%d måneder tilbage
+pl_months#one	%d month	%d Monat	%d måned
+pl_months#other	%d months	%d Monate	%d måneder

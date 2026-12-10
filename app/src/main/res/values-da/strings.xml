@@ -797,6 +797,11 @@
     <string name="rem_group_expiry">Udløbsdatoer</string>
     <string name="collapse">Fold sammen</string>
     <string name="expand">Fold ud</string>
+    <string name="rem_left_km">%1$s tilbage</string>
+    <string name="rem_last_done">Sidst: %1$s</string>
+    <string name="rem_every">Hver %1$s</string>
+    <string name="expand_all">Fold alle ud</string>
+    <string name="collapse_all">Fold alle sammen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>
@@ -868,5 +873,17 @@
     <plurals name="pl_rem_more">
         <item quantity="one">%d mere efter planen</item>
         <item quantity="other">%d mere efter planen</item>
+    </plurals>
+    <plurals name="pl_days_left">
+        <item quantity="one">%d dag tilbage</item>
+        <item quantity="other">%d dage tilbage</item>
+    </plurals>
+    <plurals name="pl_months_left">
+        <item quantity="one">%d måned tilbage</item>
+        <item quantity="other">%d måneder tilbage</item>
+    </plurals>
+    <plurals name="pl_months">
+        <item quantity="one">%d måned</item>
+        <item quantity="other">%d måneder</item>
     </plurals>
 </resources>

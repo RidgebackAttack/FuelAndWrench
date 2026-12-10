@@ -797,6 +797,11 @@
     <string name="rem_group_expiry">Ablaufdaten</string>
     <string name="collapse">Einklappen</string>
     <string name="expand">Aufklappen</string>
+    <string name="rem_left_km">noch %1$s</string>
+    <string name="rem_last_done">Zuletzt: %1$s</string>
+    <string name="rem_every">Alle %1$s</string>
+    <string name="expand_all">Alle aufklappen</string>
+    <string name="collapse_all">Alle zuklappen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
@@ -868,5 +873,17 @@
     <plurals name="pl_rem_more">
         <item quantity="one">%d weitere im Plan</item>
         <item quantity="other">%d weitere im Plan</item>
+    </plurals>
+    <plurals name="pl_days_left">
+        <item quantity="one">noch %d Tag</item>
+        <item quantity="other">noch %d Tage</item>
+    </plurals>
+    <plurals name="pl_months_left">
+        <item quantity="one">noch %d Monat</item>
+        <item quantity="other">noch %d Monate</item>
+    </plurals>
+    <plurals name="pl_months">
+        <item quantity="one">%d Monat</item>
+        <item quantity="other">%d Monate</item>
     </plurals>
 </resources>

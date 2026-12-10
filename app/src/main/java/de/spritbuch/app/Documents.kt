@@ -1,5 +1,10 @@
 package de.spritbuch.app
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.clickable
@@ -127,55 +132,56 @@ fun LazyListScope.documentItems(nav: NavController, v: Vehicle, services: List<S
             TextButton(onClick = { nav.navigate("docEdit/${v.id}/new") }) { Text(str(R.string.plus_new)) }
         }
     }
-    if (hu != null) item(key = "doc-hu") {
-        var viewing by remember { mutableStateOf(false) }
-        val files = hu.attachmentList()
-        Card(Modifier.fillMaxWidth().clickable { viewing = true }) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                PageThumbnail(files.first(), Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)))
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(lbl(VehicleDoc.TYPE_INSPECTION), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        listOf(hu.timestamp.date(), plural(R.plurals.pl_files, files.size)).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (hu.huResult.isNotBlank()) HuResultBadge(hu.huResult)
-                }
-                IconButton(onClick = { nav.navigate("serviceEdit/${v.id}/${hu.id}") }) {
-                    Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
-                }
+    if (docs.isEmpty() && hu == null) {
+        item(key = "docs-empty") { Text(str(R.string.documents_empty), style = MaterialTheme.typography.bodySmall) }
+        return
+    }
+    // Kacheln, zwei nebeneinander: Vorschau (Foto bzw. erste PDF-Seite), darunter Bezeichnung und Datum
+    val tiles = buildList {
+        hu?.let { add(DocTile("hu", lbl(VehicleDoc.TYPE_INSPECTION), listOf(it.timestamp.date(), plural(R.plurals.pl_files, it.attachmentList().size)).joinToString(" · "), it.attachmentList(), VehicleDoc.TYPE_INSPECTION, "serviceEdit/${v.id}/${it.id}")) }
+        docs.forEach { d -> add(DocTile(d.id, d.label(), listOfNotNull(d.date?.date(), plural(R.plurals.pl_pages, d.files.size)).joinToString(" · "), d.files, d.type, "docEdit/${v.id}/${d.id}")) }
+    }
+    tiles.chunked(2).forEachIndexed { i, row ->
+        item(key = "doc-row-$i-" + row.joinToString { it.id }) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { t -> DocTileCard(nav, t, Modifier.weight(1f)) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        if (viewing) PageViewer(files, 0) { viewing = false }
     }
-    if (docs.isEmpty() && hu == null) item(key = "docs-empty") {
-        Text(str(R.string.documents_empty), style = MaterialTheme.typography.bodySmall)
-    }
-    docs.forEach { d ->
-        item(key = "doc-" + d.id) {
-            // Antippen zeigt das Dokument groß (z. B. bei einer Kontrolle), der Stift öffnet die Bearbeitung
-            var viewing by remember { mutableStateOf(false) }
-            Card(Modifier.fillMaxWidth().clickable { if (d.files.isNotEmpty()) viewing = true else nav.navigate("docEdit/${v.id}/${d.id}") }) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    d.files.firstOrNull()?.let { PageThumbnail(it, Modifier.size(56.dp).clip(RoundedCornerShape(6.dp))) }
-                        ?: Icon(docIcon(d.type), contentDescription = null)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(d.label(), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            listOfNotNull(d.date?.date(), plural(R.plurals.pl_pages, d.files.size)).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    IconButton(onClick = { nav.navigate("docEdit/${v.id}/${d.id}") }) {
-                        Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
-                    }
-                }
+}
+
+private class DocTile(val id: String, val title: String, val sub: String, val files: List<String>, val type: String, val editRoute: String)
+
+/** Eine Dokument-Kachel: Antippen zeigt das Dokument groß, der Stift öffnet die Bearbeitung. */
+@Composable
+private fun DocTileCard(nav: NavController, t: DocTile, modifier: Modifier) {
+    var viewing by remember { mutableStateOf(false) }
+    Card(modifier.clickable { if (t.files.isNotEmpty()) viewing = true else nav.navigate(t.editRoute) }) {
+        Box(Modifier.fillMaxWidth().height(110.dp)) {
+            val first = t.files.firstOrNull()
+            if (first != null) PageThumbnail(first, Modifier.fillMaxSize(), Alignment.TopCenter)
+            else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                Icon(docIcon(t.type), contentDescription = null)
             }
-            if (viewing) PageViewer(d.files, 0) { viewing = false }
+            if (first != null && first.endsWith(".pdf", ignoreCase = true)) {
+                Text(
+                    "PDF", style = MaterialTheme.typography.labelSmall, color = Color.White,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFB3261E)).padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+        }
+        Row(Modifier.padding(start = 10.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(t.sub, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(onClick = { nav.navigate(t.editRoute) }, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Edit, contentDescription = str(R.string.edit), modifier = Modifier.size(18.dp))
+            }
         }
     }
+    if (viewing) PageViewer(t.files, 0) { viewing = false }
 }
 
 /** Dokument anlegen/bearbeiten: Art, Bezeichnung, Datum und beliebig viele Seiten. */
