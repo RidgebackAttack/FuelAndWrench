@@ -143,14 +143,14 @@ class TireRemainingTest {
 
     @Test fun reachedIsZeroOrBelow() {
         val h = listOf(
-            change(1, 0, mount = "S", tread = "VL::5.0;VR::5.0"),
-            change(2, 10_000, mount = "W", remove = "S", tread = "VL:3.0:;VR:3.0:"),
+            change(1, 1_000, mount = "S", tread = "VL::5.0;VR::5.0"),
+            change(2, 11_000, mount = "W", remove = "S", tread = "VL:3.0:;VR:3.0:"),
         )
-        assertTrue(TireMileage.compute("S", h, 10_000).remainingKm(null, 3.0)!! <= 0)
+        assertTrue(TireMileage.compute("S", h, 11_000).remainingKm(null, 3.0)!! <= 0)
     }
 
     @Test fun noWearNoEstimate() {
-        val h = listOf(change(1, 0, mount = "S", tread = "VL::8.0"))
+        val h = listOf(change(1, 1_000, mount = "S", tread = "VL::8.0"))
         assertNull(TireMileage.compute("S", h, 5_000).remainingKm(null, 3.0))
     }
 

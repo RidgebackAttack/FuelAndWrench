@@ -38,8 +38,47 @@ object Dossier {
         ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Seitenausgabe: PDF auf dem Gerät, Bilder in Tests (Robolectric kann kein PDF erzeugen). */
+    interface Pages {
+        fun start(n: Int): Canvas
+        fun end()
+    }
+
+    private class PdfPages(val doc: PdfDocument) : Pages {
+        private var page: PdfDocument.Page? = null
+        override fun start(n: Int): Canvas = doc.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), n).create()).also { page = it }.canvas
+        override fun end() { page?.let { doc.finishPage(it) }; page = null }
+    }
+
+    /** Seiten als PNG (Faktor [scale]) – für Handbuch und Tests. */
+    class BitmapPages(val dir: File, val prefix: String, val scale: Float = 1.5f) : Pages {
+        private var bmp: Bitmap? = null
+        private var n = 0
+        override fun start(n: Int): Canvas {
+            this.n = n
+            val b = Bitmap.createBitmap((W * scale).toInt(), (H * scale).toInt(), Bitmap.Config.ARGB_8888).also { bmp = it }
+            return Canvas(b).apply { drawColor(Color.WHITE); scale(scale, scale) }
+        }
+        override fun end() {
+            bmp?.let { b -> File(dir, "$prefix-$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            bmp = null
+        }
+    }
+
     /** Erzeugt die PDF im Cache und gibt die Datei zurück. */
     suspend fun build(ctx: Context, v: Vehicle): File {
+        val doc = PdfDocument()
+        render(ctx, v, PdfPages(doc))
+        val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
+        val safe = v.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
+        val out = File(dir, "$safe-${str(R.string.dossier_file)}.pdf")
+        out.outputStream().use { doc.writeTo(it) }
+        doc.close()
+        return out
+    }
+
+    /** Setzt die Akte auf die Seiten von [pages]. */
+    suspend fun render(ctx: Context, v: Vehicle, pages: Pages) {
         val repo = ctx.repo
         val refuels = repo.db.refuels().forVehicle(v.id).filter { !it.deleted }
         val services = repo.db.services().forVehicle(v.id).filter { !it.deleted }.sortedByDescending { it.timestamp }
@@ -47,8 +86,7 @@ object Dossier {
         val sets = repo.db.tireSets().forVehicle(v.id).filter { !it.deleted }
         val odo = repo.currentOdometer(v.id)
 
-        val doc = PdfDocument()
-        val w = Writer(doc)
+        val w = Writer(pages)
         val du = v.distanceUnit
         val cur = v.currency
 
@@ -138,12 +176,6 @@ object Dossier {
         }
 
         w.finish()
-        val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
-        val safe = v.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
-        val out = File(dir, "$safe-${str(R.string.dossier_file)}.pdf")
-        out.outputStream().use { doc.writeTo(it) }
-        doc.close()
-        return out
     }
 
     private fun year(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
@@ -158,9 +190,9 @@ object Dossier {
     }.getOrNull()
 
     /** Kleiner Seitensetzer: schreibt von oben nach unten und beginnt bei Bedarf eine neue Seite. */
-    private class Writer(val doc: PdfDocument) {
+    private class Writer(val pages: Pages) {
         private var pageNo = 0
-        private var page: PdfDocument.Page? = null
+        private var open = false
         private lateinit var c: Canvas
         private var y = 0f
         private val body = paint(10f, ink)
@@ -174,10 +206,10 @@ object Dossier {
         }
 
         private fun newPage() {
-            page?.let { footer(); doc.finishPage(it) }
+            if (open) { footer(); pages.end() }
             pageNo++
-            page = doc.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), pageNo).create())
-            c = page!!.canvas
+            c = pages.start(pageNo)
+            open = true
             y = M
         }
 
@@ -190,7 +222,7 @@ object Dossier {
 
         private fun need(h: Float) { if (y + h > H - 48f) newPage() }
 
-        fun finish() { page?.let { footer(); doc.finishPage(it) }; page = null }
+        fun finish() { if (open) { footer(); pages.end() }; open = false }
 
         fun gap(h: Float) { y += h }
 

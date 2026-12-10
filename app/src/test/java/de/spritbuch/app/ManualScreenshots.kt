@@ -107,7 +107,7 @@ class ManualScreenshots {
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
             val car = kotlinx.coroutines.runBlocking { db.vehicles().get(DemoData.CAR) }!!
-            kotlinx.coroutines.runBlocking { Dossier.build(ctx, car) }.copyTo(File(dir, "fahrzeugakte.pdf"), overwrite = true)
+            kotlinx.coroutines.runBlocking { Dossier.render(ctx, car, Dossier.BitmapPages(dir, "20-fahrzeugakte", 1.4f)) }
         }.onFailure { failed += "fahrzeugakte"; println("Fahrzeugakte: ${it.message}") }
 
         if (failed.isNotEmpty()) println("Handbuch-Screenshots ohne Ergebnis ($lang): $failed")

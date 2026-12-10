@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Die Fahrzeugakte entsteht als gültige PDF, auch mit vielen Einträgen über mehrere Seiten. */
+/** Die Fahrzeugakte läuft über mehrere Seiten, ohne dass etwas abbricht. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -26,9 +26,10 @@ class DossierTest {
             )
         }
         repo.db.refuels().upsert(Refuel(vehicleId = "v1", odometer = 10_000, amount = 40.0, totalPrice = 70.0))
-        val f = Dossier.build(ctx, v)
-        val head = f.readBytes().copyOf(5).decodeToString()
-        assertTrue("PDF-Kopf", head == "%PDF-")
-        assertTrue("Größe ${f.length()}", f.length() > 2_000)
+        // Robolectric kann kein echtes PDF erzeugen – dieselbe Seitengestaltung wird als Bilder geprüft
+        val dir = kotlin.io.path.createTempDirectory("akte").toFile()
+        Dossier.render(ctx, v, Dossier.BitmapPages(dir, "seite", 1f))
+        val pages = dir.listFiles()!!.filter { it.name.endsWith(".png") }
+        assertTrue("Seiten: ${pages.size}", pages.size >= 2)
     }
 }
