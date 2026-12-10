@@ -141,11 +141,11 @@ object Dossier {
         w.heading(str(R.string.dossier_services))
         if (services.isEmpty()) w.text(str(R.string.dossier_none)) else {
             val widths = listOf(1.05f, 1f, 3.4f, 1f)
-            w.row(listOf(str(R.string.dossier_date), str(R.string.odometer), str(R.string.dossier_work), str(R.string.cost)), header = true, widths = widths, right = setOf(1, 3))
+            w.row(listOf(str(R.string.dossier_date), du, str(R.string.dossier_work), str(R.string.cost)), header = true, widths = widths, right = setOf(1, 3))
             services.forEach { s ->
                 val what = buildString {
                     append(s.title.ifBlank { lbl(s.category) })
-                    if (s.title.isNotBlank()) append(" (").append(lbl(s.category)).append(")")
+                    if (s.title.isNotBlank() && !s.title.equals(lbl(s.category), ignoreCase = true)) append(" (").append(lbl(s.category)).append(")")
                     if (s.huResult.isNotBlank()) append(" – ").append(lbl(s.huResult))
                     if (s.workshop.isNotBlank()) append(" · ").append(s.workshop)
                     if (s.note.isNotBlank()) append("\n").append(s.note.trim())
@@ -167,8 +167,15 @@ object Dossier {
                     if (!set.sameAxles) listOf(set.brandRear, set.modelRear, set.sizeRear).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }?.let { str(R.string.rear_axle) + ": " + it } else null,
                     listOf(set.dotFront, set.dotRear).filter { it.isNotBlank() }.distinct().takeIf { it.isNotEmpty() }?.let { "DOT " + it.joinToString(" / ") },
                     if (m.stints.isNotEmpty()) str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, m.totalKm.dist(du)) else null,
+                    TireMileage.limitMm(set.season, v.vehicleType == "Motorrad").let { lim ->
+                        m.remainingKm(null, lim)?.let { km ->
+                            str(R.string.tire_remaining, lim.fmt(0) + " mm",
+                                if (km <= 0) str(R.string.tire_limit_reached) else str(R.string.tire_remaining_approx, ((km + 250) / 500 * 500).coerceAtLeast(500).dist(du)))
+                        }
+                    },
                     tread?.let { t -> str(R.string.tread_depth) + ": " + t.values.entries.joinToString("  ") { (k, mm) -> "$k ${mm.fmt(1)}" } + " mm (" + t.entry.timestamp.date() + ")" },
                 )
+                w.keep(lines.size * 13f + 34f) // Radsatz nicht über zwei Seiten verteilen
                 w.subheading(lbl(set.season).ifBlank { str(R.string.tire_set) })
                 lines.forEach { w.small(it) }
                 w.gap(4f)
@@ -225,6 +232,9 @@ object Dossier {
         fun finish() { if (open) { footer(); pages.end() }; open = false }
 
         fun gap(h: Float) { y += h }
+
+        /** Beginnt eine neue Seite, wenn der folgende Block nicht mehr ganz passt. */
+        fun keep(h: Float) = need(h)
 
         fun title(t: String, name: String, sub: String, photo: Bitmap?) {
             val tw = if (photo != null) W - 2 * M - 170f else W - 2 * M
