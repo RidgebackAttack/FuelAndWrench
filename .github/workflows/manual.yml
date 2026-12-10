@@ -54,7 +54,7 @@ jobs:
         run: |
           mkdir -p docs/manual/img
           rm -rf docs/manual/img/*
-          cp -r app/build/manual/* docs/manual/img/
+          cp -r app/build/manual/de app/build/manual/en app/build/manual/da docs/manual/img/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/manual/img

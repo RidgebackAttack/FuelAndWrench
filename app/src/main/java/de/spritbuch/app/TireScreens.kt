@@ -78,17 +78,27 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        colors = if (mounted) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        else CardDefaults.cardColors(),
+        // Normale Kartenfarbe für beide: Eine blaue Karte mit festen Schriftfarben war in manchen Paletten kaum lesbar.
+        // „montiert“ steht stattdessen als gefülltes Abzeichen.
+        colors = CardDefaults.cardColors(),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(lbl(set.season).ifBlank { str(R.string.tire_set) }, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(
-                    str(if (mounted) R.string.mounted_lower else R.string.stored_lower),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
+                if (mounted) {
+                    androidx.compose.material3.Surface(
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Text(
+                            str(R.string.mounted_lower), style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                    }
+                } else {
+                    Text(str(R.string.stored_lower), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (set.sameAxles) {
                 if (set.frontTire.isNotBlank() || set.sizeFront.isNotBlank()) {
@@ -178,7 +188,7 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
     val reached = listOfNotNull(front, rear, m.remainingKm(null, limit)).any { it <= 0 }
     Text(
         text, style = MaterialTheme.typography.bodySmall,
-        color = if (reached) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        color = if (reached) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current,
     )
 }
 
