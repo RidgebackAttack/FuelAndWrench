@@ -1,0 +1,1 @@
+Reminders: all of them compact in the Service tab, grouped into due soon, on track and expiry dates; the overview only shows what is due. Wheel set card readable in every colour palette, "mounted" as a badge.
