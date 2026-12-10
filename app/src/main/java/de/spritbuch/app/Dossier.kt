@@ -259,7 +259,7 @@ object Dossier {
         }
 
         fun heading(t: String) {
-            need(40f)
+            need(80f) // Überschrift nie allein am Seitenende
             y += 18f
             c.drawText(t, M, y, paint(13f, accent, true))
             y += 8f
