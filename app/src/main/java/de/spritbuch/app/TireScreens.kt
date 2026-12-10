@@ -108,7 +108,7 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
                     },
                 )
             }
-            mileage?.let { MileageLines(v, it) }
+            mileage?.let { MileageLines(v, it, set.season) }
             if (tread != null) {
                 Text(
                     str(
@@ -131,9 +131,10 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
 
 /** Laufleistung (gesamt, aktueller Einsatz) und Abrieb als kurze Zeilen. */
 @Composable
-fun MileageLines(v: Vehicle, m: TireMileage.Result) {
+fun MileageLines(v: Vehicle, m: TireMileage.Result, season: String = "") {
     if (m.stints.isEmpty() && !m.renewed) return
     val per = if (v.distanceUnit == "mi") 3000 else 5000
+    RemainingLine(v, m, season)
     if (m.renewed) {
         // Nach dem Erneuern einer Achse: Kilometer und Abrieb je Achse
         fun km(a: TireMileage.Axle) = a.km.dist(v.distanceUnit).let { if (a.incomplete) str(R.string.tire_km_min, it) else it }
@@ -156,6 +157,29 @@ fun MileageLines(v: Vehicle, m: TireMileage.Result) {
     m.wearPer1000?.let { w ->
         Text(str(R.string.tire_wear, (w * per / 1000).fmt(1), per.dist(v.distanceUnit)), style = MaterialTheme.typography.bodySmall)
     }
+}
+
+/** „Bis 4 mm: noch ca. 14.000 km“ – je Achse, sobald eine erneuert wurde oder sich die Achsen unterscheiden. */
+@Composable
+private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
+    val moto = v.vehicleType == "Motorrad"
+    val limit = TireMileage.limitMm(season, moto)
+    val limitTxt = limit.fmt(if (limit % 1.0 == 0.0) 0 else 1) + " mm"
+    fun fmtKm(km: Int) = if (km <= 0) str(R.string.tire_limit_reached) else str(R.string.tire_remaining_approx, ((km + 250) / 500 * 500).coerceAtLeast(500).dist(v.distanceUnit))
+    val front = m.remainingKm(AXLE_FRONT, limit)
+    val rear = m.remainingKm(AXLE_REAR, limit)
+    val text = when {
+        front != null && rear != null && (m.renewed || kotlin.math.abs(front - rear) >= 1000) ->
+            str(R.string.tire_remaining_axles, limitTxt,
+                str(R.string.axle_front_short) + " " + fmtKm(front),
+                str(R.string.axle_rear_short) + " " + fmtKm(rear))
+        else -> m.remainingKm(null, limit)?.let { str(R.string.tire_remaining, limitTxt, fmtKm(it)) }
+    } ?: return
+    val reached = listOfNotNull(front, rear, m.remainingKm(null, limit)).any { it <= 0 }
+    Text(
+        text, style = MaterialTheme.typography.bodySmall,
+        color = if (reached) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 private fun posShort(code: String) = when (code) {
@@ -282,7 +306,7 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                 }
                 if (m.stints.isNotEmpty() || m.renewed) {
                     SectionTitle(str(R.string.tire_stints))
-                    MileageLines(v, m)
+                    MileageLines(v, m, season)
                     // Erneuerte Achsen mit Datum
                     listOfNotNull(
                         m.front.renewedTs?.let { str(if (moto) R.string.front_wheel else R.string.front_axle) to it },

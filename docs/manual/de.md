@@ -128,6 +128,7 @@ Unter **Service** verwaltest du deine Reifensätze (Sommer, Winter, Ganzjahr) mi
 
 - **Reifenalter**: Trag die letzten 4 Ziffern der DOT-Nummer je Achse ein (z. B. 2321 = Woche 23/2021). Ab 6 Jahren erscheint ein Hinweis, ab 8 Jahren eine Warnung.
 - **Laufleistung**: Aus deinen Radwechseln berechnet die App, wie viele Kilometer jeder Radsatz gefahren ist, insgesamt und je Saison. Beim montierten Satz zählt sie bis zum aktuellen Kilometerstand mit. Mit der Profiltiefe beim Montieren und Einlagern ergibt sich der ungefähre Abrieb. Fehlt bei einem Wechsel der Kilometerstand, steht „mindestens“ davor.
+- **Restlaufzeit**: Mit Profiltiefe und Abrieb schätzt die App, wie viele Kilometer noch bleiben, bis das schlechteste Rad die empfohlene Grenze erreicht – 4 mm bei Winter- und Ganzjahresreifen, 3 mm bei Sommerreifen, 2 mm beim Motorrad.
 - **Radwechsel**: Ein Service-Eintrag „Radwechsel“ merkt sich, welcher Satz montiert ist, und auf Wunsch die Profiltiefe.
 - **Erinnerung „von O bis O“**: Ab Oktober bzw. ab Ostern erinnert die App an den Wechsel, bis du ihn einträgst oder „Erledigt“ antippst. Das gilt nur bei zwei Sätzen und nicht bei Ganzjahresreifen.
 
@@ -154,13 +155,13 @@ Unter **Kosten** stehen alles außer Sprit und Werkstatt: Versicherung, Steuer, 
 
 Die **Statistik** (Diagramm-Symbol oben) zeigt jedes Jahr mit Strecke, Verbrauch und Kosten. Antippen klappt die Monate auf. Darunter folgen die Verläufe von Verbrauch und Preis. Der Zeitraum der Diagramme lässt sich über die Chips wählen.
 
-Über das **Teilen-Symbol** exportierst du Betankungen, Service und Kosten des Fahrzeugs als CSV-Dateien, z. B. für Excel.
+Über das **Teilen-Symbol** erzeugst du die **Fahrzeugakte als PDF** – Steckbrief, Kosten je Jahr, Service-Historie mit HU-Ergebnissen und Radsätze, z. B. für den Verkauf oder die Werkstatt. Alternativ exportierst du Betankungen, Service und Kosten als CSV-Dateien, z. B. für Excel.
 
 <br clear="right">
 
 <img src="img/de/13-stats-total.png" width="300" align="right">
 
-**Gesamtkosten**: Was kostet das Fahrzeug wirklich? Sprit, Service und sonstige Kosten zusammen, pro km, pro 100 km und pro Monat. Weiter unten stehen die Ölnachfüllungen pro Jahr mit Ölverbrauch.
+**Gesamtkosten**: Was kostet das Fahrzeug wirklich? Sprit, Service und sonstige Kosten zusammen, pro km, pro 100 km und pro Monat. Darüber steht die **Hochrechnung** fürs laufende Jahr mit Vergleich zum Vorjahr: Sprit wird aufs Jahr hochgerechnet, Werkstattkosten zählen, wie sie angefallen sind, ergänzt um die des Vorjahres für den Rest des Jahres. Bei Saisonkennzeichen zählt nur die Saison. Weiter unten stehen die Ölnachfüllungen pro Jahr mit Ölverbrauch.
 
 <br clear="right">
 
@@ -185,6 +186,8 @@ Unter **Fahrzeug bearbeiten → Zulassung** wählst du „Ganzjährig“ oder �
 ## Erinnerungen
 
 Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwechsel alle 30.000 km oder 2 Jahre“. Rechtzeitig vorher kommt eine Benachrichtigung. Ein passender Service-Eintrag (gleicher Titel) setzt die Erinnerung automatisch zurück. Die HU-Erinnerung legst du am einfachsten über **Fahrzeug bearbeiten → HU/TÜV fällig** an.
+
+**Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählst du bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippst du auf **Erneuert** und trägst das neue Datum ein.
 
 ## Spritpreise
 

@@ -96,8 +96,22 @@ fun StatsScreen(nav: NavController, vehicleId: String) {
             navigationIcon = { BackButton(nav) },
             actions = {
                 v?.let { vv ->
-                    IconButton(onClick = { exportScope.launch { runCatching { CsvShare.vehicle(ctx, vv) } } }) {
-                        Icon(Icons.Default.Share, contentDescription = str(R.string.csv_export))
+                    // Teilen: Fahrzeugakte als PDF oder Rohdaten als CSV
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Default.Share, contentDescription = str(R.string.share))
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(str(R.string.dossier_menu)) },
+                                onClick = { menu = false; exportScope.launch { runCatching { Dossier.share(ctx, vv) } } },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(str(R.string.csv_export)) },
+                                onClick = { menu = false; exportScope.launch { runCatching { CsvShare.vehicle(ctx, vv) } } },
+                            )
+                        }
                     }
                 }
             },
@@ -246,6 +260,12 @@ fun StatsScreen(nav: NavController, vehicleId: String) {
                         }
                     }
                 }
+            }
+            // Hochrechnung fürs laufende Jahr mit Vergleich zum Vorjahr
+            item {
+                val y = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                fun row(n: Int) = years.find { it.year == n }?.let { CostForecast.Year(it.fuel, it.service, it.other, it.distance) }
+                ForecastCard(v, row(y) ?: CostForecast.Year(0.0, 0.0, 0.0, 0), row(y - 1), y)
             }
             // Was kostet das Fahrzeug insgesamt – pro km und pro Monat seit dem ersten Eintrag
             item {

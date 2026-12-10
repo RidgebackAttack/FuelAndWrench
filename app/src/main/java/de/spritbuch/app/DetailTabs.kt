@@ -593,7 +593,14 @@ private fun LazyListScope.overviewItems(
                         Text(ReminderChecker.describe(r, st, du), style = MaterialTheme.typography.bodySmall)
                     }
                     // HU erledigt: Eintrag mit Ergebnis und Prüfbericht statt nur abhaken
-                    OutlinedButton(onClick = { if (r.isHu) nav.navigate("serviceEdit/${v.id}/new-hu") else onDone(r) }) { Text(str(R.string.done)) }
+                    // Ablaufdatum „erledigt“ heißt: neues Datum eintragen
+                    OutlinedButton(onClick = {
+                        when {
+                            r.isHu -> nav.navigate("serviceEdit/${v.id}/new-hu")
+                            r.byExpiry -> nav.navigate("reminderEdit/${v.id}/${r.id}")
+                            else -> onDone(r)
+                        }
+                    }) { Text(str(if (r.byExpiry) R.string.renewed else R.string.done)) }
                 }
                 LinearProgressIndicator(
                     progress = { progress },

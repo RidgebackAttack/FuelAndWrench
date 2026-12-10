@@ -124,14 +124,14 @@ object ReminderChecker {
         val notified = prefs.notified.toMutableSet()
         var changed = false
         for (r in repo.db.reminders().forVehicle(vehicleId)) {
-            if (!r.byKm && !r.byDate) continue
+            if (!r.byKm && !r.byDate && !r.byExpiry) continue
             val st = r.state(odo)
             val level = when {
                 st.overdue -> "due"
                 st.warn -> "warn"
                 else -> continue
             }
-            val key = "${r.id}@${r.lastDoneKm}@${r.intervalKm}@${r.lastDoneDate}@${r.intervalMonths}@$level"
+            val key = "${r.id}@${r.lastDoneKm}@${r.intervalKm}@${r.lastDoneDate}@${r.intervalMonths}@${r.expiresAt}@$level"
             if (key in notified) continue
             notified += key
             changed = true

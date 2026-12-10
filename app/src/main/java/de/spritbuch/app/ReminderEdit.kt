@@ -84,6 +84,10 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
     var warn by rememberSaveable { mutableStateOf("") }
     var months by rememberSaveable { mutableStateOf("") }
     var lastDate by rememberSaveable { mutableLongStateOf(0L) }
+    // Art: Intervall (km/Monate) oder festes Ablaufdatum
+    var expiry by rememberSaveable { mutableStateOf(false) }
+    var expiresAt by rememberSaveable { mutableLongStateOf(0L) }
+    var showExpiry by remember { mutableStateOf(false) }
     var showDate by remember { mutableStateOf(false) }
     var du by remember { mutableStateOf("km") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -102,6 +106,8 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
         warn = r.warnBeforeKm.toString()
         months = if (r.intervalMonths > 0) r.intervalMonths.toString() else ""
         lastDate = if (r.lastDoneDate > 0) r.lastDoneDate else now()
+        expiry = r.byExpiry
+        expiresAt = r.expiresAt
     }
 
     Scaffold(
@@ -118,6 +124,20 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
                         val i = interval.toIntKm() ?: 0
                         val m = months.toIntKm() ?: 0
                         if (title.isBlank()) { error = str(R.string.err_enter_title); return@IconButton }
+                        if (expiry) {
+                            if (expiresAt <= 0) { error = str(R.string.err_enter_expiry); return@IconButton }
+                            scope.launch {
+                                // Ablaufdatum: kein Intervall; „zuletzt“ = heute, damit der Fortschrittsbalken passt
+                                repo.saveReminder(
+                                    b.copy(
+                                        title = title.trim(), intervalKm = 0, intervalMonths = 0,
+                                        expiresAt = expiresAt, lastDoneDate = now(), warnBeforeKm = 0,
+                                    )
+                                )
+                                nav.popBackStack()
+                            }
+                            return@IconButton
+                        }
                         if (i <= 0 && m <= 0) { error = str(R.string.err_enter_interval); return@IconButton }
                         scope.launch {
                             repo.saveReminder(
@@ -125,6 +145,7 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
                                     title = title.trim(), intervalKm = i,
                                     lastDoneKm = lastDone.toIntKm() ?: 0, warnBeforeKm = warn.toIntKm() ?: 0,
                                     intervalMonths = m, lastDoneDate = if (m > 0) lastDate else b.lastDoneDate,
+                                    expiresAt = 0,
                                 )
                             )
                             nav.popBackStack()
@@ -140,6 +161,29 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            SegmentedChoice(
+                listOf(str(R.string.rem_kind_interval), str(R.string.rem_kind_expiry)),
+                str(if (expiry) R.string.rem_kind_expiry else R.string.rem_kind_interval),
+            ) { sel -> if (sel.isNotEmpty()) expiry = sel == str(R.string.rem_kind_expiry) }
+            if (expiry) {
+                SuggestField(str(R.string.title), title, Options.expirySuggestions) { title = it }
+                // Vorlagen für typische Ablaufdaten
+                if (isNew) {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Options.expirySuggestions.forEach { s ->
+                            androidx.compose.material3.SuggestionChip(onClick = { title = s }, label = { Text(s) })
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { showExpiry = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.CalendarToday, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (expiresAt > 0) str(R.string.expires_on, expiresAt.date()) else str(R.string.expires_pick))
+                }
+                Text(str(R.string.expiry_info), style = MaterialTheme.typography.bodySmall)
+                return@Column
+            }
             SuggestField(str(R.string.title), title, Options.reminderSuggestions) { title = it }
             // Vorlage HU/TÜV: alle 24 Monate, nur nach Datum
             if (isNew) TextButton(onClick = {
@@ -169,6 +213,20 @@ fun ReminderEditScreen(nav: NavController, vehicleId: String, reminderId: String
                 Text(str(R.string.next_due, dueParts.joinToString(str(R.string.or_sep))), style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+
+    if (showExpiry) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = toUtcDate(if (expiresAt > 0) expiresAt else now()))
+        DatePickerDialog(
+            onDismissRequest = { showExpiry = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { expiresAt = combineDate(it, if (expiresAt > 0) expiresAt else now()) }
+                    showExpiry = false
+                }) { Text(str(R.string.ok)) }
+            },
+            dismissButton = { TextButton(onClick = { showExpiry = false }) { Text(str(R.string.cancel)) } },
+        ) { DatePicker(state = state, showModeToggle = true) }
     }
 
     if (showDate) {

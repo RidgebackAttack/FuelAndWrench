@@ -128,6 +128,7 @@ Under **Service** administrerer du dæksæt (sommer, vinter, helår) med mærke,
 
 - **Dækalder**: indtast de sidste 4 cifre i DOT-nummeret pr. aksel (f.eks. 2321 = uge 23/2021). Fra 6 år vises et hint, fra 8 år en advarsel.
 - **Kørsel**: ud fra dine hjulskift beregner appen, hvor langt hvert hjulsæt har kørt, i alt og pr. sæson. For det monterede sæt tæller den op til det aktuelle kilometertal. Sammen med mønsterdybden ved montering og opbevaring giver det det omtrentlige slid. Mangler et skift kilometertallet, står der “mindst”.
+- **Restlevetid**: ud fra mønsterdybde og slid anslår appen, hvor langt du kan køre, til det dårligste hjul når den anbefalede grænse – 4 mm for vinter- og helårsdæk, 3 mm for sommerdæk, 2 mm for motorcykler.
 - **Hjulskift**: en servicepost “Hjulskift” husker, hvilket sæt der er monteret, og om ønsket mønsterdybden.
 - **Sæsonpåmindelse**: fra oktober og fra påske minder appen om skiftet, indtil du registrerer det eller trykker “Udført”. Kun ved to sæt og ikke ved helårsdæk.
 
@@ -154,13 +155,13 @@ Under **Service** administrerer du dæksæt (sommer, vinter, helår) med mærke,
 
 **Statistik** (diagramikonet øverst) viser hvert år med strækning, forbrug og udgifter; tryk på et år for at se månederne. Nedenunder følger forbrugs- og prisgrafer, hvis periode du vælger med knapperne.
 
-Med **del-ikonet** eksporterer du køretøjets tankninger, service og udgifter som CSV-filer, f.eks. til Excel.
+Med **del-ikonet** laver du **køretøjsmappen som PDF** – data, udgifter pr. år, servicehistorik med synsresultater og hjulsæt, f.eks. ved salg eller til værkstedet. Alternativt eksporterer du tankninger, service og udgifter som CSV-filer, f.eks. til Excel.
 
 <br clear="right">
 
 <img src="img/da/13-stats-total.png" width="300" align="right">
 
-**Samlede udgifter**: hvad koster køretøjet egentlig? Brændstof, service og øvrige udgifter tilsammen, pr. km, pr. 100 km og pr. måned. Længere nede står oliepåfyldninger pr. år med olieforbrug.
+**Samlede udgifter**: hvad koster køretøjet egentlig? Brændstof, service og øvrige udgifter tilsammen, pr. km, pr. 100 km og pr. måned. Ovenover står **fremskrivningen** for indeværende år sammenlignet med sidste år: brændstof fremskrives for året, værkstedsudgifter tæller som afholdt, suppleret med sidste års for resten af året. Ved sæsonindregistrering tæller kun sæsonen. Længere nede står oliepåfyldninger pr. år med olieforbrug.
 
 <br clear="right">
 
@@ -185,6 +186,8 @@ Under **Rediger køretøj → Indregistrering** vælger du “Hele året” elle
 ## Påmindelser
 
 Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver 30.000 km eller 2 år”. En notifikation kommer i god tid. En matchende servicepost (samme titel) nulstiller påmindelsen automatisk. Synspåmindelsen opretter du nemmest via **Rediger køretøj → Syn forfalder**.
+
+**Udløbsdatoer**: til ting med en fast dato – førstehjælpskasse, forsikringens opsigelsesfrist, garanti, vignet – vælger du **Udløbsdato** øverst i en ny påmindelse og vælger datoen. Notifikationen kommer 30 dage før. Når den er fornyet, trykker du på **Fornyet** og indtaster den nye dato.
 
 ## Brændstofpriser
 

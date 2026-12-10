@@ -783,3 +783,41 @@ tire_renew_rear_tip	Tip: the tires with the most tread always belong on the rear
 tire_renew_new_tires	New tires	Neue Reifen	Nye dæk
 tire_renew_tread_info	Tread depth of the new tires (optional) – the starting point for wear.	Profiltiefe der neuen Reifen (freiwillig) – Ausgangswert für den Abrieb.	Mønsterdybde på de nye dæk (valgfrit) – udgangspunkt for sliddet.
 tire_renewed_on	%1$s renewed on %2$s	%1$s erneuert am %2$s	%1$s fornyet den %2$s
+list_expiry_suggestions	First aid kit|Insurance (notice period)|Warranty|Vignette|Environmental badge|Lease end	Verbandskasten|Versicherung (Kündigungsfrist)|Garantie|Vignette|Umweltplakette|Leasingende	Førstehjælpskasse|Forsikring (opsigelsesfrist)|Garanti|Vignet|Miljøzonemærke|Leasingophør
+rem_kind_interval	Interval	Intervall	Interval
+rem_kind_expiry	Expiry date	Ablaufdatum	Udløbsdato
+err_enter_expiry	Choose the expiry date.	Wähle das Ablaufdatum.	Vælg udløbsdatoen.
+expires_on	Expires on %1$s	Läuft ab am %1$s	Udløber den %1$s
+expires_pick	Choose expiry date	Ablaufdatum wählen	Vælg udløbsdato
+expiry_info	You’ll be reminded 30 days before. When renewed, tap “Renewed” and enter the new date.	Du wirst 30 Tage vorher erinnert. Nach dem Erneuern auf „Erneuert“ tippen und das neue Datum eintragen.	Du bliver mindet om det 30 dage før. Når den er fornyet, tryk på “Fornyet” og indtast den nye dato.
+renewed	Renewed	Erneuert	Fornyet
+tire_remaining	To %1$s: %2$s	Bis %1$s: %2$s	Til %1$s: %2$s
+tire_remaining_axles	To %1$s: %2$s · %3$s	Bis %1$s: %2$s · %3$s	Til %1$s: %2$s · %3$s
+tire_remaining_approx	approx. %1$s left	noch ca. %1$s	ca. %1$s tilbage
+tire_limit_reached	reached	erreicht	nået
+axle_front_short	front	vorne	for
+axle_rear_short	rear	hinten	bag
+forecast_title	Forecast %1$s	Hochrechnung %1$s	Fremskrivning %1$s
+forecast_so_far	So far: %1$s	Bisher: %1$s	Indtil nu: %1$s
+forecast_projected	approx. %1$s for the year	ca. %1$s fürs ganze Jahr	ca. %1$s for hele året
+forecast_vs_previous	Last year: %1$s (%2$s)	Vorjahr: %1$s (%2$s)	Sidste år: %1$s (%2$s)
+forecast_too_early	Too early in the year for a forecast.	Für eine Hochrechnung ist es noch zu früh im Jahr.	Det er for tidligt på året til en fremskrivning.
+forecast_per_km_now	Per %1$s this year: %2$s	Pro %1$s dieses Jahr: %2$s	Pr. %1$s i år: %2$s
+forecast_per_km_prev	last year: %1$s	Vorjahr: %1$s	sidste år: %1$s
+forecast_info	Fuel is projected over the year; workshop and other costs only as they occurred, plus last year’s for the rest of the year.	Sprit wird aufs Jahr hochgerechnet; Werkstatt und sonstige Kosten zählen wie angefallen, für den Rest des Jahres ergänzt um die des Vorjahres.	Brændstof fremskrives for året; værksted og andre omkostninger tæller som afholdt, suppleret med sidste års for resten af året.
+dossier_title	Vehicle file	Fahrzeugakte	Køretøjsmappe
+dossier_menu	Vehicle file (PDF)	Fahrzeugakte (PDF)	Køretøjsmappe (PDF)
+dossier_file	vehicle-file	fahrzeugakte	koeretoejsmappe
+dossier_created	created %1$s	erstellt am %1$s	oprettet den %1$s
+dossier_vehicle	Vehicle	Fahrzeug	Køretøj
+dossier_fuel	Fuel	Kraftstoff	Brændstof
+dossier_odometer	Odometer	Kilometerstand	Kilometertal
+dossier_costs	Costs and consumption	Kosten und Verbrauch	Omkostninger og forbrug
+dossier_year	Year	Jahr	År
+dossier_sum	Total	Summe	I alt
+dossier_none	No entries.	Keine Einträge.	Ingen poster.
+dossier_services	Service history	Service-Historie	Servicehistorik
+dossier_work	Work	Arbeit	Arbejde
+dossier_date	Date	Datum	Dato
+dossier_page	Page %1$d	Seite %1$d	Side %1$d
+share	Share	Teilen	Del

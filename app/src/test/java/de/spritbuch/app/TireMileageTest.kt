@@ -122,3 +122,41 @@ class TireMileageAxleTest {
         assertEquals(0.1667, r.rear.wearPer1000!!, 1e-3) // 2 mm auf 12.000 km
     }
 }
+
+class TireRemainingTest {
+    private fun change(ts: Long, odo: Int, mount: String, remove: String = "", tread: String = "") = ServiceEntry(
+        vehicleId = "v", timestamp = ts, odometer = odo, category = "Reifen",
+        tireSetId = mount, removedTireSetId = remove, treadDepth = tread,
+    )
+
+    @Test fun remainingFromWorstWheelAndWear() {
+        // 8 → 6 mm (schlechtestes Rad) auf 10.000 km = 0,2 mm/1.000 km; seit Messung 2.000 km gefahren
+        val h = listOf(
+            change(1, 10_000, mount = "W", tread = "VL::8.0;VR::8.0;HL::8.0;HR::8.0"),
+            change(2, 20_000, mount = "S", remove = "W", tread = "VL:7.0:;VR:7.0:;HL:6.0:;HR:7.0:"),
+            change(3, 30_000, mount = "W", remove = "S"),
+        )
+        val r = TireMileage.compute("W", h, 32_000)
+        // Abrieb über alle Räder: 8 → 6,75 im Mittel = 0,125 mm/1.000 km; (6 − 4) / 0,125 × 1.000 = 16.000, minus 2.000
+        assertEquals(14_000, r.remainingKm(null, 4.0))
+    }
+
+    @Test fun reachedIsZeroOrBelow() {
+        val h = listOf(
+            change(1, 0, mount = "S", tread = "VL::5.0;VR::5.0"),
+            change(2, 10_000, mount = "W", remove = "S", tread = "VL:3.0:;VR:3.0:"),
+        )
+        assertTrue(TireMileage.compute("S", h, 10_000).remainingKm(null, 3.0)!! <= 0)
+    }
+
+    @Test fun noWearNoEstimate() {
+        val h = listOf(change(1, 0, mount = "S", tread = "VL::8.0"))
+        assertNull(TireMileage.compute("S", h, 5_000).remainingKm(null, 3.0))
+    }
+
+    @Test fun limits() {
+        assertEquals(4.0, TireMileage.limitMm("Winterreifen", false), 0.0)
+        assertEquals(3.0, TireMileage.limitMm("Sommerreifen", false), 0.0)
+        assertEquals(2.0, TireMileage.limitMm("Sommerreifen", true), 0.0)
+    }
+}

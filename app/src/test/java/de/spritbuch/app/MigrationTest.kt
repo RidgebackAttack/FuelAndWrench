@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MigrationTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val current = 17
+    private val current = 18
 
     private fun schema(version: Int): List<String> =
         javaClass.classLoader!!.getResource("schemas/db_$version.sql")!!.readText()
@@ -107,6 +107,7 @@ class MigrationTest {
     @Test fun from14() = migrateFrom(14)
     @Test fun from15() = migrateFrom(15)
     @Test fun from16() = migrateFrom(16)
+    @Test fun from17() = migrateFrom(17)
 
     /** Das aktuelle Schema muss exakt zum Datenmodell passen (Grundlage für das nächste Update). */
     @Test fun currentSchemaMatches() = migrateFrom(current)

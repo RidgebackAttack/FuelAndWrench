@@ -128,6 +128,7 @@ Under **Service** you manage tire sets (summer, winter, all-season) with brand, 
 
 - **Tire age**: enter the last 4 digits of the DOT number per axle (e.g. 2321 = week 23/2021). A hint appears from 6 years, a warning from 8 years.
 - **Mileage**: from your wheel changes the app works out how far each set has been driven, in total and per season. For the mounted set it counts up to the current odometer. Together with the tread depth at mounting and storage this gives the approximate wear. If a change has no odometer reading, “at least” is shown.
+- **Remaining life**: from tread depth and wear the app estimates how far you can go until the worst wheel reaches the recommended limit – 4 mm for winter and all-season tires, 3 mm for summer tires, 2 mm for motorcycles.
 - **Wheel change**: a service entry “Wheel change” remembers which set is fitted and, if you like, the tread depth.
 - **Seasonal reminder**: from October and from Easter the app reminds you of the change until you record it or tap “Done”. This applies only with two sets and not to all-season tires.
 
@@ -154,13 +155,13 @@ Under **Service** you manage tire sets (summer, winter, all-season) with brand, 
 
 **Statistics** (chart icon at the top) shows each year with distance, consumption and cost; tap a year to see the months. Below are the consumption and price charts, whose period you choose with the chips.
 
-The **share icon** exports refuels, service and costs of the vehicle as CSV files, e.g. for Excel.
+The **share icon** creates the **vehicle file as a PDF** – specs, costs per year, service history with inspection results and wheel sets, e.g. for selling the vehicle or for the workshop. Alternatively it exports refuels, service and costs as CSV files, e.g. for Excel.
 
 <br clear="right">
 
 <img src="img/en/13-stats-total.png" width="300" align="right">
 
-**Total cost**: what does the vehicle really cost? Fuel, service and other costs together, per km, per 100 km and per month. Further down are the oil top-ups per year with oil consumption.
+**Total cost**: what does the vehicle really cost? Fuel, service and other costs together, per km, per 100 km and per month. Above it is the **forecast** for the current year compared with last year: fuel is projected over the year, workshop costs count as they occurred, plus last year’s for the rest of the year. With seasonal registration only the season counts. Further down are the oil top-ups per year with oil consumption.
 
 <br clear="right">
 
@@ -185,6 +186,8 @@ Under **Edit vehicle → Registration**, choose “All year” or “Seasonal”
 ## Reminders
 
 Reminders work by distance, by time or both, e.g. “oil change every 30,000 km or 2 years”. A notification comes in good time beforehand. A matching service entry (same title) resets the reminder automatically. The inspection reminder is easiest to set via **Edit vehicle → Inspection due**.
+
+**Expiry dates**: for things with a fixed date – first aid kit, insurance notice period, warranty, vignette – choose **Expiry date** at the top of a new reminder and pick the date. The notification comes 30 days before. Once renewed, tap **Renewed** and enter the new date.
 
 ## Fuel prices
 

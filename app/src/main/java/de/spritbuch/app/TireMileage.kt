@@ -33,6 +33,27 @@ object TireMileage {
 
         /** Abrieb in mm je 1.000 km über alle Positionen (nur sinnvoll ohne Erneuerung). */
         val wearPer1000: Double? get() = wear(measures, null)
+
+        /**
+         * Restlaufzeit bis [limitMm]: vom schlechtesten Rad der letzten Messung mit dem Abrieb hochgerechnet, abzüglich
+         * der seitdem gefahrenen Kilometer. [axle] null = alle Räder. null, wenn Messung oder Abrieb fehlen; ≤ 0 = erreicht.
+         */
+        fun remainingKm(axle: String?, limitMm: Double): Int? {
+            val a = when (axle) { AXLE_FRONT -> front; AXLE_REAR -> rear; else -> null }
+            val w = (if (axle == null) wearPer1000 else a?.wearPer1000) ?: return null
+            val since = measures.filter { a?.renewedTs == null || it.ts >= a.renewedTs }
+            val last = since.lastOrNull { m -> m.mm.keys.any { axle == null || axleOf(it) == axle } } ?: return null
+            val mm = last.mm.filterKeys { axle == null || axleOf(it) == axle }.values.min()
+            val driven = (totalKm - last.setKm).coerceAtLeast(0)
+            return ((mm - limitMm) / w * 1000 - driven).toInt()
+        }
+    }
+
+    /** Empfohlene Mindestprofiltiefe: Winter/Ganzjahr 4 mm, Sommer 3 mm, Motorrad 2 mm. */
+    fun limitMm(season: String, moto: Boolean): Double = when {
+        moto -> 2.0
+        season == "Sommerreifen" -> 3.0
+        else -> 4.0
     }
 
     fun axleOf(position: String): String = if (position.startsWith("V")) AXLE_FRONT else AXLE_REAR

@@ -317,6 +317,7 @@ object DemoData {
 
         // Erinnerungen und Kosten
         db.reminders().upsert(Reminder(id = "rm1", vehicleId = CAR, title = "Ölwechsel", intervalKm = 23_000, lastDoneKm = 131_000, intervalMonths = 24, lastDoneDate = ts(2025, 5, 12)))
+        db.reminders().upsert(Reminder(id = "rm-kit", vehicleId = CAR, title = "Verbandskasten", intervalKm = 0, lastDoneDate = ts(2026, 1, 10), expiresAt = ts(2027, 3, 31)))
         db.reminders().upsert(Reminder(id = "$CAR-hu", vehicleId = CAR, title = "HU/TÜV", intervalKm = 0, intervalMonths = 24, lastDoneDate = ts(2025, 9, 8)))
         db.reminders().upsert(Reminder(id = "rm3", vehicleId = BIKE, title = "Kette schmieren", intervalKm = 800, lastDoneKm = bodo - 300, warnBeforeKm = 100))
         for (y in 2025..2026) {

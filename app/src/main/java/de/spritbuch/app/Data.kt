@@ -92,6 +92,7 @@ object Options {
     val huResults = listOf(HU_OK, HU_MINOR, HU_MAJOR)
     val serviceSuggestions get() = strList(R.string.list_service_suggestions)
     val reminderSuggestions get() = strList(R.string.list_reminder_suggestions)
+    val expirySuggestions get() = strList(R.string.list_expiry_suggestions)
 
     fun unit(fuelType: String): String = when (fuelType) {
         "Strom" -> "kWh"
@@ -234,14 +235,17 @@ data class Reminder(
     @ColumnInfo(defaultValue = "0") val intervalMonths: Int = 0,
     /** Datum der letzten Erledigung (0 = unbekannt). */
     @ColumnInfo(defaultValue = "0") val lastDoneDate: Long = 0,
+    /** Festes Ablaufdatum (Verbandskasten, Versicherung, Garantie …) statt Intervall; 0 = keins. */
+    @ColumnInfo(defaultValue = "0") val expiresAt: Long = 0,
 ) {
     val dueKm: Int get() = lastDoneKm + intervalKm
     val byKm: Boolean get() = intervalKm > 0
     val byDate: Boolean get() = intervalMonths > 0 && lastDoneDate > 0
+    val byExpiry: Boolean get() = expiresAt > 0
 
     /** Fälligkeitsdatum (Mitternacht des Tages) oder null. */
     val dueDate: Long?
-        get() = if (!byDate) null else java.util.Calendar.getInstance().apply {
+        get() = if (byExpiry) expiresAt else if (!byDate) null else java.util.Calendar.getInstance().apply {
             timeInMillis = lastDoneDate
             add(java.util.Calendar.MONTH, intervalMonths)
         }.timeInMillis
@@ -570,7 +574,7 @@ data class VehicleImage(val version: Long, val thumbPos: String = "0,0,1", val l
     }
 }
 
-@Database(entities = [Vehicle::class, Refuel::class, Reminder::class, ServiceEntry::class, TireSet::class, Expense::class], version = 17, exportSchema = false)
+@Database(entities = [Vehicle::class, Refuel::class, Reminder::class, ServiceEntry::class, TireSet::class, Expense::class], version = 18, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
     abstract fun refuels(): RefuelDao
@@ -624,6 +628,13 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE refuels ADD COLUMN payCurrency TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE refuels ADD COLUMN payTotal REAL")
                 db.execSQL("ALTER TABLE refuels ADD COLUMN fxRate REAL")
+            }
+        }
+
+        /** 1.18.0: Erinnerungen mit festem Ablaufdatum. */
+        private val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reminders ADD COLUMN expiresAt INTEGER NOT NULL DEFAULT 0")
             }
         }
 
@@ -736,7 +747,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Alle Datenbank-Updates; werden in MigrationTest mit den echten alten Schemas geprüft. */
         val MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
 
         fun create(ctx: Context, name: String = "spritbuch.db"): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, name)
