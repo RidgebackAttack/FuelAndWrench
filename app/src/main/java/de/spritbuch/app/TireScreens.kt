@@ -169,7 +169,7 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
     val front = m.remainingKm(AXLE_FRONT, limit)
     val rear = m.remainingKm(AXLE_REAR, limit)
     val text = when {
-        front != null && rear != null && (m.renewed || kotlin.math.abs(front - rear) >= 1000) ->
+        front != null && rear != null && (m.renewed || kotlin.math.abs(front - rear) >= 3000) ->
             str(R.string.tire_remaining_axles, limitTxt,
                 str(R.string.axle_front_short) + " " + fmtKm(front),
                 str(R.string.axle_rear_short) + " " + fmtKm(rear))

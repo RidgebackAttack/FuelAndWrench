@@ -161,7 +161,7 @@ Die **Statistik** (Diagramm-Symbol oben) zeigt jedes Jahr mit Strecke, Verbrauch
 
 <img src="img/de/13-stats-total.png" width="300" align="right">
 
-**Gesamtkosten**: Was kostet das Fahrzeug wirklich? Sprit, Service und sonstige Kosten zusammen, pro km, pro 100 km und pro Monat. Darüber steht die **Hochrechnung** fürs laufende Jahr mit Vergleich zum Vorjahr: Sprit wird aufs Jahr hochgerechnet, Werkstattkosten zählen, wie sie angefallen sind, ergänzt um die des Vorjahres für den Rest des Jahres. Bei Saisonkennzeichen zählt nur die Saison. Weiter unten stehen die Ölnachfüllungen pro Jahr mit Ölverbrauch.
+**Hochrechnung und Gesamtkosten**: Was kostet das Fahrzeug wirklich? Sprit, Service und sonstige Kosten zusammen, pro km, pro 100 km und pro Monat. Darüber steht die **Hochrechnung** fürs laufende Jahr mit Vergleich zum Vorjahr: Sprit wird aufs Jahr hochgerechnet, Werkstattkosten zählen, wie sie angefallen sind, ergänzt um die des Vorjahres für den Rest des Jahres. Bei Saisonkennzeichen zählt nur die Saison. Weiter unten stehen die Ölnachfüllungen pro Jahr mit Ölverbrauch.
 
 <br clear="right">
 
