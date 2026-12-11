@@ -1,0 +1,1 @@
+Specs: drag entries smoothly by the grip. New: sections with headings (they move with their entries) and freely movable dividers.

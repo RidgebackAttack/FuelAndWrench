@@ -1,0 +1,1 @@
+Steckbrief: Einträge stufenlos am Griff verschieben. Neu: Abschnitte mit Überschrift (wandern mit ihren Einträgen) und frei verschiebbare Trennlinien.
