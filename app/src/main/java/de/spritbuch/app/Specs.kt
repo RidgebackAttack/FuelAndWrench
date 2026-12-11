@@ -36,6 +36,20 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.TireRepair
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.ElectricBolt
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -190,44 +204,110 @@ fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
             var n = 0
             fields.takeWhile { f -> (f.isSeparator || n++ < SPECS_PREVIEW) }
         }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 4.dp)) {
-                shown.forEachIndexed { i, f ->
-                    if (f.isSection) {
-                        Text(
-                            f.v, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = if (i > 0) 14.dp else 6.dp, bottom = 2.dp),
-                        )
-                        return@forEachIndexed
-                    }
-                    if (f.isLine) {
-                        HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
-                        return@forEachIndexed
-                    }
-                    if (i > 0 && !shown[i - 1].isSeparator) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
-                    val name = Specs.name(f)
-                    Row(
-                        Modifier.fillMaxWidth().clickable { copyToClipboard(ctx, name, f.v) }.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(f.v, style = MaterialTheme.typography.bodyLarge)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SpecGroups.of(shown).forEach { g ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        if (g.title != null) SectionHeader(g.title)
+                        g.fields.forEachIndexed { i, f ->
+                            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                            val name = Specs.name(f)
+                            Row(
+                                Modifier.fillMaxWidth().clickable { copyToClipboard(ctx, name, f.v) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(f.v, style = MaterialTheme.typography.bodyLarge)
+                                }
+                                Icon(
+                                    Icons.Default.ContentCopy, contentDescription = str(R.string.copy),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
                         }
-                        Icon(
-                            Icons.Default.ContentCopy, contentDescription = str(R.string.copy),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp),
-                        )
                     }
                 }
-                if (entries > SPECS_PREVIEW) {
-                    TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, entries))
-                    }
+            }
+            if (entries > SPECS_PREVIEW) {
+                TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, entries))
                 }
             }
         }
     }
+}
+
+/** Kopf eines Steckbrief-Abschnitts: Farbbalken, Symbol, fette Überschrift. */
+@Composable
+private fun SectionHeader(title: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(width = 4.dp, height = 22.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
+        )
+        Icon(
+            sectionIcon(title), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(start = 10.dp, end = 8.dp).size(20.dp),
+        )
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Ein Abschnitt des Steckbriefs: Überschrift (oder keine, nach einer Linie) und seine Einträge. */
+data class SpecGroup(val title: String?, val fields: List<SpecField>)
+
+object SpecGroups {
+    /** Teilt an Überschriften und Linien; leere Gruppen ohne Überschrift entfallen. */
+    fun of(fields: List<SpecField>): List<SpecGroup> {
+        val out = mutableListOf<SpecGroup>()
+        var title: String? = null
+        var cur = mutableListOf<SpecField>()
+        fun flush() { if (title != null || cur.isNotEmpty()) out += SpecGroup(title, cur); cur = mutableListOf() }
+        for (f in fields) when {
+            f.isSection -> { flush(); title = f.v.ifBlank { null } }
+            f.isLine -> { flush(); title = null }
+            else -> cur += f
+        }
+        flush()
+        return out
+    }
+
+    /** Art des Abschnitts anhand der Überschrift (de/en/da), für das Symbol. */
+    fun kind(title: String): String {
+        val t = title.lowercase()
+        fun has(vararg w: String) = w.any { it in t }
+        return when {
+            has("reifen", "rad", "räder", "felge", "tire", "tyre", "wheel", "rim", "dæk", "hjul", "fælg") -> "tire"
+            has("öl", "oel", "oil", "olie", "flüssig", "fluid", "væske", "kühl", "cool", "køle") -> "fluid"
+            has("brems", "brake") -> "brake"
+            has("batter", "akku", "elektr", "electr", "strom", "strøm", "lade", "charg") -> "electric"
+            has("licht", "lampe", "leucht", "light", "lamp", "bulb", "lys", "pære") -> "light"
+            has("filter", "luft", "klima", "air", "klima", "kabine", "cabin") -> "air"
+            has("maß", "mass", "abmess", "gewicht", "dimension", "weight", "size", "mål", "vægt") -> "measure"
+            has("papier", "dokument", "zulassung", "schein", "versicher", "document", "paper", "registr", "insur", "papir", "forsikr") -> "doc"
+            has("motor", "engine", "getriebe", "gear", "antrieb", "drive", "gearkasse", "kupplung", "clutch", "kobling") -> "engine"
+            has("werkzeug", "tool", "ersatz", "spare", "værktøj", "reserve") -> "tool"
+            else -> "other"
+        }
+    }
+}
+
+private fun sectionIcon(title: String): ImageVector = when (SpecGroups.kind(title)) {
+    "tire" -> Icons.Default.TireRepair
+    "fluid" -> Icons.Default.WaterDrop
+    "brake" -> Icons.Default.Album
+    "electric" -> Icons.Default.ElectricBolt
+    "light" -> Icons.Default.Lightbulb
+    "air" -> Icons.Default.Air
+    "measure" -> Icons.Default.Straighten
+    "doc" -> Icons.Default.Description
+    "engine" -> Icons.Default.Settings
+    "tool" -> Icons.Default.Build
+    else -> Icons.Default.Bookmark
 }
 
 private const val SEP = "\u001F"
@@ -472,7 +552,10 @@ private fun ReorderList(
                             Text(value(id), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                         }
                         sep.isBlank() -> HorizontalDivider(Modifier.weight(1f), thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
-                        else -> Text(sep, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                        else -> Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(sectionIcon(sep), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp).size(20.dp))
+                            Text(sep, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
                     }
                     if (sep != null) IconButton(onClick = { onEditSep(id) }) {
                         Icon(Icons.Default.Edit, contentDescription = str(R.string.edit), modifier = Modifier.size(18.dp))
