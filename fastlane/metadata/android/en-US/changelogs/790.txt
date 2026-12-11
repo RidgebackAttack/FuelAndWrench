@@ -1,0 +1,1 @@
+Data sheet: each section is now its own card with an accent bar, a matching icon and a bold heading, clearly set apart from the entries. A line starts a new card.

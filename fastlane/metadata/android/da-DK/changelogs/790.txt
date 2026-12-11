@@ -1,0 +1,1 @@
+Datablad: hvert afsnit er nu sit eget kort med farvebjælke, passende symbol og fed overskrift, tydeligt adskilt fra posterne. En linje begynder et nyt kort.

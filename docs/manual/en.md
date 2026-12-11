@@ -171,7 +171,7 @@ The **share icon** creates the **vehicle file as a PDF** – specs, costs per ye
 
 The **data sheet** collects what you keep looking for: VIN, manufacturer and type codes, oil type and capacity, filters, tire sizes and pressures, and on a motorcycle also chain, sprockets and fork oil. Add any custom fields you need.
 
-In the overview, a tap **copies** the value, e.g. for the insurer or when ordering parts. Set the **order** at the top of the data sheet: drag an entry by the grip on the left. **+ Section** adds a heading, e.g. “Engine” or “Tires”: the entries below belong to it up to the next line or section and move with it when you drag the heading. **+ Line** adds a plain divider you can move just as freely. The pencil on a heading renames or deletes it.
+In the overview, a tap **copies** the value, e.g. for the insurer or when ordering parts. Set the **order** at the top of the data sheet: drag an entry by the grip on the left. **+ Section** adds a heading, e.g. “Engine” or “Tires”: the entries below belong to it up to the next line or section and move with it when you drag the heading. **+ Line** adds a divider you can move just as freely. In the overview each section appears as its own card with an icon the app picks to match the heading; a line starts a new card. The pencil on a heading renames or deletes it.
 
 <br clear="right">
 

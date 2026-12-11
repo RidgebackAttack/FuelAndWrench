@@ -1,0 +1,1 @@
+Steckbrief: Jeder Abschnitt ist jetzt eine eigene Karte mit Farbbalken, passendem Symbol und fetter Überschrift – deutlich von den Einträgen zu unterscheiden. Eine Linie beginnt eine neue Karte.
