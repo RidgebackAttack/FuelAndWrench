@@ -110,7 +110,13 @@ object Dossier {
         val specs = Specs.of(v)
         if (specs.isNotEmpty()) {
             w.heading(str(R.string.specs))
-            w.pairs(specs.map { Specs.name(it) to it.v })
+            // Abschnitte als Unterüberschrift, Linien entfallen im PDF
+            var block = mutableListOf<Pair<String, String>>()
+            specs.forEach { f ->
+                if (f.isSeparator) { if (block.isNotEmpty()) w.pairs(block); block = mutableListOf(); if (f.isSection) w.subheading(f.v) }
+                else block += Specs.name(f) to f.v
+            }
+            if (block.isNotEmpty()) w.pairs(block)
         }
 
         // Verbrauch und Kosten

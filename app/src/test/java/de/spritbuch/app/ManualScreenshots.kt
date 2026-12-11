@@ -260,12 +260,15 @@ object DemoData {
         val rnd = Random(42)
         val specs = Specs.encode(
             listOf(
+                SpecField(Specs.SECTION, "Motor"),
                 SpecField("oil_spec", "5W-30, Longlife-04"),
                 SpecField("oil_capacity", "6,5 l"),
+                SpecField("oil_filter", "OX 123 D"),
+                SpecField(Specs.SECTION, "Reifen"),
                 SpecField("tire_size_front", "225/55 R17"),
                 SpecField("tire_pressure_front", "2,4 bar"),
                 SpecField("tire_pressure_rear", "2,6 bar"),
-                SpecField("oil_filter", "OX 123 D"),
+                SpecField(Specs.LINE, "—"),
                 SpecField("vin", "WDEMO0000X0000000"),
                 SpecField(Specs.CUSTOM, "Box 14", "Reserverad-Schloss"),
             ),

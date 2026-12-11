@@ -171,7 +171,7 @@ Med **del-ikonet** laver du **køretøjsmappen som PDF** – data, udgifter pr. 
 
 **Databladet** samler det, man altid leder efter: stelnummer, typekoder, olietype og -mængde, filtre, dækstørrelser og -tryk, på motorcykel også kæde, tandhjul og forgaffelolie. Tilføj egne felter efter behov.
 
-I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved bestilling af dele. **Rækkefølgen** bestemmer du øverst i databladet: hold en post nede og træk, eller brug pilene.
+I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved bestilling af dele. **Rækkefølgen** bestemmer du øverst i databladet: træk en post i grebet til venstre. **+ Afsnit** tilføjer en overskrift, f.eks. “Motor” eller “Dæk”: posterne nedenunder hører til indtil næste linje eller afsnit og flytter med, når du trækker overskriften. **+ Linje** tilføjer en almindelig skillelinje, som du også flytter frit. Blyanten ved en overskrift omdøber eller sletter den.
 
 <br clear="right">
 

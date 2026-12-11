@@ -688,7 +688,7 @@
     <string name="move_up">Flyt op</string>
     <string name="move_down">Flyt ned</string>
     <string name="specs_order">Rækkefølge i oversigten</string>
-    <string name="specs_order_info">Hold en post nede og træk, eller brug pilene.</string>
+    <string name="specs_order_info">Træk en post i grebet. En afsnitsoverskrift tager sine poster med.</string>
     <string name="specs_move">Flyt</string>
     <string name="tire_dot_title">Dækalder (DOT)</string>
     <string name="tire_dot_info">De sidste 4 cifre i DOT-nummeret på dæksiden, f.eks. 2321 = uge 23/2021.</string>
@@ -802,6 +802,12 @@
     <string name="rem_every">Hver %1$s</string>
     <string name="expand_all">Fold alle ud</string>
     <string name="collapse_all">Fold alle sammen</string>
+    <string name="specs_add_section">+ Afsnit</string>
+    <string name="specs_add_line">+ Linje</string>
+    <string name="specs_section">Afsnit</string>
+    <string name="specs_section_title">Overskrift</string>
+    <string name="specs_section_new">Nyt afsnit</string>
+    <string name="specs_section_info">Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

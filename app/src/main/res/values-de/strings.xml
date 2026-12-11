@@ -688,7 +688,7 @@
     <string name="move_up">Nach oben</string>
     <string name="move_down">Nach unten</string>
     <string name="specs_order">Reihenfolge in der Übersicht</string>
-    <string name="specs_order_info">Eintrag lange drücken und ziehen oder die Pfeile nutzen.</string>
+    <string name="specs_order_info">Eintrag am Griff ziehen. Eine Abschnitts-Überschrift nimmt ihre Einträge mit.</string>
     <string name="specs_move">Verschieben</string>
     <string name="tire_dot_title">Reifenalter (DOT)</string>
     <string name="tire_dot_info">Die letzten 4 Ziffern der DOT-Nummer auf der Reifenflanke, z. B. 2321 = Woche 23/2021.</string>
@@ -802,6 +802,12 @@
     <string name="rem_every">Alle %1$s</string>
     <string name="expand_all">Alle aufklappen</string>
     <string name="collapse_all">Alle zuklappen</string>
+    <string name="specs_add_section">+ Abschnitt</string>
+    <string name="specs_add_line">+ Linie</string>
+    <string name="specs_section">Abschnitt</string>
+    <string name="specs_section_title">Überschrift</string>
+    <string name="specs_section_new">Neuer Abschnitt</string>
+    <string name="specs_section_info">Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

@@ -688,7 +688,7 @@
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
     <string name="specs_order">Order in the overview</string>
-    <string name="specs_order_info">Long-press and drag an entry, or use the arrows.</string>
+    <string name="specs_order_info">Drag an entry by its grip. A section heading takes its entries with it.</string>
     <string name="specs_move">Move</string>
     <string name="tire_dot_title">Tire age (DOT)</string>
     <string name="tire_dot_info">Last 4 digits of the DOT number on the sidewall, e.g. 2321 = week 23/2021.</string>
@@ -802,6 +802,12 @@
     <string name="rem_every">Every %1$s</string>
     <string name="expand_all">Expand all</string>
     <string name="collapse_all">Collapse all</string>
+    <string name="specs_add_section">+ Section</string>
+    <string name="specs_add_line">+ Line</string>
+    <string name="specs_section">Section</string>
+    <string name="specs_section_title">Heading</string>
+    <string name="specs_section_new">New section</string>
+    <string name="specs_section_info">Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

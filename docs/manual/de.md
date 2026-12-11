@@ -171,7 +171,7 @@ Die **Statistik** (Diagramm-Symbol oben) zeigt jedes Jahr mit Strecke, Verbrauch
 
 Der **Steckbrief** sammelt, was man immer wieder sucht: Fahrgestellnummer, HSN/TSN, Ölsorte und -menge, Filter, Reifengrößen und -druck, beim Motorrad auch Kette, Ritzel und Gabelöl. Eigene Felder kannst du beliebig hinzufügen.
 
-In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legst du im Steckbrief oben fest: Eintrag lange drücken und ziehen oder die Pfeile nutzen.
+In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legst du im Steckbrief oben fest: Eintrag am Griff links ziehen – stufenlos. Mit **+ Abschnitt** setzt du eine Überschrift, z. B. „Motor“ oder „Reifen“: Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Ziehen der Überschrift mit. **+ Linie** setzt eine einfache Trennlinie, die du ebenso frei verschiebst. Der Stift an einer Überschrift benennt sie um oder löscht sie.
 
 <br clear="right">
 

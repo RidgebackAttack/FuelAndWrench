@@ -4,12 +4,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.ClipData
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.DragIndicator
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.key
@@ -68,11 +70,20 @@ import kotlinx.serialization.json.Json
 
 /** Ein Feld im Fahrzeug-Steckbrief: vordefinierter Schlüssel ([Specs.keys]) oder eigenes Feld mit [label]. */
 @Serializable
-data class SpecField(val k: String, val v: String, val label: String = "")
+data class SpecField(val k: String, val v: String, val label: String = "") {
+    /** Abschnitts-Überschrift ([v] = Titel) oder einfache Trennlinie. */
+    val isSection get() = k == Specs.SECTION
+    val isLine get() = k == Specs.LINE
+    val isSeparator get() = isSection || isLine
+}
 
 /** Fahrzeug-Steckbrief: Ölsorte, Reifendruck, Teilenummern, FIN … – griffbereit und per Antippen kopierbar. */
 object Specs {
     const val CUSTOM = "custom"
+    /** Abschnitt mit Überschrift: alle folgenden Einträge bis zur nächsten Linie bzw. zum nächsten Abschnitt gehören dazu. */
+    const val SECTION = "#section"
+    /** Trennlinie ohne Überschrift (Wert ist ein Platzhalter, weil leere Felder nicht gespeichert werden). */
+    const val LINE = "#line"
     private val json = Json { ignoreUnknownKeys = true }
 
     private val names: Map<String, Int> = mapOf(
@@ -173,11 +184,27 @@ fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
     item(key = "specs") {
         val ctx = LocalContext.current
         var all by rememberSaveable(v.id) { mutableStateOf(false) }
-        val shown = if (all) fields else fields.take(SPECS_PREVIEW)
+        val entries = fields.count { !it.isSeparator }
+        // Vorschau: die ersten Einträge samt der Abschnitte dazwischen
+        val shown = if (all) fields else run {
+            var n = 0
+            fields.takeWhile { f -> (f.isSeparator || n++ < SPECS_PREVIEW) }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 4.dp)) {
                 shown.forEachIndexed { i, f ->
-                    if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                    if (f.isSection) {
+                        Text(
+                            f.v, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = if (i > 0) 14.dp else 6.dp, bottom = 2.dp),
+                        )
+                        return@forEachIndexed
+                    }
+                    if (f.isLine) {
+                        HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
+                        return@forEachIndexed
+                    }
+                    if (i > 0 && !shown[i - 1].isSeparator) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
                     val name = Specs.name(f)
                     Row(
                         Modifier.fillMaxWidth().clickable { copyToClipboard(ctx, name, f.v) }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -193,9 +220,9 @@ fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
                         )
                     }
                 }
-                if (fields.size > SPECS_PREVIEW) {
+                if (entries > SPECS_PREVIEW) {
                     TextButton(onClick = { all = !all }, modifier = Modifier.padding(horizontal = 4.dp)) {
-                        Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, fields.size))
+                        Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, entries))
                     }
                 }
             }
@@ -219,8 +246,11 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
     val values = rememberSaveable(saver = StringMapSaver) { mutableStateMapOf<String, String>() }
     // eigene Felder als „Kennung␟Bezeichnung␟Wert“, damit sie den Neuaufbau der Activity überstehen
     var custom by rememberSaveable { mutableStateOf(listOf<String>()) }
-    // Reihenfolge als Kennungen: Schlüssel der vordefinierten Felder bzw. „c:…“ für eigene
+    // Reihenfolge als Kennungen: Schlüssel der vordefinierten Felder, „c:…“ für eigene, „s:…“ für Abschnitte/Linien
     var order by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // Abschnitte und Linien als „s:Kennung␟Überschrift“ (leere Überschrift = Linie)
+    var seps by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var editSep by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(vehicleId) {
         val v = repo.getVehicle(vehicleId) ?: return@LaunchedEffect
         vehicle = v
@@ -228,8 +258,13 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
         loaded = true
         val ids = mutableListOf<String>()
         val cs = mutableListOf<String>()
+        val ss = mutableListOf<String>()
         Specs.of(v).forEach { f ->
-            if (f.k == Specs.CUSTOM) {
+            if (f.isSeparator) {
+                val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
+                ss += id + SEP + (if (f.isSection) f.v else "")
+                ids += id
+            } else if (f.k == Specs.CUSTOM) {
                 val id = "c:" + java.util.UUID.randomUUID().toString().take(8)
                 cs += id + SEP + f.label + SEP + f.v
                 ids += id
@@ -239,16 +274,19 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
             }
         }
         custom = cs
+        seps = ss
         order = ids
     }
     fun customParts(e: String) = e.split(SEP, limit = 3).let { Triple(it[0], it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }
+    fun sepTitle(id: String) = seps.firstOrNull { it.startsWith(id + SEP) }?.substringAfter(SEP) ?: ""
+    val sepIds = seps.map { it.substringBefore(SEP) }
     val v = vehicle
     // Ausgefüllte Einträge in Anzeigereihenfolge: bekannte Reihenfolge, neu ausgefüllte hinten an
     val filled: List<String> = run {
         val keys = (if (v != null) Specs.keys(v.vehicleType) else emptyList()) + values.keys.sorted()
         val all = keys.distinct().filter { (values[it] ?: "").isNotBlank() } +
             custom.map { customParts(it) }.filter { it.third.isNotBlank() }.map { it.first }
-        order.filter { it in all } + all.filter { it !in order }
+        order.filter { it in all || it in sepIds } + all.filter { it !in order } + sepIds.filter { it !in order }
     }
     fun labelOf(id: String): String =
         if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }?.second?.ifBlank { str(R.string.specs_custom) } ?: ""
@@ -265,7 +303,10 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                     IconButton(onClick = {
                         val cur0 = vehicle ?: return@IconButton
                         val list = filled.map { id ->
-                            if (id.startsWith("c:")) {
+                            if (id.startsWith("s:")) {
+                                val t = sepTitle(id).trim()
+                                if (t.isBlank()) SpecField(Specs.LINE, "—") else SpecField(Specs.SECTION, t)
+                            } else if (id.startsWith("c:")) {
                                 val (_, label, value) = customParts(custom.first { customParts(it).first == id })
                                 SpecField(Specs.CUSTOM, value.trim(), label.trim().ifBlank { str(R.string.specs_custom) })
                             } else SpecField(id, (values[id] ?: "").trim())
@@ -287,12 +328,26 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(str(R.string.specs_info), style = MaterialTheme.typography.bodySmall)
-            if (filled.size > 1) {
-                SectionTitle(str(R.string.specs_order))
-                Text(str(R.string.specs_order_info), style = MaterialTheme.typography.bodySmall)
-                ReorderList(filled, { labelOf(it) }, { valueOf(it) }) { order = it }
-                HorizontalDivider()
+            SectionTitle(str(R.string.specs_order))
+            Text(str(R.string.specs_order_info), style = MaterialTheme.typography.bodySmall)
+            if (filled.isNotEmpty()) {
+                ReorderList(
+                    filled, { labelOf(it) }, { valueOf(it) },
+                    sepTitle = { if (it.startsWith("s:")) sepTitle(it) else null },
+                    onEditSep = { editSep = it },
+                ) { order = it }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
+                    seps = seps + (id + SEP + str(R.string.specs_section_new)); order = filled + id; editSep = id
+                }) { Text(str(R.string.specs_add_section)) }
+                OutlinedButton(onClick = {
+                    val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
+                    seps = seps + (id + SEP); order = filled + id
+                }) { Text(str(R.string.specs_add_line)) }
+            }
+            HorizontalDivider()
             // vordefinierte Felder; Werte der anderen Fahrzeugart (z. B. nach Umstellung) bleiben sichtbar
             val keys = Specs.keys(v.vehicleType) + values.keys.filter { it !in Specs.keys(v.vehicleType) }.sorted()
             keys.forEach { k ->
@@ -330,71 +385,154 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
             }
         }
     }
+
+    // Abschnitt umbenennen, zur Linie machen (Überschrift leeren) oder löschen
+    editSep?.let { id ->
+        var title by remember(id) { mutableStateOf(sepTitle(id)) }
+        AlertDialog(
+            onDismissRequest = { editSep = null },
+            title = { Text(str(R.string.specs_section)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(title, { title = it.replace(SEP, "") }, singleLine = true, label = { Text(str(R.string.specs_section_title)) }, modifier = Modifier.fillMaxWidth())
+                    Text(str(R.string.specs_section_info), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { seps = seps.map { if (it.startsWith(id + SEP)) id + SEP + title.trim() else it }; editSep = null }) { Text(str(R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { seps = seps.filterNot { it.startsWith(id + SEP) }; order = order - id; editSep = null }) {
+                    Text(str(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+        )
+    }
 }
 
 /**
- * Einträge per Ziehen am Griff (oder lange drücken) verschieben. Keine Lazy-Liste, weil sie in einer
- * scrollbaren Spalte steckt; der Steckbrief hat nur wenige Dutzend Einträge.
+ * Einträge stufenlos am Griff ziehen (ohne langes Drücken). Abschnitts-Überschriften nehmen ihre Einträge mit;
+ * Linien und einzelne Einträge wandern allein. Keine Lazy-Liste, weil sie in einer scrollbaren Spalte steckt.
  */
 @Composable
-private fun ReorderList(ids: List<String>, label: (String) -> String, value: (String) -> String, onMove: (List<String>) -> Unit) {
-    var dragging by remember { mutableStateOf<String?>(null) }
+private fun ReorderList(
+    ids: List<String>, label: (String) -> String, value: (String) -> String,
+    sepTitle: (String) -> String?, onEditSep: (String) -> Unit, onMove: (List<String>) -> Unit,
+) {
+    var dragging by remember { mutableStateOf<Set<String>>(emptySet()) }
     var offset by remember { mutableFloatStateOf(0f) }
     val heights = remember { mutableStateMapOf<String, Int>() }
-    // aktuelle Liste für die Gesten (die Lambdas überleben Neukompositionen)
     val current by rememberUpdatedState(ids)
+    fun isHeader(id: String) = sepTitle(id)?.isNotBlank() == true
+    fun isSep(id: String) = sepTitle(id) != null
     Card(Modifier.fillMaxWidth()) {
-        Column {
-            ids.forEachIndexed { i, id -> key(id) {
-                val isDragged = dragging == id
+        Column(Modifier.padding(vertical = 4.dp)) {
+            ids.forEach { id -> key(id) {
+                val dragged = id in dragging
+                val sep = sepTitle(id)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .zIndex(if (isDragged) 1f else 0f)
-                        .graphicsLayer { translationY = if (isDragged) offset else 0f }
-                        .background(if (isDragged) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .zIndex(if (dragged) 1f else 0f)
+                        .graphicsLayer { translationY = if (dragged) offset else 0f }
+                        .background(if (dragged) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .onGloballyPositioned { heights[id] = it.size.height }
-                        .pointerInput(id) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { dragging = id; offset = 0f },
-                                onDragEnd = { dragging = null; offset = 0f },
-                                onDragCancel = { dragging = null; offset = 0f },
-                            ) { change, drag ->
-                                change.consume()
-                                offset += drag.y
-                                val list = current.toMutableList()
-                                val idx = list.indexOf(id)
-                                val next = list.getOrNull(idx + 1)
-                                val prev = list.getOrNull(idx - 1)
-                                if (next != null && offset > (heights[next] ?: 0) / 2f) {
-                                    offset -= heights[next] ?: 0
-                                    list.removeAt(idx); list.add(idx + 1, id); onMove(list)
-                                } else if (prev != null && offset < -(heights[prev] ?: 0) / 2f) {
-                                    offset += heights[prev] ?: 0
-                                    list.removeAt(idx); list.add(idx - 1, id); onMove(list)
-                                }
-                            }
-                        }
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                        .padding(end = 4.dp, top = if (sep != null) 4.dp else 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Default.DragHandle, contentDescription = str(R.string.specs_move),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp),
+                        Icons.Default.DragIndicator, contentDescription = str(R.string.specs_move),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .size(40.dp)
+                            .pointerInput(id) {
+                                detectDragGestures(
+                                    onDragStart = {
+                                        offset = 0f
+                                        dragging = SpecOrder.block(current, id, ::isSep, ::isHeader).toSet()
+                                    },
+                                    onDragEnd = { dragging = emptySet(); offset = 0f },
+                                    onDragCancel = { dragging = emptySet(); offset = 0f },
+                                ) { change, drag ->
+                                    change.consume()
+                                    offset += drag.y
+                                    val h = { l: List<String> -> l.sumOf { heights[it] ?: 0 } }
+                                    SpecOrder.step(current, id, offset, h, ::isSep, ::isHeader)?.let { (list, shift) ->
+                                        offset += shift
+                                        onMove(list)
+                                    }
+                                }
+                            }
+                            .padding(8.dp),
                     )
-                    Column(Modifier.weight(1f)) {
-                        Text(label(id), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value(id), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                    when {
+                        sep == null -> Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                            Text(label(id), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(value(id), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        }
+                        sep.isBlank() -> HorizontalDivider(Modifier.weight(1f), thickness = 2.dp, color = MaterialTheme.colorScheme.outline)
+                        else -> Text(sep, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                     }
-                    // Alternativ ohne Ziehen: Pfeile
-                    IconButton(enabled = i > 0, onClick = {
-                        onMove(ids.toMutableList().also { it.removeAt(i); it.add(i - 1, id) })
-                    }) { Icon(Icons.Default.KeyboardArrowUp, contentDescription = str(R.string.move_up)) }
-                    IconButton(enabled = i < ids.size - 1, onClick = {
-                        onMove(ids.toMutableList().also { it.removeAt(i); it.add(i + 1, id) })
-                    }) { Icon(Icons.Default.KeyboardArrowDown, contentDescription = str(R.string.move_down)) }
+                    if (sep != null) IconButton(onClick = { onEditSep(id) }) {
+                        Icon(Icons.Default.Edit, contentDescription = str(R.string.edit), modifier = Modifier.size(18.dp))
+                    }
                 }
             } }
         }
+    }
+}
+
+/** Reine Logik des Verschiebens (testbar): Blöcke bilden und um eine Einheit weiterschieben. */
+object SpecOrder {
+    /** Was beim Ziehen mitwandert: bei einer Überschrift sie samt Einträgen bis zur nächsten Linie/Überschrift. */
+    fun block(list: List<String>, id: String, isSep: (String) -> Boolean, isHeader: (String) -> Boolean): List<String> {
+        val i = list.indexOf(id)
+        if (i < 0 || !isHeader(id)) return listOf(id)
+        var j = i + 1
+        while (j < list.size && !isSep(list[j])) j++
+        return list.subList(i, j)
+    }
+
+    /**
+     * Ein Schritt: liegt der gezogene Block weiter als die halbe Höhe der Nachbar-Einheit verschoben, tauschen beide.
+     * Einzelne Einträge tauschen mit dem Nachbarn; ein Abschnitt springt über ganze Nachbarabschnitte, damit er
+     * keine fremden Einträge übernimmt. Gibt die neue Liste und die Korrektur des Versatzes zurück.
+     */
+    fun step(
+        list: List<String>, id: String, offset: Float, height: (List<String>) -> Int,
+        isSep: (String) -> Boolean, isHeader: (String) -> Boolean,
+    ): Pair<List<String>, Float>? {
+        val block = block(list, id, isSep, isHeader)
+        val start = list.indexOf(id)
+        if (start < 0) return null
+        val end = start + block.size
+        val moveSection = isHeader(id)
+        if (offset > 0 && end < list.size) {
+            val next = if (moveSection) unitAt(list, end, isSep, isHeader) else listOf(list[end])
+            val h = height(next)
+            if (offset > h / 2f) return (list.subList(0, start) + next + block + list.subList(end + next.size, list.size)) to -h.toFloat()
+        }
+        if (offset < 0 && start > 0) {
+            val prev = if (moveSection) unitEndingAt(list, start - 1, isSep, isHeader) else listOf(list[start - 1])
+            val h = height(prev)
+            if (offset < -h / 2f) {
+                val ps = start - prev.size
+                return (list.subList(0, ps) + block + prev + list.subList(end, list.size)) to h.toFloat()
+            }
+        }
+        return null
+    }
+
+    private fun unitAt(list: List<String>, i: Int, isSep: (String) -> Boolean, isHeader: (String) -> Boolean) =
+        if (isHeader(list[i])) block(list, list[i], isSep, isHeader) else listOf(list[i])
+
+    /** Einheit, die bei [i] endet: der ganze Abschnitt, falls [i] zu einem gehört, sonst das einzelne Element. */
+    private fun unitEndingAt(list: List<String>, i: Int, isSep: (String) -> Boolean, isHeader: (String) -> Boolean): List<String> {
+        if (isSep(list[i]) && !isHeader(list[i])) return listOf(list[i])
+        var h = i
+        while (h >= 0 && !isSep(list[h])) h--
+        if (h < 0 || !isHeader(list[h])) return listOf(list[i])
+        return list.subList(h, i + 1)
     }
 }
