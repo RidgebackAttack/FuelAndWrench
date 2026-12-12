@@ -521,7 +521,7 @@ fun ServiceEditScreen(nav: NavController, vehicleId: String, serviceId: String) 
                     if (oilChange) NumberField(str(R.string.oil_filled_amount), oilAmount, { oilAmount = it }, suffix = OilStats.unit(veh))
                 }
             }
-            NumberField(str(R.string.odometer), odometer, { odometer = it }, suffix = Units.dist(veh), decimal = false)
+            ObdOdometerField(veh, isNew, loaded, odometer) { odometer = it }
             if (showMore) NumberField(str(R.string.cost), cost, { cost = it }, suffix = Units.cur(veh))
             if (category == "Reifen" && tireSets.isNotEmpty()) {
                 SectionTitle(str(R.string.wheel_change))

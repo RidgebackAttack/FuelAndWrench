@@ -60,4 +60,12 @@ class ObdParseTest {
         val m = ObdParse.kmMatches(intArrayOf(0x17, 0x80, 0xAE), 154_027)
         assertTrue(m.any { it.contains("×0,1") })
     }
+
+    @Test
+    fun bmwOdometerFrm() {
+        // Fußraummodul, Kennung 1700: 02 59 4B = 153.931 km
+        assertEquals(153_931, ObdParse.bmwKm("672 F1 06 62 17 00 02 59 4B", 0x72))
+        assertNull(ObdParse.bmwKm("672F1037F2231", 0x72))
+        assertNull(ObdParse.bmwKm("NO DATA", 0x72))
+    }
 }

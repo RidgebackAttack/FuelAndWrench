@@ -1,0 +1,256 @@
+package de.spritbuch.app
+
+import android.annotation.SuppressLint
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
+
+/**
+ * Eine offene Verbindung zum Adapter, die den Kilometerstand liest.
+ * Zuerst der Standardwert (PID A6), sonst bei Autos BMW-Fußraummodul (Kennung 1700).
+ */
+class ObdSession(private val elm: Elm327, private val bike: Boolean, var method: String) {
+    private var mode = ""
+
+    suspend fun km(): Int? {
+        if (mode.isEmpty()) {
+            elm.cmd("ATZ", 3000)
+            for (c in listOf("ATE0", "ATL0", "ATS0", "ATH0")) elm.cmd(c)
+            mode = "std"
+        }
+        if (method != "bmw") {
+            standard()
+            val r = elm.cmd("01A6", if (method == "a6") 2000 else 8000)
+            ObdParse.mode01(r, 0xA6)?.let { ObdParse.odometer(it) }?.takeIf { it > 0 }?.let { method = "a6"; return it.roundToInt() }
+            if (method == "a6") return null
+        }
+        if (bike) return null
+        bmw()
+        val km = ObdParse.bmwKm(elm.cmd("7203221700000000", 600), 0x72)
+        if (km != null) method = "bmw"
+        return km
+    }
+
+    private suspend fun standard() {
+        if (mode == "std") { if (method.isEmpty()) elm.cmd("ATSP0"); return }
+        for (c in listOf("ATCAF1", "ATH0", "ATSP0")) elm.cmd(c)
+        mode = "std"
+    }
+
+    private suspend fun bmw() {
+        if (mode == "bmw") return
+        for (c in listOf("ATSP6", "ATH1", "ATCAF0", "ATSH6F1", "ATAL", "ATST19", "ATCRA672")) elm.cmd(c)
+        mode = "bmw"
+    }
+
+    fun close() = elm.close()
+}
+
+/** Kilometerstand eines Fahrzeugs einmalig lesen (z. B. beim Anlegen eines Eintrags). */
+object ObdReader {
+    private val lock = Mutex()
+
+    @SuppressLint("MissingPermission")
+    fun device(ctx: Context, vehicleId: String): BluetoothDevice? {
+        val addr = ObdPrefs.adapter(ctx, vehicleId).ifEmpty { return null }
+        if (!hasBtPermission(ctx)) return null
+        return runCatching { ctx.getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(addr) }.getOrNull()
+    }
+
+    /** Liest und merkt sich den Stand; null, wenn Adapter oder Fahrzeug nicht antworten. */
+    suspend fun read(ctx: Context, vehicleId: String, timeoutMs: Long = 20_000): Int? {
+        // Läuft gerade die Fahrt-Erkennung, deren Verbindung nutzen (der Adapter erlaubt nur eine)
+        if (ObdDriveService.runningFor(vehicleId)) return ObdDriveService.readNow(vehicleId)
+        val dev = device(ctx, vehicleId) ?: return null
+        val bike = ctx.repo.db.vehicles().get(vehicleId)?.vehicleType == "Motorrad"
+        return lock.withLock {
+            withTimeoutOrNull(timeoutMs) {
+                var s: ObdSession? = null
+                try {
+                    s = ObdSession(Elm327.connect(dev), bike, ObdPrefs.method(ctx, vehicleId))
+                    s.km()?.also { remember(ctx, vehicleId, it, s.method) }
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    DebugLog.info("OBD: ${e.javaClass.simpleName} ${e.message}")
+                    null
+                } finally {
+                    s?.close()
+                }
+            }
+        }
+    }
+
+    fun remember(ctx: Context, vehicleId: String, km: Int, method: String) {
+        ObdPrefs.setLast(ctx, vehicleId, km, System.currentTimeMillis())
+        if (method.isNotEmpty() && method != ObdPrefs.method(ctx, vehicleId)) ObdPrefs.setMethod(ctx, vehicleId, method)
+    }
+}
+
+/**
+ * Läuft, solange das Handy mit der Freisprecheinrichtung bzw. dem Helm-Headset verbunden ist,
+ * und liest alle 90 Sekunden den Kilometerstand. Beim Trennen wird ein letztes Mal gelesen.
+ */
+class ObdDriveService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var loop: Job? = null
+    private var vehicleId = ""
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val id = intent?.getStringExtra(EXTRA_VEHICLE) ?: vehicleId
+        when (intent?.action) {
+            ACTION_STOP -> {
+                if (loop == null) { stopSelf(); return START_NOT_STICKY }
+                scope.launch {
+                    loop?.cancel()
+                    // Letzte Lesung kurz nach dem Abstellen: die Steuergeräte sind meist noch wach
+                    withTimeoutOrNull(10_000) { session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method) } } }
+                    finish()
+                }
+            }
+            else -> {
+                if (id.isEmpty()) { stopSelf(); return START_NOT_STICKY }
+                startInForeground(id)
+                if (loop?.isActive == true && id == vehicleId) return START_NOT_STICKY
+                loop?.cancel()
+                vehicleId = id
+                running = this
+                loop = scope.launch { drive() }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    private var session: ObdSession? = null
+    private val lock = Mutex()
+
+    private suspend fun drive() {
+        val started = System.currentTimeMillis()
+        val v = repo.db.vehicles().get(vehicleId)
+        val bike = v?.vehicleType == "Motorrad"
+        runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(v?.name ?: "")) }
+        while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
+            val km = lock.withLock {
+                runCatching {
+                    val s = session ?: ObdReader.device(this, vehicleId)?.let {
+                        ObdSession(Elm327.connect(it), bike, ObdPrefs.method(this, vehicleId))
+                    }?.also { session = it }
+                    s?.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) }
+                }.onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    session?.close(); session = null
+                }.getOrNull()
+            }
+            delay(if (km != null) INTERVAL_MS else RETRY_MS)
+        }
+        finish()
+    }
+
+    /** Für ObdReader: über die bestehende Verbindung lesen. */
+    private suspend fun readVia(id: String): Int? {
+        if (id != vehicleId) return null
+        val s = session ?: return null
+        return withTimeoutOrNull(8_000) { lock.withLock { runCatching { s.km() }.getOrNull() } }
+            ?.also { ObdReader.remember(this, vehicleId, it, s.method) }
+    }
+
+    private fun finish() {
+        session?.close(); session = null
+        running = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        session?.close()
+        if (running === this) running = null
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun startInForeground(id: String) {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.obd_channel), NotificationManager.IMPORTANCE_LOW))
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+        ServiceCompat.startForeground(this, NOTIF_ID, notification(""), type)
+    }
+
+    private fun notification(name: String): android.app.Notification {
+        val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
+            android.app.PendingIntent.getActivity(this, 7, it, android.app.PendingIntent.FLAG_IMMUTABLE)
+        }
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Fuel & Wrench")
+            .setContentText(if (name.isEmpty()) getString(R.string.obd_notif_plain) else getString(R.string.obd_notif_text, name))
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(open)
+            .build()
+    }
+
+    companion object {
+        const val ACTION_START = "de.spritbuch.app.OBD_START"
+        const val ACTION_STOP = "de.spritbuch.app.OBD_STOP"
+        const val EXTRA_VEHICLE = "vehicle"
+        private const val CHANNEL = "obd"
+        private const val NOTIF_ID = 4812
+        private const val INTERVAL_MS = 90_000L
+        private const val RETRY_MS = 30_000L
+        private const val MAX_MS = 8 * 3_600_000L
+
+        @Volatile private var running: ObdDriveService? = null
+
+        suspend fun readNow(vehicleId: String): Int? = running?.readVia(vehicleId)
+        fun runningFor(vehicleId: String) = running?.vehicleId == vehicleId
+
+        fun start(ctx: Context, vehicleId: String) = runCatching {
+            ContextCompat.startForegroundService(
+                ctx, Intent(ctx, ObdDriveService::class.java).setAction(ACTION_START).putExtra(EXTRA_VEHICLE, vehicleId),
+            )
+        }.onFailure { DebugLog.info("OBD: Dienst nicht gestartet: ${it.javaClass.simpleName}") }
+
+        fun stop(ctx: Context) {
+            if (running == null) return
+            runCatching { ctx.startService(Intent(ctx, ObdDriveService::class.java).setAction(ACTION_STOP)) }
+        }
+    }
+}
+
+/** Erkennt Fahrtbeginn und -ende an der Bluetooth-Verbindung zur Freisprecheinrichtung bzw. zum Helm-Headset. */
+class ObdTriggerReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val dev = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
+        val ids = ObdPrefs.vehiclesForTrigger(ctx, dev.address)
+        if (ids.isEmpty()) return
+        when (intent.action) {
+            BluetoothDevice.ACTION_ACL_CONNECTED -> ObdDriveService.start(ctx, ids.first())
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> ObdDriveService.stop(ctx)
+        }
+    }
+}

@@ -64,9 +64,32 @@ object ObdPrefs {
     fun adapter(ctx: Context, vehicleId: String): String = sp(ctx).getString("adapter.$vehicleId", "") ?: ""
     fun setAdapter(ctx: Context, vehicleId: String, address: String) = sp(ctx).edit().putString("adapter.$vehicleId", address).apply()
 
-    /** Bluetooth-Gerät, dessen Verbindung eine Fahrt anzeigt (Freisprecheinrichtung, Helm-Headset) – für später. */
+    /** Bluetooth-Gerät, dessen Verbindung eine Fahrt anzeigt (Freisprecheinrichtung, Helm-Headset). */
     fun trigger(ctx: Context, vehicleId: String): String = sp(ctx).getString("trigger.$vehicleId", "") ?: ""
     fun setTrigger(ctx: Context, vehicleId: String, address: String) = sp(ctx).edit().putString("trigger.$vehicleId", address).apply()
+
+    /** Kilometerstand automatisch lesen (während der Fahrt und beim Anlegen von Einträgen). */
+    fun auto(ctx: Context, vehicleId: String): Boolean = sp(ctx).getBoolean("auto.$vehicleId", false)
+    fun setAuto(ctx: Context, vehicleId: String, on: Boolean) = sp(ctx).edit().putBoolean("auto.$vehicleId", on).apply()
+
+    /** Weg, der zuletzt funktioniert hat: „a6“ (Standard) oder „bmw“ (Fußraummodul). */
+    fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""
+    fun setMethod(ctx: Context, vehicleId: String, m: String) = sp(ctx).edit().putString("method.$vehicleId", m).apply()
+
+    /** Zuletzt gelesener Kilometerstand (in km) und Zeitpunkt. */
+    fun lastKm(ctx: Context, vehicleId: String): Int = sp(ctx).getInt("km.$vehicleId", 0)
+    fun lastAt(ctx: Context, vehicleId: String): Long = sp(ctx).getLong("at.$vehicleId", 0L)
+    fun setLast(ctx: Context, vehicleId: String, km: Int, at: Long) =
+        sp(ctx).edit().putInt("km.$vehicleId", km).putLong("at.$vehicleId", at).apply()
+
+    /** Fahrzeuge, deren Fahrt an diesem Gerät erkannt wird. */
+    fun vehiclesForTrigger(ctx: Context, address: String): List<String> =
+        sp(ctx).all.keys.filter { it.startsWith("trigger.") && sp(ctx).getString(it, "") == address }
+            .map { it.removePrefix("trigger.") }
+            .filter { auto(ctx, it) && adapter(ctx, it).isNotEmpty() }
+
+    /** Bereit zum automatischen Lesen? */
+    fun ready(ctx: Context, vehicleId: String) = auto(ctx, vehicleId) && adapter(ctx, vehicleId).isNotEmpty()
 }
 
 /** Reine Auswertung der Adapter-Antworten (ohne Bluetooth, testbar). */
@@ -159,6 +182,13 @@ object ObdParse {
     }
 
     fun hex(b: IntArray) = b.joinToString(" ") { "%02X".format(it) }
+
+    /** BMW: Kilometerstand aus der Kennung 1700 (drei Bytes, km). */
+    fun bmwKm(resp: String, ecu: Int): Int? {
+        val r = uds(resp, ecu, 0x1700) ?: return null
+        if (!r.ok || r.data.size < 3) return null
+        return ((r.data[0] shl 16) or (r.data[1] shl 8) or r.data[2]).takeIf { it in 1..2_000_000 }
+    }
 }
 
 /** Verbindung zu einem ELM327 über klassisches Bluetooth (SPP). */
@@ -292,27 +322,27 @@ class ObdProbe(
     }
 }
 
-private fun hasBtPermission(ctx: Context) =
+internal fun hasBtPermission(ctx: Context) =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
 @SuppressLint("MissingPermission")
-private fun bondedDevices(ctx: Context): List<BluetoothDevice> =
+internal fun bondedDevices(ctx: Context): List<BluetoothDevice> =
     if (!hasBtPermission(ctx)) emptyList()
     else runCatching {
         ctx.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices?.toList().orEmpty()
     }.getOrDefault(emptyList()).sortedBy { runCatching { it.name }.getOrNull() ?: "" }
 
 @SuppressLint("MissingPermission")
-private fun BluetoothDevice.label(): String {
+internal fun BluetoothDevice.label(): String {
     val n = runCatching { name }.getOrNull() ?: "?"
     return "$n (…${address.takeLast(5)})"
 }
 
-/** Einstellungsseite „OBD2-Adapter“: Testlauf mit Protokoll. */
+/** Testseite: Testlauf mit Protokoll. */
 @SuppressLint("MissingPermission")
 @Composable
-fun ObdSection() {
+fun ObdTestSection() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())

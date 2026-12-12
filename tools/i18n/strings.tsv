@@ -861,3 +861,19 @@ obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-st
 obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.
 obd_run	Test	Testen	Test
 obd_connect_failed	No connection to the adapter. Is it plugged in and switched on?	Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?	Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?
+obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.	Solange dein Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.
+obd_trigger	Detect drive by	Fahrt erkennen an	Genkend kørsel ved
+obd_trigger_bike	Detect ride by (e.g. helmet headset)	Fahrt erkennen an (z. B. Helm-Headset)	Genkend kørsel ved (f.eks. hjelmheadset)
+obd_none	not selected	nicht gewählt	ikke valgt
+obd_auto	Read odometer automatically	Kilometerstand automatisch lesen	Læs kilometertal automatisk
+obd_last	Last read: %1$s · %2$s	Zuletzt gelesen: %1$s · %2$s	Sidst læst: %1$s · %2$s
+obd_test_link	Test adapter	Adapter testen	Test adapter
+obd_reading	Reading odometer from the vehicle …	Lese Kilometerstand vom Fahrzeug …	Læser kilometertal fra køretøjet …
+obd_read_failed	No answer – ignition on?	Keine Antwort – Zündung an?	Intet svar – tænding slået til?
+obd_read_ago	Read from the vehicle %1$s	Vom Fahrzeug gelesen %1$s	Læst fra køretøjet %1$s
+obd_read_again	read again	neu lesen	læs igen
+obd_just_now	just now	gerade eben	lige nu
+obd_minutes	%1$d min ago	vor %1$d Min.	for %1$d min. siden
+obd_channel	Odometer while driving	Kilometerstand während der Fahrt	Kilometertal under kørsel
+obd_notif_text	%1$s · reading odometer	%1$s · Kilometerstand wird mitgelesen	%1$s · kilometertal læses med
+obd_notif_plain	Reading odometer	Kilometerstand wird mitgelesen	Kilometertal læses med

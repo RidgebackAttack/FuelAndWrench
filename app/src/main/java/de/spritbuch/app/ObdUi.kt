@@ -1,0 +1,189 @@
+package de.spritbuch.app
+
+import android.Manifest
+import android.bluetooth.BluetoothDevice
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.SettingsInputComponent
+import androidx.compose.material.icons.filled.TwoWheeler
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** Einstellungsseite „OBD2-Adapter“: je Fahrzeug Adapter, Auslöse-Gerät und Automatik. */
+@Composable
+fun ObdSection(nav: NavController) {
+    val ctx = LocalContext.current
+    val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
+    var permission by remember { mutableStateOf(hasBtPermission(ctx)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = it }
+    var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
+    LaunchedEffect(permission) { devices = bondedDevices(ctx) }
+
+    Text(str(R.string.obd_auto_info), style = MaterialTheme.typography.bodyMedium)
+    if (!permission) {
+        Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
+        Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
+        return
+    }
+    if (devices.isEmpty()) Text(str(R.string.obd_no_devices), style = MaterialTheme.typography.bodySmall)
+    vehicles.filter { !it.archived }.forEach { v -> ObdVehicleCard(v, devices) }
+    Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
+    TextButton(onClick = { nav.navigate("settings/obdtest") }) {
+        Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(str(R.string.obd_test_link))
+    }
+}
+
+@Composable
+private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>) {
+    val ctx = LocalContext.current
+    var adapter by remember(v.id) { mutableStateOf(ObdPrefs.adapter(ctx, v.id)) }
+    var trigger by remember(v.id) { mutableStateOf(ObdPrefs.trigger(ctx, v.id)) }
+    var auto by remember(v.id) { mutableStateOf(ObdPrefs.auto(ctx, v.id)) }
+    val none = str(R.string.obd_none)
+    val labels = devices.map { it.label() }
+    fun labelOf(addr: String) = devices.firstOrNull { it.address == addr }?.label() ?: if (addr.isEmpty()) none else "…" + addr.takeLast(5)
+    val bike = v.vehicleType == "Motorrad"
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (bike) Icons.Default.TwoWheeler else Icons.Default.DirectionsCar, contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(v.name, style = MaterialTheme.typography.titleMedium)
+            }
+            ChoiceField(str(R.string.obd_adapter), labelOf(adapter), listOf(none) + labels) { l ->
+                adapter = devices.getOrNull(labels.indexOf(l))?.address ?: ""
+                ObdPrefs.setAdapter(ctx, v.id, adapter)
+            }
+            ChoiceField(str(if (bike) R.string.obd_trigger_bike else R.string.obd_trigger), labelOf(trigger), listOf(none) + labels) { l ->
+                trigger = devices.getOrNull(labels.indexOf(l))?.address ?: ""
+                ObdPrefs.setTrigger(ctx, v.id, trigger)
+            }
+            LabeledSwitch(str(R.string.obd_auto), auto) { auto = it; ObdPrefs.setAuto(ctx, v.id, it) }
+            val at = ObdPrefs.lastAt(ctx, v.id)
+            if (at > 0) Text(
+                str(R.string.obd_last, ObdPrefs.lastKm(ctx, v.id).toKmOf(v), at.dateTime()),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** OBD-Wert (km) in der Einheit des Fahrzeugs als Text. */
+private fun Int.toKmOf(v: Vehicle?): String = toUnitOf(v).dist(Units.dist(v))
+
+/** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
+fun Int.toUnitOf(v: Vehicle?): Int = (this / Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
+
+/**
+ * Kilometerfeld mit OBD: Bei neuen Einträgen trägt es den Stand vom Fahrzeug ein, solange
+ * man das Feld noch nicht selbst geändert hat. „Neu lesen“ fragt bei eingeschalteter Zündung frisch ab.
+ */
+@Composable
+fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String, onChange: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id = v?.id ?: ""
+    val ready = id.isNotEmpty() && ObdPrefs.ready(ctx, id)
+    var touched by rememberSaveable(id) { mutableStateOf(false) }
+    var obdValue by rememberSaveable(id) { mutableStateOf("") }
+    var obdAt by rememberSaveable(id) { mutableLongStateOf(0L) }
+    var reading by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    fun apply(km: Int, at: Long, force: Boolean) {
+        val text = km.toUnitOf(v).toString()
+        if (force || !touched) { obdValue = text; obdAt = at; onChange(text) }
+    }
+    fun readNow(force: Boolean) {
+        if (reading) return
+        reading = true; failed = false
+        scope.launch {
+            val km = ObdReader.read(ctx, id)
+            reading = false
+            if (km != null) apply(km, System.currentTimeMillis(), force) else failed = true
+        }
+    }
+    LaunchedEffect(id, ready, loaded) {
+        if (!isNew || !ready || !loaded || obdValue.isNotEmpty()) return@LaunchedEffect
+        val at = ObdPrefs.lastAt(ctx, id)
+        // Frisch gelesen (z. B. während der Fahrt): sofort eintragen, sonst beim Fahrzeug nachfragen
+        if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false) else readNow(false)
+    }
+
+    NumberField(
+        str(R.string.odometer), value, { touched = true; onChange(it) }, suffix = Units.dist(v), decimal = false,
+    )
+    if (!ready) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (obdValue.isNotEmpty() && obdValue == value) {
+            AssistChip(
+                onClick = {}, label = { Text("OBD") },
+                leadingIcon = { Icon(Icons.Default.SettingsInputComponent, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                colors = AssistChipDefaults.assistChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    leadingIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            )
+        }
+        val info = when {
+            reading -> str(R.string.obd_reading)
+            failed -> str(R.string.obd_read_failed)
+            obdValue.isNotEmpty() && obdValue == value -> str(R.string.obd_read_ago, ago(obdAt))
+            else -> null
+        }
+        info?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)) }
+            ?: Spacer(Modifier.weight(1f))
+        if (!reading) Text(
+            str(R.string.obd_read_again), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { readNow(true) }.padding(vertical = 8.dp),
+        )
+    }
+}
+
+private const val FRESH_MS = 30 * 60_000L
+
+private fun ago(at: Long): String {
+    val min = ((System.currentTimeMillis() - at) / 60_000L).toInt()
+    return if (min < 1) str(R.string.obd_just_now) else str(R.string.obd_minutes, min)
+}

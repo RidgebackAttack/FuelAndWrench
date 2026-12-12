@@ -397,7 +397,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
                 Spacer(Modifier.width(8.dp))
                 Text(timestamp.dateTime())
             }
-            NumberField(str(R.string.odometer), odometer, { odometer = it }, suffix = du, decimal = false)
+            ObdOdometerField(veh, isNew, loaded, odometer) { odometer = it }
             lastOdo?.let { if (it > 0) Text(str(R.string.previously, it.dist(du)), style = MaterialTheme.typography.bodySmall) }
             val charging = fuelType == ELECTRIC
             if (veh?.isPlugInHybrid == true) {

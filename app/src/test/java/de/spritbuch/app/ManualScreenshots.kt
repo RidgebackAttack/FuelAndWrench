@@ -116,6 +116,8 @@ class ManualScreenshots {
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
+        step("21-obd") { demoObd(); go("settings/obd"); waitText(s(R.string.obd_auto)) }
+        step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
@@ -124,6 +126,23 @@ class ManualScreenshots {
         }.onFailure { failed += "fahrzeugakte"; println("Fahrzeugakte: ${it.message}") }
 
         if (failed.isNotEmpty()) println("Handbuch-Screenshots ohne Ergebnis ($lang): $failed")
+    }
+
+    /** Erfundene Bluetooth-Geräte und OBD-Zuordnung für die Bilder. */
+    private fun demoObd() {
+        org.robolectric.Shadows.shadowOf(ctx as android.app.Application).grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT)
+        val ad = ctx.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter
+        fun dev(addr: String, name: String) = ad.getRemoteDevice(addr).also { org.robolectric.Shadows.shadowOf(it).setName(name) }
+        val obd = dev("00:1D:A5:00:00:01", "OBDII")
+        val car = dev("00:1D:A5:00:00:02", "Car Multimedia")
+        val helmet = dev("00:1D:A5:00:00:03", "Helmet Headset")
+        org.robolectric.Shadows.shadowOf(ad).setBondedDevices(setOf(obd, car, helmet))
+        ObdPrefs.setAdapter(ctx, DemoData.CAR, obd.address)
+        ObdPrefs.setTrigger(ctx, DemoData.CAR, car.address)
+        ObdPrefs.setAuto(ctx, DemoData.CAR, true)
+        ObdPrefs.setTrigger(ctx, DemoData.BIKE, helmet.address)
+        val km = kotlinx.coroutines.runBlocking { ctx.repo.currentOdometer(DemoData.CAR) } + 42
+        ObdPrefs.setLast(ctx, DemoData.CAR, km, System.currentTimeMillis() - 3 * 60_000L)
     }
 
     /** Ein Bild; schlägt ein Schritt fehl, fehlt nur dieses Bild. */

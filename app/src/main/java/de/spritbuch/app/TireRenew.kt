@@ -163,7 +163,7 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                 Spacer(Modifier.width(8.dp))
                 Text(timestamp.date())
             }
-            NumberField(str(R.string.odometer), odometer, { odometer = it }, suffix = Units.dist(veh), decimal = false)
+            ObdOdometerField(veh, true, loaded, odometer) { odometer = it }
             NumberField(str(R.string.cost), cost, { cost = it }, suffix = Units.cur(veh))
             OutlinedTextField(workshop, { workshop = it }, label = { Text(str(R.string.workshop)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             SectionTitle(str(R.string.tire_renew_new_tires))

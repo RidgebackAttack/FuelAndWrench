@@ -444,7 +444,8 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                 backupInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             if (section == "maintenance") MaintenanceSection(nav)
-            if (section == "obd") ObdSection()
+            if (section == "obd") ObdSection(nav)
+            if (section == "obdtest") ObdTestSection()
             if (section == "updates") {
                 if (UpdateChecker.isDirectInstall(ctx)) {
                     var updateCheck by remember { mutableStateOf(prefs.updateCheck) }
@@ -505,7 +506,8 @@ object SettingsSections {
         Section("updates", Icons.Default.SystemUpdate, R.string.set_updates, R.string.set_updates_sub),
     )
 
-    fun title(key: String?) = all.firstOrNull { it.key == key }?.let { str(it.title) } ?: str(R.string.settings)
+    fun title(key: String?) = if (key == "obdtest") str(R.string.obd_test_link)
+        else all.firstOrNull { it.key == key }?.let { str(it.title) } ?: str(R.string.settings)
 }
 
 @Composable
