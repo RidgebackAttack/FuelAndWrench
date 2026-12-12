@@ -173,9 +173,15 @@ Der **Steckbrief** sammelt, was man immer wieder sucht: Fahrgestellnummer, HSN/T
 
 In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legst du im Steckbrief oben fest: Eintrag am Griff links ziehen – stufenlos. Mit **+ Abschnitt** setzt du eine Überschrift, z. B. „Motor“ oder „Reifen“: Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Ziehen der Überschrift mit. **+ Linie** setzt eine Trennlinie, die du ebenso frei verschiebst. In der Übersicht erscheint jeder Abschnitt als eigene Karte mit Symbol, das die App passend zur Überschrift wählt; nach einer Linie beginnt eine neue Karte. Der Stift an einer Überschrift benennt sie um oder löscht sie.
 
-### OBD2-Adapter (Test)
+<br clear="right">
 
-Unter **Einstellungen → OBD2-Adapter** prüfst du, ob sich der Kilometerstand über einen Bluetooth-OBD2-Adapter (ELM327) aus dem Fahrzeug lesen lässt. Den Adapter zuerst in den Bluetooth-Einstellungen von Android koppeln, dann Fahrzeug und Adapter wählen, Zündung an und **Testen**. Für BMW der F-Reihe durchsucht die App auf Wunsch zusätzlich die Steuergeräte. Es werden nur Daten gelesen; das Ergebnis lässt sich teilen. Die Zuordnung des Adapters bleibt auf dem Gerät und wird nicht synchronisiert.
+### OBD2-Adapter: Kilometerstand automatisch
+
+<img src="img/de/21-obd.png" width="300" align="right">
+
+Unter **Einstellungen → OBD2-Adapter** ordnest du jedem Fahrzeug einen Bluetooth-OBD2-Adapter (ELM327) zu und wählst, woran die App eine Fahrt erkennt – beim Auto die Freisprecheinrichtung, beim Motorrad z. B. das Helm-Headset. Beide Geräte müssen vorher in den Bluetooth-Einstellungen von Android gekoppelt sein. Mit **Kilometerstand automatisch lesen** liest die App während der Fahrt etwa alle anderthalb Minuten mit und ein letztes Mal beim Abstellen; solange das läuft, zeigt Android eine Mitteilung.
+
+Legst du danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was du selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus deinem Fahrzeug lesen kann.
 
 <br clear="right">
 

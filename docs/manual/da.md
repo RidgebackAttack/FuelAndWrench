@@ -173,9 +173,15 @@ Med **del-ikonet** laver du **køretøjsmappen som PDF** – data, udgifter pr. 
 
 I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved bestilling af dele. **Rækkefølgen** bestemmer du øverst i databladet: træk en post i grebet til venstre. **+ Afsnit** tilføjer en overskrift, f.eks. “Motor” eller “Dæk”: posterne nedenunder hører til indtil næste linje eller afsnit og flytter med, når du trækker overskriften. **+ Linje** tilføjer en skillelinje, som du også flytter frit. I oversigten vises hvert afsnit som sit eget kort med et symbol, som appen vælger efter overskriften; efter en linje begynder et nyt kort. Blyanten ved en overskrift omdøber eller sletter den.
 
-### OBD2-adapter (test)
+<br clear="right">
 
-Under **Indstillinger → OBD2-adapter** kan du tjekke, om kilometertallet kan læses fra køretøjet via en Bluetooth-OBD2-adapter (ELM327). Par først adapteren i Androids Bluetooth-indstillinger, vælg køretøj og adapter, slå tændingen til og tryk **Test**. Til BMW F-serien kan appen også gennemsøge styreenhederne. Der læses kun data; resultatet kan deles. Valget af adapter bliver på enheden og synkroniseres ikke.
+### OBD2-adapter: kilometertal automatisk
+
+<img src="img/da/21-obd.png" width="300" align="right">
+
+Under **Indstillinger → OBD2-adapter** tildeler du hvert køretøj en Bluetooth-OBD2-adapter (ELM327) og vælger, hvad der fortæller appen, at du kører – i bilen håndfrisættet, på motorcyklen f.eks. hjelmens headset. Begge skal først parres i Androids Bluetooth-indstillinger. Med **Læs kilometertal automatisk** læser appen med cirka hvert halvandet minut under kørslen og en sidste gang, når du stopper; imens viser Android en meddelelse.
+
+Når du derefter opretter en tankning eller en serviceregistrering, står kilometertallet der allerede, markeret med **OBD**. Er den seneste værdi ældre end en halv time, spørger appen køretøjet, når skærmen åbnes (tænding slået til). **Læs igen** henter værdien når som helst; det, du selv skriver, overskrives aldrig. Appen prøver først det standardiserede kilometertal, på BMW F-serien ellers værdien fra fodrumsmodulet. Der læses kun data, og intet forlader enheden. **Test adapter** viser, hvad adapteren kan læse fra dit køretøj.
 
 <br clear="right">
 

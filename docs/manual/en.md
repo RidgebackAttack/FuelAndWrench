@@ -173,9 +173,15 @@ The **data sheet** collects what you keep looking for: VIN, manufacturer and typ
 
 In the overview, a tap **copies** the value, e.g. for the insurer or when ordering parts. Set the **order** at the top of the data sheet: drag an entry by the grip on the left. **+ Section** adds a heading, e.g. “Engine” or “Tires”: the entries below belong to it up to the next line or section and move with it when you drag the heading. **+ Line** adds a divider you can move just as freely. In the overview each section appears as its own card with an icon the app picks to match the heading; a line starts a new card. The pencil on a heading renames or deletes it.
 
-### OBD2 adapter (test)
+<br clear="right">
 
-Under **Settings → OBD2 adapter** you can check whether the odometer can be read from the vehicle through a Bluetooth OBD2 adapter (ELM327). Pair the adapter in the Android Bluetooth settings first, then pick vehicle and adapter, switch the ignition on and tap **Test**. For BMW F models the app can also search the control units. It only reads data; the result can be shared. The adapter choice stays on the device and is not synced.
+### OBD2 adapter: odometer automatically
+
+<img src="img/en/21-obd.png" width="300" align="right">
+
+Under **Settings → OBD2 adapter** you assign a Bluetooth OBD2 adapter (ELM327) to each vehicle and choose what tells the app you are driving – the hands-free kit in the car, e.g. the helmet headset on a motorcycle. Both must be paired in the Android Bluetooth settings first. With **Read odometer automatically** the app reads along about every 90 seconds while driving and once more when you stop; while it does, Android shows a notification.
+
+When you then add a refuel or service entry, the odometer is already filled in and marked **OBD**. If the last value is older than half an hour, the app asks the vehicle when the screen opens (ignition on). **Read again** fetches it anytime; what you type yourself is never overwritten. The app tries the standard odometer first, on BMW F models otherwise the value from the footwell module. It only reads data, and nothing leaves the device. **Test adapter** shows what the adapter can read from your vehicle.
 
 <br clear="right">
 
