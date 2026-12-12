@@ -255,7 +255,7 @@ private fun AxleTable(sum: TireSummary) {
     val small = MaterialTheme.typography.bodySmall
     Column(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            Spacer(Modifier.weight(1.1f))
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1.1f))
             Text(str(R.string.col_age), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(0.8f))
             Text(str(R.string.col_driven), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.1f))
             Text(str(R.string.col_tread), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.6f))
