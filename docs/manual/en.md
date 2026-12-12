@@ -129,6 +129,7 @@ Under **Service** you manage tire sets (summer, winter, all-season) with brand, 
 - **Tire age**: enter the last 4 digits of the DOT number per axle (e.g. 2321 = week 23/2021). A hint appears from 6 years, a warning from 8 years.
 - **Mileage**: from your wheel changes the app works out how far each set has been driven, in total and per season. For the mounted set it counts up to the current odometer. Together with the tread depth at mounting and storage this gives the approximate wear. If a change has no odometer reading, “at least” is shown.
 - **Remaining life**: from tread depth and wear the app estimates how far you can go until the worst wheel reaches the recommended limit – 4 mm for winter and all-season tires, 3 mm for summer tires, 2 mm for motorcycles.
+- **Tire set card**: What both axles share is shown at the top. If the axles differ (model, age, mileage, tread), a small table lists the values per axle – the tread with its source and date: mounted, stored, measured or new.
 - **Wheel change**: a service entry “Wheel change” remembers which set is fitted and, if you like, the tread depth.
 - **Seasonal reminder**: from October and from Easter the app reminds you of the change until you record it or tap “Done”. This applies only with two sets and not to all-season tires.
 

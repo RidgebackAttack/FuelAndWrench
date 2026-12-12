@@ -1,0 +1,1 @@
+Radsätze übersichtlicher: Was beide Achsen gemeinsam haben, steht einmal oben; unterscheiden sie sich, zeigt eine kleine Tabelle je Achse Alter, Laufleistung und Profil mit Herkunft (montiert, eingelagert, gemessen, neu). Dazu „Montiert seit“. Die Fahrzeugakte zeigt es ebenso.

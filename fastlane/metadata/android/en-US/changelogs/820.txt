@@ -1,0 +1,1 @@
+Clearer tyre sets: what both axles share is shown once at the top; if they differ, a small table shows age, mileage and tread per axle with its source (mounted, stored, measured, new). Plus "Mounted since". The vehicle file shows the same.
