@@ -173,6 +173,10 @@ Med **del-ikonet** laver du **køretøjsmappen som PDF** – data, udgifter pr. 
 
 I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved bestilling af dele. **Rækkefølgen** bestemmer du øverst i databladet: træk en post i grebet til venstre. **+ Afsnit** tilføjer en overskrift, f.eks. “Motor” eller “Dæk”: posterne nedenunder hører til indtil næste linje eller afsnit og flytter med, når du trækker overskriften. **+ Linje** tilføjer en skillelinje, som du også flytter frit. I oversigten vises hvert afsnit som sit eget kort med et symbol, som appen vælger efter overskriften; efter en linje begynder et nyt kort. Blyanten ved en overskrift omdøber eller sletter den.
 
+### OBD2-adapter (test)
+
+Under **Indstillinger → OBD2-adapter** kan du tjekke, om kilometertallet kan læses fra køretøjet via en Bluetooth-OBD2-adapter (ELM327). Par først adapteren i Androids Bluetooth-indstillinger, vælg køretøj og adapter, slå tændingen til og tryk **Test**. Til BMW F-serien kan appen også gennemsøge styreenhederne. Der læses kun data; resultatet kan deles. Valget af adapter bliver på enheden og synkroniseres ikke.
+
 <br clear="right">
 
 ## Motorcykel og sæsonindregistrering

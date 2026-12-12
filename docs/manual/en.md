@@ -173,6 +173,10 @@ The **data sheet** collects what you keep looking for: VIN, manufacturer and typ
 
 In the overview, a tap **copies** the value, e.g. for the insurer or when ordering parts. Set the **order** at the top of the data sheet: drag an entry by the grip on the left. **+ Section** adds a heading, e.g. “Engine” or “Tires”: the entries below belong to it up to the next line or section and move with it when you drag the heading. **+ Line** adds a divider you can move just as freely. In the overview each section appears as its own card with an icon the app picks to match the heading; a line starts a new card. The pencil on a heading renames or deletes it.
 
+### OBD2 adapter (test)
+
+Under **Settings → OBD2 adapter** you can check whether the odometer can be read from the vehicle through a Bluetooth OBD2 adapter (ELM327). Pair the adapter in the Android Bluetooth settings first, then pick vehicle and adapter, switch the ignition on and tap **Test**. For BMW F models the app can also search the control units. It only reads data; the result can be shared. The adapter choice stays on the device and is not synced.
+
 <br clear="right">
 
 ## Motorcycle and seasonal registration

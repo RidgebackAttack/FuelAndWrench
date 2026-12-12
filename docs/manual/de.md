@@ -173,6 +173,10 @@ Der **Steckbrief** sammelt, was man immer wieder sucht: Fahrgestellnummer, HSN/T
 
 In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legst du im Steckbrief oben fest: Eintrag am Griff links ziehen – stufenlos. Mit **+ Abschnitt** setzt du eine Überschrift, z. B. „Motor“ oder „Reifen“: Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Ziehen der Überschrift mit. **+ Linie** setzt eine Trennlinie, die du ebenso frei verschiebst. In der Übersicht erscheint jeder Abschnitt als eigene Karte mit Symbol, das die App passend zur Überschrift wählt; nach einer Linie beginnt eine neue Karte. Der Stift an einer Überschrift benennt sie um oder löscht sie.
 
+### OBD2-Adapter (Test)
+
+Unter **Einstellungen → OBD2-Adapter** prüfst du, ob sich der Kilometerstand über einen Bluetooth-OBD2-Adapter (ELM327) aus dem Fahrzeug lesen lässt. Den Adapter zuerst in den Bluetooth-Einstellungen von Android koppeln, dann Fahrzeug und Adapter wählen, Zündung an und **Testen**. Für BMW der F-Reihe durchsucht die App auf Wunsch zusätzlich die Steuergeräte. Es werden nur Daten gelesen; das Ergebnis lässt sich teilen. Die Zuordnung des Adapters bleibt auf dem Gerät und wird nicht synchronisiert.
+
 <br clear="right">
 
 ## Motorrad und Saisonkennzeichen

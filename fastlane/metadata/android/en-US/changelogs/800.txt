@@ -1,0 +1,1 @@
+New: OBD2 test page (Settings → OBD2 adapter). Checks whether the odometer can be read through a Bluetooth OBD2 adapter; for BMW F models also from the control units. Only reads data.

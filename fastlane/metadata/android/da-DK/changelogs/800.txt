@@ -1,0 +1,1 @@
+Nyt: OBD2-testside (Indstillinger → OBD2-adapter). Tjekker, om kilometertallet kan læses via en Bluetooth-OBD2-adapter; til BMW F-serien også fra styreenhederne. Der læses kun data.

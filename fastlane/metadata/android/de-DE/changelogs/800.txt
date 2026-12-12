@@ -1,0 +1,1 @@
+Neu: OBD2-Testseite (Einstellungen → OBD2-Adapter). Prüft, ob sich der Kilometerstand über einen Bluetooth-OBD2-Adapter aus dem Fahrzeug lesen lässt; bei BMW der F-Reihe auch aus den Steuergeräten. Es werden nur Daten gelesen.
