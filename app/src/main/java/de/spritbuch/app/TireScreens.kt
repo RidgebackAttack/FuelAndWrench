@@ -211,7 +211,13 @@ fun TireSetCard(
                     Text(str(R.string.stored_lower), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            val sum = tireSummary(v, set, tread, mileage)
+            // Profil „montiert am …“ ist bei einem montierten Satz schon durch „Montiert seit …“ gesagt
+            val sum = tireSummary(v, set, tread, mileage).let { s0 ->
+                if (!mounted || mountedSince == null) s0
+                else s0.copy(rows = s0.rows.map { r ->
+                    if (r.source?.kind == TreadKind.MOUNTED && r.source.ts.date() == mountedSince.date()) r.copy(source = null) else r
+                })
+            }
             if (sum.title.isNotBlank()) Text(sum.title)
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             if (sum.differs) {
@@ -255,27 +261,27 @@ private fun AxleTable(sum: TireSummary) {
     val small = MaterialTheme.typography.bodySmall
     Column(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(1.1f))
-            Text(str(R.string.col_age), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(0.8f))
-            Text(str(R.string.col_driven), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.1f))
-            Text(str(R.string.col_tread), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.6f))
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(0.9f))
+            Text(str(R.string.col_age), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(0.7f))
+            Text(str(R.string.col_driven), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
+            Text(str(R.string.col_tread), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(2f))
         }
         sum.rows.forEach { r ->
             Row {
-                Column(Modifier.weight(1.1f)) {
+                Column(Modifier.weight(0.9f)) {
                     Text(r.label, style = MaterialTheme.typography.labelLarge)
                     if (r.sub.isNotBlank()) Text(r.sub, style = small, color = muted)
                 }
                 Text(
-                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) } ?: "–", style = small, modifier = Modifier.weight(0.8f),
+                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) } ?: "–", style = small, modifier = Modifier.weight(0.7f),
                     color = when (r.age?.let { TireAge.level(it) }) {
                         2 -> MaterialTheme.colorScheme.error
                         1 -> MaterialTheme.colorScheme.tertiary
                         else -> androidx.compose.material3.LocalContentColor.current
                     },
                 )
-                Text(r.km ?: "–", style = small, modifier = Modifier.weight(1.1f))
-                Column(Modifier.weight(1.6f)) {
+                Text(r.km ?: "–", style = small, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(2f)) {
                     Text(r.tread ?: "–", style = small)
                     r.source?.let { Text(it.text(), style = small, color = muted) }
                 }
