@@ -838,6 +838,17 @@
     <string name="obd_channel">Kilometertal under kørsel</string>
     <string name="obd_notif_text">%1$s · kilometertal læses med</string>
     <string name="obd_notif_plain">Kilometertal læses med</string>
+    <string name="axle_front">Foran</string>
+    <string name="axle_rear">Bagved</string>
+    <string name="measured_lower">målt</string>
+    <string name="new_lower">ny</string>
+    <string name="tread_short">Mønster %1$s mm</string>
+    <string name="mounted_since">Monteret siden %1$s</string>
+    <string name="col_age">Alder</string>
+    <string name="col_driven">Kørt</string>
+    <string name="col_tread">Mønster</string>
+    <string name="tire_age_warn_hint">Dækalder: overvej udskiftning</string>
+    <string name="tire_age_old_hint">Dækalder: udskift venligst</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

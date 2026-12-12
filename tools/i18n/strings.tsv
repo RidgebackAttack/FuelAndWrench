@@ -877,3 +877,14 @@ obd_minutes	%1$d min ago	vor %1$d Min.	for %1$d min. siden
 obd_channel	Odometer while driving	Kilometerstand während der Fahrt	Kilometertal under kørsel
 obd_notif_text	%1$s · reading odometer	%1$s · Kilometerstand wird mitgelesen	%1$s · kilometertal læses med
 obd_notif_plain	Reading odometer	Kilometerstand wird mitgelesen	Kilometertal læses med
+axle_front	Front	Vorne	Foran
+axle_rear	Rear	Hinten	Bagved
+measured_lower	measured	gemessen	målt
+new_lower	new	neu	ny
+tread_short	Tread %1$s mm	Profil %1$s mm	Mønster %1$s mm
+mounted_since	Mounted since %1$s	Montiert seit %1$s	Monteret siden %1$s
+col_age	Age	Alter	Alder
+col_driven	Driven	Gefahren	Kørt
+col_tread	Tread	Profil	Mønster
+tire_age_warn_hint	Tyre age: consider replacing	Reifenalter: Austausch erwägen	Dækalder: overvej udskiftning
+tire_age_old_hint	Tyre age: please replace	Reifenalter: bitte erneuern	Dækalder: udskift venligst

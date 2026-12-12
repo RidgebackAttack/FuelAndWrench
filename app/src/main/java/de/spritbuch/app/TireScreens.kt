@@ -40,12 +40,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
-/** Letzte bekannte Profiltiefe eines Radsatzes (beim Einlagern gemessen oder beim Montieren). */
-data class SetTread(val entry: ServiceEntry, val values: Map<String, Double>, val stored: Boolean)
+/** Woher ein Profilwert stammt. */
+enum class TreadKind { MOUNTED, STORED, MEASURED, NEW }
 
+/** Quelle eines Profilwerts: Zeitpunkt und Art des Eintrags. */
+data class TreadSource(val ts: Long, val kind: TreadKind)
+
+data class SetTread(
+    val entry: ServiceEntry,
+    val values: Map<String, Double>,
+    val stored: Boolean,
+    val sources: Map<String, TreadSource> = emptyMap(),
+)
+
+/** Letzte bekannte Profiltiefe eines Radsatzes (beim Einlagern gemessen oder beim Montieren). */
 fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
+    // War der Satz vor dem Eintrag schon montiert? Dann ist ein Eintrag mit Profil eine Messung, kein Montieren.
+    val wasMounted = mutableMapOf<String, Boolean>()
+    var on: String? = null
+    for (e in tireHistory.sortedBy { it.timestamp }) {
+        wasMounted[e.id] = on == set.id
+        if (e.tireSetId.isNotBlank() || e.removedTireSetId.isNotBlank()) on = e.tireSetId.ifBlank { null }
+    }
     // Je Position der jüngste Wert – so bleibt nach dem Erneuern einer Achse das Profil der anderen erhalten
     val merged = mutableMapOf<String, Double>()
+    val sources = mutableMapOf<String, TreadSource>()
     var first: Pair<ServiceEntry, Boolean>? = null
     for (s in tireHistory.sortedByDescending { it.timestamp }) {
         val t = TreadCodec.parse(s.treadDepth)
@@ -56,12 +75,41 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
         for ((stored, m) in parts) {
             if (m.isEmpty()) continue
             if (first == null) first = s to stored
-            m.forEach { (k, mm) -> merged.putIfAbsent(k, mm) }
+            val kind = when {
+                stored -> TreadKind.STORED
+                s.renewedSetId == set.id -> TreadKind.NEW
+                wasMounted[s.id] == true -> TreadKind.MEASURED
+                else -> TreadKind.MOUNTED
+            }
+            m.forEach { (k, mm) -> if (merged.putIfAbsent(k, mm) == null) sources[k] = TreadSource(s.timestamp, kind) }
         }
     }
     val (entry, stored) = first ?: return null
     val order = listOf("VL", "VR", "HL", "HR", "V", "H")
-    return SetTread(entry, merged.toSortedMap(compareBy { order.indexOf(it).let { i -> if (i < 0) 99 else i } }), stored)
+    return SetTread(entry, merged.toSortedMap(compareBy { order.indexOf(it).let { i -> if (i < 0) 99 else i } }), stored, sources)
+}
+
+/** Seit wann der Satz montiert ist (letzter Wechsel auf diesen Satz), sonst null. */
+fun mountedSinceOf(set: TireSet, tireHistory: List<ServiceEntry>): Long? {
+    var on: String? = null
+    var since: Long? = null
+    for (e in tireHistory.sortedBy { it.timestamp }) {
+        if (e.tireSetId.isBlank() && e.removedTireSetId.isBlank()) continue
+        val next = e.tireSetId.ifBlank { null }
+        if (next == set.id && on != set.id) since = e.timestamp
+        on = next
+    }
+    return if (on == set.id) since else null
+}
+
+/** Gemeinsamer Anfang zweier Angaben (wortweise) und die abweichenden Reste, z. B. „245/40 R19“ + „98Y“/„98V“. */
+fun splitCommon(a: String, b: String): Triple<String, String, String> {
+    if (a == b) return Triple(a, "", "")
+    val ta = a.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val tb = b.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    var n = 0
+    while (n < ta.size && n < tb.size && ta[n] == tb[n]) n++
+    return Triple(ta.take(n).joinToString(" "), ta.drop(n).joinToString(" "), tb.drop(n).joinToString(" "))
 }
 
 /** Vorne mindestens 0,5 mm mehr Profil als hinten? Dann gehören die besseren Reifen nach hinten (nur Autos). */
@@ -72,9 +120,72 @@ fun betterTiresFront(tread: SetTread?): Boolean {
     return front.isNotEmpty() && rear.isNotEmpty() && front.average() - rear.average() >= 0.5
 }
 
+/** Eine Achse in der Radsatz-Karte. */
+data class AxleRow(
+    val label: String,
+    val sub: String,
+    val age: Double?,
+    val km: String?,
+    val tread: String?,
+    val source: TreadSource?,
+)
+
+/** Radsatz in Kurzform: was beide Achsen gemeinsam haben, und je Achse die Unterschiede. */
+data class TireSummary(val title: String, val rows: List<AxleRow>) {
+    /** Unterscheiden sich die Achsen in irgendetwas? Sonst reicht eine Zeile. */
+    val differs: Boolean
+        get() = rows.size == 2 && (rows[0].sub != rows[1].sub || rows[0].km != rows[1].km ||
+            rows[0].source != rows[1].source ||
+            (rows[0].age != null && rows[1].age != null && kotlin.math.abs(rows[0].age!! - rows[1].age!!) >= 0.05) ||
+            ((rows[0].age == null) != (rows[1].age == null)))
+}
+
+fun tireSummary(v: Vehicle, set: TireSet, tread: SetTread?, m: TireMileage.Result?, now: Long = now()): TireSummary {
+    val (tire, tf, tr) = splitCommon(set.frontTire, set.rearTire)
+    val (size, sf, sr) = splitCommon(set.sizeFront, set.sizeRear)
+    // Weicht schon das Modell ab, gehört die ganze Größe zur Achse (sonst liest sich der Kopf falsch)
+    val title = if (tf.isEmpty() && tr.isEmpty()) listOf(tire, size).filter { it.isNotBlank() }.joinToString(" · ")
+    else size
+    // Achs-Zusatz: nur was abweicht – bei anderem Modell das Modell, bei anderer Größe der abweichende Teil
+    fun sub(full: String, sz: String) =
+        if (tf.isEmpty() && tr.isEmpty()) sz else listOf(full, sz).filter { it.isNotBlank() }.joinToString(" · ")
+    fun km(a: TireMileage.Axle?): String? {
+        val mm = m ?: return null
+        if (mm.stints.isEmpty() && !mm.renewed) return null
+        val (k, inc) = if (mm.renewed && a != null) a.km to a.incomplete else mm.totalKm to mm.incomplete
+        return k.dist(v.distanceUnit).let { if (inc) str(R.string.tire_km_min, it) else it }
+    }
+    fun treadOf(pos: List<String>): Pair<String?, TreadSource?> {
+        val vals = pos.mapNotNull { p -> tread?.values?.get(p)?.let { p to it } }
+        if (vals.isEmpty()) return null to null
+        val src = vals.mapNotNull { tread?.sources?.get(it.first) }.maxByOrNull { it.ts }
+        return vals.joinToString(" · ") { it.second.fmt(1) } + " mm" to src
+    }
+    val (ft, fs) = treadOf(listOf("VL", "VR", "V"))
+    val (rt, rs) = treadOf(listOf("HL", "HR", "H"))
+    val rows = listOf(
+        AxleRow(str(R.string.axle_front), sub(set.frontTire, sf), TireAge.years(set.dotFront, now), km(m?.front), ft, fs),
+        AxleRow(str(R.string.axle_rear), sub(set.rearTire, sr), TireAge.years(set.dotRear, now), km(m?.rear), rt, rs),
+    )
+    return TireSummary(title, rows)
+}
+
+/** „gemessen 03.12.2026“ */
+fun TreadSource.text(): String = str(
+    when (kind) {
+        TreadKind.MOUNTED -> R.string.mounted_lower
+        TreadKind.STORED -> R.string.stored_lower
+        TreadKind.MEASURED -> R.string.measured_lower
+        TreadKind.NEW -> R.string.new_lower
+    },
+) + " " + ts.date()
+
 /** Radsatz-Karte für den Service-Reiter. */
 @Composable
-fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mileage: TireMileage.Result? = null, onClick: () -> Unit) {
+fun TireSetCard(
+    v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mileage: TireMileage.Result? = null,
+    mountedSince: Long? = null, onClick: () -> Unit,
+) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -100,38 +211,36 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
                     Text(str(R.string.stored_lower), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (set.sameAxles) {
-                if (set.frontTire.isNotBlank() || set.sizeFront.isNotBlank()) {
-                    Text(listOf(set.frontTire, set.sizeFront).filter { it.isNotBlank() }.joinToString(" · "))
-                }
+            val sum = tireSummary(v, set, tread, mileage)
+            if (sum.title.isNotBlank()) Text(sum.title)
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            if (sum.differs) {
+                AxleTable(sum)
             } else {
-                Text(str(R.string.front_prefix) + listOf(set.frontTire, set.sizeFront).filter { it.isNotBlank() }.joinToString(" · "))
-                Text(str(R.string.rear_prefix) + listOf(set.rearTire, set.sizeRear).filter { it.isNotBlank() }.joinToString(" · "))
+                // Beide Achsen gleich: eine Zeile genügt
+                val r = sum.rows.first()
+                val all = tread?.values?.values?.joinToString(" · ") { it.fmt(1) }
+                val line = listOfNotNull(
+                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) },
+                    r.km,
+                    all?.let { str(R.string.tread_short, it) + (r.source?.let { s -> " (" + s.text() + ")" } ?: "") },
+                ).joinToString(" · ")
+                if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall)
             }
-            TireAge.cardLine(set)?.let { (text, level) ->
+            TireAge.max(set)?.let { TireAge.level(it) }?.takeIf { it > 0 }?.let { lv ->
                 Text(
-                    text, style = MaterialTheme.typography.bodySmall,
-                    color = when (level) {
-                        2 -> MaterialTheme.colorScheme.error
-                        1 -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            mileage?.let { MileageLines(v, it, set.season) }
-            if (tread != null) {
-                Text(
-                    str(
-                        R.string.tread_card,
-                        tread.values.entries.joinToString(" · ") { (k, mm) -> "${posShort(k)} ${mm.fmt(1)}" },
-                        str(if (tread.stored) R.string.stored_lower else R.string.mounted_lower),
-                        tread.entry.timestamp.date(),
-                    ),
+                    str(if (lv == 2) R.string.tire_age_old_hint else R.string.tire_age_warn_hint),
                     style = MaterialTheme.typography.bodySmall,
+                    color = if (lv == 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
                 )
-            } else {
-                Text(str(R.string.no_tread_yet), style = MaterialTheme.typography.bodySmall)
             }
+            if (mounted && mountedSince != null) {
+                val since = str(R.string.mounted_since, mountedSince.date()) +
+                    (mileage?.currentKm?.takeIf { mileage.stints.size > 1 }?.let { " · " + str(R.string.tire_km_current, it.dist(v.distanceUnit)) } ?: "")
+                Text(since, style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            mileage?.let { MileageLines(v, it, set.season, kmLines = false) }
+            if (tread == null) Text(str(R.string.no_tread_yet), style = MaterialTheme.typography.bodySmall)
             if (betterTiresFront(tread)) {
                 Text(str(R.string.tire_better_rear), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
             }
@@ -139,16 +248,52 @@ fun TireSetCard(v: Vehicle, set: TireSet, mounted: Boolean, tread: SetTread?, mi
     }
 }
 
+/** Kleine Tabelle: je Achse Alter, Laufleistung, Profil mit Herkunft. */
+@Composable
+private fun AxleTable(sum: TireSummary) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val small = MaterialTheme.typography.bodySmall
+    Column(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row {
+            Spacer(Modifier.weight(1.1f))
+            Text(str(R.string.col_age), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(0.8f))
+            Text(str(R.string.col_driven), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.1f))
+            Text(str(R.string.col_tread), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1.6f))
+        }
+        sum.rows.forEach { r ->
+            Row {
+                Column(Modifier.weight(1.1f)) {
+                    Text(r.label, style = MaterialTheme.typography.labelLarge)
+                    if (r.sub.isNotBlank()) Text(r.sub, style = small, color = muted)
+                }
+                Text(
+                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) } ?: "–", style = small, modifier = Modifier.weight(0.8f),
+                    color = when (r.age?.let { TireAge.level(it) }) {
+                        2 -> MaterialTheme.colorScheme.error
+                        1 -> MaterialTheme.colorScheme.tertiary
+                        else -> androidx.compose.material3.LocalContentColor.current
+                    },
+                )
+                Text(r.km ?: "–", style = small, modifier = Modifier.weight(1.1f))
+                Column(Modifier.weight(1.6f)) {
+                    Text(r.tread ?: "–", style = small)
+                    r.source?.let { Text(it.text(), style = small, color = muted) }
+                }
+            }
+        }
+    }
+}
+
 /** Laufleistung (gesamt, aktueller Einsatz) und Abrieb als kurze Zeilen. */
 @Composable
-fun MileageLines(v: Vehicle, m: TireMileage.Result, season: String = "") {
+fun MileageLines(v: Vehicle, m: TireMileage.Result, season: String = "", kmLines: Boolean = true) {
     if (m.stints.isEmpty() && !m.renewed) return
     val per = if (v.distanceUnit == "mi") 3000 else 5000
     RemainingLine(v, m, season)
     if (m.renewed) {
         // Nach dem Erneuern einer Achse: Kilometer und Abrieb je Achse
         fun km(a: TireMileage.Axle) = a.km.dist(v.distanceUnit).let { if (a.incomplete) str(R.string.tire_km_min, it) else it }
-        Text(str(R.string.tire_km_axles, km(m.front), km(m.rear)), style = MaterialTheme.typography.bodySmall)
+        if (kmLines) Text(str(R.string.tire_km_axles, km(m.front), km(m.rear)), style = MaterialTheme.typography.bodySmall)
         val wear = listOfNotNull(
             m.front.wearPer1000?.let { str(R.string.tire_wear_front, (it * per / 1000).fmt(1)) },
             m.rear.wearPer1000?.let { str(R.string.tire_wear_rear, (it * per / 1000).fmt(1)) },
@@ -158,12 +303,14 @@ fun MileageLines(v: Vehicle, m: TireMileage.Result, season: String = "") {
         }
         return
     }
-    val total = m.totalKm.dist(v.distanceUnit)
-    Text(
-        str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, total) +
-            (m.currentKm?.takeIf { m.stints.size > 1 }?.let { " · " + str(R.string.tire_km_current, it.dist(v.distanceUnit)) } ?: ""),
-        style = MaterialTheme.typography.bodySmall,
-    )
+    if (kmLines) {
+        val total = m.totalKm.dist(v.distanceUnit)
+        Text(
+            str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, total) +
+                (m.currentKm?.takeIf { m.stints.size > 1 }?.let { " · " + str(R.string.tire_km_current, it.dist(v.distanceUnit)) } ?: ""),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     m.wearPer1000?.let { w ->
         Text(str(R.string.tire_wear, (w * per / 1000).fmt(1), per.dist(v.distanceUnit)), style = MaterialTheme.typography.bodySmall)
     }

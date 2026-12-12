@@ -838,6 +838,17 @@
     <string name="obd_channel">Odometer while driving</string>
     <string name="obd_notif_text">%1$s · reading odometer</string>
     <string name="obd_notif_plain">Reading odometer</string>
+    <string name="axle_front">Front</string>
+    <string name="axle_rear">Rear</string>
+    <string name="measured_lower">measured</string>
+    <string name="new_lower">new</string>
+    <string name="tread_short">Tread %1$s mm</string>
+    <string name="mounted_since">Mounted since %1$s</string>
+    <string name="col_age">Age</string>
+    <string name="col_driven">Driven</string>
+    <string name="col_tread">Tread</string>
+    <string name="tire_age_warn_hint">Tyre age: consider replacing</string>
+    <string name="tire_age_old_hint">Tyre age: please replace</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

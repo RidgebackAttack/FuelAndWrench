@@ -168,18 +168,27 @@ object Dossier {
             sets.forEach { set ->
                 val m = TireMileage.compute(set.id, tireHistory, odoNow)
                 val tread = lastTreadOf(set, tireHistory)
+                val sum = tireSummary(v, set, tread, m)
+                // Je Achse: Zusatz, Alter, Laufleistung, Profil mit Herkunft – bei gleichen Achsen nur eine Zeile
+                fun axleLine(r: AxleRow, all: Boolean) = listOfNotNull(
+                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) },
+                    r.km,
+                    (if (all) tread?.values?.values?.joinToString(" / ") { it.fmt(1) }?.let { "$it mm" } else r.tread?.replace(" · ", " / "))
+                        ?.let { str(R.string.col_tread) + " " + it + (r.source?.let { s -> " (" + s.text() + ")" } ?: "") },
+                ).joinToString(" · ")
+                val axleLines = if (sum.differs) sum.rows.map { r ->
+                    (r.label + (r.sub.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ": " + axleLine(r, false)).trimEnd(' ', ':')
+                } else listOf(axleLine(sum.rows.first(), true)).filter { it.isNotBlank() }
                 val lines = listOfNotNull(
-                    listOf(set.brandFront, set.modelFront, set.sizeFront).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() },
-                    if (!set.sameAxles) listOf(set.brandRear, set.modelRear, set.sizeRear).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }?.let { str(R.string.rear_axle) + ": " + it } else null,
+                    sum.title.takeIf { it.isNotBlank() },
                     listOf(set.dotFront, set.dotRear).filter { it.isNotBlank() }.distinct().takeIf { it.isNotEmpty() }?.let { "DOT " + it.joinToString(" / ") },
-                    if (m.stints.isNotEmpty()) str(if (m.incomplete) R.string.tire_km_at_least else R.string.tire_km_total, m.totalKm.dist(du)) else null,
+                ) + axleLines + listOfNotNull(
                     TireMileage.limitMm(set.season, v.vehicleType == "Motorrad").let { lim ->
                         m.remainingKm(null, lim)?.let { km ->
                             str(R.string.tire_remaining, lim.fmt(0) + " mm",
                                 if (km <= 0) str(R.string.tire_limit_reached) else str(R.string.tire_remaining_approx, ((km + 250) / 500 * 500).coerceAtLeast(500).dist(du)))
                         }
                     },
-                    tread?.let { t -> str(R.string.tread_depth) + ": " + t.values.entries.joinToString("  ") { (k, mm) -> "$k ${mm.fmt(1)}" } + " mm (" + t.entry.timestamp.date() + ")" },
                 )
                 w.keep(lines.size * 13f + 34f) // Radsatz nicht über zwei Seiten verteilen
                 w.subheading(lbl(set.season).ifBlank { str(R.string.tire_set) })

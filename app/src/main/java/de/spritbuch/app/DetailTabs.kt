@@ -729,6 +729,7 @@ private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: Lis
         TireSetCard(
             v, set, mounted = set.id == mountedId, tread = lastTreadOf(set, tireHistory),
             mileage = TireMileage.compute(set.id, tireHistory, odoNow),
+            mountedSince = mountedSinceOf(set, tireHistory),
         ) {
             nav.navigate("tireSetEdit/${v.id}/${set.id}")
         }

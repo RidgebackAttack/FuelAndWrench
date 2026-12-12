@@ -838,6 +838,17 @@
     <string name="obd_channel">Kilometerstand während der Fahrt</string>
     <string name="obd_notif_text">%1$s · Kilometerstand wird mitgelesen</string>
     <string name="obd_notif_plain">Kilometerstand wird mitgelesen</string>
+    <string name="axle_front">Vorne</string>
+    <string name="axle_rear">Hinten</string>
+    <string name="measured_lower">gemessen</string>
+    <string name="new_lower">neu</string>
+    <string name="tread_short">Profil %1$s mm</string>
+    <string name="mounted_since">Montiert seit %1$s</string>
+    <string name="col_age">Alter</string>
+    <string name="col_driven">Gefahren</string>
+    <string name="col_tread">Profil</string>
+    <string name="tire_age_warn_hint">Reifenalter: Austausch erwägen</string>
+    <string name="tire_age_old_hint">Reifenalter: bitte erneuern</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
