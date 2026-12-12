@@ -1,0 +1,1 @@
+Neu: Kilometerstand automatisch per OBD2. Solange das Handy mit Freisprecheinrichtung oder Helm-Headset verbunden ist, liest die App über einen Bluetooth-OBD2-Adapter mit; neue Einträge bekommen den Stand gleich eingetragen (BMW F-Reihe über das Fußraummodul). Einrichtung unter Einstellungen → OBD2-Adapter.

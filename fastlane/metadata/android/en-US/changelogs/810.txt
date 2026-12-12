@@ -1,0 +1,1 @@
+New: odometer automatically via OBD2. While the phone is connected to the hands-free kit or helmet headset, the app reads along through a Bluetooth OBD2 adapter; new entries get the odometer filled in (BMW F models via the footwell module). Set up under Settings → OBD2 adapter.

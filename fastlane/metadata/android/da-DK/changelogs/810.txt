@@ -1,0 +1,1 @@
+Nyt: kilometertal automatisk via OBD2. Mens telefonen er forbundet med håndfri eller hjelmheadset, læser appen med via en Bluetooth-OBD2-adapter; nye registreringer får kilometertallet udfyldt (BMW F-serien via fodrumsmodulet). Opsætning under Indstillinger → OBD2-adapter.
