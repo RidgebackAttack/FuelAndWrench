@@ -847,3 +847,17 @@ specs_section	Section	Abschnitt	Afsnit
 specs_section_title	Heading	Überschrift	Overskrift
 specs_section_new	New section	Neuer Abschnitt	Nyt afsnit
 specs_section_info	Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.	Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.	Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.
+set_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
+set_obd_sub	Read the odometer from the vehicle – test	Kilometerstand aus dem Fahrzeug lesen – Test	Læs kilometertallet fra køretøjet – test
+obd_test_info	Tests what your OBD2 adapter can read from the vehicle. Only reads data, changes nothing in the vehicle. Switch the ignition on first.	Testet, was dein OBD2-Adapter aus dem Fahrzeug lesen kann. Es werden nur Daten abgefragt, im Fahrzeug wird nichts verändert. Vorher die Zündung einschalten.	Tester, hvad din OBD2-adapter kan læse fra køretøjet. Der læses kun data, intet ændres i køretøjet. Slå tændingen til først.
+obd_permission_info	The app needs access to nearby devices to talk to the adapter. It is only used for this.	Für die Verbindung zum Adapter braucht die App Zugriff auf Geräte in der Nähe. Er wird nur dafür genutzt.	Appen skal have adgang til enheder i nærheden for at tale med adapteren. Den bruges kun til dette.
+obd_permission	Allow access	Zugriff erlauben	Tillad adgang
+obd_vehicle	Vehicle	Fahrzeug	Køretøj
+obd_adapter	Adapter	Adapter	Adapter
+obd_no_devices	No paired Bluetooth devices. Pair the adapter in the Android Bluetooth settings first (PIN usually 1234 or 0000).	Keine gekoppelten Bluetooth-Geräte. Koppel den Adapter zuerst in den Bluetooth-Einstellungen von Android (PIN meist 1234 oder 0000).	Ingen parrede Bluetooth-enheder. Par først adapteren i Androids Bluetooth-indstillinger (PIN normalt 1234 eller 0000).
+obd_pair_hint	The adapter must be paired in the Android Bluetooth settings. The choice is remembered for this vehicle on this device.	Der Adapter muss in den Bluetooth-Einstellungen von Android gekoppelt sein. Die Auswahl merkt sich die App für dieses Fahrzeug auf diesem Gerät.	Adapteren skal være parret i Androids Bluetooth-indstillinger. Valget huskes for dette køretøj på denne enhed.
+obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
+obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
+obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.
+obd_run	Test	Testen	Test
+obd_connect_failed	No connection to the adapter. Is it plugged in and switched on?	Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?	Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?

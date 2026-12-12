@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material3.ListItem
 import android.Manifest
 import android.content.Intent
@@ -443,6 +444,7 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                 backupInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             }
             if (section == "maintenance") MaintenanceSection(nav)
+            if (section == "obd") ObdSection()
             if (section == "updates") {
                 if (UpdateChecker.isDirectInstall(ctx)) {
                     var updateCheck by remember { mutableStateOf(prefs.updateCheck) }
@@ -499,6 +501,7 @@ object SettingsSections {
         Section("location", Icons.Default.LocationOn, R.string.set_location, R.string.set_location_sub),
         Section("backup", Icons.Default.Backup, R.string.backup, R.string.set_backup_sub),
         Section("maintenance", Icons.Default.CleaningServices, R.string.set_maintenance, R.string.set_maintenance_sub),
+        Section("obd", Icons.Default.Bluetooth, R.string.set_obd, R.string.set_obd_sub),
         Section("updates", Icons.Default.SystemUpdate, R.string.set_updates, R.string.set_updates_sub),
     )
 
