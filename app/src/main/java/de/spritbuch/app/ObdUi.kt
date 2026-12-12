@@ -130,24 +130,28 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
     var reading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
 
-    fun apply(km: Int, at: Long, force: Boolean) {
+    // Aktueller Feldinhalt auch für die Lese-Coroutine sichtbar (z. B. nach Eingabe im Beleg-Dialog)
+    val current by androidx.compose.runtime.rememberUpdatedState(value)
+    fun apply(km: Int, at: Long, force: Boolean, before: String) {
         val text = km.toUnitOf(v).toString()
-        if (force || !touched) { obdValue = text; obdAt = at; onChange(text) }
+        // Nur eintragen, wenn sich das Feld seit Beginn des Lesens nicht geändert hat – Eingaben haben Vorrang
+        if (force || (!touched && current == before)) { obdValue = text; obdAt = at; onChange(text) }
     }
     fun readNow(force: Boolean) {
         if (reading) return
         reading = true; failed = false
+        val before = current
         scope.launch {
             val km = ObdReader.read(ctx, id)
             reading = false
-            if (km != null) apply(km, System.currentTimeMillis(), force) else failed = true
+            if (km != null) apply(km, System.currentTimeMillis(), force, before) else failed = true
         }
     }
     LaunchedEffect(id, ready, loaded) {
         if (!isNew || !ready || !loaded || obdValue.isNotEmpty()) return@LaunchedEffect
         val at = ObdPrefs.lastAt(ctx, id)
         // Frisch gelesen (z. B. während der Fahrt): sofort eintragen, sonst beim Fahrzeug nachfragen
-        if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false) else readNow(false)
+        if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false, current) else readNow(false)
     }
 
     NumberField(
