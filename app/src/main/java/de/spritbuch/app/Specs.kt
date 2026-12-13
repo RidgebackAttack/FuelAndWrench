@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.key
@@ -53,6 +54,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -289,7 +291,10 @@ object SpecGroups {
             has("filter", "luft", "klima", "air", "klima", "kabine", "cabin") -> "air"
             has("maß", "mass", "abmess", "gewicht", "dimension", "weight", "size", "mål", "vægt") -> "measure"
             has("papier", "dokument", "zulassung", "schein", "versicher", "document", "paper", "registr", "insur", "papir", "forsikr") -> "doc"
-            has("motor", "engine", "getriebe", "gear", "antrieb", "drive", "gearkasse", "kupplung", "clutch", "kobling") -> "engine"
+            has(
+                "motor", "engine", "getriebe", "gear", "antrieb", "drive", "gearkasse", "kupplung", "clutch", "kobling",
+                "differential", "achsgetriebe", "verteiler", "transfer",
+            ) -> "engine"
             has("werkzeug", "tool", "ersatz", "spare", "værktøj", "reserve") -> "tool"
             else -> "other"
         }
@@ -331,6 +336,8 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
     // Abschnitte und Linien als „s:Kennung␟Überschrift“ (leere Überschrift = Linie)
     var seps by rememberSaveable { mutableStateOf(listOf<String>()) }
     var editSep by remember { mutableStateOf<String?>(null) }
+    // In dieser Sitzung angelegte Bündel (dürfen noch ohne Namen sein, sind aber keine Linie)
+    var bundleIds by rememberSaveable { mutableStateOf(listOf<String>()) }
     LaunchedEffect(vehicleId) {
         val v = repo.getVehicle(vehicleId) ?: return@LaunchedEffect
         vehicle = v
@@ -373,6 +380,28 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
         else Specs.name(id)
     fun valueOf(id: String): String =
         if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }?.third ?: "" else values[id] ?: ""
+    fun isBundle(id: String) = id.startsWith("s:") && (sepTitle(id).isNotBlank() || id in bundleIds)
+    // Vollständige Folge inkl. noch leerer Felder – daraus ergibt sich, welches Feld zu welchem Bündel gehört
+    val seq: List<String> = order + (filled + custom.map { customParts(it).first } + sepIds).filter { it !in order }.distinct()
+    fun membersOf(sid: String): List<String> {
+        val i = seq.indexOf(sid)
+        if (i < 0) return emptyList()
+        return seq.drop(i + 1).takeWhile { !it.startsWith("s:") }
+    }
+    val inBundle: Set<String> = seq.filter { isBundle(it) }.flatMap { membersOf(it) }.toSet()
+    fun addField(sid: String, label: String) {
+        val id = "c:" + java.util.UUID.randomUUID().toString().take(8)
+        custom = custom + (id + SEP + label + SEP)
+        val m = membersOf(sid)
+        val at = seq.indexOf(m.lastOrNull() ?: sid) + 1
+        order = seq.toMutableList().also { it.add(at, id) }
+    }
+    fun setCustom(id: String, label: String? = null, value: String? = null) {
+        custom = custom.map { e ->
+            val (cid, l, v0) = customParts(e)
+            if (cid == id) cid + SEP + (label ?: l).replace(SEP, "") + SEP + (value ?: v0) else e
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -382,10 +411,14 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                 actions = {
                     IconButton(onClick = {
                         val cur0 = vehicle ?: return@IconButton
-                        val list = filled.map { id ->
+                        val list = filled.mapNotNull { id ->
                             if (id.startsWith("s:")) {
                                 val t = sepTitle(id).trim()
-                                if (t.isBlank()) SpecField(Specs.LINE, "—") else SpecField(Specs.SECTION, t)
+                                when {
+                                    t.isNotBlank() -> SpecField(Specs.SECTION, t)
+                                    id in bundleIds -> if (membersOf(id).any { valueOf(it).isNotBlank() }) SpecField(Specs.SECTION, str(R.string.specs_bundle_unnamed)) else null
+                                    else -> SpecField(Specs.LINE, "—")
+                                }
                             } else if (id.startsWith("c:")) {
                                 val (_, label, value) = customParts(custom.first { customParts(it).first == id })
                                 SpecField(Specs.CUSTOM, value.trim(), label.trim().ifBlank { str(R.string.specs_custom) })
@@ -413,24 +446,54 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
             if (filled.isNotEmpty()) {
                 ReorderList(
                     filled, { labelOf(it) }, { valueOf(it) },
-                    sepTitle = { if (it.startsWith("s:")) sepTitle(it) else null },
+                    sepTitle = { if (it.startsWith("s:")) sepTitle(it).ifBlank { if (it in bundleIds) str(R.string.specs_bundle_unnamed) else "" } else null },
                     onEditSep = { editSep = it },
                 ) { order = it }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
-                    seps = seps + (id + SEP + str(R.string.specs_section_new)); order = filled + id; editSep = id
-                }) { Text(str(R.string.specs_add_section)) }
+                    seps = seps + (id + SEP); bundleIds = bundleIds + id; order = seq + id
+                }) { Text(str(R.string.specs_add_bundle)) }
                 OutlinedButton(onClick = {
                     val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
                     seps = seps + (id + SEP); order = filled + id
                 }) { Text(str(R.string.specs_add_line)) }
             }
             HorizontalDivider()
+            // Bündel: Name und frei benannte Felder in einem Rutsch
+            val bundles = seq.filter { isBundle(it) }
+            if (bundles.isNotEmpty()) SectionTitle(str(R.string.specs_bundles))
+            bundles.forEach { sid ->
+                key(sid) {
+                    BundleCard(
+                        title = sepTitle(sid),
+                        onTitle = { t -> seps = seps.map { if (it.startsWith(sid + SEP)) sid + SEP + t.replace(SEP, "") else it } },
+                        fields = membersOf(sid).mapNotNull { id ->
+                            if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }
+                                ?.let { BundleField(id, it.second, it.third, true) }
+                            else BundleField(id, Specs.name(id), values[id] ?: "", false)
+                        },
+                        onLabel = { id, l -> setCustom(id, label = l) },
+                        onValue = { id, v -> if (id.startsWith("c:")) setCustom(id, value = v) else values[id] = v },
+                        onRemoveField = { id ->
+                            if (id.startsWith("c:")) custom = custom.filterNot { customParts(it).first == id } else values[id] = ""
+                            order = seq - id
+                        },
+                        onAdd = { l -> addField(sid, l) },
+                        onDelete = {
+                            val m = membersOf(sid).filter { it.startsWith("c:") }.toSet()
+                            custom = custom.filterNot { customParts(it).first in m }
+                            seps = seps.filterNot { it.startsWith(sid + SEP) }
+                            order = seq - m - sid
+                        },
+                    )
+                }
+            }
+            if (bundles.isNotEmpty()) HorizontalDivider()
             // vordefinierte Felder; Werte der anderen Fahrzeugart (z. B. nach Umstellung) bleiben sichtbar
             val keys = Specs.keys(v.vehicleType) + values.keys.filter { it !in Specs.keys(v.vehicleType) }.sorted()
-            keys.forEach { k ->
+            keys.filter { it !in inBundle }.forEach { k ->
                 val hint = Specs.hint(k)
                 OutlinedTextField(
                     values[k] ?: "", { values[k] = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -441,6 +504,7 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
             SectionTitle(str(R.string.specs_custom))
             custom.forEachIndexed { i, entry ->
                 val (id, label, value) = customParts(entry)
+                if (id in inBundle) return@forEachIndexed
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         OutlinedTextField(
@@ -487,6 +551,67 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                 }
             },
         )
+    }
+}
+
+/** Feld in einem Bündel: eigenes (Name frei) oder vordefiniertes (Name fest). */
+data class BundleField(val id: String, val label: String, val value: String, val own: Boolean)
+
+/** Ein Bündel bearbeiten: Name, Felder mit eigenem Namen und Wert, Vorschläge für häufige Feldnamen. */
+@Composable
+private fun BundleCard(
+    title: String, onTitle: (String) -> Unit,
+    fields: List<BundleField>,
+    onLabel: (String, String) -> Unit, onValue: (String, String) -> Unit, onRemoveField: (String) -> Unit,
+    onAdd: (String) -> Unit, onDelete: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    title, onTitle, singleLine = true, modifier = Modifier.weight(1f),
+                    label = { Text(str(R.string.specs_bundle_name)) },
+                    placeholder = { Text(str(R.string.specs_bundle_example)) },
+                )
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
+            }
+            fields.forEach { (id, label, value, own) ->
+                key(id) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (own) {
+                            OutlinedTextField(
+                                label, { onLabel(id, it) }, singleLine = true, modifier = Modifier.weight(1f),
+                                label = { Text(str(R.string.specs_field)) },
+                            )
+                            OutlinedTextField(
+                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(1.3f),
+                                label = { Text(str(R.string.specs_value)) },
+                            )
+                        } else {
+                            // vordefiniertes Feld: Name fest, nur der Wert
+                            OutlinedTextField(
+                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(2.3f),
+                                label = { Text(label) },
+                            )
+                        }
+                        IconButton(onClick = { onRemoveField(id) }, modifier = Modifier.size(32.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = str(R.string.delete), modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+            TextButton(onClick = { onAdd("") }) { Text(str(R.string.specs_field_add)) }
+            // Vorschläge: legen ein Feld mit diesem Namen an; jeder andere Name geht genauso
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    R.string.spec_sug_designation, R.string.spec_sug_part, R.string.spec_sug_qty,
+                    R.string.spec_sug_spec, R.string.spec_sug_maker,
+                ).forEach { r ->
+                    val n = str(r)
+                    androidx.compose.material3.SuggestionChip(onClick = { onAdd(n) }, label = { Text(n) })
+                }
+            }
+        }
     }
 }
 

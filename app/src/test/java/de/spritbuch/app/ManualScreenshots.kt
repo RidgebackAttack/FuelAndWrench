@@ -111,6 +111,7 @@ class ManualScreenshots {
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
         step("13-stats-total") { scrollTo(ctx.getString(R.string.forecast_title, "").trim()) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
+        step("14b-specs-bundles") { scrollTo(s(R.string.specs_bundles)) }
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
         step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); scrollTo(s(R.string.reg_title)) }
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
@@ -290,6 +291,9 @@ object DemoData {
                 SpecField(Specs.LINE, "—"),
                 SpecField("vin", "WDEMO0000X0000000"),
                 SpecField(Specs.CUSTOM, "Box 14", "Reserverad-Schloss"),
+                SpecField(Specs.SECTION, "Hinterachsdifferential"),
+                SpecField(Specs.CUSTOM, "Diff. 3,08", "Bezeichnung"),
+                SpecField(Specs.CUSTOM, "33 10 0 000 001", "Teilenummer"),
             ),
         )
         db.vehicles().upsert(

@@ -888,3 +888,15 @@ col_driven	Driven	Gefahren	Kørt
 col_tread	Tread	Profil	Mønster
 tire_age_warn_hint	Tyre age: consider replacing	Reifenalter: Austausch erwägen	Dækalder: overvej udskiftning
 tire_age_old_hint	Tyre age: please replace	Reifenalter: bitte erneuern	Dækalder: udskift venligst
+specs_add_bundle	+ Group	+ Bündel	+ Gruppe
+specs_bundles	Groups	Bündel	Grupper
+specs_bundle_name	Name of the group	Name des Bündels	Gruppens navn
+specs_bundle_example	e.g. Rear differential	z. B. Hinterachsdifferential	f.eks. Bagakseldifferentiale
+specs_bundle_unnamed	New group	Neues Bündel	Ny gruppe
+specs_field	Field	Feld	Felt
+specs_field_add	+ Field	+ Feld	+ Felt
+spec_sug_designation	Designation	Bezeichnung	Betegnelse
+spec_sug_part	Part number	Teilenummer	Varenummer
+spec_sug_qty	Quantity	Menge	Mængde
+spec_sug_spec	Specification	Spezifikation	Specifikation
+spec_sug_maker	Manufacturer	Hersteller	Producent
