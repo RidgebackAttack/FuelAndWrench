@@ -504,7 +504,8 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                     sepTitle = { if (it.startsWith("s:")) sepTitle(it).ifBlank { if (it in bundleIds) str(R.string.specs_bundle_unnamed) else "" } else null },
                     subTitle = { if (it.startsWith("u:")) subTitle(it).ifBlank { str(R.string.specs_sub_unnamed) } else null },
                     onEditSep = { editSep = it },
-                ) { order = it }
+                    onMove = { order = it },
+                )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
