@@ -579,12 +579,15 @@ private fun BundleCard(
                 key(id) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (own) {
+                            // etwas kleinere Schrift, damit „Teilenummer“ und lange Nummern nebeneinander passen
                             OutlinedTextField(
                                 label, { onLabel(id, it) }, singleLine = true, modifier = Modifier.weight(1f),
+                                textStyle = MaterialTheme.typography.bodyMedium,
                                 label = { Text(str(R.string.specs_field)) },
                             )
                             OutlinedTextField(
-                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(1.3f),
+                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(1.15f),
+                                textStyle = MaterialTheme.typography.bodyMedium,
                                 label = { Text(str(R.string.specs_value)) },
                             )
                         } else {
