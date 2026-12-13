@@ -1,0 +1,1 @@
+Sync: if the sync password does not match, the message now names the affected file. Single photos or receipts that cannot be decrypted are skipped instead of stopping the whole sync.

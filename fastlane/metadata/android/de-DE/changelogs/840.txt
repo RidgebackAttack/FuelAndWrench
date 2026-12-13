@@ -1,0 +1,1 @@
+Sync: Passt das Sync-Passwort nicht, nennt die Meldung jetzt die betroffene Datei. Einzelne Fotos oder Belege, die sich nicht entschlüsseln lassen, werden übersprungen, statt den ganzen Sync abzubrechen.

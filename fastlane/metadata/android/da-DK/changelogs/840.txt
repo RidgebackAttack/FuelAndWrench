@@ -1,0 +1,1 @@
+Sync: passer sync-kodeordet ikke, nævner meddelelsen nu den berørte fil. Enkelte fotos eller bilag, der ikke kan dekrypteres, springes over i stedet for at stoppe hele synkroniseringen.
