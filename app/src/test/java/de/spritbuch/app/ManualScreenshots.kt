@@ -112,9 +112,12 @@ class ManualScreenshots {
         step("13-stats-total") { scrollTo(ctx.getString(R.string.forecast_title, "").trim()) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
         step("14b-specs-bundles") {
-            // letzte Bündel-Karte (Vorschlag „Hersteller“ steht an ihrem Ende)
+            // vorletzte Bündel-Karte nach oben, damit die letzte ganz zu sehen ist
             rule.waitForIdle()
-            rule.onAllNodesWithText(s(R.string.spec_sug_maker)).onLast().performScrollTo()
+            val names = rule.onAllNodesWithText(s(R.string.specs_bundle_name))
+            names[maxOf(0, names.fetchSemanticsNodes().size - 1)].performScrollTo()
+            rule.waitForIdle()
+            rule.onAllNodesWithText(s(R.string.specs_custom)).onFirst().performScrollTo()
             rule.waitForIdle()
         }
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
