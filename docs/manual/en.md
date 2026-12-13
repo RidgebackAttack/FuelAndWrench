@@ -218,7 +218,7 @@ With your own free key from Tankerkönig (Germany only; Settings → Fuel prices
 
 Under **Settings → Synchronization** you connect the app to your own Nextcloud or another WebDAV server, ideally with an app password. All devices using the same folder share the same data, including photos and receipts.
 
-With **end-to-end encryption**, only encrypted data is stored on the server. Every device needs the password; without it the data cannot be recovered.
+With **end-to-end encryption**, only encrypted data is stored on the server. Every device needs the password; without it the data cannot be recovered. Below the password, each device shows a **key ID** (four characters); it must be the same everywhere. If it differs, that device has a different password.
 
 Data sheet, documents, photos, odometer and “tires done” are merged separately, so changes to different parts on two devices don't overwrite each other.
 

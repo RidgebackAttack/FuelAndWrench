@@ -1,0 +1,1 @@
+Sync: et nøgle-id under sync-kodeordet skal være ens på alle enheder, så en afvigende adgangskode straks ses. Sync-loggen noterer, hvornår krypteringen blev slået til eller fra.

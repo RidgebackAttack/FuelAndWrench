@@ -218,7 +218,7 @@ Med din egen gratis nøgle fra Tankerkönig (kun Tyskland; Indstillinger → Br�
 
 Under **Indstillinger → Synkronisering** forbinder du appen med din egen Nextcloud eller en anden WebDAV-server, helst med en app-adgangskode. Alle enheder, der bruger samme mappe, har de samme data, inklusive fotos og bilag.
 
-Med **end-to-end-kryptering** ligger der kun krypterede data på serveren. Hver enhed skal bruge adgangskoden; uden den kan dataene ikke gendannes.
+Med **end-to-end-kryptering** ligger der kun krypterede data på serveren. Hver enhed skal bruge adgangskoden; uden den kan dataene ikke gendannes. Under adgangskoden viser hver enhed et **nøgle-id** (fire tegn); det skal være ens overalt. Afviger det, har enheden en anden adgangskode.
 
 Datablad, dokumenter, fotos, kilometertal og “dæk skiftet” flettes separat, så ændringer af forskellige dele på to enheder ikke overskriver hinanden.
 

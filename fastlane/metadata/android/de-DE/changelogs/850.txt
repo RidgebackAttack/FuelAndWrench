@@ -1,0 +1,1 @@
+Sync: Unter dem Sync-Passwort steht jetzt eine Schlüssel-Kennung, die auf allen Geräten gleich sein muss – so fällt ein abweichendes Passwort sofort auf. Das Sync-Protokoll vermerkt, wann die Verschlüsselung ein- oder ausgeschaltet wurde.

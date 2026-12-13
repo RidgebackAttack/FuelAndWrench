@@ -1,0 +1,1 @@
+Sync: a key ID below the sync password must match on all devices, so a different password stands out at once. The sync log notes when encryption was switched on or off.
