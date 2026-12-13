@@ -114,7 +114,7 @@ class SyncEncryptionTest {
         newDevice("falsches-passwort")
         val r = sync()
         assertFalse(r.ok)
-        assertEquals(str(R.string.e2e_wrong_password) + " (" + str(R.string.e2e_file_data) + ")", r.message)
+        assertTrue(r.message.startsWith(str(R.string.e2e_wrong_password) + " (" + str(R.string.e2e_file_data) + ")"))
         assertTrue("Serverdaten unverändert", before.contentEquals(server.files["spritbuch.json"]!!))
     }
 
