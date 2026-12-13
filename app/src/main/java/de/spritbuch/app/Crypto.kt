@@ -74,7 +74,8 @@ object SyncCrypto {
     private val KEY_MAGIC = "FWK1".toByteArray()
     private const val ITERATIONS = 210_000
 
-    class WrongPassword : Exception()
+    /** [file]: welche Datei sich nicht öffnen ließ (für Meldung und Protokoll). */
+    class WrongPassword(val file: String = "") : Exception(file)
 
     fun isEncrypted(b: ByteArray) = b.size > MAGIC.size + 12 && b.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 

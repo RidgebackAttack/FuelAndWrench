@@ -146,7 +146,8 @@ object SyncManager {
         } catch (e: CancellationException) {
             throw e
         } catch (e: SyncCrypto.WrongPassword) {
-            SyncResult(false, str(R.string.e2e_wrong_password))
+            DebugLog.info("Sync: Entschlüsseln fehlgeschlagen: ${e.file}")
+            SyncResult(false, str(R.string.e2e_wrong_password) + if (e.file.isNotEmpty()) " (" + e.file + ")" else "")
         } catch (e: Exception) {
             DebugLog.error("Synchronisierung fehlgeschlagen", e)
             if (LocalNet.missing(app, prefs.url)) SyncResult(false, str(R.string.lan_permission_needed))
@@ -164,10 +165,13 @@ object SyncManager {
     /** Zähler des laufenden Syncs fürs Protokoll (nur unter [mutex] benutzt). */
     private var down = 0
     private var details = ""
+    /** Fotos/Belege, die sich nicht entschlüsseln ließen – werden übersprungen statt den ganzen Sync abzubrechen. */
+    private val unreadable = mutableListOf<String>()
 
     private suspend fun doSync(ctx: Context, prefs: Prefs): String {
         down = 0
         details = ""
+        unreadable.clear()
         val dav = connect(prefs)
         dav.ensureDir("")
         dav.ensureDir("photos")
@@ -183,7 +187,7 @@ object SyncManager {
             val remoteEncrypted = remote.body?.let { SyncCrypto.isEncrypted(it) } == true
             val remoteData: SyncData? = when {
                 remote.code == 404 -> null
-                remote.code in 200..299 -> json.decodeFromString<SyncData>(remote.body?.let { crypt.open(it) }?.decodeToString() ?: "{}")
+                remote.code in 200..299 -> json.decodeFromString<SyncData>(remote.body?.let { crypt.open(it, str(R.string.e2e_file_data)) }?.decodeToString() ?: "{}")
                 else -> throw IOException(httpMessage(remote.code))
             }
             // Löschvermerke, die älter als ein Jahr sind, endgültig entfernen (lokal und auf dem Server)
@@ -258,14 +262,16 @@ object SyncManager {
             )
             if (reupload) prefs.reuploadFiles = false
             details = str(R.string.sync_log_details, down, up, photos.second + files.second, photos.first + files.first) +
-                if (purged > 0) " · " + str(R.string.sync_log_purged, purged) else ""
+                (if (purged > 0) " · " + str(R.string.sync_log_purged, purged) else "") +
+                (if (unreadable.isNotEmpty()) " · " + str(R.string.e2e_unreadable, unreadable.joinToString(", ")) else "")
             ReminderChecker.checkAll(ctx)
             // TÜV-Berichte von Geräten mit älterer Version in den Service übernehmen (beim nächsten Sync hochgeladen)
             runCatching { ctx.repo.convertInspectionDocs() }
             FuelWidget.refresh(ctx)
             val v = merged.vehicles.count { !it.deleted }
             val t = merged.refuels.count { !it.deleted }
-            return str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
+            val ok = str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
+            return if (unreadable.isEmpty()) ok else ok + " " + str(R.string.e2e_unreadable, unreadable.joinToString(", "))
         }
         throw IOException(str(R.string.sync_conflict))
     }
@@ -302,7 +308,14 @@ object SyncManager {
                 val got = dav.get(remotePath)
                 val body = got.body
                 if (got.code in 200..299 && body != null) {
-                    file.writeBytes(crypt.open(body))
+                    val plain = try {
+                        crypt.open(body, str(R.string.e2e_file_attachment, name))
+                    } catch (e: SyncCrypto.WrongPassword) {
+                        DebugLog.info("Sync: Beleg $name nicht lesbar")
+                        unreadable += e.file
+                        continue
+                    }
+                    file.writeBytes(plain)
                     uploaded += name
                     nDown++
                 }
@@ -333,8 +346,16 @@ object SyncManager {
                 val got = dav.get("photos/$name")
                 val body = got.body
                 if (got.code in 200..299 && body != null) {
+                    val owner = vehicles.firstOrNull { it.id == vehicleId }?.name ?: vehicleId
+                    val plain = try {
+                        crypt.open(body, str(R.string.e2e_file_photo, owner, name))
+                    } catch (e: SyncCrypto.WrongPassword) {
+                        DebugLog.info("Sync: Foto $name nicht lesbar")
+                        unreadable += e.file
+                        continue
+                    }
                     file.parentFile?.mkdirs()
-                    file.writeBytes(crypt.open(body))
+                    file.writeBytes(plain)
                     uploaded += name
                     nDown++
                 }
@@ -441,7 +462,11 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs) {
         return SyncCrypto.derive(pass, s).also { key = it }
     }
 
-    fun open(b: ByteArray): ByteArray = if (SyncCrypto.isEncrypted(b)) SyncCrypto.decrypt(key(), b) else b
+    fun open(b: ByteArray, name: String = ""): ByteArray = try {
+        if (SyncCrypto.isEncrypted(b)) SyncCrypto.decrypt(key(), b) else b
+    } catch (e: SyncCrypto.WrongPassword) {
+        throw SyncCrypto.WrongPassword(name)
+    }
     fun seal(b: ByteArray): ByteArray = if (enabled) SyncCrypto.encrypt(key(), b) else b
     fun type(plain: String) = if (enabled) "application/octet-stream" else plain
 }

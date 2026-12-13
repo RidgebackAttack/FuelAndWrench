@@ -865,6 +865,10 @@
     <string name="specs_sub_name">Name of the sub-group</string>
     <string name="specs_sub_example">e.g. Oil</string>
     <string name="specs_sub_unnamed">Sub-group</string>
+    <string name="e2e_file_data">vehicle data</string>
+    <string name="e2e_file_attachment">receipt/document %1$s</string>
+    <string name="e2e_file_photo">photo of %1$s (%2$s)</string>
+    <string name="e2e_unreadable">Could not decrypt (wrong sync password on the uploading device?): %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

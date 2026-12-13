@@ -865,6 +865,10 @@
     <string name="specs_sub_name">Name des Unterbündels</string>
     <string name="specs_sub_example">z. B. Öl</string>
     <string name="specs_sub_unnamed">Unterbündel</string>
+    <string name="e2e_file_data">Fahrzeugdaten</string>
+    <string name="e2e_file_attachment">Beleg/Dokument %1$s</string>
+    <string name="e2e_file_photo">Foto von %1$s (%2$s)</string>
+    <string name="e2e_unreadable">Nicht entschlüsselbar (anderes Sync-Passwort auf dem Gerät, das sie hochgeladen hat?): %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

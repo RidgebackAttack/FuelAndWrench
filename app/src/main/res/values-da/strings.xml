@@ -865,6 +865,10 @@
     <string name="specs_sub_name">Undergruppens navn</string>
     <string name="specs_sub_example">f.eks. Olie</string>
     <string name="specs_sub_unnamed">Undergruppe</string>
+    <string name="e2e_file_data">køretøjsdata</string>
+    <string name="e2e_file_attachment">bilag/dokument %1$s</string>
+    <string name="e2e_file_photo">foto af %1$s (%2$s)</string>
+    <string name="e2e_unreadable">Kunne ikke dekrypteres (andet sync-kodeord på enheden, der uploadede?): %1$s</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>
