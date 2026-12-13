@@ -111,7 +111,12 @@ class ManualScreenshots {
         step("12-stats") { go("stats/${DemoData.CAR}"); waitText("2026", true) }
         step("13-stats-total") { scrollTo(ctx.getString(R.string.forecast_title, "").trim()) }
         step("14-specs") { go("specs/${DemoData.CAR}"); waitText(s(R.string.specs_order)) }
-        step("14b-specs-bundles") { scrollTo(s(R.string.specs_bundles)) }
+        step("14b-specs-bundles") {
+            // letzte Bündel-Karte (Vorschlag „Hersteller“ steht an ihrem Ende)
+            rule.waitForIdle()
+            rule.onAllNodesWithText(s(R.string.spec_sug_maker)).onLast().performScrollTo()
+            rule.waitForIdle()
+        }
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
         step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); scrollTo(s(R.string.reg_title)) }
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
