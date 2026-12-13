@@ -1,0 +1,1 @@
+Data sheet: "+ Group" creates a group in one go, e.g. "Rear differential" with freely named fields like designation and part number (with suggestions). Sub-groups like "Oil" appear as a subheading in the same card.

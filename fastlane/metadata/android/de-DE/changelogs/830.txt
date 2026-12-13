@@ -1,0 +1,1 @@
+Steckbrief: Mit „+ Bündel“ legst du eine Gruppe in einem Rutsch an, z. B. „Hinterachsdifferential“ mit frei benannten Feldern wie Bezeichnung und Teilenummer (mit Vorschlägen). Unterbündel wie „Öl“ erscheinen als Zwischenüberschrift in derselben Karte.

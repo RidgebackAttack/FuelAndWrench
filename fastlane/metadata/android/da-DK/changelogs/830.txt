@@ -1,0 +1,1 @@
+Datablad: "+ Gruppe" opretter en gruppe i ét hug, f.eks. "Bagakseldifferentiale" med frit navngivne felter som betegnelse og varenummer (med forslag). Undergrupper som "Olie" vises som mellemoverskrift i samme kort.
