@@ -292,6 +292,10 @@ class Prefs(ctx: Context) {
         get() = Secrets.open(sp.getString("syncPassphrase", "") ?: "")
         set(v) = sp.edit().putString("syncPassphrase", Secrets.seal(v)).apply()
     /** Auf diesem Gerät umgeschaltet, beim nächsten Sync auf dem Server umsetzen. */
+    /** Kennung des zuletzt benutzten Sync-Schlüssels (zum Vergleichen zwischen Geräten), leer = unverschlüsselt. */
+    var syncKeyId: String
+        get() = sp.getString("syncKeyId", "") ?: ""
+        set(v) = sp.edit().putString("syncKeyId", v).apply()
     var syncEncryptChanged: Boolean
         get() = sp.getBoolean("syncEncryptChanged", false)
         set(v) = sp.edit().putBoolean("syncEncryptChanged", v).apply()

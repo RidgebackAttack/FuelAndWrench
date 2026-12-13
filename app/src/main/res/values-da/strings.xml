@@ -869,6 +869,12 @@
     <string name="e2e_file_attachment">bilag/dokument %1$s</string>
     <string name="e2e_file_photo">foto af %1$s (%2$s)</string>
     <string name="e2e_unreadable">Kunne ikke dekrypteres (andet sync-kodeord på enheden, der uploadede?): %1$s</string>
+    <string name="e2e_key_id">Nøgle-id: %1$s – skal være ens på alle enheder.</string>
+    <string name="e2e_key_here">nøgle på denne enhed: %1$s</string>
+    <string name="e2e_log_created">Kryptering slået til her: nøglefil oprettet</string>
+    <string name="e2e_log_removed">Kryptering slået fra her: nøglefil fjernet</string>
+    <string name="e2e_log_took_on">Kryptering slået til af en anden enhed – overtaget</string>
+    <string name="e2e_log_took_off">Kryptering slået fra af en anden enhed – overtaget</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

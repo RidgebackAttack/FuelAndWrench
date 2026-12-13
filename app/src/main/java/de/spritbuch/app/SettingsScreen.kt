@@ -292,6 +292,9 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                     supportingText = if (!e2eOk) ({ Text(str(R.string.e2e_too_short)) }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Zum Vergleichen: alle Geräte müssen dieselbe Kennung zeigen
+                val keyId = remember(status) { prefs.syncKeyId }
+                if (e2e && keyId.isNotEmpty()) Text(str(R.string.e2e_key_id, keyId), style = MaterialTheme.typography.bodySmall)
                 Button(
                     onClick = {
                         scope.launch {

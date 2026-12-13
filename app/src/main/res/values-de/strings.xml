@@ -869,6 +869,12 @@
     <string name="e2e_file_attachment">Beleg/Dokument %1$s</string>
     <string name="e2e_file_photo">Foto von %1$s (%2$s)</string>
     <string name="e2e_unreadable">Nicht entschlüsselbar (anderes Sync-Passwort auf dem Gerät, das sie hochgeladen hat?): %1$s</string>
+    <string name="e2e_key_id">Schlüssel-Kennung: %1$s – muss auf allen Geräten gleich sein.</string>
+    <string name="e2e_key_here">Schlüssel hier: %1$s</string>
+    <string name="e2e_log_created">Verschlüsselung hier eingeschaltet: Schlüsseldatei angelegt</string>
+    <string name="e2e_log_removed">Verschlüsselung hier ausgeschaltet: Schlüsseldatei entfernt</string>
+    <string name="e2e_log_took_on">Verschlüsselung von anderem Gerät eingeschaltet – übernommen</string>
+    <string name="e2e_log_took_off">Verschlüsselung von anderem Gerät ausgeschaltet – übernommen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

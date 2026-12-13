@@ -97,6 +97,16 @@ object SyncCrypto {
         return SecretKeySpec(raw, "AES").also { cache = Triple(password, saltId, it) }
     }
 
+    /**
+     * Kurze Schlüssel-Kennung (4 Zeichen) zum Vergleichen zwischen Geräten. Aus dem fertigen Schlüssel per HMAC
+     * abgeleitet – verrät nichts über das Passwort. Gleiches Passwort + gleiche Schlüsseldatei = gleiche Kennung.
+     */
+    fun keyId(key: SecretKey): String {
+        val mac = javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(key.encoded, "HmacSHA256"))
+        return mac.doFinal("fuel-and-wrench-key-id".toByteArray()).take(2).joinToString("") { "%02X".format(it) }
+    }
+
     fun encrypt(key: SecretKey, plain: ByteArray): ByteArray {
         val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
         val c = Cipher.getInstance("AES/GCM/NoPadding")

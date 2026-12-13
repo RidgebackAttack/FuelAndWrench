@@ -147,7 +147,12 @@ object SyncManager {
             throw e
         } catch (e: SyncCrypto.WrongPassword) {
             DebugLog.info("Sync: Entschlüsseln fehlgeschlagen: ${e.file}")
-            SyncResult(false, str(R.string.e2e_wrong_password) + if (e.file.isNotEmpty()) " (" + e.file + ")" else "")
+            val id = lastCrypt?.keyId.orEmpty()
+            SyncResult(
+                false,
+                str(R.string.e2e_wrong_password) + (if (e.file.isNotEmpty()) " (" + e.file + ")" else "") +
+                    (if (id.isNotEmpty()) " · " + str(R.string.e2e_key_here, id) else ""),
+            )
         } catch (e: Exception) {
             DebugLog.error("Synchronisierung fehlgeschlagen", e)
             if (LocalNet.missing(app, prefs.url)) SyncResult(false, str(R.string.lan_permission_needed))
@@ -165,6 +170,7 @@ object SyncManager {
     /** Zähler des laufenden Syncs fürs Protokoll (nur unter [mutex] benutzt). */
     private var down = 0
     private var details = ""
+    private var lastCrypt: Crypt? = null
     /** Fotos/Belege, die sich nicht entschlüsseln ließen – werden übersprungen statt den ganzen Sync abzubrechen. */
     private val unreadable = mutableListOf<String>()
 
@@ -172,13 +178,15 @@ object SyncManager {
         down = 0
         details = ""
         unreadable.clear()
+        lastCrypt = null
         val dav = connect(prefs)
         dav.ensureDir("")
         dav.ensureDir("photos")
         dav.ensureDir(AttachmentStore.DIR)
         val db = ctx.repo.db
-        val crypt = Crypt(dav, prefs)
+        val crypt = Crypt(dav, prefs) { SyncLog.add(ctx, "${now().dateTime()} – $it") }
         crypt.prepare()
+        lastCrypt = crypt
 
         var previousEtag: String? = null
         var etagUnreliable = false
@@ -270,6 +278,7 @@ object SyncManager {
             FuelWidget.refresh(ctx)
             val v = merged.vehicles.count { !it.deleted }
             val t = merged.refuels.count { !it.deleted }
+            prefs.syncKeyId = if (crypt.enabled) crypt.keyId else ""
             val ok = str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
             return if (unreadable.isEmpty()) ok else ok + " " + str(R.string.e2e_unreadable, unreadable.joinToString(", "))
         }
@@ -406,9 +415,12 @@ object SyncManager {
  * Liegt dort [SyncCrypto.KEY_FILE], verschlüsseln alle Geräte. Ein- und ausgeschaltet wird auf einem Gerät;
  * die anderen ziehen beim nächsten Sync nach (und brauchen dafür dasselbe Sync-Passwort).
  */
-private class Crypt(private val dav: Dav, private val prefs: Prefs) {
+private class Crypt(private val dav: Dav, private val prefs: Prefs, private val log: (String) -> Unit = {}) {
     private var salt: ByteArray? = null
     private var key: javax.crypto.SecretKey? = null
+    /** Kennung des in diesem Durchlauf benutzten Schlüssels. */
+    var keyId = ""
+        private set
     /** Wird beim Hochladen verschlüsselt? */
     var enabled = false
         private set
@@ -432,12 +444,14 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs) {
                 val s = SyncCrypto.newSalt()
                 val code = dav.put(SyncCrypto.KEY_FILE, SyncCrypto.keyFile(s), "application/octet-stream", ifNoneMatch = true)
                 salt = if (code == 412) readSalt() else if (code in 200..299) s else throw IOException(httpMessage(code))
+                if (code in 200..299) log(str(R.string.e2e_log_created))
             }
             prefs.reuploadFiles = true
         } else {
             enabled = salt != null
             if (enabled != prefs.syncEncrypt) {
                 // Ein anderes Gerät hat umgeschaltet → übernehmen und eigene Dateien im neuen Format hochladen
+                log(str(if (enabled) R.string.e2e_log_took_on else R.string.e2e_log_took_off))
                 prefs.syncEncrypt = enabled
                 prefs.reuploadFiles = true
             }
@@ -451,6 +465,7 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs) {
         if (!enabled && salt != null) {
             val code = dav.delete(SyncCrypto.KEY_FILE)
             if (code !in 200..299 && code != 404) throw IOException(httpMessage(code))
+            log(str(R.string.e2e_log_removed))
         }
         prefs.syncEncryptChanged = false
     }
@@ -459,7 +474,7 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs) {
         key?.let { return it }
         val s = salt ?: throw IOException(str(R.string.e2e_key_file_broken))
         val pass = prefs.syncPassphrase.ifBlank { throw IOException(str(R.string.e2e_need_password)) }
-        return SyncCrypto.derive(pass, s).also { key = it }
+        return SyncCrypto.derive(pass, s).also { key = it; keyId = SyncCrypto.keyId(it) }
     }
 
     fun open(b: ByteArray, name: String = ""): ByteArray = try {

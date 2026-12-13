@@ -908,3 +908,9 @@ e2e_file_data	vehicle data	Fahrzeugdaten	køretøjsdata
 e2e_file_attachment	receipt/document %1$s	Beleg/Dokument %1$s	bilag/dokument %1$s
 e2e_file_photo	photo of %1$s (%2$s)	Foto von %1$s (%2$s)	foto af %1$s (%2$s)
 e2e_unreadable	Could not decrypt (wrong sync password on the uploading device?): %1$s	Nicht entschlüsselbar (anderes Sync-Passwort auf dem Gerät, das sie hochgeladen hat?): %1$s	Kunne ikke dekrypteres (andet sync-kodeord på enheden, der uploadede?): %1$s
+e2e_key_id	Key ID: %1$s – must be the same on all devices.	Schlüssel-Kennung: %1$s – muss auf allen Geräten gleich sein.	Nøgle-id: %1$s – skal være ens på alle enheder.
+e2e_key_here	key on this device: %1$s	Schlüssel hier: %1$s	nøgle på denne enhed: %1$s
+e2e_log_created	Encryption switched on here: key file created	Verschlüsselung hier eingeschaltet: Schlüsseldatei angelegt	Kryptering slået til her: nøglefil oprettet
+e2e_log_removed	Encryption switched off here: key file removed	Verschlüsselung hier ausgeschaltet: Schlüsseldatei entfernt	Kryptering slået fra her: nøglefil fjernet
+e2e_log_took_on	Encryption switched on by another device – applied	Verschlüsselung von anderem Gerät eingeschaltet – übernommen	Kryptering slået til af en anden enhed – overtaget
+e2e_log_took_off	Encryption switched off by another device – applied	Verschlüsselung von anderem Gerät ausgeschaltet – übernommen	Kryptering slået fra af en anden enhed – overtaget

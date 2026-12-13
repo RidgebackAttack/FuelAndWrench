@@ -869,6 +869,12 @@
     <string name="e2e_file_attachment">receipt/document %1$s</string>
     <string name="e2e_file_photo">photo of %1$s (%2$s)</string>
     <string name="e2e_unreadable">Could not decrypt (wrong sync password on the uploading device?): %1$s</string>
+    <string name="e2e_key_id">Key ID: %1$s – must be the same on all devices.</string>
+    <string name="e2e_key_here">key on this device: %1$s</string>
+    <string name="e2e_log_created">Encryption switched on here: key file created</string>
+    <string name="e2e_log_removed">Encryption switched off here: key file removed</string>
+    <string name="e2e_log_took_on">Encryption switched on by another device – applied</string>
+    <string name="e2e_log_took_off">Encryption switched off by another device – applied</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>
