@@ -900,3 +900,7 @@ spec_sug_part	Part number	Teilenummer	Varenummer
 spec_sug_qty	Quantity	Menge	Mængde
 spec_sug_spec	Specification	Spezifikation	Specifikation
 spec_sug_maker	Manufacturer	Hersteller	Producent
+specs_sub_add	+ Sub-group	+ Unterbündel	+ Undergruppe
+specs_sub_name	Name of the sub-group	Name des Unterbündels	Undergruppens navn
+specs_sub_example	e.g. Oil	z. B. Öl	f.eks. Olie
+specs_sub_unnamed	Sub-group	Unterbündel	Undergruppe

@@ -861,6 +861,10 @@
     <string name="spec_sug_qty">Menge</string>
     <string name="spec_sug_spec">Spezifikation</string>
     <string name="spec_sug_maker">Hersteller</string>
+    <string name="specs_sub_add">+ Unterbündel</string>
+    <string name="specs_sub_name">Name des Unterbündels</string>
+    <string name="specs_sub_example">z. B. Öl</string>
+    <string name="specs_sub_unnamed">Unterbündel</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

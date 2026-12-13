@@ -113,7 +113,11 @@ object Dossier {
             // Abschnitte als Unterüberschrift, Linien entfallen im PDF
             var block = mutableListOf<Pair<String, String>>()
             specs.forEach { f ->
-                if (f.isSeparator) { if (block.isNotEmpty()) w.pairs(block); block = mutableListOf(); if (f.isSection) w.subheading(f.v) }
+                if (f.isSeparator || f.isSub) {
+                    if (block.isNotEmpty()) w.pairs(block); block = mutableListOf()
+                    if (f.isSection) w.subheading(f.v)
+                    if (f.isSub) w.minorheading(f.v)
+                }
                 else block += Specs.name(f) to f.v
             }
             if (block.isNotEmpty()) w.pairs(block)
@@ -220,6 +224,7 @@ object Dossier {
         private val body = paint(10f, ink)
         private val bold = paint(10f, ink, true)
         private val smallP = paint(9f, muted)
+        private val smallBold = paint(9f, ink, true)
 
         init { newPage() }
 
@@ -285,6 +290,14 @@ object Dossier {
             y += 12f
             c.drawText(t, M, y, bold)
             y += 4f
+        }
+
+        /** Zwischenüberschrift eines Unterbündels: eingerückt, kleiner als [subheading]. */
+        fun minorheading(t: String) {
+            need(24f)
+            y += 6f
+            c.drawText(t, M + 10f, y, smallBold)
+            y += 2f
         }
 
         fun text(t: String) = lines(t, body, W - 2 * M)

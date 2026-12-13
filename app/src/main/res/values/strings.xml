@@ -861,6 +861,10 @@
     <string name="spec_sug_qty">Quantity</string>
     <string name="spec_sug_spec">Specification</string>
     <string name="spec_sug_maker">Manufacturer</string>
+    <string name="specs_sub_add">+ Sub-group</string>
+    <string name="specs_sub_name">Name of the sub-group</string>
+    <string name="specs_sub_example">e.g. Oil</string>
+    <string name="specs_sub_unnamed">Sub-group</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

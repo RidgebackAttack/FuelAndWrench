@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -91,6 +93,8 @@ data class SpecField(val k: String, val v: String, val label: String = "") {
     val isSection get() = k == Specs.SECTION
     val isLine get() = k == Specs.LINE
     val isSeparator get() = isSection || isLine
+    /** Zwischenüberschrift innerhalb eines Abschnitts (Unterbündel, z. B. „Öl“ im „Hinterachsdifferential“). */
+    val isSub get() = k == Specs.SUB
 }
 
 /** Fahrzeug-Steckbrief: Ölsorte, Reifendruck, Teilenummern, FIN … – griffbereit und per Antippen kopierbar. */
@@ -100,6 +104,8 @@ object Specs {
     const val SECTION = "#section"
     /** Trennlinie ohne Überschrift (Wert ist ein Platzhalter, weil leere Felder nicht gespeichert werden). */
     const val LINE = "#line"
+    /** Unterbündel: Zwischenüberschrift innerhalb eines Abschnitts; trennt keine Karten. */
+    const val SUB = "#sub"
     private val json = Json { ignoreUnknownKeys = true }
 
     private val names: Map<String, Int> = mapOf(
@@ -200,11 +206,11 @@ fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
     item(key = "specs") {
         val ctx = LocalContext.current
         var all by rememberSaveable(v.id) { mutableStateOf(false) }
-        val entries = fields.count { !it.isSeparator }
+        val entries = fields.count { !it.isSeparator && !it.isSub }
         // Vorschau: die ersten Einträge samt der Abschnitte dazwischen
         val shown = if (all) fields else run {
             var n = 0
-            fields.takeWhile { f -> (f.isSeparator || n++ < SPECS_PREVIEW) }
+            fields.takeWhile { f -> (f.isSeparator || f.isSub || n++ < SPECS_PREVIEW) }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SpecGroups.of(shown).forEach { g ->
@@ -212,7 +218,11 @@ fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
                     Column(Modifier.padding(vertical = 4.dp)) {
                         if (g.title != null) SectionHeader(g.title)
                         g.fields.forEachIndexed { i, f ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
+                            if (f.isSub) {
+                                SubHeader(f.v)
+                                return@forEachIndexed
+                            }
+                            if (i > 0 && !g.fields[i - 1].isSub) HorizontalDivider(Modifier.padding(horizontal = 12.dp))
                             val name = Specs.name(f)
                             Row(
                                 Modifier.fillMaxWidth().clickable { copyToClipboard(ctx, name, f.v) }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -256,6 +266,21 @@ private fun SectionHeader(title: String) {
             modifier = Modifier.padding(start = 10.dp, end = 8.dp).size(20.dp),
         )
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Zwischenüberschrift eines Unterbündels innerhalb einer Abschnittskarte. */
+@Composable
+private fun SubHeader(title: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            sectionIcon(title), contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(end = 6.dp).size(16.dp),
+        )
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -338,6 +363,8 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
     var editSep by remember { mutableStateOf<String?>(null) }
     // In dieser Sitzung angelegte Bündel (dürfen noch ohne Namen sein, sind aber keine Linie)
     var bundleIds by rememberSaveable { mutableStateOf(listOf<String>()) }
+    // Unterbündel als „u:Kennung␟Name“
+    var subs by rememberSaveable { mutableStateOf(listOf<String>()) }
     LaunchedEffect(vehicleId) {
         val v = repo.getVehicle(vehicleId) ?: return@LaunchedEffect
         vehicle = v
@@ -346,8 +373,13 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
         val ids = mutableListOf<String>()
         val cs = mutableListOf<String>()
         val ss = mutableListOf<String>()
+        val us = mutableListOf<String>()
         Specs.of(v).forEach { f ->
-            if (f.isSeparator) {
+            if (f.isSub) {
+                val id = "u:" + java.util.UUID.randomUUID().toString().take(8)
+                us += id + SEP + f.v
+                ids += id
+            } else if (f.isSeparator) {
                 val id = "s:" + java.util.UUID.randomUUID().toString().take(8)
                 ss += id + SEP + (if (f.isSection) f.v else "")
                 ids += id
@@ -362,18 +394,22 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
         }
         custom = cs
         seps = ss
+        subs = us
         order = ids
     }
     fun customParts(e: String) = e.split(SEP, limit = 3).let { Triple(it[0], it.getOrElse(1) { "" }, it.getOrElse(2) { "" }) }
     fun sepTitle(id: String) = seps.firstOrNull { it.startsWith(id + SEP) }?.substringAfter(SEP) ?: ""
     val sepIds = seps.map { it.substringBefore(SEP) }
+    val subIds = subs.map { it.substringBefore(SEP) }
+    fun subTitle(id: String) = subs.firstOrNull { it.startsWith(id + SEP) }?.substringAfter(SEP) ?: ""
     val v = vehicle
     // Ausgefüllte Einträge in Anzeigereihenfolge: bekannte Reihenfolge, neu ausgefüllte hinten an
     val filled: List<String> = run {
         val keys = (if (v != null) Specs.keys(v.vehicleType) else emptyList()) + values.keys.sorted()
         val all = keys.distinct().filter { (values[it] ?: "").isNotBlank() } +
             custom.map { customParts(it) }.filter { it.third.isNotBlank() }.map { it.first }
-        order.filter { it in all || it in sepIds } + all.filter { it !in order } + sepIds.filter { it !in order }
+        order.filter { it in all || it in sepIds || it in subIds } + all.filter { it !in order } +
+            (sepIds + subIds).filter { it !in order }
     }
     fun labelOf(id: String): String =
         if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }?.second?.ifBlank { str(R.string.specs_custom) } ?: ""
@@ -382,20 +418,35 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
         if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }?.third ?: "" else values[id] ?: ""
     fun isBundle(id: String) = id.startsWith("s:") && (sepTitle(id).isNotBlank() || id in bundleIds)
     // Vollständige Folge inkl. noch leerer Felder – daraus ergibt sich, welches Feld zu welchem Bündel gehört
-    val seq: List<String> = order + (filled + custom.map { customParts(it).first } + sepIds).filter { it !in order }.distinct()
+    val seq: List<String> = order + (filled + custom.map { customParts(it).first } + sepIds + subIds).filter { it !in order }.distinct()
     fun membersOf(sid: String): List<String> {
         val i = seq.indexOf(sid)
         if (i < 0) return emptyList()
         return seq.drop(i + 1).takeWhile { !it.startsWith("s:") }
     }
     val inBundle: Set<String> = seq.filter { isBundle(it) }.flatMap { membersOf(it) }.toSet()
-    fun addField(sid: String, label: String) {
+    /** Felder direkt unter einem Bündel bzw. Unterbündel (bis zum nächsten Unterbündel). */
+    fun directOf(target: String): List<String> {
+        val i = seq.indexOf(target)
+        if (i < 0) return emptyList()
+        return seq.drop(i + 1).takeWhile { !it.startsWith("s:") && !it.startsWith("u:") }
+    }
+    fun addField(target: String, label: String) {
         val id = "c:" + java.util.UUID.randomUUID().toString().take(8)
         custom = custom + (id + SEP + label + SEP)
-        val m = membersOf(sid)
-        val at = seq.indexOf(m.lastOrNull() ?: sid) + 1
+        val at = seq.indexOf(directOf(target).lastOrNull() ?: target) + 1
         order = seq.toMutableList().also { it.add(at, id) }
     }
+    fun addSub(sid: String) {
+        val id = "u:" + java.util.UUID.randomUUID().toString().take(8)
+        subs = subs + (id + SEP)
+        val at = seq.indexOf(membersOf(sid).lastOrNull() ?: sid) + 1
+        order = seq.toMutableList().also { it.add(at, id) }
+    }
+    fun bundleField(id: String): BundleField? =
+        if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }?.let { BundleField(id, it.second, it.third, true) }
+        else if (id.startsWith("u:") || id.startsWith("s:")) null
+        else BundleField(id, Specs.name(id), values[id] ?: "", false)
     fun setCustom(id: String, label: String? = null, value: String? = null) {
         custom = custom.map { e ->
             val (cid, l, v0) = customParts(e)
@@ -412,7 +463,11 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                     IconButton(onClick = {
                         val cur0 = vehicle ?: return@IconButton
                         val list = filled.mapNotNull { id ->
-                            if (id.startsWith("s:")) {
+                            if (id.startsWith("u:")) {
+                                // Unterbündel nur mit Namen und mindestens einem ausgefüllten Feld
+                                val t = subTitle(id).trim()
+                                if (t.isNotBlank() && directOf(id).any { valueOf(it).isNotBlank() }) SpecField(Specs.SUB, t) else null
+                            } else if (id.startsWith("s:")) {
                                 val t = sepTitle(id).trim()
                                 when {
                                     t.isNotBlank() -> SpecField(Specs.SECTION, t)
@@ -447,6 +502,7 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                 ReorderList(
                     filled, { labelOf(it) }, { valueOf(it) },
                     sepTitle = { if (it.startsWith("s:")) sepTitle(it).ifBlank { if (it in bundleIds) str(R.string.specs_bundle_unnamed) else "" } else null },
+                    subTitle = { if (it.startsWith("u:")) subTitle(it).ifBlank { str(R.string.specs_sub_unnamed) } else null },
                     onEditSep = { editSep = it },
                 ) { order = it }
             }
@@ -469,10 +525,18 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                     BundleCard(
                         title = sepTitle(sid),
                         onTitle = { t -> seps = seps.map { if (it.startsWith(sid + SEP)) sid + SEP + t.replace(SEP, "") else it } },
-                        fields = membersOf(sid).mapNotNull { id ->
-                            if (id.startsWith("c:")) custom.map { customParts(it) }.firstOrNull { it.first == id }
-                                ?.let { BundleField(id, it.second, it.third, true) }
-                            else BundleField(id, Specs.name(id), values[id] ?: "", false)
+                        fields = directOf(sid).mapNotNull { bundleField(it) },
+                        subs = membersOf(sid).filter { it.startsWith("u:") }.map { u ->
+                            SubBundle(u, subTitle(u), directOf(u).mapNotNull { bundleField(it) })
+                        },
+                        onSubTitle = { u, t -> subs = subs.map { if (it.startsWith(u + SEP)) u + SEP + t.replace(SEP, "") else it } },
+                        onAddSub = { addSub(sid) },
+                        onAddToSub = { u, l -> addField(u, l) },
+                        onDeleteSub = { u ->
+                            val m = directOf(u).filter { it.startsWith("c:") }.toSet()
+                            custom = custom.filterNot { customParts(it).first in m }
+                            subs = subs.filterNot { it.startsWith(u + SEP) }
+                            order = seq - m - u
                         },
                         onLabel = { id, l -> setCustom(id, label = l) },
                         onValue = { id, v -> if (id.startsWith("c:")) setCustom(id, value = v) else values[id] = v },
@@ -482,8 +546,9 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
                         },
                         onAdd = { l -> addField(sid, l) },
                         onDelete = {
-                            val m = membersOf(sid).filter { it.startsWith("c:") }.toSet()
+                            val m = membersOf(sid).filter { it.startsWith("c:") || it.startsWith("u:") }.toSet()
                             custom = custom.filterNot { customParts(it).first in m }
+                            subs = subs.filterNot { it.substringBefore(SEP) in m }
                             seps = seps.filterNot { it.startsWith(sid + SEP) }
                             order = seq - m - sid
                         },
@@ -554,6 +619,42 @@ fun SpecsEditScreen(nav: NavController, vehicleId: String) {
     }
 }
 
+@Composable
+private fun FieldRow(
+    f: BundleField, onLabel: (String, String) -> Unit, onValue: (String, String) -> Unit, onRemoveField: (String) -> Unit,
+) {
+    val (id, label, value, own) = f
+    key(id) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (own) {
+                // etwas kleinere Schrift, damit „Teilenummer“ und lange Nummern nebeneinander passen
+                OutlinedTextField(
+                    label, { onLabel(id, it) }, singleLine = true, modifier = Modifier.weight(1f),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    label = { Text(str(R.string.specs_field)) },
+                )
+                OutlinedTextField(
+                    value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(1.15f),
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    label = { Text(str(R.string.specs_value)) },
+                )
+            } else {
+                // vordefiniertes Feld: Name fest, nur der Wert
+                OutlinedTextField(
+                    value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(2.3f),
+                    label = { Text(label) },
+                )
+            }
+            IconButton(onClick = { onRemoveField(id) }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Default.Close, contentDescription = str(R.string.delete), modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+/** Unterbündel: Name und Felder. */
+data class SubBundle(val id: String, val title: String, val fields: List<BundleField>)
+
 /** Feld in einem Bündel: eigenes (Name frei) oder vordefiniertes (Name fest). */
 data class BundleField(val id: String, val label: String, val value: String, val own: Boolean)
 
@@ -562,6 +663,8 @@ data class BundleField(val id: String, val label: String, val value: String, val
 private fun BundleCard(
     title: String, onTitle: (String) -> Unit,
     fields: List<BundleField>,
+    subs: List<SubBundle>,
+    onSubTitle: (String, String) -> Unit, onAddSub: () -> Unit, onAddToSub: (String, String) -> Unit, onDeleteSub: (String) -> Unit,
     onLabel: (String, String) -> Unit, onValue: (String, String) -> Unit, onRemoveField: (String) -> Unit,
     onAdd: (String) -> Unit, onDelete: () -> Unit,
 ) {
@@ -575,35 +678,31 @@ private fun BundleCard(
                 )
                 IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
             }
-            fields.forEach { (id, label, value, own) ->
-                key(id) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (own) {
-                            // etwas kleinere Schrift, damit „Teilenummer“ und lange Nummern nebeneinander passen
-                            OutlinedTextField(
-                                label, { onLabel(id, it) }, singleLine = true, modifier = Modifier.weight(1f),
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                                label = { Text(str(R.string.specs_field)) },
-                            )
-                            OutlinedTextField(
-                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(1.15f),
-                                textStyle = MaterialTheme.typography.bodyMedium,
-                                label = { Text(str(R.string.specs_value)) },
-                            )
-                        } else {
-                            // vordefiniertes Feld: Name fest, nur der Wert
-                            OutlinedTextField(
-                                value, { onValue(id, it) }, singleLine = true, modifier = Modifier.weight(2.3f),
-                                label = { Text(label) },
-                            )
-                        }
-                        IconButton(onClick = { onRemoveField(id) }, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Close, contentDescription = str(R.string.delete), modifier = Modifier.size(18.dp))
+            fields.forEach { FieldRow(it, onLabel, onValue, onRemoveField) }
+            subs.forEach { sb ->
+                key(sb.id) {
+                    // Unterbündel: eingerückt mit Akzentstrich, eigener Name und eigene Felder
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                        Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)))
+                        Column(Modifier.padding(start = 10.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    sb.title, { onSubTitle(sb.id, it) }, singleLine = true, modifier = Modifier.weight(1f),
+                                    label = { Text(str(R.string.specs_sub_name)) },
+                                    placeholder = { Text(str(R.string.specs_sub_example)) },
+                                )
+                                IconButton(onClick = { onDeleteSub(sb.id) }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
+                            }
+                            sb.fields.forEach { FieldRow(it, onLabel, onValue, onRemoveField) }
+                            TextButton(onClick = { onAddToSub(sb.id, "") }) { Text(str(R.string.specs_field_add)) }
                         }
                     }
                 }
             }
-            TextButton(onClick = { onAdd("") }) { Text(str(R.string.specs_field_add)) }
+            Row {
+                TextButton(onClick = { onAdd("") }) { Text(str(R.string.specs_field_add)) }
+                TextButton(onClick = onAddSub) { Text(str(R.string.specs_sub_add)) }
+            }
             // Vorschläge: legen ein Feld mit diesem Namen an; jeder andere Name geht genauso
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
@@ -626,6 +725,7 @@ private fun BundleCard(
 private fun ReorderList(
     ids: List<String>, label: (String) -> String, value: (String) -> String,
     sepTitle: (String) -> String?, onEditSep: (String) -> Unit, onMove: (List<String>) -> Unit,
+    subTitle: (String) -> String? = { null },
 ) {
     var dragging by remember { mutableStateOf<Set<String>>(emptySet()) }
     var offset by remember { mutableFloatStateOf(0f) }
@@ -633,6 +733,15 @@ private fun ReorderList(
     val current by rememberUpdatedState(ids)
     fun isHeader(id: String) = sepTitle(id)?.isNotBlank() == true
     fun isSep(id: String) = sepTitle(id) != null
+    // Unterbündel wandern mit ihren Feldern (bis zum nächsten Unterbündel, Abschnitt oder zur Linie)
+    fun subBlock(list: List<String>, id: String): List<String>? {
+        if (subTitle(id) == null) return null
+        val i = list.indexOf(id)
+        if (i < 0) return null
+        var j = i + 1
+        while (j < list.size && !isSep(list[j]) && subTitle(list[j]) == null) j++
+        return list.subList(i, j)
+    }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 4.dp)) {
             ids.forEach { id -> key(id) {
@@ -658,7 +767,7 @@ private fun ReorderList(
                                 detectDragGestures(
                                     onDragStart = {
                                         offset = 0f
-                                        dragging = SpecOrder.block(current, id, ::isSep, ::isHeader).toSet()
+                                        dragging = (subBlock(current, id) ?: SpecOrder.block(current, id, ::isSep, ::isHeader)).toSet()
                                     },
                                     onDragEnd = { dragging = emptySet(); offset = 0f },
                                     onDragCancel = { dragging = emptySet(); offset = 0f },
@@ -666,7 +775,7 @@ private fun ReorderList(
                                     change.consume()
                                     offset += drag.y
                                     val h = { l: List<String> -> l.sumOf { heights[it] ?: 0 } }
-                                    SpecOrder.step(current, id, offset, h, ::isSep, ::isHeader)?.let { (list, shift) ->
+                                    SpecOrder.step(current, id, offset, h, ::isSep, ::isHeader, subBlock(current, id))?.let { (list, shift) ->
                                         offset += shift
                                         onMove(list)
                                     }
@@ -674,7 +783,12 @@ private fun ReorderList(
                             }
                             .padding(8.dp),
                     )
+                    val sub = subTitle(id)
                     when {
+                        sub != null -> Row(Modifier.weight(1f).padding(start = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(sectionIcon(sub), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 6.dp).size(16.dp))
+                            Text(sub, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
                         sep == null -> Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
                             Text(label(id), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(value(id), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -713,8 +827,10 @@ object SpecOrder {
     fun step(
         list: List<String>, id: String, offset: Float, height: (List<String>) -> Int,
         isSep: (String) -> Boolean, isHeader: (String) -> Boolean,
+        custom: List<String>? = null,
     ): Pair<List<String>, Float>? {
-        val block = block(list, id, isSep, isHeader)
+        // [custom]: eigener Block (Unterbündel), der wie ein Eintrag über Nachbarn springt
+        val block = custom ?: block(list, id, isSep, isHeader)
         val start = list.indexOf(id)
         if (start < 0) return null
         val end = start + block.size

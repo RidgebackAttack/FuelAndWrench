@@ -861,6 +861,10 @@
     <string name="spec_sug_qty">Mængde</string>
     <string name="spec_sug_spec">Specifikation</string>
     <string name="spec_sug_maker">Producent</string>
+    <string name="specs_sub_add">+ Undergruppe</string>
+    <string name="specs_sub_name">Undergruppens navn</string>
+    <string name="specs_sub_example">f.eks. Olie</string>
+    <string name="specs_sub_unnamed">Undergruppe</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

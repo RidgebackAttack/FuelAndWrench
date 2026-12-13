@@ -33,4 +33,13 @@ class SpecGroupsTest {
         assertEquals("doc", SpecGroups.kind("Papers"))
         assertEquals("other", SpecGroups.kind("Sonstiges"))
     }
+
+    @Test
+    fun subGroupStaysInCard() {
+        val g = SpecGroups.of(
+            listOf(SpecField(Specs.SECTION, "Diff"), e("a"), SpecField(Specs.SUB, "Öl"), e("b"), SpecField(Specs.LINE, "—"), e("c")),
+        )
+        assertEquals(listOf("Diff", null), g.map { it.title })
+        assertEquals(3, g[0].fields.size)
+    }
 }

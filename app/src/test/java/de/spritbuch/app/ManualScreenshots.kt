@@ -299,6 +299,9 @@ object DemoData {
                 SpecField(Specs.SECTION, "Hinterachsdifferential"),
                 SpecField(Specs.CUSTOM, "Diff. 3,08", "Bezeichnung"),
                 SpecField(Specs.CUSTOM, "33 10 0 000 001", "Teilenummer"),
+                SpecField(Specs.SUB, "Öl"),
+                SpecField(Specs.CUSTOM, "Getriebeöl XY", "Bezeichnung"),
+                SpecField(Specs.CUSTOM, "83 22 0 000 002", "Teilenummer"),
             ),
         )
         db.vehicles().upsert(
