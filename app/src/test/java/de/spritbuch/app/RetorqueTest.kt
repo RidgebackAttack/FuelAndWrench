@@ -50,4 +50,11 @@ class RetorqueTest {
         repo.saveService(ServiceEntry(id = "m1", vehicleId = "r3", odometer = 1_500, title = "Profiltiefe gemessen", category = "Reifen", tireSetId = "W"))
         assertEquals(1, retorque("r3").size)
     }
+
+    @Test fun suspensionWorkToo() = runBlocking {
+        val repo = ctx.repo
+        repo.db.vehicles().upsert(Vehicle(id = "r4", name = "Test"))
+        repo.saveService(ServiceEntry(vehicleId = "r4", odometer = 2_000, title = "Radlager hinten links", category = "Reparatur"))
+        assertEquals(1, retorque("r4").size)
+    }
 }

@@ -204,7 +204,7 @@ Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver
 
 <br clear="right">
 
-**Efterspænd hjulbolte**: Efter hjulskift, nye dæk eller arbejde på bremserne opretter appen automatisk en engangspåmindelse om at efterspænde hjulboltene efter 50 km (ikke for motorcykler). Med **Udført** forsvinder den igen.
+**Efterspænd hjulbolte**: Efter hjulskift, nye dæk, arbejde på bremser eller undervogn (hjullejer, støddæmpere, bærearme …) opretter appen automatisk en engangspåmindelse om at efterspænde hjulboltene efter 50 km (ikke for motorcykler). Med **Udført** forsvinder den igen.
 
 **Udløbsdatoer**: til ting med en fast dato – førstehjælpskasse, forsikringens opsigelsesfrist, garanti, vignet – vælger du **Udløbsdato** øverst i en ny påmindelse og vælger datoen. Notifikationen kommer 30 dage før. Når den er fornyet, trykker du på **Fornyet** og indtaster den nye dato.
 

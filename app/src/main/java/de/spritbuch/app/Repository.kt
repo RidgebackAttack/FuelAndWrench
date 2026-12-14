@@ -277,7 +277,13 @@ class Repository(
         if (now() - s.timestamp > 7 * 86_400_000L) return
         val text = (s.title + " " + s.note).lowercase()
         val brakes = Regex("brems|brake|bremse").containsMatchIn(text) && !Regex("flüssig|fluid|væske|vaeske").containsMatchIn(text)
-        if (!wheelChange && s.renewedSetId.isBlank() && !brakes) return
+        // weitere Arbeiten, bei denen die Räder abkommen (Fahrwerk, Radlager …)
+        val wheelOff = Regex(
+            "radlager|stoßdämpfer|stossdämpfer|dämpfer|federbein|feder |querlenker|fahrwerk|spurstange|antriebswelle|achsmanschette|" +
+                "wheel bearing|shock|strut|control arm|suspension|tie rod|drive shaft|cv boot|" +
+                "hjulleje|støddæmper|bærearm|undervogn|styrestag|drivaksel",
+        ).containsMatchIn(text)
+        if (!wheelChange && s.renewedSetId.isBlank() && !brakes && !wheelOff) return
         val id = "${s.vehicleId}-retorque-${s.id}"
         if (db.reminders().forVehicleRaw(s.vehicleId).any { it.id == id }) return
         val km = (50 / Units.distFactorToKm(v.distanceUnit)).roundToInt()
