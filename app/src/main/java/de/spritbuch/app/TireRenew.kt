@@ -160,12 +160,14 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                 FilterChip(front, {
                     front = !front
                     if (front && !rear) { brand = t.brandFront; model = t.modelFront; size = t.sizeFront }
+                    // Nur noch hinten: Umsetzen der Hinterreifen nach vorn vorschlagen; nur vorne: nicht
+                    move = !front && rear
                 }, label = { Text(str(if (moto) R.string.front_wheel else R.string.front_axle)) })
                 FilterChip(rear, {
                     rear = !rear
                     if (rear && !front) { brand = t.brandRear; model = t.modelRear; size = t.sizeRear }
                     // Hinten neu: üblich ist, die bisherigen Hinterreifen nach vorn zu setzen
-                    if (rear && !front) move = true
+                    move = rear && !front
                 }, label = { Text(str(if (moto) R.string.rear_wheel else R.string.rear_axle)) })
             }
             if (canMove) {
