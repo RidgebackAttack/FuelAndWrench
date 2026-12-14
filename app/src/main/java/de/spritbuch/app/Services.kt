@@ -31,10 +31,8 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 
 class App : Application() {
@@ -177,10 +175,7 @@ object ReminderChecker {
 data class Station(val brand: String?, val address: String?, val lat: Double? = null, val lon: Double? = null)
 
 object LocationHelper {
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(15, TimeUnit.SECONDS)
-        .build()
+    private val http = Http.short
 
     /** GPS braucht die genaue Standortberechtigung. */
     fun hasPermission(ctx: Context): Boolean =

@@ -70,7 +70,7 @@ object Dossier {
         val doc = PdfDocument()
         render(ctx, v, PdfPages(doc))
         val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
-        val safe = v.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
+        val safe = SafeName.forFile(v.name)
         val out = File(dir, "$safe-${str(R.string.dossier_file)}.pdf")
         out.outputStream().use { doc.writeTo(it) }
         doc.close()

@@ -52,7 +52,7 @@ object AttachmentStore {
     const val DIR = "attachments"
 
     fun dir(ctx: Context) = File(ctx.filesDir, DIR).apply { mkdirs() }
-    fun file(ctx: Context, name: String) = File(dir(ctx), name)
+    fun file(ctx: Context, name: String) = File(dir(ctx), SafeName.part(name))
     fun isPdf(name: String) = name.endsWith(".pdf", ignoreCase = true)
     fun mime(name: String) = if (isPdf(name)) "application/pdf" else "image/jpeg"
 

@@ -112,6 +112,15 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>) {
 private fun Int.toKmOf(v: Vehicle?): String = toUnitOf(v).dist(Units.dist(v))
 
 /** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
+/** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät), in der Einheit des Fahrzeugs; 0 = keiner. */
+fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
+
+/**
+ * Aktueller Kilometerstand – überall dieselbe Rechnung: höchster bekannter Wert aus Startstand,
+ * eingetragenem Stand (auch aus Service-Einträgen übernommen), Tankvorgängen und OBD.
+ */
+fun Vehicle.odometer(maxRefuelKm: Int, obdKm: Int = 0): Int = maxOf(initialOdometer, manualOdometer, maxRefuelKm, obdKm)
+
 fun Int.toUnitOf(v: Vehicle?): Int = (this / Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
 
 /**

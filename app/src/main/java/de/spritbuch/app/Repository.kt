@@ -80,7 +80,10 @@ class Repository(
                     )
                 }
         }
-        if (!s.deleted) retorqueAfter(s, wheelChange)
+        if (!s.deleted) {
+            db.vehicles().get(s.vehicleId)?.let { raiseOdometer(it, s.odometer) }
+            retorqueAfter(s, wheelChange)
+        }
         ReminderChecker.check(ctx, s.vehicleId)
         changed()
         return if (s.category == HU_CATEGORY && s.huResult in setOf(HU_OK, HU_MINOR)) completeHu(s) else null
@@ -131,11 +134,6 @@ class Repository(
         if (any) changed()
     }
 
-    /**
-     * Importiert Service-Einträge (Duplikate: gleicher km-Stand und Titel werden übersprungen).
-     * Erinnerungen, deren Name im Titel oder in der Notiz vorkommt (z. B. „Ölwechsel“), werden
-     * auf den höchsten passenden km-Stand als erledigt gesetzt.
-     */
     /** Kosten importieren; gleiche Kategorie, gleicher Tag und gleicher Betrag gilt als Duplikat. */
     suspend fun importExpenses(vehicleId: String, items: List<Expense>): Pair<Int, Int> {
         var added = 0
@@ -156,6 +154,11 @@ class Repository(
         return added to dups
     }
 
+    /**
+     * Importiert Service-Einträge (Duplikate: gleicher km-Stand und Titel werden übersprungen).
+     * Erinnerungen, deren Name im Titel oder in der Notiz vorkommt (z. B. „Ölwechsel“), werden
+     * auf den höchsten passenden km-Stand als erledigt gesetzt.
+     */
     suspend fun importServices(vehicleId: String, items: List<ServiceEntry>): Pair<Int, Int> {
         var added = 0
         var dups = 0
@@ -182,6 +185,7 @@ class Repository(
             }
         }
         if (added > 0) {
+            db.vehicles().get(vehicleId)?.let { v -> raiseOdometer(v, items.maxOf { it.odometer }) }
             ReminderChecker.check(ctx, vehicleId)
             changed()
         }
@@ -250,7 +254,7 @@ class Repository(
 
     suspend fun currentOdometer(vehicleId: String): Int {
         val v = db.vehicles().get(vehicleId) ?: return 0
-        return maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0, obdOdometer(v))
+        return v.odometer(db.refuels().maxOdometer(vehicleId) ?: 0, obdOdometer(v))
     }
 
     /**
@@ -276,7 +280,7 @@ class Repository(
     }
 
     /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät, in der Einheit des Fahrzeugs). */
-    fun obdOdometer(v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
+    fun obdOdometer(v: Vehicle): Int = obdOdometer(ctx, v)
 
     /**
      * Fahrtende: OBD-Stand als Kilometerstand des Fahrzeugs übernehmen (wird synchronisiert).
@@ -284,9 +288,15 @@ class Repository(
      */
     suspend fun takeObdOdometer(vehicleId: String) {
         val v = db.vehicles().get(vehicleId) ?: return
-        val km = obdOdometer(v)
-        val known = maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0)
-        if (km > known) setManualOdometer(vehicleId, km)
+        raiseOdometer(v, obdOdometer(v))
+    }
+
+    /**
+     * Kilometerstand nach oben nachziehen, wenn ein Eintrag (OBD, Service) einen höheren Stand kennt.
+     * Wird als eingetragener Stand gespeichert und synchronisiert; nach unten korrigieren geht weiter von Hand.
+     */
+    private suspend fun raiseOdometer(v: Vehicle, km: Int) {
+        if (km > v.odometer(db.refuels().maxOdometer(v.id) ?: 0)) setManualOdometer(v.id, km)
     }
 
     /**
@@ -299,13 +309,8 @@ class Repository(
         if (v.vehicleType == "Motorrad" || s.odometer <= 0) return
         if (now() - s.timestamp > 7 * 86_400_000L) return
         val text = (s.title + " " + s.note).lowercase()
-        val brakes = Regex("brems|brake|bremse").containsMatchIn(text) && !Regex("flüssig|fluid|væske|vaeske").containsMatchIn(text)
-        // weitere Arbeiten, bei denen die Räder abkommen (Fahrwerk, Radlager …)
-        val wheelOff = Regex(
-            "radlager|stoßdämpfer|stossdämpfer|dämpfer|federbein|feder |querlenker|fahrwerk|spurstange|antriebswelle|achsmanschette|" +
-                "wheel bearing|shock|strut|control arm|suspension|tie rod|drive shaft|cv boot|" +
-                "hjulleje|støddæmper|bærearm|undervogn|styrestag|drivaksel",
-        ).containsMatchIn(text)
+        val brakes = BRAKES.containsMatchIn(text) && !FLUID.containsMatchIn(text)
+        val wheelOff = WHEEL_OFF.containsMatchIn(text)
         if (!wheelChange && s.renewedSetId.isBlank() && !brakes && !wheelOff) return
         val id = "${s.vehicleId}-retorque-${s.id}"
         if (db.reminders().forVehicleRaw(s.vehicleId).any { it.id == id }) return
@@ -318,10 +323,6 @@ class Repository(
         )
     }
 
-    /**
-     * Speichert ein Fahrzeug. Wurden Entfernungs- oder Volumeneinheit geändert, werden alle
-     * vorhandenen Tankvorgänge, Erinnerungen und Kilometerstände umgerechnet.
-     */
     /** Die HU/TÜV-Erinnerung eines Fahrzeugs (feste Kennung; ältere, von Hand angelegte werden am Titel erkannt). */
     suspend fun huReminder(vehicleId: String): Reminder? {
         val all = db.reminders().forVehicle(vehicleId)
@@ -346,6 +347,10 @@ class Repository(
         changed()
     }
 
+    /**
+     * Speichert ein Fahrzeug. Wurden Entfernungs- oder Volumeneinheit geändert, werden alle
+     * vorhandenen Tankvorgänge, Erinnerungen und Kilometerstände umgerechnet.
+     */
     suspend fun saveVehicle(v: Vehicle) {
         val t = now()
         Prefs(ctx).visibleVehicles?.let { if (v.id !in it) Prefs(ctx).visibleVehicles = it + v.id }
@@ -403,6 +408,7 @@ class Repository(
             db.reminders().forVehicle(id).forEach { db.reminders().upsert(it.copy(deleted = true, updatedAt = t)) }
             db.services().forVehicle(id).forEach { db.services().upsert(it.copy(deleted = true, updatedAt = t)) }
             db.tireSets().forVehicle(id).forEach { db.tireSets().upsert(it.copy(deleted = true, updatedAt = t)) }
+            db.expenses().forVehicle(id).forEach { db.expenses().upsert(it.copy(deleted = true, updatedAt = t)) }
         }
         changed()
     }
@@ -505,6 +511,17 @@ class Repository(
     }
 
     private var pending: Job? = null
+
+    private companion object {
+        val BRAKES = Regex("brems|brake|bremse")
+        val FLUID = Regex("flüssig|fluid|væske|vaeske")
+        /** Weitere Arbeiten, bei denen die Räder abkommen (Fahrwerk, Radlager …). */
+        val WHEEL_OFF = Regex(
+            "radlager|stoßdämpfer|stossdämpfer|dämpfer|federbein|feder |querlenker|fahrwerk|spurstange|antriebswelle|achsmanschette|" +
+                "wheel bearing|shock|strut|control arm|suspension|tie rod|drive shaft|cv boot|" +
+                "hjulleje|støddæmper|bærearm|undervogn|styrestag|drivaksel",
+        )
+    }
 
     /**
      * Nach Änderungen synchronisieren und das App-Icon-Menü aktualisieren – gebündelt:

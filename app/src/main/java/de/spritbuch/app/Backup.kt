@@ -60,7 +60,7 @@ object Backup {
             val names = data.services.filter { !it.deleted }.flatMap { it.attachmentList() } +
                 data.expenses.filter { !it.deleted }.flatMap { it.attachmentList() } +
                 data.vehicles.filter { !it.deleted }.flatMap { v -> v.documentList().flatMap { it.files } }
-            names.distinct().forEach { putFile("${AttachmentStore.DIR}/$it", AttachmentStore.file(ctx, it)) }
+            names.distinct().filter { SafeName.ok(it) }.forEach { putFile("${AttachmentStore.DIR}/$it", AttachmentStore.file(ctx, it)) }
             val byId = vehicles.associateBy { it.id }
             put("csv/refuels.csv", Csv.refuels(data.refuels.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
             put("csv/services.csv", Csv.services(data.services.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
@@ -98,12 +98,9 @@ object Backup {
         }
         val d = data ?: error(str(R.string.backup_invalid))
         val db = ctx.repo.db
+        // Wie beim Sync: je Eintrag gewinnt die neuere Fassung
         suspend fun <T> merge(local: List<T>, incoming: List<T>, id: (T) -> String, ts: (T) -> Long, write: suspend (T) -> Unit) {
-            val map = local.associateBy(id)
-            for (item in incoming) {
-                val l = map[id(item)]
-                if (l == null || ts(item) > ts(l)) write(item)
-            }
+            mergeRecords(local, incoming, id, ts).second.forEach { write(it) }
         }
         db.withTransaction {
             merge(db.vehicles().getAllRaw(), d.vehicles, { it.id }, { it.updatedAt }) { db.vehicles().upsert(it) }
@@ -189,7 +186,7 @@ object CsvShare {
         val byId = mapOf(v.id to v)
         val files = withContext(Dispatchers.IO) {
             val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
-            val safe = v.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
+            val safe = SafeName.forFile(v.name)
             listOf(
                 "$safe-betankungen.csv" to Csv.refuels(repo.db.refuels().getAllRaw().filter { !it.deleted && it.vehicleId == v.id }, byId),
                 "$safe-service.csv" to Csv.services(repo.db.services().getAllRaw().filter { !it.deleted && it.vehicleId == v.id }, byId),

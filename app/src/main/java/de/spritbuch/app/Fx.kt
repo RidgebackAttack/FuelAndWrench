@@ -3,13 +3,11 @@ package de.spritbuch.app
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
 /**
  * Wechselkurse für Betankungen im Ausland: Referenzkurse der Europäischen Zentralbank (kostenlos, ohne
@@ -21,7 +19,7 @@ object Fx {
     val european = listOf("EUR", "DKK", "SEK", "NOK", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "ISK", "TRY")
 
     private const val API = "https://data-api.ecb.europa.eu/service/data/EXR/D.%s.EUR.SP00.A?startPeriod=%s&endPeriod=%s&format=csvdata"
-    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+    private val http = Http.short
 
     /** Währung des Fahrzeugs („€“, „£“ …) als ISO-Code. */
     fun code(cur: String): String = when (cur.trim()) {

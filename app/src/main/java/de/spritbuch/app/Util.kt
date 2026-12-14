@@ -59,10 +59,8 @@ private fun pattern(skeleton: String) = android.text.format.DateFormat.getBestDa
 fun Long.time(): String = SimpleDateFormat(pattern("HHmm"), appLocale()).format(Date(this))
 fun Long.dateTime(): String = SimpleDateFormat(pattern("ddMMyyyyHHmm"), appLocale()).format(Date(this))
 fun Long.date(): String = SimpleDateFormat(pattern("ddMMyyyy"), appLocale()).format(Date(this))
-/** z. B. „Do., 19.11.2026 · 12:00“ */
 /** z. B. „Sep. 2027“ */
 fun Long.monthYear(): String = SimpleDateFormat(pattern("MMMyyyy"), appLocale()).format(Date(this))
-fun Long.dayDateTime(): String = dayDate() + " · " + time()
 /** z. B. „Do., 19.11.2026“ */
 fun Long.dayDate(): String = SimpleDateFormat(pattern("EEEddMMyyyy"), appLocale()).format(Date(this))
 
@@ -216,8 +214,24 @@ private fun computeGroup(refuels: List<Refuel>): Stats {
     )
 }
 
+/**
+ * Dateinamen aus Sync-Daten oder Sicherungen kommen von außen: Sie dürfen nie aus dem App-Ordner herausführen.
+ * Eigene Namen (UUIDs, Zeitstempel) sind immer [ok].
+ */
+object SafeName {
+    fun ok(name: String) = name.isNotEmpty() && name.length <= 200 && !name.startsWith(".") &&
+        name.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }
+
+    /** Fahrzeugname als Teil eines Exportdateinamens. */
+    fun forFile(name: String) = name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
+
+    /** Unbedenklicher Name: Pfadanteile und führende Punkte werden entschärft. */
+    fun part(name: String): String = if (ok(name)) name else
+        "_" + name.map { if (it.isLetterOrDigit() || it == '.' || it == '_' || it == '-') it else '_' }.joinToString("").take(200)
+}
+
 object PhotoStore {
-    fun name(vehicleId: String, version: Long) = "${vehicleId}_$version.jpg"
+    fun name(vehicleId: String, version: Long) = "${SafeName.part(vehicleId)}_$version.jpg"
     fun file(ctx: Context, vehicleId: String, version: Long) =
         File(File(ctx.filesDir, "photos"), name(vehicleId, version))
 
@@ -291,11 +305,11 @@ class Prefs(ctx: Context) {
     var syncPassphrase: String
         get() = Secrets.open(sp.getString("syncPassphrase", "") ?: "")
         set(v) = sp.edit().putString("syncPassphrase", Secrets.seal(v)).apply()
-    /** Auf diesem Gerät umgeschaltet, beim nächsten Sync auf dem Server umsetzen. */
     /** Kennung des zuletzt benutzten Sync-Schlüssels (zum Vergleichen zwischen Geräten), leer = unverschlüsselt. */
     var syncKeyId: String
         get() = sp.getString("syncKeyId", "") ?: ""
         set(v) = sp.edit().putString("syncKeyId", v).apply()
+    /** Auf diesem Gerät umgeschaltet, beim nächsten Sync auf dem Server umsetzen. */
     var syncEncryptChanged: Boolean
         get() = sp.getBoolean("syncEncryptChanged", false)
         set(v) = sp.edit().putBoolean("syncEncryptChanged", v).apply()
@@ -365,7 +379,8 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("useNetworkLocation", false)
         set(v) = sp.edit().putBoolean("useNetworkLocation", v).apply()
 
-    val configured: Boolean get() = url.isNotBlank() && user.isNotBlank() && password.isNotBlank()
+    /** Ohne das Passwort zu entschlüsseln (Schlüsselspeicher ist langsam; wird bei jeder Änderung abgefragt). */
+    val configured: Boolean get() = url.isNotBlank() && user.isNotBlank() && !sp.getString("password", "").isNullOrEmpty()
 
     /**
      * Fahrzeuge, die dieses Gerät anzeigt (z. B. Navi im Auto nur das Auto). null = alle.

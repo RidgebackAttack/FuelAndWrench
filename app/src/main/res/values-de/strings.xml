@@ -121,7 +121,6 @@
     <string name="save_and_sync">Speichern und jetzt synchronisieren</string>
     <string name="last_sync">Letzter Abgleich: %1$s</string>
     <string name="sync_auto_info">Abgleich erfolgt automatisch nach jeder Änderung, beim Öffnen der App und alle 15 Minuten im Hintergrund.</string>
-    <string name="privacy">Datenschutz</string>
     <string name="privacy_intro">Die App hat keine Werbung, kein Tracking und keine Analyse. Daten gehen nur an Ihren WebDAV-Server und – wenn unten eingeschaltet – an die genannten Dienste.</string>
     <string name="privacy_osm">Tankstelle und Adresse über OpenStreetMap suchen</string>
     <string name="privacy_osm_info">Sendet beim Tippen auf „Aktuelle Position“ die Koordinaten an overpass-api.de und nominatim.openstreetmap.org.</string>
@@ -166,7 +165,6 @@
     <string name="vehicle_new">Neues Fahrzeug</string>
     <string name="vehicle_edit">Fahrzeug bearbeiten</string>
     <string name="err_enter_name">Bitte einen Namen eingeben</string>
-    <string name="photo_change">Foto ändern</string>
     <string name="photo_choose">Foto auswählen</string>
     <string name="vehicle_name_hint">Name (z. B. Golf)</string>
     <string name="plate">Kennzeichen</string>
@@ -194,7 +192,6 @@
     <string name="chart_min">min %1$s</string>
     <string name="chart_max">max %1$s</string>
     <string name="tab_overview">Übersicht</string>
-    <string name="tab_refuels">Betankungen</string>
     <string name="tab_service">Service</string>
     <string name="cd_spritmonitor_import">Spritmonitor-Import</string>
     <string name="cd_service_import">Service importieren</string>
@@ -259,16 +256,7 @@
     <string name="tread_depth">Profiltiefe</string>
     <string name="mounted_lower">montiert</string>
     <string name="stored_lower">eingelagert</string>
-    <string name="front_prefix">"Vorne: "</string>
-    <string name="rear_prefix">"Hinten: "</string>
-    <string name="tread_card">Profil %1$s mm (%2$s %3$s)</string>
     <string name="no_tread_yet">Noch keine Profiltiefe erfasst</string>
-    <string name="pos_s_fl">VL</string>
-    <string name="pos_s_fr">VR</string>
-    <string name="pos_s_rl">HL</string>
-    <string name="pos_s_rr">HR</string>
-    <string name="pos_s_f">v</string>
-    <string name="pos_s_r">h</string>
     <string name="tire_set_new">Neuer Radsatz</string>
     <string name="tire_kind">Reifenart</string>
     <string name="different_axles">Unterschiedliche Reifen je Achse</string>
@@ -538,7 +526,6 @@
     <string name="photo_order">Bildwechsel</string>
     <string name="photo_order_random">Zufällig</string>
     <string name="photo_order_sequence">Nacheinander</string>
-    <string name="photo_order_info">Bei jedem Öffnen der App wird ein anderes Bild gezeigt, immer mit den hier festgelegten Ausschnitten.</string>
     <string name="fuel_unknown_title">Unbekannte Kraftstoffsorte „%1$s“ in %2$s (z. B. ein Code aus einem Import). Welche Sorte ist das?</string>
     <string name="fuel_unknown_replace">Ersetzen durch</string>
     <string name="fuel_unknown_apply">In allen Einträgen ersetzen</string>
@@ -556,7 +543,6 @@
     <string name="opt_doc_registration">Fahrzeugschein</string>
     <string name="opt_doc_insurance">Versicherungskarte</string>
     <string name="opt_doc_inspection">TÜV-Bericht</string>
-    <string name="opt_doc_other">Sonstiges</string>
     <string name="documents">Dokumente</string>
     <string name="documents_empty">Fahrzeugschein, Versicherungskarte – abfotografieren oder als Datei hinzufügen. TÜV-Berichte gehören zum Service-Eintrag „HU/TÜV“.</string>
     <string name="document">Dokument</string>
@@ -574,8 +560,6 @@
     <string name="hu_due">HU/TÜV fällig</string>
     <string name="hu_due_none">Nicht eingetragen – antippen (wie auf der Plakette)</string>
     <string name="hu_due_info">Stellt die Datums-Erinnerung für die HU ein (alle 24 Monate).</string>
-    <string name="yes">Ja</string>
-    <string name="no">Nein</string>
     <string name="opt_doc_title">Fahrzeugbrief</string>
     <string name="pages">Seiten</string>
     <string name="close">Schließen</string>
@@ -685,8 +669,6 @@
     <string name="total_cost_per_km">Pro %1$s: %2$s</string>
     <string name="total_cost_per_100">Pro 100 %1$s: %2$s</string>
     <string name="total_cost_per_month">Pro Monat seit dem ersten Eintrag: %1$s</string>
-    <string name="move_up">Nach oben</string>
-    <string name="move_down">Nach unten</string>
     <string name="specs_order">Reihenfolge in der Übersicht</string>
     <string name="specs_order_info">Eintrag am Griff ziehen. Eine Abschnitts-Überschrift nimmt ihre Einträge mit.</string>
     <string name="specs_move">Verschieben</string>
@@ -694,7 +676,6 @@
     <string name="tire_dot_info">Die letzten 4 Ziffern der DOT-Nummer auf der Reifenflanke, z. B. 2321 = Woche 23/2021.</string>
     <string name="tire_dot_parsed">Woche %1$s/%2$s · %3$s Jahre alt</string>
     <string name="tire_dot_invalid">Kein gültiges DOT-Datum (Woche 01–53, nicht in der Zukunft)</string>
-    <string name="tire_age">Alter: %1$s</string>
     <string name="tire_age_years">%1$s J.</string>
     <string name="tire_age_warn">Austausch erwägen</string>
     <string name="tire_age_old">bitte erneuern</string>
@@ -791,22 +772,14 @@
     <string name="dossier_page">Seite %1$d</string>
     <string name="share">Teilen</string>
     <string name="rem_short_over">überfällig</string>
-    <string name="rem_all_ok">Alles im Plan · nächste: %1$s (%2$s)</string>
-    <string name="rem_group_due">Bald fällig</string>
-    <string name="rem_group_plan">Im Plan</string>
-    <string name="rem_group_expiry">Ablaufdaten</string>
-    <string name="collapse">Einklappen</string>
-    <string name="expand">Aufklappen</string>
     <string name="rem_left_km">noch %1$s</string>
     <string name="rem_last_done">Zuletzt: %1$s</string>
     <string name="rem_every">Alle %1$s</string>
     <string name="expand_all">Alle aufklappen</string>
     <string name="collapse_all">Alle zuklappen</string>
-    <string name="specs_add_section">+ Abschnitt</string>
     <string name="specs_add_line">+ Linie</string>
     <string name="specs_section">Abschnitt</string>
     <string name="specs_section_title">Überschrift</string>
-    <string name="specs_section_new">Neuer Abschnitt</string>
     <string name="specs_section_info">Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.</string>
     <string name="set_obd">OBD2-Adapter</string>
     <string name="set_obd_sub">Kilometerstand aus dem Fahrzeug lesen – Test</string>
@@ -1031,10 +1004,6 @@
     <plurals name="pl_crashes">
         <item quantity="one">%d Absturz gespeichert</item>
         <item quantity="other">%d Abstürze gespeichert</item>
-    </plurals>
-    <plurals name="pl_rem_more">
-        <item quantity="one">%d weitere im Plan</item>
-        <item quantity="other">%d weitere im Plan</item>
     </plurals>
     <plurals name="pl_days_left">
         <item quantity="one">noch %d Tag</item>

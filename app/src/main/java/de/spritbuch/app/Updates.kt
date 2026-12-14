@@ -27,7 +27,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
@@ -80,7 +79,7 @@ object UpdateChecker {
             return@withContext cached?.takeIf { isNewer(it.version, currentVersion(ctx)) }.also { available.value = it }
         }
         val info = runCatching {
-            val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+            val http = Http.short
             val req = Request.Builder().url(API)
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "FuelAndWrench-Android")

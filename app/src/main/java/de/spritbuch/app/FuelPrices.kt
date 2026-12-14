@@ -11,11 +11,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -45,7 +43,7 @@ object FuelPrices {
     private const val BASE = "https://creativecommons.tankerkoenig.de/json/list.php"
     private const val CACHE_MS = 5 * 60_000L
     const val REGISTER_URL = "https://onboarding.tankerkoenig.de"
-    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
+    private val http = Http.short
     private val json = Json { ignoreUnknownKeys = true }
 
     private data class Entry(val at: Long, val stations: List<PriceStation>)

@@ -129,7 +129,8 @@ fun StatChip(icon: ImageVector, text: String, warn: Boolean = false, tone: Color
 fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>) {
     val mine = remember(refuels, v.id) { refuels.filter { it.vehicleId == v.id } }
     val stats = remember(mine, v.batteryCapacity) { StatsCache.get(v.id, mine, v.batteryCapacity) }
-    val odo = maxOf(v.initialOdometer, v.manualOdometer, mine.maxOfOrNull { it.odometer } ?: 0)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val odo = v.odometer(mine.maxOfOrNull { it.odometer } ?: 0, obdOdometer(ctx, v))
     val next = reminders.filter { it.vehicleId == v.id }.minByOrNull { it.state(odo).urgency }
     Card(
         onClick = { nav.navigate("vehicle/${v.id}") },
@@ -189,7 +190,6 @@ fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, remin
             }
         }
         // Günstigste Tankstelle in der Nähe (nur mit Tankerkönig-Schlüssel und bekanntem Standort)
-        val ctx = androidx.compose.ui.platform.LocalContext.current
         var cheapest by remember(v.id) { mutableStateOf<String?>(null) }
         LaunchedEffect(v.id, v.defaultFuelType) {
             if (v.archived) return@LaunchedEffect

@@ -54,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlin.math.abs
 
 /**
  * Ausschnitt wählen: Rahmen an den Ecken ziehen oder in der Mitte verschieben.
@@ -241,6 +240,3 @@ fun ScanReviewDialog(
         },
     )
 }
-
-/** Abstand zweier Zahlen relativ, für die Plausibilitätsanzeige. */
-internal fun relDiff(a: Double, b: Double) = if (b == 0.0) 0.0 else abs(a - b) / abs(b)

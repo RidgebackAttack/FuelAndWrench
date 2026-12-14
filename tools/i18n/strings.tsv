@@ -118,7 +118,6 @@ choose_folder	Choose folder	Ordner wählen	Vælg mappe
 save_and_sync	Save and sync now	Speichern und jetzt synchronisieren	Gem og synkronisér nu
 last_sync	Last sync: %1$s	Letzter Abgleich: %1$s	Sidste synkronisering: %1$s
 sync_auto_info	Syncing happens automatically after every change, when opening the app and every 15 minutes in the background.	Abgleich erfolgt automatisch nach jeder Änderung, beim Öffnen der App und alle 15 Minuten im Hintergrund.	Synkronisering sker automatisk efter hver ændring, når appen åbnes, og hvert 15. minut i baggrunden.
-privacy	Privacy	Datenschutz	Privatliv
 privacy_intro	The app has no ads, no tracking and no analytics. Data is only sent to your WebDAV server and – if turned on below – to the services listed.	Die App hat keine Werbung, kein Tracking und keine Analyse. Daten gehen nur an Ihren WebDAV-Server und – wenn unten eingeschaltet – an die genannten Dienste.	Appen har ingen reklamer, ingen sporing og ingen analyse. Data sendes kun til din WebDAV-server og – hvis slået til nedenfor – til de nævnte tjenester.
 privacy_osm	Look up station and address via OpenStreetMap	Tankstelle und Adresse über OpenStreetMap suchen	Find tankstation og adresse via OpenStreetMap
 privacy_osm_info	Sends the coordinates to overpass-api.de and nominatim.openstreetmap.org when tapping “Current position”.	Sendet beim Tippen auf „Aktuelle Position“ die Koordinaten an overpass-api.de und nominatim.openstreetmap.org.	Sender koordinaterne til overpass-api.de og nominatim.openstreetmap.org, når du trykker på „Aktuel position“.
@@ -163,7 +162,6 @@ previous_missing	Previous refuel missing	Vorherige Betankung fehlt	Forrige tankn
 vehicle_new	New vehicle	Neues Fahrzeug	Nyt køretøj
 vehicle_edit	Edit vehicle	Fahrzeug bearbeiten	Redigér køretøj
 err_enter_name	Please enter a name	Bitte einen Namen eingeben	Indtast venligst et navn
-photo_change	Change photo	Foto ändern	Skift foto
 photo_choose	Choose photo	Foto auswählen	Vælg foto
 vehicle_name_hint	Name (e.g. Golf)	Name (z. B. Golf)	Navn (f.eks. Golf)
 plate	License plate	Kennzeichen	Nummerplade
@@ -191,7 +189,6 @@ chart_title	Consumption history (%1$s)	Verbrauchsverlauf (%1$s)	Forbrugshistorik
 chart_min	min %1$s	min %1$s	min %1$s
 chart_max	max %1$s	max %1$s	maks %1$s
 tab_overview	Overview	Übersicht	Oversigt
-tab_refuels	Refuels	Betankungen	Tankninger
 tab_service	Service	Service	Service
 cd_spritmonitor_import	Spritmonitor import	Spritmonitor-Import	Spritmonitor-import
 cd_service_import	Import services	Service importieren	Importér service
@@ -256,16 +253,7 @@ service_delete_q	Delete service entry?	Service-Eintrag löschen?	Slet servicepos
 tread_depth	Tread depth	Profiltiefe	Mønsterdybde
 mounted_lower	mounted	montiert	monteret
 stored_lower	stored	eingelagert	opbevaret
-front_prefix	Front: 	Vorne: 	For: 
-rear_prefix	Rear: 	Hinten: 	Bag: 
-tread_card	Tread %1$s mm (%2$s %3$s)	Profil %1$s mm (%2$s %3$s)	Mønster %1$s mm (%2$s %3$s)
 no_tread_yet	No tread depth recorded yet	Noch keine Profiltiefe erfasst	Ingen mønsterdybde registreret endnu
-pos_s_fl	FL	VL	VF
-pos_s_fr	FR	VR	HF
-pos_s_rl	RL	HL	VB
-pos_s_rr	RR	HR	HB
-pos_s_f	f	v	f
-pos_s_r	r	h	b
 tire_set_new	New wheel set	Neuer Radsatz	Nyt hjulsæt
 tire_kind	Tire type	Reifenart	Dæktype
 different_axles	Different tires per axle	Unterschiedliche Reifen je Achse	Forskellige dæk pr. aksel
@@ -563,7 +551,6 @@ photo_make_main	Main picture	Als Hauptbild	Som hovedbillede
 photo_order	Change picture	Bildwechsel	Billedskift
 photo_order_random	Random	Zufällig	Tilfældigt
 photo_order_sequence	One after another	Nacheinander	Efter hinanden
-photo_order_info	Each time the app is opened, another picture is shown – always with the crops set here.	Bei jedem Öffnen der App wird ein anderes Bild gezeigt, immer mit den hier festgelegten Ausschnitten.	Hver gang appen åbnes, vises et andet billede – altid med de udsnit, der er valgt her.
 fuel_unknown_title	Unknown fuel type “%1$s” in %2$s (e.g. a code from an import). Which fuel is it?	Unbekannte Kraftstoffsorte „%1$s“ in %2$s (z. B. ein Code aus einem Import). Welche Sorte ist das?	Ukendt brændstoftype „%1$s“ i %2$s (f.eks. en kode fra en import). Hvilken type er det?
 fuel_unknown_replace	Replace with	Ersetzen durch	Erstat med
 fuel_unknown_apply	Replace in all entries	In allen Einträgen ersetzen	Erstat i alle poster
@@ -581,7 +568,6 @@ tires_due_done	Done	Erledigt	Udført
 opt_doc_registration	Registration certificate	Fahrzeugschein	Registreringsattest
 opt_doc_insurance	Insurance card	Versicherungskarte	Forsikringskort
 opt_doc_inspection	Inspection report	TÜV-Bericht	Synsrapport
-opt_doc_other	Other	Sonstiges	Andet
 documents	Documents	Dokumente	Dokumenter
 documents_empty	Registration, insurance card – photograph them or add files. Inspection reports go with the service entry “Inspection”.	Fahrzeugschein, Versicherungskarte – abfotografieren oder als Datei hinzufügen. TÜV-Berichte gehören zum Service-Eintrag „HU/TÜV“.	Registreringsattest, forsikringskort – fotografér dem eller tilføj som fil. Synsrapporter hører til serviceposten „Syn“.
 document	Document	Dokument	Dokument
@@ -601,8 +587,6 @@ hu_preset	Template: MOT/inspection every 24 months	Vorlage: HU/TÜV alle 24 Mona
 hu_due	Inspection (HU/TÜV) due	HU/TÜV fällig	Syn forfalder
 hu_due_none	Not set – tap to enter (as on the sticker)	Nicht eingetragen – antippen (wie auf der Plakette)	Ikke angivet – tryk for at indtaste
 hu_due_info	Sets the date reminder for the inspection (every 24 months).	Stellt die Datums-Erinnerung für die HU ein (alle 24 Monate).	Indstiller datopåmindelsen for synet (hver 24. måned).
-yes	Yes	Ja	Ja
-no	No	Nein	Nej
 opt_doc_title	Registration certificate part II (title)	Fahrzeugbrief	Registreringsattest del II
 pages	Pages	Seiten	Sider
 close	Close	Schließen	Luk
@@ -716,8 +700,6 @@ total_cost_title	Total cost	Gesamtkosten	Samlede udgifter
 total_cost_per_km	Per %1$s: %2$s	Pro %1$s: %2$s	Pr. %1$s: %2$s
 total_cost_per_100	Per 100 %1$s: %2$s	Pro 100 %1$s: %2$s	Pr. 100 %1$s: %2$s
 total_cost_per_month	Per month since the first entry: %1$s	Pro Monat seit dem ersten Eintrag: %1$s	Pr. måned siden første post: %1$s
-move_up	Move up	Nach oben	Flyt op
-move_down	Move down	Nach unten	Flyt ned
 specs_order	Order in the overview	Reihenfolge in der Übersicht	Rækkefølge i oversigten
 specs_order_info	Drag an entry by its grip. A section heading takes its entries with it.	Eintrag am Griff ziehen. Eine Abschnitts-Überschrift nimmt ihre Einträge mit.	Træk en post i grebet. En afsnitsoverskrift tager sine poster med.
 specs_move	Move	Verschieben	Flyt
@@ -725,7 +707,6 @@ tire_dot_title	Tire age (DOT)	Reifenalter (DOT)	Dækalder (DOT)
 tire_dot_info	Last 4 digits of the DOT number on the sidewall, e.g. 2321 = week 23/2021.	Die letzten 4 Ziffern der DOT-Nummer auf der Reifenflanke, z. B. 2321 = Woche 23/2021.	De sidste 4 cifre i DOT-nummeret på dæksiden, f.eks. 2321 = uge 23/2021.
 tire_dot_parsed	Week %1$s/%2$s · %3$s years old	Woche %1$s/%2$s · %3$s Jahre alt	Uge %1$s/%2$s · %3$s år gammelt
 tire_dot_invalid	Not a valid DOT date (week 01–53, not in the future)	Kein gültiges DOT-Datum (Woche 01–53, nicht in der Zukunft)	Ikke en gyldig DOT-dato (uge 01–53, ikke i fremtiden)
-tire_age	Age: %1$s	Alter: %1$s	Alder: %1$s
 tire_age_years	%1$s yrs	%1$s J.	%1$s år
 tire_age_warn	consider replacing	Austausch erwägen	overvej udskiftning
 tire_age_old	please replace	bitte erneuern	bør udskiftes
@@ -822,14 +803,6 @@ dossier_date	Date	Datum	Dato
 dossier_page	Page %1$d	Seite %1$d	Side %1$d
 share	Share	Teilen	Del
 rem_short_over	overdue	überfällig	overskredet
-rem_all_ok	All on track · next: %1$s (%2$s)	Alles im Plan · nächste: %1$s (%2$s)	Alt efter planen · næste: %1$s (%2$s)
-rem_group_due	Due soon	Bald fällig	Forfalder snart
-rem_group_plan	On track	Im Plan	Efter planen
-rem_group_expiry	Expiry dates	Ablaufdaten	Udløbsdatoer
-pl_rem_more#one	%d more on track	%d weitere im Plan	%d mere efter planen
-pl_rem_more#other	%d more on track	%d weitere im Plan	%d mere efter planen
-collapse	Collapse	Einklappen	Fold sammen
-expand	Expand	Aufklappen	Fold ud
 rem_left_km	%1$s left	noch %1$s	%1$s tilbage
 rem_last_done	Last done: %1$s	Zuletzt: %1$s	Sidst: %1$s
 rem_every	Every %1$s	Alle %1$s	Hver %1$s
@@ -841,11 +814,9 @@ pl_months_left#one	%d month left	noch %d Monat	%d måned tilbage
 pl_months_left#other	%d months left	noch %d Monate	%d måneder tilbage
 pl_months#one	%d month	%d Monat	%d måned
 pl_months#other	%d months	%d Monate	%d måneder
-specs_add_section	+ Section	+ Abschnitt	+ Afsnit
 specs_add_line	+ Line	+ Linie	+ Linje
 specs_section	Section	Abschnitt	Afsnit
 specs_section_title	Heading	Überschrift	Overskrift
-specs_section_new	New section	Neuer Abschnitt	Nyt afsnit
 specs_section_info	Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.	Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.	Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.
 set_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
 set_obd_sub	Read the odometer from the vehicle – test	Kilometerstand aus dem Fahrzeug lesen – Test	Læs kilometertallet fra køretøjet – test

@@ -121,7 +121,6 @@
     <string name="save_and_sync">Gem og synkronisér nu</string>
     <string name="last_sync">Sidste synkronisering: %1$s</string>
     <string name="sync_auto_info">Synkronisering sker automatisk efter hver ændring, når appen åbnes, og hvert 15. minut i baggrunden.</string>
-    <string name="privacy">Privatliv</string>
     <string name="privacy_intro">Appen har ingen reklamer, ingen sporing og ingen analyse. Data sendes kun til din WebDAV-server og – hvis slået til nedenfor – til de nævnte tjenester.</string>
     <string name="privacy_osm">Find tankstation og adresse via OpenStreetMap</string>
     <string name="privacy_osm_info">Sender koordinaterne til overpass-api.de og nominatim.openstreetmap.org, når du trykker på „Aktuel position“.</string>
@@ -166,7 +165,6 @@
     <string name="vehicle_new">Nyt køretøj</string>
     <string name="vehicle_edit">Redigér køretøj</string>
     <string name="err_enter_name">Indtast venligst et navn</string>
-    <string name="photo_change">Skift foto</string>
     <string name="photo_choose">Vælg foto</string>
     <string name="vehicle_name_hint">Navn (f.eks. Golf)</string>
     <string name="plate">Nummerplade</string>
@@ -194,7 +192,6 @@
     <string name="chart_min">min %1$s</string>
     <string name="chart_max">maks %1$s</string>
     <string name="tab_overview">Oversigt</string>
-    <string name="tab_refuels">Tankninger</string>
     <string name="tab_service">Service</string>
     <string name="cd_spritmonitor_import">Spritmonitor-import</string>
     <string name="cd_service_import">Importér service</string>
@@ -259,16 +256,7 @@
     <string name="tread_depth">Mønsterdybde</string>
     <string name="mounted_lower">monteret</string>
     <string name="stored_lower">opbevaret</string>
-    <string name="front_prefix">"For: "</string>
-    <string name="rear_prefix">"Bag: "</string>
-    <string name="tread_card">Mønster %1$s mm (%2$s %3$s)</string>
     <string name="no_tread_yet">Ingen mønsterdybde registreret endnu</string>
-    <string name="pos_s_fl">VF</string>
-    <string name="pos_s_fr">HF</string>
-    <string name="pos_s_rl">VB</string>
-    <string name="pos_s_rr">HB</string>
-    <string name="pos_s_f">f</string>
-    <string name="pos_s_r">b</string>
     <string name="tire_set_new">Nyt hjulsæt</string>
     <string name="tire_kind">Dæktype</string>
     <string name="different_axles">Forskellige dæk pr. aksel</string>
@@ -538,7 +526,6 @@
     <string name="photo_order">Billedskift</string>
     <string name="photo_order_random">Tilfældigt</string>
     <string name="photo_order_sequence">Efter hinanden</string>
-    <string name="photo_order_info">Hver gang appen åbnes, vises et andet billede – altid med de udsnit, der er valgt her.</string>
     <string name="fuel_unknown_title">Ukendt brændstoftype „%1$s“ i %2$s (f.eks. en kode fra en import). Hvilken type er det?</string>
     <string name="fuel_unknown_replace">Erstat med</string>
     <string name="fuel_unknown_apply">Erstat i alle poster</string>
@@ -556,7 +543,6 @@
     <string name="opt_doc_registration">Registreringsattest</string>
     <string name="opt_doc_insurance">Forsikringskort</string>
     <string name="opt_doc_inspection">Synsrapport</string>
-    <string name="opt_doc_other">Andet</string>
     <string name="documents">Dokumenter</string>
     <string name="documents_empty">Registreringsattest, forsikringskort – fotografér dem eller tilføj som fil. Synsrapporter hører til serviceposten „Syn“.</string>
     <string name="document">Dokument</string>
@@ -574,8 +560,6 @@
     <string name="hu_due">Syn forfalder</string>
     <string name="hu_due_none">Ikke angivet – tryk for at indtaste</string>
     <string name="hu_due_info">Indstiller datopåmindelsen for synet (hver 24. måned).</string>
-    <string name="yes">Ja</string>
-    <string name="no">Nej</string>
     <string name="opt_doc_title">Registreringsattest del II</string>
     <string name="pages">Sider</string>
     <string name="close">Luk</string>
@@ -685,8 +669,6 @@
     <string name="total_cost_per_km">Pr. %1$s: %2$s</string>
     <string name="total_cost_per_100">Pr. 100 %1$s: %2$s</string>
     <string name="total_cost_per_month">Pr. måned siden første post: %1$s</string>
-    <string name="move_up">Flyt op</string>
-    <string name="move_down">Flyt ned</string>
     <string name="specs_order">Rækkefølge i oversigten</string>
     <string name="specs_order_info">Træk en post i grebet. En afsnitsoverskrift tager sine poster med.</string>
     <string name="specs_move">Flyt</string>
@@ -694,7 +676,6 @@
     <string name="tire_dot_info">De sidste 4 cifre i DOT-nummeret på dæksiden, f.eks. 2321 = uge 23/2021.</string>
     <string name="tire_dot_parsed">Uge %1$s/%2$s · %3$s år gammelt</string>
     <string name="tire_dot_invalid">Ikke en gyldig DOT-dato (uge 01–53, ikke i fremtiden)</string>
-    <string name="tire_age">Alder: %1$s</string>
     <string name="tire_age_years">%1$s år</string>
     <string name="tire_age_warn">overvej udskiftning</string>
     <string name="tire_age_old">bør udskiftes</string>
@@ -791,22 +772,14 @@
     <string name="dossier_page">Side %1$d</string>
     <string name="share">Del</string>
     <string name="rem_short_over">overskredet</string>
-    <string name="rem_all_ok">Alt efter planen · næste: %1$s (%2$s)</string>
-    <string name="rem_group_due">Forfalder snart</string>
-    <string name="rem_group_plan">Efter planen</string>
-    <string name="rem_group_expiry">Udløbsdatoer</string>
-    <string name="collapse">Fold sammen</string>
-    <string name="expand">Fold ud</string>
     <string name="rem_left_km">%1$s tilbage</string>
     <string name="rem_last_done">Sidst: %1$s</string>
     <string name="rem_every">Hver %1$s</string>
     <string name="expand_all">Fold alle ud</string>
     <string name="collapse_all">Fold alle sammen</string>
-    <string name="specs_add_section">+ Afsnit</string>
     <string name="specs_add_line">+ Linje</string>
     <string name="specs_section">Afsnit</string>
     <string name="specs_section_title">Overskrift</string>
-    <string name="specs_section_new">Nyt afsnit</string>
     <string name="specs_section_info">Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.</string>
     <string name="set_obd">OBD2-adapter</string>
     <string name="set_obd_sub">Læs kilometertallet fra køretøjet – test</string>
@@ -1031,10 +1004,6 @@
     <plurals name="pl_crashes">
         <item quantity="one">%d nedbrud gemt</item>
         <item quantity="other">%d nedbrud gemt</item>
-    </plurals>
-    <plurals name="pl_rem_more">
-        <item quantity="one">%d mere efter planen</item>
-        <item quantity="other">%d mere efter planen</item>
     </plurals>
     <plurals name="pl_days_left">
         <item quantity="one">%d dag tilbage</item>

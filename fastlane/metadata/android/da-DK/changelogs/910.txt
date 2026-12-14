@@ -1,0 +1,5 @@
+• Kilometerstand ens overalt: oversigt og widget medregner nu også OBD-aflæsningen
+• Serviceposter med højere stand end ved sidste tankning opdaterer kilometerstanden (påmindelser passer med det samme)
+• Sletning af et køretøj fjerner også dets udgifter
+• Sikkerhed: filnavne fra synkronisering og backup kontrolleres
+• Ryddet op og lidt hurtigere (fælles netværksforbindelser, mindre arbejde i lister)

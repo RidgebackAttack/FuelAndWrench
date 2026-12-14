@@ -1,0 +1,5 @@
+• Odometer is the same everywhere: overview and widget now include the OBD reading
+• Service entries with a higher reading than the last refuel update the odometer (reminders are right immediately)
+• Deleting a vehicle also removes its costs
+• Security: file names from sync and backups are checked
+• Cleaned up and slightly faster (shared network connections, less work in lists)

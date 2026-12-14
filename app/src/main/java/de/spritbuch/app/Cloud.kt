@@ -46,7 +46,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
 import java.net.URLDecoder
@@ -56,7 +55,7 @@ import java.util.concurrent.TimeUnit
 fun encodePath(path: String): String = path.split("/").filter { it.isNotEmpty() }.joinToString("/") { Uri.encode(it) }
 
 object Nextcloud {
-    private val http = OkHttpClient.Builder()
+    private val http = Http.base.newBuilder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()

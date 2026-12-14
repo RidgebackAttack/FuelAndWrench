@@ -18,6 +18,9 @@ import kotlinx.serialization.Serializable
 import java.util.UUID
 
 fun newId(): String = UUID.randomUUID().toString()
+
+/** Einmal übersetzt statt bei jedem Aufruf (wird in Listen für jeden Eintrag geprüft). */
+private val OIL_CHANGE_TITLE = Regex("""öl\s*-?\s*wechsel|oil\s*change|olieskift""", RegexOption.IGNORE_CASE)
 fun now(): Long = System.currentTimeMillis()
 
 /** Auswahllisten für die Eingabemasken. */
@@ -267,9 +270,12 @@ data class Reminder(
 
     /** HU/TÜV-Erinnerung (feste Kennung oder von Hand angelegt mit passendem Titel). */
     val isHu: Boolean
-        get() = id == "$vehicleId-hu" || (intervalMonths > 0 && Regex("""\b(hu|tüv|tuv)\b""").containsMatchIn(title.lowercase()))
+        get() = id == "$vehicleId-hu" || (intervalMonths > 0 && HU_TITLE.containsMatchIn(title.lowercase()))
 
-    companion object { const val WARN_DAYS = 30 }
+    companion object {
+        const val WARN_DAYS = 30
+        private val HU_TITLE = Regex("""\b(hu|tüv|tuv)\b""")
+    }
 }
 
 data class ReminderState(val remainingKm: Int?, val remainingDays: Int?, val overdue: Boolean, val warn: Boolean) {
@@ -319,7 +325,7 @@ data class ServiceEntry(
     fun attachmentList(): List<String> = attachments.split("|").filter { it.isNotBlank() }
 
     /** Ölwechsel – ausdrücklich markiert oder (ältere Einträge) am Titel erkannt. */
-    fun countsAsOilChange(): Boolean = oilChange || Regex("""öl\s*-?\s*wechsel|oil\s*change|olieskift""", RegexOption.IGNORE_CASE).containsMatchIn(title.lowercase())
+    fun countsAsOilChange(): Boolean = oilChange || OIL_CHANGE_TITLE.containsMatchIn(title.lowercase())
 
     fun tireSummary(): String = listOf(
         lbl(tireSeason),
@@ -450,9 +456,6 @@ interface ServiceDao {
 
     @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND tireSeason != '' ORDER BY timestamp DESC LIMIT 1")
     suspend fun lastTireChange(vehicleId: String): ServiceEntry?
-
-    @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND category = 'Reifen' ORDER BY timestamp DESC")
-    fun observeTireHistory(vehicleId: String): Flow<List<ServiceEntry>>
 
     @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND tireSetId != '' ORDER BY timestamp DESC LIMIT 1")
     suspend fun lastWheelChange(vehicleId: String): ServiceEntry?

@@ -351,11 +351,6 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
     )
 }
 
-private fun posShort(code: String) = when (code) {
-    "VL" -> str(R.string.pos_s_fl); "VR" -> str(R.string.pos_s_fr); "HL" -> str(R.string.pos_s_rl); "HR" -> str(R.string.pos_s_rr)
-    "V" -> str(R.string.pos_s_f); "H" -> str(R.string.pos_s_r); else -> code
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
@@ -581,23 +576,6 @@ object TireAge {
     /** Höchstes Alter eines Satzes (vorne/hinten) oder null ohne gültige DOT. */
     fun max(set: TireSet, now: Long = now()): Double? = listOfNotNull(years(set.dotFront, now), years(set.dotRear, now)).maxOrNull()
 
-    private fun fmt(y: Double) = str(R.string.tire_age_years, y.fmt(1))
-
-    /** Zeile für die Reifensatz-Karte, z. B. „Alter: vorne 3,1 J. · hinten 6,4 J. – Austausch erwägen“, und die Stufe. */
-    fun cardLine(set: TireSet, now: Long = now()): Pair<String, Int>? {
-        val f = years(set.dotFront, now)
-        val r = years(set.dotRear, now)
-        if (f == null && r == null) return null
-        val parts = if (f != null && r != null && kotlin.math.abs(f - r) < 0.05) listOf(fmt(f))
-        else listOfNotNull(f?.let { str(R.string.front_prefix) + fmt(it) }, r?.let { str(R.string.rear_prefix) + fmt(it) })
-        val lv = level(listOfNotNull(f, r).max())
-        val suffix = when (lv) {
-            2 -> " – " + str(R.string.tire_age_old)
-            1 -> " – " + str(R.string.tire_age_warn)
-            else -> ""
-        }
-        return str(R.string.tire_age, parts.joinToString(" · ")) + suffix to lv
-    }
 }
 
 /** DOT-Eingabe mit sofortiger Anzeige von Herstellungswoche und Alter. */

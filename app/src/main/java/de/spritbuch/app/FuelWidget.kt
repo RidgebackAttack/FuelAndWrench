@@ -112,7 +112,7 @@ class FuelWidget : AppWidgetProvider() {
             val db = ctx.repo.db
             val refuels = db.refuels().forVehicle(v.id)
             val stats = StatsCache.get(v.id, refuels, v.batteryCapacity)
-            val odo = maxOf(v.initialOdometer, v.manualOdometer, refuels.maxOfOrNull { it.odometer } ?: 0)
+            val odo = v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0, obdOdometer(ctx, v))
 
             val month = Calendar.getInstance().apply {
                 set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)

@@ -1,0 +1,5 @@
+• Kilometerstand überall gleich: Übersicht und Widget berücksichtigen jetzt auch den OBD-Stand
+• Service-Einträge mit höherem Stand als beim letzten Tanken ziehen den Kilometerstand nach (Erinnerungen stimmen sofort)
+• Fahrzeug löschen entfernt auch seine Kosten
+• Sicherheit: Dateinamen aus Sync und Sicherung werden geprüft
+• Aufgeräumt und etwas schneller (gemeinsame Netzwerkverbindungen, weniger Rechenarbeit in Listen)

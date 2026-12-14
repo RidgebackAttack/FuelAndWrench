@@ -222,30 +222,6 @@ private fun ArchivedVehicleRow(nav: NavController, v: Vehicle, refuels: List<Ref
     }
 }
 
-@Composable
-private fun VehicleCard(nav: NavController, v: Vehicle, refuels: List<Refuel>) {
-    val stats = remember(refuels, v.id) { StatsCache.get(v.id, refuels.filter { it.vehicleId == v.id }, v.batteryCapacity) }
-    Card(
-        onClick = { nav.navigate("vehicle/${v.id}") },
-        modifier = Modifier.fillMaxWidth(),
-        colors = if (v.archived) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        else CardDefaults.cardColors(),
-    ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            VehiclePhoto(v, Modifier.size(72.dp))
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(v.name + if (v.archived) " (" + str(R.string.archived_lower) + ")" else "", style = MaterialTheme.typography.titleMedium)
-                if (v.plate.isNotBlank()) Text(v.plate, style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    stats.avg?.let { "Ø " + Units.consumption(v, v.defaultFuelType, it) } ?: str(R.string.no_consumption_yet),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
@@ -259,7 +235,7 @@ fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
     var odoDialog by remember { mutableStateOf(false) }
     val stats = remember(refuels, vehicle?.batteryCapacity) { StatsCache.get(vehicleId, refuels, vehicle?.batteryCapacity) }
     val v = vehicle
-    val currentOdo = if (v == null) 0 else maxOf(v.initialOdometer, v.manualOdometer, refuels.maxOfOrNull { it.odometer } ?: 0, repo.obdOdometer(v))
+    val currentOdo = if (v == null) 0 else v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0, repo.obdOdometer(v))
     val fuel = v?.defaultFuelType ?: ""
     val amt = Units.amount(v, fuel)
     val du = Units.dist(v)
@@ -409,14 +385,6 @@ fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
             },
             dismissButton = { TextButton(onClick = { odoDialog = false }) { Text(str(R.string.cancel)) } },
         )
-    }
-}
-
-@Composable
-private fun StatRow(label: String, value: String) {
-    Row {
-        Text(label, modifier = Modifier.weight(1f))
-        Text(value, fontWeight = FontWeight.SemiBold)
     }
 }
 

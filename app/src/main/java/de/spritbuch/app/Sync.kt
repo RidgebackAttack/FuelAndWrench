@@ -37,6 +37,18 @@ fun httpMessage(code: Int): String = when (code) {
     else -> str(R.string.http_other, code)
 }
 
+/**
+ * Gemeinsame HTTP-Verbindungen: ein Verbindungs- und Thread-Vorrat für die ganze App statt einem je Dienst
+ * (weniger Speicher, offene Verbindungen werden wiederverwendet – auch von Sync zu Sync).
+ */
+object Http {
+    val base: OkHttpClient by lazy { OkHttpClient() }
+    val short: OkHttpClient by lazy { base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build() }
+    val sync: OkHttpClient by lazy {
+        base.newBuilder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()
+    }
+}
+
 /** Was der Sync vom Server braucht (in Tests durch einen Speicher-Server ersetzbar). */
 interface Dav {
     fun get(path: String): WebDavClient.Result
@@ -51,11 +63,7 @@ interface Dav {
 class WebDavClient(baseUrl: String, user: String, password: String) : Dav {
     private val base = baseUrl.trim().trimEnd('/')
     private val auth = Credentials.basic(user.trim(), password)
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
-        .writeTimeout(60, TimeUnit.SECONDS)
-        .build()
+    private val client = Http.sync
 
     class Result(val code: Int, val body: ByteArray?, val etag: String?)
 
@@ -303,6 +311,7 @@ object SyncManager {
         var nDown = 0
         val uploaded = prefs.uploadedAttachments.toMutableSet()
         for (name in names.distinct()) {
+            if (!SafeName.ok(name)) { DebugLog.info("Sync: ungültiger Belegname übersprungen"); continue }
             val file = AttachmentStore.file(ctx, name)
             val remotePath = AttachmentStore.DIR + "/" + name
             if (file.exists()) {
@@ -341,6 +350,7 @@ object SyncManager {
         // Alle Bilder aller (auf diesem Gerät sichtbaren) Fahrzeuge
         val all = vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.images().map { v.id to it.version } }
         for ((vehicleId, version) in all) {
+            if (!SafeName.ok(vehicleId)) continue
             val name = PhotoStore.name(vehicleId, version)
             val file = PhotoStore.file(ctx, vehicleId, version)
             if (file.exists()) {

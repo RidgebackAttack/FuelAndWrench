@@ -121,7 +121,6 @@
     <string name="save_and_sync">Save and sync now</string>
     <string name="last_sync">Last sync: %1$s</string>
     <string name="sync_auto_info">Syncing happens automatically after every change, when opening the app and every 15 minutes in the background.</string>
-    <string name="privacy">Privacy</string>
     <string name="privacy_intro">The app has no ads, no tracking and no analytics. Data is only sent to your WebDAV server and – if turned on below – to the services listed.</string>
     <string name="privacy_osm">Look up station and address via OpenStreetMap</string>
     <string name="privacy_osm_info">Sends the coordinates to overpass-api.de and nominatim.openstreetmap.org when tapping “Current position”.</string>
@@ -166,7 +165,6 @@
     <string name="vehicle_new">New vehicle</string>
     <string name="vehicle_edit">Edit vehicle</string>
     <string name="err_enter_name">Please enter a name</string>
-    <string name="photo_change">Change photo</string>
     <string name="photo_choose">Choose photo</string>
     <string name="vehicle_name_hint">Name (e.g. Golf)</string>
     <string name="plate">License plate</string>
@@ -194,7 +192,6 @@
     <string name="chart_min">min %1$s</string>
     <string name="chart_max">max %1$s</string>
     <string name="tab_overview">Overview</string>
-    <string name="tab_refuels">Refuels</string>
     <string name="tab_service">Service</string>
     <string name="cd_spritmonitor_import">Spritmonitor import</string>
     <string name="cd_service_import">Import services</string>
@@ -259,16 +256,7 @@
     <string name="tread_depth">Tread depth</string>
     <string name="mounted_lower">mounted</string>
     <string name="stored_lower">stored</string>
-    <string name="front_prefix">"Front: "</string>
-    <string name="rear_prefix">"Rear: "</string>
-    <string name="tread_card">Tread %1$s mm (%2$s %3$s)</string>
     <string name="no_tread_yet">No tread depth recorded yet</string>
-    <string name="pos_s_fl">FL</string>
-    <string name="pos_s_fr">FR</string>
-    <string name="pos_s_rl">RL</string>
-    <string name="pos_s_rr">RR</string>
-    <string name="pos_s_f">f</string>
-    <string name="pos_s_r">r</string>
     <string name="tire_set_new">New wheel set</string>
     <string name="tire_kind">Tire type</string>
     <string name="different_axles">Different tires per axle</string>
@@ -538,7 +526,6 @@
     <string name="photo_order">Change picture</string>
     <string name="photo_order_random">Random</string>
     <string name="photo_order_sequence">One after another</string>
-    <string name="photo_order_info">Each time the app is opened, another picture is shown – always with the crops set here.</string>
     <string name="fuel_unknown_title">Unknown fuel type “%1$s” in %2$s (e.g. a code from an import). Which fuel is it?</string>
     <string name="fuel_unknown_replace">Replace with</string>
     <string name="fuel_unknown_apply">Replace in all entries</string>
@@ -556,7 +543,6 @@
     <string name="opt_doc_registration">Registration certificate</string>
     <string name="opt_doc_insurance">Insurance card</string>
     <string name="opt_doc_inspection">Inspection report</string>
-    <string name="opt_doc_other">Other</string>
     <string name="documents">Documents</string>
     <string name="documents_empty">Registration, insurance card – photograph them or add files. Inspection reports go with the service entry “Inspection”.</string>
     <string name="document">Document</string>
@@ -574,8 +560,6 @@
     <string name="hu_due">Inspection (HU/TÜV) due</string>
     <string name="hu_due_none">Not set – tap to enter (as on the sticker)</string>
     <string name="hu_due_info">Sets the date reminder for the inspection (every 24 months).</string>
-    <string name="yes">Yes</string>
-    <string name="no">No</string>
     <string name="opt_doc_title">Registration certificate part II (title)</string>
     <string name="pages">Pages</string>
     <string name="close">Close</string>
@@ -685,8 +669,6 @@
     <string name="total_cost_per_km">Per %1$s: %2$s</string>
     <string name="total_cost_per_100">Per 100 %1$s: %2$s</string>
     <string name="total_cost_per_month">Per month since the first entry: %1$s</string>
-    <string name="move_up">Move up</string>
-    <string name="move_down">Move down</string>
     <string name="specs_order">Order in the overview</string>
     <string name="specs_order_info">Drag an entry by its grip. A section heading takes its entries with it.</string>
     <string name="specs_move">Move</string>
@@ -694,7 +676,6 @@
     <string name="tire_dot_info">Last 4 digits of the DOT number on the sidewall, e.g. 2321 = week 23/2021.</string>
     <string name="tire_dot_parsed">Week %1$s/%2$s · %3$s years old</string>
     <string name="tire_dot_invalid">Not a valid DOT date (week 01–53, not in the future)</string>
-    <string name="tire_age">Age: %1$s</string>
     <string name="tire_age_years">%1$s yrs</string>
     <string name="tire_age_warn">consider replacing</string>
     <string name="tire_age_old">please replace</string>
@@ -791,22 +772,14 @@
     <string name="dossier_page">Page %1$d</string>
     <string name="share">Share</string>
     <string name="rem_short_over">overdue</string>
-    <string name="rem_all_ok">All on track · next: %1$s (%2$s)</string>
-    <string name="rem_group_due">Due soon</string>
-    <string name="rem_group_plan">On track</string>
-    <string name="rem_group_expiry">Expiry dates</string>
-    <string name="collapse">Collapse</string>
-    <string name="expand">Expand</string>
     <string name="rem_left_km">%1$s left</string>
     <string name="rem_last_done">Last done: %1$s</string>
     <string name="rem_every">Every %1$s</string>
     <string name="expand_all">Expand all</string>
     <string name="collapse_all">Collapse all</string>
-    <string name="specs_add_section">+ Section</string>
     <string name="specs_add_line">+ Line</string>
     <string name="specs_section">Section</string>
     <string name="specs_section_title">Heading</string>
-    <string name="specs_section_new">New section</string>
     <string name="specs_section_info">Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.</string>
     <string name="set_obd">OBD2 adapter</string>
     <string name="set_obd_sub">Read the odometer from the vehicle – test</string>
@@ -1031,10 +1004,6 @@
     <plurals name="pl_crashes">
         <item quantity="one">%d crash saved</item>
         <item quantity="other">%d crashes saved</item>
-    </plurals>
-    <plurals name="pl_rem_more">
-        <item quantity="one">%d more on track</item>
-        <item quantity="other">%d more on track</item>
     </plurals>
     <plurals name="pl_days_left">
         <item quantity="one">%d day left</item>
