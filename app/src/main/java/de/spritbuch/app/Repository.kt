@@ -268,7 +268,8 @@ class Repository(
     }
 
     /**
-     * Räder waren ab (Radwechsel, neue Reifen, Bremsen): Erinnerung „Radschrauben nachziehen“ nach 50 km.
+     * Räder waren ab (Radwechsel, neue Reifen, Bremsen): Erinnerung „Radschrauben nachziehen“.
+     * Nachziehen soll man nach 50–100 km: Meldung bei 75 km, überfällig ab 100 km.
      * Je Service-Eintrag höchstens einmal (auch nach dem Löschen nicht wieder), nur für frische Einträge.
      */
     private suspend fun retorqueAfter(s: ServiceEntry, wheelChange: Boolean) {
@@ -286,11 +287,11 @@ class Repository(
         if (!wheelChange && s.renewedSetId.isBlank() && !brakes && !wheelOff) return
         val id = "${s.vehicleId}-retorque-${s.id}"
         if (db.reminders().forVehicleRaw(s.vehicleId).any { it.id == id }) return
-        val km = (50 / Units.distFactorToKm(v.distanceUnit)).roundToInt()
+        val km = (100 / Units.distFactorToKm(v.distanceUnit)).roundToInt()
         db.reminders().upsert(
             Reminder(
                 id = id, vehicleId = s.vehicleId, title = str(R.string.retorque_title), intervalKm = km,
-                lastDoneKm = s.odometer, warnBeforeKm = km / 2, lastDoneDate = s.timestamp, updatedAt = now(),
+                lastDoneKm = s.odometer, warnBeforeKm = km / 4, lastDoneDate = s.timestamp, updatedAt = now(),
             ),
         )
     }

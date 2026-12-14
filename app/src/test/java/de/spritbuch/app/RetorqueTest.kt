@@ -22,7 +22,8 @@ class RetorqueTest {
         repo.db.vehicles().upsert(Vehicle(id = "r1", name = "Test"))
         repo.saveService(ServiceEntry(id = "s1", vehicleId = "r1", odometer = 10_000, title = "Bremsbeläge vorne", category = "Reparatur"))
         val r = retorque("r1").single()
-        assertEquals(10_050, r.dueKm)
+        assertEquals(10_100, r.dueKm)
+        assertEquals(25, r.warnBeforeKm)
         // Erneut speichern legt keine zweite an
         repo.saveService(ServiceEntry(id = "s1", vehicleId = "r1", odometer = 10_000, title = "Bremsbeläge vorne", category = "Reparatur"))
         assertEquals(1, retorque("r1").size)

@@ -204,7 +204,7 @@ Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwe
 
 <br clear="right">
 
-**Radschrauben nachziehen**: Nach einem Radwechsel, neuen Reifen, Arbeiten an Bremsen oder Fahrwerk (Radlager, Stoßdämpfer, Querlenker …) legt die App automatisch eine einmalige Erinnerung an, die Radschrauben nach 50 km nachzuziehen (beim Motorrad nicht). Mit **Erledigt** verschwindet sie wieder.
+**Radschrauben nachziehen**: Nach einem Radwechsel, neuen Reifen, Arbeiten an Bremsen oder Fahrwerk (Radlager, Stoßdämpfer, Querlenker …) legt die App automatisch eine einmalige Erinnerung an, die Radschrauben nachzuziehen: Sie meldet sich nach 75 km und ist ab 100 km überfällig (beim Motorrad nicht). Mit **Erledigt** verschwindet sie wieder.
 
 **Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählst du bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippst du auf **Erneuert** und trägst das neue Datum ein.
 
