@@ -1,0 +1,1 @@
+Retighten wheel bolts: the reminder now shows up after 75 km and is overdue from 100 km (recommended: retighten after 50–100 km).
