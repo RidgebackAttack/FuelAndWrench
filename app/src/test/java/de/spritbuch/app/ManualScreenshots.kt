@@ -65,6 +65,7 @@ class ManualScreenshots {
         assumeTrue(System.getProperty("fw.manual") == "true")
         dir = File(System.getProperty("fw.manualDir") ?: "build/manual", "check-dark").apply { mkdirs() }
         DemoData.seed(db)
+        Prefs(ctx).wizardSeen = true
         scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
         waitText(DemoData.CAR_NAME)
         step("05-service-dark") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
@@ -77,6 +78,7 @@ class ManualScreenshots {
         dir = File(System.getProperty("fw.manualDir") ?: "build/manual", lang).apply { mkdirs() }
         DemoData.seed(db)
         DemoData.seedDocuments(ctx, db)
+        Prefs(ctx).wizardSeen = true
         scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
         waitText(DemoData.CAR_NAME)
 
@@ -124,6 +126,12 @@ class ManualScreenshots {
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
         step("21-obd") { demoObd(); go("settings/obd"); waitText(s(R.string.obd_auto)) }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
+        // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
+        step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }
+        step("23-wizard-4") { click(s(R.string.wiz_start)); click(s(R.string.wiz_next)); click(s(R.string.wiz_next)); waitText(s(R.string.wiz_specs_open)) }
+        step("23-wizard-5") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_rem_km_title)) }
+        step("23-wizard-6") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_remset_title)) }
+        step("23-wizard-7") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_x_tires)) }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
