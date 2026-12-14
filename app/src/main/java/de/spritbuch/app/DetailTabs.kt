@@ -349,7 +349,7 @@ fun VehicleDetailContent(
                     }
                     when (pager.currentPage) {
                         0 -> {
-                            if (v != null && FuelPrices.typeFor(v.defaultFuelType) != null) {
+                            if (v != null && FuelPrices.typeFor(v.defaultFuelType) != null && Prefs(ctx).showPrices) {
                                 IconButton(onClick = { nav.navigate("prices/$vehicleId") }) {
                                     Icon(Icons.Default.Euro, contentDescription = str(R.string.prices_cd))
                                 }
@@ -456,7 +456,8 @@ fun VehicleDetailContent(
                         }
                         1 -> refuelItems(nav, v, refuelYears, stats, distances)
                         2 -> {
-                            tireSetItems(nav, v, tireSets, services, currentOdo)
+                            if (Prefs(ctx).showTires) tireSetItems(nav, v, tireSets, services, currentOdo)
+                            else item(key = "svc-head") { SectionTitle(str(R.string.service_history)) }
                             serviceItems(nav, v, services, serviceFilter, serviceQuery, lineColor, dotColor) {
                                 serviceFilter = it
                                 ServiceFilter.save(ctx, vehicleId, it)

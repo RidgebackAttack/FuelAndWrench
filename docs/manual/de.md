@@ -6,6 +6,7 @@ Alle Bilder zeigen erfundene Beispieldaten: einen Diesel-Kombi und ein Motorrad 
 
 ## Inhalt
 
+0. [Einrichtungsassistent](#einrichtungsassistent)
 1. [Fahrzeuge](#fahrzeuge)
 2. [Übersicht eines Fahrzeugs](#übersicht-eines-fahrzeugs)
 3. [Tanken](#tanken)
@@ -21,13 +22,17 @@ Alle Bilder zeigen erfundene Beispieldaten: einen Diesel-Kombi und ein Motorrad 
 13. [Datenpflege](#datenpflege)
 14. [Widget und Kurzbefehle](#widget-und-kurzbefehle)
 
+## Einrichtungsassistent
+
+Beim ersten Start führt ein Assistent in acht Schritten durch die Einrichtung: vorhandene Daten (Nextcloud, Sicherung, Spritmonitor), erstes Fahrzeug, die wichtigsten Felder des Steckbriefs, eine Erklärung der Erinnerungen, Vorlagen für Ölwechsel, Bremsflüssigkeit und Inspektion samt HU-Termin und Verbandskasten sowie die Zusatzfunktionen (Radsätze, Spritpreise, OBD2, Abgleich, Updates). Abgewählte Bereiche blendet die App aus. **Überspringen** beendet den Assistenten jederzeit; mit **Nicht mehr automatisch anzeigen** auf der ersten Seite erscheint er nicht wieder von selbst. Unter **Einstellungen → Einrichtungsassistent** rufen Sie ihn jederzeit erneut auf.
+
 ## Fahrzeuge
 
 <img src="img/de/01-vehicles.png" width="300" align="right">
 
-Die Startseite zeigt alle Fahrzeuge mit Verbrauch und letzter Betankung. Über **+ Fahrzeug** legst du ein neues an: Name, Fahrzeugart (Auto oder Motorrad), Kraftstoff, Tankgröße und Kilometerstand beim Start genügen. Fotos, Einheiten (km/mi, l/gal) und Währung lassen sich später ergänzen.
+Die Startseite zeigt alle Fahrzeuge mit Verbrauch und letzter Betankung. Über **+ Fahrzeug** legen Sie ein neues an: Name, Fahrzeugart (Auto oder Motorrad), Kraftstoff, Tankgröße und Kilometerstand beim Start genügen. Fotos, Einheiten (km/mi, l/gal) und Währung lassen sich später ergänzen.
 
-Ein Fahrzeug, das du nicht mehr fährst, kannst du **archivieren**: Die Daten bleiben erhalten, es taucht aber nicht mehr in Erinnerungen und Auswahllisten auf.
+Ein Fahrzeug, das Sie nicht mehr fahren, können Sie **archivieren**: Die Daten bleiben erhalten, es taucht aber nicht mehr in Erinnerungen und Auswahllisten auf.
 
 <br clear="right">
 
@@ -49,7 +54,7 @@ Die Übersicht zeigt, was gerade wichtig ist:
 
 Weiter unten folgen:
 
-- **Motoröl**: letzter Ölwechsel, seitdem nachgefülltes Öl und der Ölverbrauch. Mit **Nachfüllen** trägst du eine Nachfüllung schnell ein.
+- **Motoröl**: letzter Ölwechsel, seitdem nachgefülltes Öl und der Ölverbrauch. Mit **Nachfüllen** tragen Sie eine Nachfüllung schnell ein.
 - **Dokumente**: Fahrzeugschein, Versicherungskarte, Fahrzeugbrief und der aktuelle TÜV-Bericht. Antippen öffnet die Seitenansicht.
 - **Steckbrief** mit den wichtigsten Daten, siehe [Steckbrief](#steckbrief).
 
@@ -59,12 +64,12 @@ Weiter unten folgen:
 
 <img src="img/de/07-refuel-new.png" width="300" align="right">
 
-Über **Betankung** (unten rechts) trägst du eine Betankung ein: Kilometerstand, Menge und Preis pro Liter oder Gesamtbetrag. Der jeweils andere Wert wird ausgerechnet.
+Über **Betankung** (unten rechts) tragen Sie eine Betankung ein: Kilometerstand, Menge und Preis pro Liter oder Gesamtbetrag. Der jeweils andere Wert wird ausgerechnet.
 
 Wichtig für einen genauen Verbrauch:
 
 - **Vollgetankt** einschalten, wenn der Tank voll ist. Teilbetankungen werden bis zur nächsten Volltankung zusammengerechnet.
-- **Vorherige Betankung nicht erfasst** einschalten, wenn du eine Betankung vergessen hast. Dann wird über die Lücke nicht gemittelt.
+- **Vorherige Betankung nicht erfasst** einschalten, wenn Sie eine Betankung vergessen haben. Dann wird über die Lücke nicht gemittelt.
 
 Mit **Aktuelle Position** erkennt die App die Tankstelle. Das ist abschaltbar, siehe Datenschutz.
 
@@ -76,7 +81,7 @@ Mit **Aktuelle Position** erkennt die App die Tankstelle. Das ist abschaltbar, s
 
 **Beleg scannen** fragt zuerst ab, was nicht auf dem Bon steht: Kilometerstand, Fahrstil, Strecke und Extras wie Klimaanlage oder Standheizung. Danach öffnet sich die Kamera. Die Texterkennung läuft vollständig auf dem Telefon und liest Menge, Preis, Betrag, Sorte, Tankstelle und Datum. Du prüfst die Werte und übernimmst sie.
 
-Klappt es nicht auf Anhieb, kannst du den **Bereich eingrenzen**. Der Ausschnitt wird dann aus dem Originalfoto in voller Auflösung gelesen. Das hilft gerade bei Fotos aus der Hand, auf denen der Bon nur einen Teil des Bildes ausmacht.
+Klappt es nicht auf Anhieb, können Sie den **Bereich eingrenzen**. Der Ausschnitt wird dann aus dem Originalfoto in voller Auflösung gelesen. Das hilft gerade bei Fotos aus der Hand, auf denen der Bon nur einen Teil des Bildes ausmacht.
 
 <br clear="right">
 
@@ -84,9 +89,9 @@ Klappt es nicht auf Anhieb, kannst du den **Bereich eingrenzen**. Der Ausschnitt
 
 <img src="img/de/09-refuel-foreign.png" width="300" align="right">
 
-Im Feld **Währung** wählst du die Landeswährung, z. B. DKK. Preis und Betrag trägst du dann so ein, wie sie auf dem Bon stehen. Die App holt den Referenzkurs der Europäischen Zentralbank für den Tag der Betankung und zeigt den umgerechneten Betrag. Statistik und Kosten rechnen damit.
+Im Feld **Währung** wählen Sie die Landeswährung, z. B. DKK. Preis und Betrag tragen Sie dann so ein, wie sie auf dem Bon stehen. Die App holt den Referenzkurs der Europäischen Zentralbank für den Tag der Betankung und zeigt den umgerechneten Betrag. Statistik und Kosten rechnen damit.
 
-Hat deine Bank anders abgerechnet, änderst du den Kurs einfach von Hand. Der Bon-Scan erkennt die Währung, wenn sie eindeutig auf dem Bon steht (DKK, SEK, £, zł …). Steht dort nur „kr“, wählst du sie selbst.
+Hat Ihre Bank anders abgerechnet, ändern Sie den Kurs einfach von Hand. Der Bon-Scan erkennt die Währung, wenn sie eindeutig auf dem Bon steht (DKK, SEK, £, zł …). Steht dort nur „kr“, wählen Sie sie selbst.
 
 <br clear="right">
 
@@ -102,7 +107,7 @@ Der Reiter **Tanken** zeigt alle Einträge nach Jahren gruppiert, mit Verbrauch 
 
 <img src="img/de/05-service.png" width="300" align="right">
 
-Der Reiter **Service** zeigt die Werkstatt- und Wartungshistorie. Mit den **Filtern** oben grenzt du die Liste ein:
+Der Reiter **Service** zeigt die Werkstatt- und Wartungshistorie. Mit den **Filtern** oben grenzen Sie die Liste ein:
 
 - einmal tippen: **nur** diese Kategorie,
 - nochmal tippen: **ohne** diese Kategorie (rot, durchgestrichen),
@@ -116,7 +121,7 @@ Mehrere Kategorien lassen sich kombinieren, „Alle“ setzt den Filter zurück.
 
 **HU/TÜV** ist eine eigene Kategorie mit **Ergebnis** (bestanden, geringe Mängel, erhebliche Mängel) und dem Prüfbericht als Anhang. Bei „bestanden“ oder „geringe Mängel“ setzt die App die nächste HU automatisch auf Prüfdatum plus 24 Monate. Bei erheblichen Mängeln bleibt die Erinnerung bis zur Nachprüfung stehen.
 
-**Ölwechsel**: Bei Wartungseinträgen gibt es den Schalter „Ölwechsel“. Er ist die Grundlage für den Ölverbrauch. **Öl nachgefüllt** ist eine eigene Kategorie mit Menge. Am schnellsten trägst du es über die Motoröl-Karte in der Übersicht ein.
+**Ölwechsel**: Bei Wartungseinträgen gibt es den Schalter „Ölwechsel“. Er ist die Grundlage für den Ölverbrauch. **Öl nachgefüllt** ist eine eigene Kategorie mit Menge. Am schnellsten tragen Sie es über die Motoröl-Karte in der Übersicht ein.
 
 <br clear="right">
 
@@ -124,14 +129,14 @@ Mehrere Kategorien lassen sich kombinieren, „Alle“ setzt den Filter zurück.
 
 <img src="img/de/11-tire-set.png" width="300" align="right">
 
-Unter **Service** verwaltest du deine Reifensätze (Sommer, Winter, Ganzjahr) mit Marke, Modell und Größe, beim Motorrad getrennt für vorne und hinten.
+Unter **Service** verwalten Sie Ihre Reifensätze (Sommer, Winter, Ganzjahr) mit Marke, Modell und Größe, beim Motorrad getrennt für vorne und hinten.
 
-- **Reifenalter**: Trag die letzten 4 Ziffern der DOT-Nummer je Achse ein (z. B. 2321 = Woche 23/2021). Ab 6 Jahren erscheint ein Hinweis, ab 8 Jahren eine Warnung.
-- **Laufleistung**: Aus deinen Radwechseln berechnet die App, wie viele Kilometer jeder Radsatz gefahren ist, insgesamt und je Saison. Beim montierten Satz zählt sie bis zum aktuellen Kilometerstand mit. Mit der Profiltiefe beim Montieren und Einlagern ergibt sich der ungefähre Abrieb. Fehlt bei einem Wechsel der Kilometerstand, steht „mindestens“ davor.
+- **Reifenalter**: Tragen Sie die letzten 4 Ziffern der DOT-Nummer je Achse ein (z. B. 2321 = Woche 23/2021). Ab 6 Jahren erscheint ein Hinweis, ab 8 Jahren eine Warnung.
+- **Laufleistung**: Aus Ihren Radwechseln berechnet die App, wie viele Kilometer jeder Radsatz gefahren ist, insgesamt und je Saison. Beim montierten Satz zählt sie bis zum aktuellen Kilometerstand mit. Mit der Profiltiefe beim Montieren und Einlagern ergibt sich der ungefähre Abrieb. Fehlt bei einem Wechsel der Kilometerstand, steht „mindestens“ davor.
 - **Restlaufzeit**: Mit Profiltiefe und Abrieb schätzt die App, wie viele Kilometer noch bleiben, bis das schlechteste Rad die empfohlene Grenze erreicht – 4 mm bei Winter- und Ganzjahresreifen, 3 mm bei Sommerreifen, 2 mm beim Motorrad.
 - **Radsatz-Karte**: Was beide Achsen gemeinsam haben, steht oben. Unterscheiden sich die Achsen (Modell, Alter, Laufleistung, Profil), zeigt eine kleine Tabelle die Werte je Achse – beim Profil mit Herkunft und Datum: montiert, eingelagert, gemessen oder neu.
 - **Radwechsel**: Ein Service-Eintrag „Radwechsel“ merkt sich, welcher Satz montiert ist, und auf Wunsch die Profiltiefe.
-- **Erinnerung „von O bis O“**: Ab Oktober bzw. ab Ostern erinnert die App an den Wechsel, bis du ihn einträgst oder „Erledigt“ antippst. Das gilt nur bei zwei Sätzen und nicht bei Ganzjahresreifen.
+- **Erinnerung „von O bis O“**: Ab Oktober bzw. ab Ostern erinnert die App an den Wechsel, bis Sie ihn eintragen oder „Erledigt“ antippen. Das gilt nur bei zwei Sätzen und nicht bei Ganzjahresreifen.
 
 <br clear="right">
 
@@ -156,7 +161,7 @@ Unter **Kosten** stehen alles außer Sprit und Werkstatt: Versicherung, Steuer, 
 
 Die **Statistik** (Diagramm-Symbol oben) zeigt jedes Jahr mit Strecke, Verbrauch und Kosten. Antippen klappt die Monate auf. Darunter folgen die Verläufe von Verbrauch und Preis. Der Zeitraum der Diagramme lässt sich über die Chips wählen.
 
-Über das **Teilen-Symbol** erzeugst du die **Fahrzeugakte als PDF** – Steckbrief, Kosten je Jahr, Service-Historie mit HU-Ergebnissen und Radsätze, z. B. für den Verkauf oder die Werkstatt. Alternativ exportierst du Betankungen, Service und Kosten als CSV-Dateien, z. B. für Excel.
+Über das **Teilen-Symbol** erzeugen Sie die **Fahrzeugakte als PDF** – Steckbrief, Kosten je Jahr, Service-Historie mit HU-Ergebnissen und Radsätze, z. B. für den Verkauf oder die Werkstatt. Alternativ exportieren Sie Betankungen, Service und Kosten als CSV-Dateien, z. B. für Excel.
 
 <br clear="right">
 
@@ -170,9 +175,9 @@ Die **Statistik** (Diagramm-Symbol oben) zeigt jedes Jahr mit Strecke, Verbrauch
 
 <img src="img/de/14-specs.png" width="300" align="right">
 
-Der **Steckbrief** sammelt, was man immer wieder sucht: Fahrgestellnummer, HSN/TSN, Ölsorte und -menge, Filter, Reifengrößen und -druck, beim Motorrad auch Kette, Ritzel und Gabelöl. Eigene Felder kannst du beliebig hinzufügen.
+Der **Steckbrief** sammelt, was man immer wieder sucht: Fahrgestellnummer, HSN/TSN, Ölsorte und -menge, Filter, Reifengrößen und -druck, beim Motorrad auch Kette, Ritzel und Gabelöl. Eigene Felder können Sie beliebig hinzufügen.
 
-In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legst du im Steckbrief oben fest: Eintrag am Griff links ziehen – stufenlos. Mit **+ Bündel** legst du eine Gruppe in einem Rutsch an, z. B. „Hinterachsdifferential“ mit den Feldern „Bezeichnung“ und „Teilenummer“: Name eintragen, mit **+ Feld** beliebig benannte Felder hinzufügen oder einen der Vorschläge antippen. Mit **+ Unterbündel** legst du innerhalb eines Bündels einen eigenen Block an, z. B. „Öl“ im „Hinterachsdifferential“; in der Übersicht erscheint er als Zwischenüberschrift in derselben Karte. Die Einträge eines Bündels samt Unterbündeln wandern beim Ziehen der Überschrift mit. **+ Linie** setzt eine Trennlinie, die du ebenso frei verschiebst. In der Übersicht erscheint jeder Abschnitt als eigene Karte mit Symbol, das die App passend zur Überschrift wählt; nach einer Linie beginnt eine neue Karte. Der Stift an einer Überschrift benennt sie um oder löscht sie.
+In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung oder eine Teilebestellung. Die **Reihenfolge** legen Sie im Steckbrief oben fest: Eintrag am Griff links ziehen – stufenlos. Mit **+ Bündel** legen Sie eine Gruppe in einem Rutsch an, z. B. „Hinterachsdifferential“ mit den Feldern „Bezeichnung“ und „Teilenummer“: Name eintragen, mit **+ Feld** beliebig benannte Felder hinzufügen oder einen der Vorschläge antippen. Mit **+ Unterbündel** legen Sie innerhalb eines Bündels einen eigenen Block an, z. B. „Öl“ im „Hinterachsdifferential“; in der Übersicht erscheint er als Zwischenüberschrift in derselben Karte. Die Einträge eines Bündels samt Unterbündeln wandern beim Ziehen der Überschrift mit. **+ Linie** setzt eine Trennlinie, die Sie ebenso frei verschieben. In der Übersicht erscheint jeder Abschnitt als eigene Karte mit Symbol, das die App passend zur Überschrift wählt; nach einer Linie beginnt eine neue Karte. Der Stift an einer Überschrift benennt sie um oder löscht sie.
 
 <br clear="right">
 
@@ -180,9 +185,9 @@ In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung
 
 <img src="img/de/21-obd.png" width="300" align="right">
 
-Unter **Einstellungen → OBD2-Adapter** ordnest du jedem Fahrzeug einen Bluetooth-OBD2-Adapter (ELM327) zu und wählst, woran die App eine Fahrt erkennt – beim Auto die Freisprecheinrichtung, beim Motorrad z. B. das Helm-Headset. Beide Geräte müssen vorher in den Bluetooth-Einstellungen von Android gekoppelt sein. Mit **Kilometerstand automatisch lesen** liest die App während der Fahrt etwa alle anderthalb Minuten mit und ein letztes Mal beim Abstellen; solange das läuft, zeigt Android eine Mitteilung.
+Unter **Einstellungen → OBD2-Adapter** ordnen Sie jedem Fahrzeug einen Bluetooth-OBD2-Adapter (ELM327) zu und wählen, woran die App eine Fahrt erkennt – beim Auto die Freisprecheinrichtung, beim Motorrad z. B. das Helm-Headset. Beide Geräte müssen vorher in den Bluetooth-Einstellungen von Android gekoppelt sein. Mit **Kilometerstand automatisch lesen** liest die App während der Fahrt etwa alle anderthalb Minuten mit und ein letztes Mal beim Abstellen; solange das läuft, zeigt Android eine Mitteilung.
 
-Legst du danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was du selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus deinem Fahrzeug lesen kann. Der zuletzt gelesene Stand zählt sofort als aktueller Kilometerstand (Erinnerungen, Reifen, Übersicht) und wird zum Fahrtende einmal synchronisiert; die Mitteilung zeigt ihn während der Fahrt.
+Legen Sie danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was Sie selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus Ihrem Fahrzeug lesen kann. Der zuletzt gelesene Stand zählt sofort als aktueller Kilometerstand (Erinnerungen, Reifen, Übersicht) und wird zum Fahrtende einmal synchronisiert; die Mitteilung zeigt ihn während der Fahrt.
 
 <br clear="right">
 
@@ -190,13 +195,13 @@ Legst du danach eine Betankung oder einen Service-Eintrag an, steht der Kilomete
 
 <img src="img/de/16-vehicle-edit.png" width="300" align="right">
 
-Unter **Fahrzeug bearbeiten → Zulassung** wählst du „Ganzjährig“ oder „Saisonkennzeichen“ mit Monat von und bis, z. B. März bis Oktober. Außerhalb dieses Zeitraums pausieren Benachrichtigungen und der Reifenhinweis. Was in der Pause fällig wird, meldet sich zum Saisonstart. Die Übersicht zeigt den Stand, z. B. „abgemeldet, wieder ab März“.
+Unter **Fahrzeug bearbeiten → Zulassung** wählen Sie „Ganzjährig“ oder „Saisonkennzeichen“ mit Monat von und bis, z. B. März bis Oktober. Außerhalb dieses Zeitraums pausieren Benachrichtigungen und der Reifenhinweis. Was in der Pause fällig wird, meldet sich zum Saisonstart. Die Übersicht zeigt den Stand, z. B. „abgemeldet, wieder ab März“.
 
 <br clear="right">
 
 ## Erinnerungen
 
-Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwechsel alle 30.000 km oder 2 Jahre“. Rechtzeitig vorher kommt eine Benachrichtigung. Ein passender Service-Eintrag (gleicher Titel) setzt die Erinnerung automatisch zurück. Die HU-Erinnerung legst du am einfachsten über **Fahrzeug bearbeiten → HU/TÜV fällig** an.
+Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwechsel alle 30.000 km oder 2 Jahre“. Rechtzeitig vorher kommt eine Benachrichtigung. Ein passender Service-Eintrag (gleicher Titel) setzt die Erinnerung automatisch zurück. Die HU-Erinnerung legen Sie am einfachsten über **Fahrzeug bearbeiten → HU/TÜV fällig** an.
 
 <img src="img/de/03b-reminders.png" width="300" align="right">
 
@@ -204,23 +209,23 @@ Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwe
 
 <br clear="right">
 
-**Reifen umsetzen**: Bekommst du unter „Reifen erneuern“ nur hinten neue Reifen, ist **Bisherige Hinterreifen nach vorne** schon eingeschaltet: Die alten Vorderreifen fallen weg, die bisherigen Hinterreifen kommen samt Laufleistung, Alter und Profil nach vorne (links bleibt links). Umgekehrt geht es genauso. Ohne neue Reifen tauscht **Achsen tauschen** im Radsatz vorne und hinten; das wird als Service-Eintrag gespeichert.
+**Reifen umsetzen**: Bekommen Sie unter „Reifen erneuern“ nur hinten neue Reifen, ist **Bisherige Hinterreifen nach vorne** schon eingeschaltet: Die alten Vorderreifen fallen weg, die bisherigen Hinterreifen kommen samt Laufleistung, Alter und Profil nach vorne (links bleibt links). Umgekehrt geht es genauso. Ohne neue Reifen tauscht **Achsen tauschen** im Radsatz vorne und hinten; das wird als Service-Eintrag gespeichert.
 
 **Radschrauben nachziehen**: Nach einem Radwechsel, neuen Reifen, Arbeiten an Bremsen oder Fahrwerk (Radlager, Stoßdämpfer, Querlenker …) legt die App automatisch eine einmalige Erinnerung an, die Radschrauben nachzuziehen: Sie meldet sich nach 75 km und ist ab 100 km überfällig (beim Motorrad nicht). Mit **Erledigt** verschwindet sie wieder.
 
-**Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählst du bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippst du auf **Erneuert** und trägst das neue Datum ein.
+**Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählen Sie bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippen Sie auf **Erneuert** und trägst das neue Datum ein.
 
 ## Spritpreise
 
 Mit einem eigenen, kostenlosen Schlüssel von Tankerkönig (Einstellungen → Spritpreise) zeigt die App die aktuellen Preise in der Nähe. Als Standort dient die aktuelle Position oder, wenn sie nicht verfügbar ist, die letzte Betankung.
 
-**Lohnt sich der Umweg?** Bei jeder Tankstelle steht, ob sich der Weg gegenüber der nächstgelegenen lohnt. Gerechnet wird mit deiner üblichen Tankmenge, deinem Verbrauch und dem Umweg hin und zurück.
+**Lohnt sich der Umweg?** Bei jeder Tankstelle steht, ob sich der Weg gegenüber der nächstgelegenen lohnt. Gerechnet wird mit Ihrer üblichen Tankmenge, Ihrem Verbrauch und dem Umweg hin und zurück.
 
 ## Synchronisation
 
 <img src="img/de/17-settings.png" width="300" align="right">
 
-Unter **Einstellungen → Synchronisation** verbindest du die App mit deiner eigenen Nextcloud oder einem anderen WebDAV-Server. Am besten nutzt du dafür ein App-Passwort. Alle Geräte, die denselben Ordner nutzen, haben denselben Stand, Fotos und Belege eingeschlossen.
+Unter **Einstellungen → Synchronisation** verbinden Sie die App mit Ihrer eigenen Nextcloud oder einem anderen WebDAV-Server. Am besten nutzen Sie dafür ein App-Passwort. Alle Geräte, die denselben Ordner nutzen, haben denselben Stand, Fotos und Belege eingeschlossen.
 
 Mit **Ende-zu-Ende-Verschlüsselung** liegen auf dem Server nur verschlüsselte Daten. Das Passwort braucht jedes Gerät, ohne Passwort sind die Daten nicht wiederherstellbar. Unter dem Passwort zeigt jedes Gerät eine **Schlüssel-Kennung** (vier Zeichen); sie muss überall gleich sein. Weicht sie ab, hat das Gerät ein anderes Passwort.
 
@@ -234,10 +239,10 @@ Steckbrief, Dokumente, Fotos, Kilometerstand und „Reifen erledigt“ werden ei
 
 **Einstellungen → Datenpflege** enthält:
 
-- **Datenprüfung**: Findet Tippfehler, z. B. einen rückwärts laufenden Kilometerstand, mehr Menge als in den Tank passt, doppelte Einträge oder ein Datum in der Zukunft. „Passt so“ blendet einen Hinweis dauerhaft aus, auch auf deinen anderen Geräten.
-- **Speicher aufräumen**: Löscht Belege und Fotos, die zu keinem Eintrag mehr gehören, auf dem Gerät und auf dem Server. Vorher siehst du, wie viel Platz frei wird.
+- **Datenprüfung**: Findet Tippfehler, z. B. einen rückwärts laufenden Kilometerstand, mehr Menge als in den Tank passt, doppelte Einträge oder ein Datum in der Zukunft. „Passt so“ blendet einen Hinweis dauerhaft aus, auch auf Ihren anderen Geräten.
+- **Speicher aufräumen**: Löscht Belege und Fotos, die zu keinem Eintrag mehr gehören, auf dem Gerät und auf dem Server. Vorher sehen Sie, wie viel Platz frei wird.
 - **Sync-Protokoll**: Die letzten Synchronisationen mit empfangenen und gesendeten Einträgen.
-- **Absturzberichte**: Werden nur auf dem Gerät gespeichert. Weitergegeben werden sie nur, wenn du sie über „Teilen“ verschickst.
+- **Absturzberichte**: Werden nur auf dem Gerät gespeichert. Weitergegeben werden sie nur, wenn Sie sie über „Teilen“ verschicken.
 
 Gelöschte Einträge bleiben ein Jahr lang als Löschvermerk erhalten, damit jedes Gerät die Löschung mitbekommt, und werden danach automatisch endgültig entfernt.
 
@@ -249,7 +254,7 @@ Gelöschte Einträge bleiben ein Jahr lang als Löschvermerk erhalten, damit jed
 
 ## Widget und Kurzbefehle
 
-- **Widget**: Zeigt Verbrauch, Kilometerstand und Spritpreis eines Fahrzeugs auf dem Homescreen und hat Knöpfe für eine neue Betankung oder neue Kosten. Mehrere Fahrzeuge blätterst du mit dem Pfeil durch.
+- **Widget**: Zeigt Verbrauch, Kilometerstand und Spritpreis eines Fahrzeugs auf dem Homescreen und hat Knöpfe für eine neue Betankung oder neue Kosten. Mehrere Fahrzeuge blättern Sie mit dem Pfeil durch.
 - **Kurzbefehle**: Ein langer Druck auf das App-Symbol bietet „Betankung“ und „Kosten“ direkt an.
 
 ---

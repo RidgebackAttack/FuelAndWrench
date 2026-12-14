@@ -22,6 +22,6 @@ Fuel & Wrench ist das Logbuch für Auto und Motorrad: Betankungen, Verbrauch, Se
 • Backup als ZIP inklusive CSV-Tabellen, Wiederherstellen jederzeit
 
 <b>Datenschutz</b>
-Alle Daten bleiben auf dem Gerät bzw. deinem eigenen Server. Online-Dienste (Tankstellensuche, Adressermittlung, Netzwerk-Ortung) lassen sich einzeln abschalten.
+Alle Daten bleiben auf dem Gerät bzw. Ihrem eigenen Server. Online-Dienste (Tankstellensuche, Adressermittlung, Netzwerk-Ortung) lassen sich einzeln abschalten.
 
 Auf Deutsch, Englisch und Dänisch. Quelloffen unter GPL-3.0.

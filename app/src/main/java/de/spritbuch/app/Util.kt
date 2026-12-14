@@ -389,6 +389,18 @@ class Prefs(ctx: Context) {
     var updateCheck: Boolean
         get() = sp.getBoolean("updateCheck", true)
         set(v) = sp.edit().putBoolean("updateCheck", v).apply()
+    /** Einrichtungsassistent schon gesehen (abgeschlossen, übersprungen oder „nicht mehr anzeigen“). */
+    var wizardSeen: Boolean
+        get() = sp.getBoolean("wizardSeen", false)
+        set(v) = sp.edit().putBoolean("wizardSeen", v).apply()
+    /** Radsätze anzeigen (im Assistenten abwählbar). */
+    var showTires: Boolean
+        get() = sp.getBoolean("showTires", true)
+        set(v) = sp.edit().putBoolean("showTires", v).apply()
+    /** Spritpreise anzeigen (im Assistenten abwählbar). */
+    var showPrices: Boolean
+        get() = sp.getBoolean("showPrices", true)
+        set(v) = sp.edit().putBoolean("showPrices", v).apply()
     /** Zeitraum der Verlaufsdiagramme (siehe ChartRange). */
     var chartRange: String
         get() = sp.getString("chartRange", ChartRange.LAST30) ?: ChartRange.LAST30

@@ -6,6 +6,7 @@ Alle billeder viser opdigtede eksempeldata: en dieselstationcar og en motorcykel
 
 ## Indhold
 
+0. [Opsætningsassistent](#opsætningsassistent)
 1. [Køretøjer](#køretøjer)
 2. [Oversigt over et køretøj](#oversigt-over-et-køretøj)
 3. [Tankning](#tankning)
@@ -20,6 +21,10 @@ Alle billeder viser opdigtede eksempeldata: en dieselstationcar og en motorcykel
 12. [Synkronisering](#synkronisering)
 13. [Datapleje](#datapleje)
 14. [Widget og genveje](#widget-og-genveje)
+
+## Opsætningsassistent
+
+Ved første start fører en assistent dig gennem opsætningen i otte trin: eksisterende data (Nextcloud, sikkerhedskopi, Spritmonitor), første køretøj, de vigtigste felter i databladet, en forklaring af påmindelser, skabeloner for olieskift, bremsevæske og eftersyn samt syn og førstehjælpskasse og de ekstra funktioner (dæksæt, brændstofpriser, OBD2, synkronisering, opdateringer). Fravalgte områder skjules. **Spring over** afslutter assistenten når som helst; med **Vis ikke automatisk igen** på første side vises den ikke af sig selv igen. Du åbner den igen når som helst under **Indstillinger → Opsætningsassistent**.
 
 ## Køretøjer
 

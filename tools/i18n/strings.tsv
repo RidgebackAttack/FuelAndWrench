@@ -101,7 +101,7 @@ theme_dark	Dark	Dunkel	Mørk
 color_scheme	Color scheme	Farbschema	Farveskema
 amoled	Pure black in dark mode (AMOLED)	Reines Schwarz im dunklen Modus (AMOLED)	Helt sort i mørk tilstand (AMOLED)
 sync	Synchronization	Synchronisation	Synkronisering
-sync_help	Enter the address of your Nextcloud, sign in and choose a folder. Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse deiner Nextcloud eingeben, anmelden und Ordner wählen. Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud, log ind og vælg en mappe. Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
+sync_help	Enter the address of your Nextcloud, sign in and choose a folder. Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse Ihrer Nextcloud eingeben, anmelden und Ordner wählen. Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud, log ind og vælg en mappe. Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
 server_hint	Server (e.g. https://cloud.example.com)	Server (z. B. https://cloud.example.de)	Server (f.eks. https://cloud.example.dk)
 login_browser	Please sign in via the browser and allow access, then return here …	Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …	Log ind i browseren og tillad adgang, og vend så tilbage hertil …
 logged_in_as	Signed in as %1$s. Now choose a folder.	Angemeldet als %1$s. Jetzt Ordner wählen.	Logget ind som %1$s. Vælg nu en mappe.
@@ -119,7 +119,7 @@ save_and_sync	Save and sync now	Speichern und jetzt synchronisieren	Gem og synkr
 last_sync	Last sync: %1$s	Letzter Abgleich: %1$s	Sidste synkronisering: %1$s
 sync_auto_info	Syncing happens automatically after every change, when opening the app and every 15 minutes in the background.	Abgleich erfolgt automatisch nach jeder Änderung, beim Öffnen der App und alle 15 Minuten im Hintergrund.	Synkronisering sker automatisk efter hver ændring, når appen åbnes, og hvert 15. minut i baggrunden.
 privacy	Privacy	Datenschutz	Privatliv
-privacy_intro	The app has no ads, no tracking and no analytics. Data is only sent to your WebDAV server and – if turned on below – to the services listed.	Die App hat keine Werbung, kein Tracking und keine Analyse. Daten gehen nur an deinen WebDAV-Server und – wenn unten eingeschaltet – an die genannten Dienste.	Appen har ingen reklamer, ingen sporing og ingen analyse. Data sendes kun til din WebDAV-server og – hvis slået til nedenfor – til de nævnte tjenester.
+privacy_intro	The app has no ads, no tracking and no analytics. Data is only sent to your WebDAV server and – if turned on below – to the services listed.	Die App hat keine Werbung, kein Tracking und keine Analyse. Daten gehen nur an Ihren WebDAV-Server und – wenn unten eingeschaltet – an die genannten Dienste.	Appen har ingen reklamer, ingen sporing og ingen analyse. Data sendes kun til din WebDAV-server og – hvis slået til nedenfor – til de nævnte tjenester.
 privacy_osm	Look up station and address via OpenStreetMap	Tankstelle und Adresse über OpenStreetMap suchen	Find tankstation og adresse via OpenStreetMap
 privacy_osm_info	Sends the coordinates to overpass-api.de and nominatim.openstreetmap.org when tapping “Current position”.	Sendet beim Tippen auf „Aktuelle Position“ die Koordinaten an overpass-api.de und nominatim.openstreetmap.org.	Sender koordinaterne til overpass-api.de og nominatim.openstreetmap.org, når du trykker på „Aktuel position“.
 privacy_geocoder	Look up address via Android geocoder	Adresse über Android-Geocoder ermitteln	Find adresse via Android-geocoder
@@ -133,7 +133,7 @@ add_template	Add template	Vorlage hinzufügen	Tilføj skabelon
 sync_now	Sync	Synchronisieren	Synkronisér
 vehicle	Vehicle	Fahrzeug	Køretøj
 welcome_title	Welcome to Fuel & Wrench	Willkommen bei Fuel & Wrench	Velkommen til Fuel & Wrench
-welcome_text	Add your first vehicle via “Vehicle”. Then you can log refuels, record services or import data from Spritmonitor.	Lege dein erstes Fahrzeug über „Fahrzeug“ an. Danach kannst du Betankungen und Service erfassen oder Daten aus Spritmonitor importieren.	Opret dit første køretøj via „Køretøj“. Derefter kan du registrere tankninger og service eller importere data fra Spritmonitor.
+welcome_text	Add your first vehicle via “Vehicle”. Then you can log refuels, record services or import data from Spritmonitor.	Legen Sie Ihr erstes Fahrzeug über „Fahrzeug“ an. Danach können Sie Betankungen und Service erfassen oder Daten aus Spritmonitor importieren.	Opret dit første køretøj via „Køretøj“. Derefter kan du registrere tankninger og service eller importere data fra Spritmonitor.
 all_archived	All vehicles are archived.	Alle Fahrzeuge sind archiviert.	Alle køretøjer er arkiveret.
 archived_lower	archived	archiviert	arkiveret
 no_consumption_yet	No consumption calculable yet	Noch kein Verbrauch berechenbar	Endnu intet forbrug at beregne
@@ -213,7 +213,7 @@ last_service	Last service	Letzter Service	Seneste service
 empty_refuels_title	No refuels yet	Noch keine Betankungen	Ingen tankninger endnu
 empty_refuels_text	Log one via “Refuel” or import from Spritmonitor at the top.	Über „Betankung“ erfassen oder oben per Spritmonitor-Import übernehmen.	Registrér via „Tankning“ eller importér fra Spritmonitor øverst.
 tire_sets	Wheel sets	Radsätze	Hjulsæt
-tire_sets_empty	Create e.g. summer and winter wheels as wheel sets. When changing wheels you then just pick which set comes off and which goes on, and enter the tread depth when storing.	Lege z. B. Sommer- und Winterräder als Radsatz an. Beim Radwechsel wählst du dann nur noch aus, welcher Satz runter und welcher drauf kommt, und trägst die Profiltiefe bei der Einlagerung ein.	Opret f.eks. sommer- og vinterhjul som hjulsæt. Ved hjulskift vælger du så bare, hvilket sæt der tages af og hvilket der sættes på, og angiver mønsterdybden ved opbevaring.
+tire_sets_empty	Create e.g. summer and winter wheels as wheel sets. When changing wheels you then just pick which set comes off and which goes on, and enter the tread depth when storing.	Legen Sie z. B. Sommer- und Winterräder als Radsatz an. Beim Radwechsel wählen Sie dann nur noch aus, welcher Satz runter und welcher drauf kommt, und tragen die Profiltiefe bei der Einlagerung ein.	Opret f.eks. sommer- og vinterhjul som hjulsæt. Ved hjulskift vælger du så bare, hvilket sæt der tages af og hvilket der sættes på, og angiver mønsterdybden ved opbevaring.
 service_history	Service history	Service-Historie	Servicehistorik
 empty_services_title	No service entries yet	Noch keine Service-Einträge	Ingen serviceposter endnu
 empty_services_text	Add one via “Service” or import a CSV at the top.	Über „Service“ anlegen oder oben eine CSV importieren.	Opret via „Service“ eller importér en CSV øverst.
@@ -242,7 +242,7 @@ mounted	Mounted	Montiert	Monteret
 stored	Stored	Eingelagert	Opbevaret
 tread_set_info	Left: tread of the removed set when stored. Right: tread of the mounted set. Fields may be left empty.	Links: Profil des abmontierten Satzes bei der Einlagerung. Rechts: Profil des montierten Satzes. Felder dürfen leer bleiben.	Venstre: mønster på det afmonterede sæt ved opbevaring. Højre: mønster på det monterede sæt. Felterne må være tomme.
 tip_tire_sets	Tip: create wheel sets	Tipp: Radsätze anlegen	Tip: opret hjulsæt
-tip_tire_sets_text	Create e.g. summer and winter wheels once as wheel sets (even with different tires front and rear). When changing wheels you then just pick and enter the tread depth when storing.	Lege z. B. Sommer- und Winterräder einmal als Radsatz an (auch mit unterschiedlichen Reifen vorne und hinten). Beim Radwechsel wählst du dann nur noch aus und trägst die Profiltiefe bei der Einlagerung ein.	Opret f.eks. sommer- og vinterhjul én gang som hjulsæt (også med forskellige dæk for og bag). Ved hjulskift vælger du så bare og angiver mønsterdybden ved opbevaring.
+tip_tire_sets_text	Create e.g. summer and winter wheels once as wheel sets (even with different tires front and rear). When changing wheels you then just pick and enter the tread depth when storing.	Legen Sie z. B. Sommer- und Winterräder einmal als Radsatz an (auch mit unterschiedlichen Reifen vorne und hinten). Beim Radwechsel wählen Sie dann nur noch aus und tragen die Profiltiefe bei der Einlagerung ein.	Opret f.eks. sommer- og vinterhjul én gang som hjulsæt (også med forskellige dæk for og bag). Ved hjulskift vælger du så bare og angiver mønsterdybden ved opbevaring.
 manufacturer	Manufacturer	Hersteller	Producent
 tire_name_hint	Tire name (e.g. Pilot Sport 5)	Reifenname (z. B. Pilot Sport 5)	Dæknavn (f.eks. Pilot Sport 5)
 tire_size_hint	Size (e.g. 245/40 R19 98Y)	Größe (z. B. 245/40 R19 98Y)	Størrelse (f.eks. 245/40 R19 98Y)
@@ -288,7 +288,7 @@ photo_thumb	Thumbnail	Miniatur	Miniature
 reset	Reset	Zurücksetzen	Nulstil
 about_title	About Fuel & Wrench	Über Fuel & Wrench	Om Fuel & Wrench
 version	Version %1$s	Version %1$s	Version %1$s
-about_text	Refuels, service and tires at a glance – no ads, no tracking, no Google services. Sync via your own Nextcloud/WebDAV server.	Betankungen, Service und Reifen im Blick – ohne Werbung, ohne Tracking, ohne Google-Dienste. Synchronisation über deinen eigenen Nextcloud-/WebDAV-Server.	Tankninger, service og dæk i ét overblik – uden reklamer, uden sporing, uden Google-tjenester. Synkronisering via din egen Nextcloud-/WebDAV-server.
+about_text	Refuels, service and tires at a glance – no ads, no tracking, no Google services. Sync via your own Nextcloud/WebDAV server.	Betankungen, Service und Reifen im Blick – ohne Werbung, ohne Tracking, ohne Google-Dienste. Synchronisation über Ihren eigenen Nextcloud-/WebDAV-Server.	Tankninger, service og dæk i ét overblik – uden reklamer, uden sporing, uden Google-tjenester. Synkronisering via din egen Nextcloud-/WebDAV-server.
 about_license	License: GNU General Public License v3.0 or later. This app was developed with AI assistance (Claude).	Lizenz: GNU General Public License v3.0 oder neuer. Diese App wurde mit KI-Unterstützung (Claude) entwickelt.	Licens: GNU General Public License v3.0 eller nyere. Denne app er udviklet med AI-hjælp (Claude).
 source_code	Source code on GitHub	Quellcode auf GitHub	Kildekode på GitHub
 privacy_policy	Privacy policy	Datenschutzerklärung	Privatlivspolitik
@@ -349,9 +349,9 @@ update_tap	Tap to open the release page.	Antippen, um die Release-Seite zu öffn
 update_download	Download	Herunterladen	Hent
 later	Later	Später	Senere
 update_check	Check for updates (GitHub)	Nach Updates suchen (GitHub)	Søg efter opdateringer (GitHub)
-update_check_info	Only for APKs installed directly. Asks api.github.com once a day for the newest version (sends your IP address). Installs via F-Droid or Obtainium are updated there.	Nur bei direkt installierter APK. Fragt einmal täglich api.github.com nach der neuesten Version (dabei wird deine IP-Adresse übertragen). Installationen über F-Droid oder Obtainium werden dort aktualisiert.	Kun for direkte installerede APK'er. Spørger api.github.com én gang dagligt om den nyeste version (din IP-adresse sendes). Installationer via F-Droid eller Obtainium opdateres der.
+update_check_info	Only for APKs installed directly. Asks api.github.com once a day for the newest version (sends your IP address). Installs via F-Droid or Obtainium are updated there.	Nur bei direkt installierter APK. Fragt einmal täglich api.github.com nach der neuesten Version (dabei wird Ihre IP-Adresse übertragen). Installationen über F-Droid oder Obtainium werden dort aktualisiert.	Kun for direkte installerede APK'er. Spørger api.github.com én gang dagligt om den nyeste version (din IP-adresse sendes). Installationer via F-Droid eller Obtainium opdateres der.
 update_check_now	Check now	Jetzt prüfen	Tjek nu
-update_none	You are using the latest version.	Du nutzt die neueste Version.	Du bruger den nyeste version.
+update_none	You are using the latest version.	Sie nutzen die neueste Version.	Du bruger den nyeste version.
 receipts	Receipts	Belege	Kvitteringer
 receipt_pdf	PDF document	PDF-Dokument	PDF-dokument
 receipt_photo	Photo	Foto	Foto
@@ -434,11 +434,11 @@ soc_range	Battery %1$s %% → %2$s %%	Akku %1$s %% → %2$s %%	Batteri %1$s %% �
 partial_charge	Not charged to target	Nicht bis zum Ladeziel geladen	Ikke ladet til mål
 drive_type	Drive	Antrieb	Drivlinje
 battery_capacity	Usable battery capacity (optional)	Nutzbare Akkukapazität (optional)	Brugbar batterikapacitet (valgfri)
-phev_info	When adding an entry you choose between refueling and charging. Fuel and electricity consumption are shown separately, the cost per 100 km together.	Beim Erfassen wählst du zwischen Tanken und Laden. Kraftstoff- und Stromverbrauch werden getrennt angezeigt, die Kosten pro 100 km gemeinsam.	Ved registrering vælger du mellem tankning og opladning. Brændstof- og strømforbrug vises hver for sig, omkostningerne pr. 100 km samlet.
+phev_info	When adding an entry you choose between refueling and charging. Fuel and electricity consumption are shown separately, the cost per 100 km together.	Beim Erfassen wählen Sie zwischen Tanken und Laden. Kraftstoff- und Stromverbrauch werden getrennt angezeigt, die Kosten pro 100 km gemeinsam.	Ved registrering vælger du mellem tankning og opladning. Brændstof- og strømforbrug vises hver for sig, omkostningerne pr. 100 km samlet.
 stats_charge_share	Charged energy by location	Geladene Energie nach Ladeort	Opladet energi efter ladested
 pick_vehicle	Which vehicle?	Für welches Fahrzeug?	Hvilket køretøj?
 shortcuts_title	App icon menu	Menü am App-Icon	Menu på app-ikonet
-shortcuts_info	Long-press the app icon for quick entries. You can also drag them onto the home screen.	App-Icon lange drücken für Schnelleinträge. Du kannst sie auch auf den Startbildschirm ziehen.	Hold app-ikonet nede for hurtige poster. Du kan også trække dem til startskærmen.
+shortcuts_info	Long-press the app icon for quick entries. You can also drag them onto the home screen.	App-Icon lange drücken für Schnelleinträge. Sie können sie auch auf den Startbildschirm ziehen.	Hold app-ikonet nede for hurtige poster. Du kan også trække dem til startskærmen.
 shortcuts_generic	New refuel + vehicle choice	Neue Betankung + Fahrzeugwahl	Ny tankning + valg af køretøj
 shortcuts_per_vehicle	One entry per vehicle	Ein Eintrag je Fahrzeug	Én post pr. køretøj
 crop_hint_receipt	Frame the part with amount, price and total.	Den Teil mit Menge, Preis und Summe einrahmen.	Indram delen med mængde, pris og total.
@@ -446,7 +446,7 @@ crop_all	Whole image	Ganzes Bild	Hele billedet
 crop_recognize	Recognize	Erkennen	Genkend
 scan_review_title	Is this correct?	Stimmt das?	Er det korrekt?
 scan_correct_title	Assign numbers	Zahlen zuordnen	Tildel tal
-scan_correct_info	Tap a recognized number and choose what it stands for:	Tippe auf eine erkannte Zahl und wähle, wofür sie steht:	Tryk på et genkendt tal og vælg, hvad det står for:
+scan_correct_info	Tap a recognized number and choose what it stands for:	Tippen Sie auf eine erkannte Zahl und wählen Sie, wofür sie steht:	Tryk på et genkendt tal og vælg, hvad det står for:
 scan_correct_yes	Yes, apply	Ja, übernehmen	Ja, anvend
 scan_correct	Correct	Korrigieren	Ret
 scan_apply	Apply	Übernehmen	Anvend
@@ -456,12 +456,12 @@ device_vehicles_info	E.g. on the car's navigation unit only show the car. Hidden
 device_all_vehicles	Show all vehicles	Alle Fahrzeuge anzeigen	Vis alle køretøjer
 scan_crop_retry	Not right? Narrow down the area	Nicht richtig? Bereich eingrenzen	Ikke korrekt? Afgræns området
 debug_log	Error log	Fehlerprotokoll	Fejllog
-debug_log_info	Only when switched on: records crashes and errors (e.g. during sync) in a file on this device. Nothing is sent automatically; you decide whether to share it. Switching off deletes the log.	Nur wenn eingeschaltet: zeichnet Abstürze und Fehler (z. B. beim Synchronisieren) in einer Datei auf diesem Gerät auf. Es wird nichts automatisch gesendet; ob du es teilst, entscheidest du. Ausschalten löscht das Protokoll.	Kun når den er slået til: registrerer nedbrud og fejl (f.eks. under synkronisering) i en fil på denne enhed. Intet sendes automatisk; du bestemmer, om du vil dele den. Når den slås fra, slettes loggen.
+debug_log_info	Only when switched on: records crashes and errors (e.g. during sync) in a file on this device. Nothing is sent automatically; you decide whether to share it. Switching off deletes the log.	Nur wenn eingeschaltet: zeichnet Abstürze und Fehler (z. B. beim Synchronisieren) in einer Datei auf diesem Gerät auf. Es wird nichts automatisch gesendet; ob Sie es teilen, entscheiden Sie. Ausschalten löscht das Protokoll.	Kun når den er slået til: registrerer nedbrud og fejl (f.eks. under synkronisering) i en fil på denne enhed. Intet sendes automatisk; du bestemmer, om du vil dele den. Når den slås fra, slettes loggen.
 debug_log_share	Share log	Protokoll teilen	Del log
 debug_log_clear	Clear	Leeren	Ryd
 debug_log_empty	No entries yet.	Noch keine Einträge.	Ingen poster endnu.
 e2e_title	End-to-end encryption	Ende-zu-Ende-Verschlüsselung	End-to-end-kryptering
-e2e_info	Encrypts data, photos and receipts on the device before they go to the server. On the server they cannot be read, not even by its operator. Enter the same sync password on all devices; the other devices follow when encryption is switched on or off at their next sync. The password cannot be recovered, but the data on your devices stays intact.	Verschlüsselt Daten, Fotos und Belege auf dem Gerät, bevor sie auf den Server gehen. Dort sind sie dann nicht lesbar, auch nicht für den Betreiber. Auf allen Geräten dasselbe Sync-Passwort eintragen; die anderen Geräte übernehmen das Ein- und Ausschalten beim nächsten Sync. Das Passwort lässt sich nicht wiederherstellen, die Daten auf deinen Geräten bleiben aber erhalten.	Krypterer data, fotos og kvitteringer på enheden, før de sendes til serveren. Der kan de ikke læses, heller ikke af udbyderen. Indtast den samme synkroniseringsadgangskode på alle enheder; de andre enheder følger med, når krypteringen slås til eller fra, ved næste synkronisering. Adgangskoden kan ikke gendannes, men dataene på dine enheder bevares.
+e2e_info	Encrypts data, photos and receipts on the device before they go to the server. On the server they cannot be read, not even by its operator. Enter the same sync password on all devices; the other devices follow when encryption is switched on or off at their next sync. The password cannot be recovered, but the data on your devices stays intact.	Verschlüsselt Daten, Fotos und Belege auf dem Gerät, bevor sie auf den Server gehen. Dort sind sie dann nicht lesbar, auch nicht für den Betreiber. Auf allen Geräten dasselbe Sync-Passwort eintragen; die anderen Geräte übernehmen das Ein- und Ausschalten beim nächsten Sync. Das Passwort lässt sich nicht wiederherstellen, die Daten auf Ihren Geräten bleiben aber erhalten.	Krypterer data, fotos og kvitteringer på enheden, før de sendes til serveren. Der kan de ikke læses, heller ikke af udbyderen. Indtast den samme synkroniseringsadgangskode på alle enheder; de andre enheder følger med, når krypteringen slås til eller fra, ved næste synkronisering. Adgangskoden kan ikke gendannes, men dataene på dine enheder bevares.
 e2e_password	Sync password	Sync-Passwort	Synkroniseringsadgangskode
 e2e_too_short	At least 8 characters	Mindestens 8 Zeichen	Mindst 8 tegn
 e2e_need_password	The data on the server is encrypted. Please enter the sync password under Settings → Sync.	Die Daten auf dem Server sind verschlüsselt. Bitte unter Einstellungen → Synchronisierung das Sync-Passwort eintragen.	Dataene på serveren er krypteret. Indtast synkroniseringsadgangskoden under Indstillinger → Synkronisering.
@@ -500,9 +500,9 @@ widget_description	Consumption, costs this month and next due reminder	Verbrauch
 widget_month	This month: %1$s	Diesen Monat: %1$s	Denne måned: %1$s
 widget_no_vehicle	Tap to add a vehicle	Tippen, um ein Fahrzeug anzulegen	Tryk for at tilføje et køretøj
 widget_next_vehicle	Next vehicle	Nächstes Fahrzeug	Næste køretøj
-lan_permission_needed	Your server is in the local network. Please allow access to devices in the local network (Settings → Sync → Save and sync).	Dein Server liegt im lokalen Netzwerk. Bitte den Zugriff auf Geräte im lokalen Netzwerk erlauben (Einstellungen → Synchronisierung → Speichern und synchronisieren).	Din server er på det lokale netværk. Tillad adgang til enheder på det lokale netværk (Indstillinger → Synkronisering → Gem og synkroniser).
+lan_permission_needed	Your server is in the local network. Please allow access to devices in the local network (Settings → Sync → Save and sync).	Ihr Server liegt im lokalen Netzwerk. Bitte den Zugriff auf Geräte im lokalen Netzwerk erlauben (Einstellungen → Synchronisierung → Speichern und synchronisieren).	Din server er på det lokale netværk. Tillad adgang til enheder på det lokale netværk (Indstillinger → Synkronisering → Gem og synkroniser).
 prices_section	Fuel prices	Spritpreise	Brændstofpriser
-prices_info	Shows current prices of nearby filling stations in Germany (petrol E5/E10 and diesel). You need your own free key from Tankerkönig. For a query, your location rounded to about 1 km is sent to Tankerkönig.	Zeigt aktuelle Preise der Tankstellen in der Nähe (Deutschland, Super E5/E10 und Diesel). Dafür brauchst du einen eigenen kostenlosen Schlüssel von Tankerkönig. Bei einer Abfrage wird dein Standort, auf etwa 1 km gerundet, an Tankerkönig übertragen.	Viser aktuelle priser på tankstationer i nærheden (Tyskland, benzin E5/E10 og diesel). Du skal bruge din egen gratis nøgle fra Tankerkönig. Ved en forespørgsel sendes din position, afrundet til ca. 1 km, til Tankerkönig.
+prices_info	Shows current prices of nearby filling stations in Germany (petrol E5/E10 and diesel). You need your own free key from Tankerkönig. For a query, your location rounded to about 1 km is sent to Tankerkönig.	Zeigt aktuelle Preise der Tankstellen in der Nähe (Deutschland, Super E5/E10 und Diesel). Dafür brauchen Sie einen eigenen kostenlosen Schlüssel von Tankerkönig. Bei einer Abfrage wird Ihr Standort, auf etwa 1 km gerundet, an Tankerkönig übertragen.	Viser aktuelle priser på tankstationer i nærheden (Tyskland, benzin E5/E10 og diesel). Du skal bruge din egen gratis nøgle fra Tankerkönig. Ved en forespørgsel sendes din position, afrundet til ca. 1 km, til Tankerkönig.
 prices_key	Tankerkönig key	Tankerkönig-Schlüssel	Tankerkönig-nøgle
 prices_register	Request key	Schlüssel beantragen	Anmod om nøgle
 prices_check	Check key	Schlüssel prüfen	Kontrollér nøgle
@@ -510,7 +510,7 @@ prices_key_ok	Key works.	Schlüssel funktioniert.	Nøglen virker.
 prices_radius	Search radius	Suchradius	Søgeradius
 prices_title	%1$s nearby	%1$s in der Nähe	%1$s i nærheden
 prices_refresh	Refresh prices	Preise aktualisieren	Opdater priser
-prices_need_key	To see current fuel prices, enter your Tankerkönig key in the settings.	Für aktuelle Spritpreise bitte in den Einstellungen deinen Tankerkönig-Schlüssel eintragen.	For at se aktuelle brændstofpriser skal du indtaste din Tankerkönig-nøgle i indstillingerne.
+prices_need_key	To see current fuel prices, enter your Tankerkönig key in the settings.	Für aktuelle Spritpreise bitte in den Einstellungen Ihren Tankerkönig-Schlüssel eintragen.	For at se aktuelle brændstofpriser skal du indtaste din Tankerkönig-nøgle i indstillingerne.
 prices_unsupported	No current prices are reported for %1$s (only petrol E5/E10 and diesel).	Für %1$s werden keine aktuellen Preise gemeldet (nur Super E5/E10 und Diesel).	Der indberettes ingen aktuelle priser for %1$s (kun benzin E5/E10 og diesel).
 prices_no_location	Location not available. Please check location access and GPS.	Standort nicht verfügbar. Bitte Standortzugriff und GPS prüfen.	Position ikke tilgængelig. Kontrollér placeringsadgang og GPS.
 prices_none	No filling stations with prices in this radius.	Keine Tankstellen mit Preis in diesem Umkreis.	Ingen tankstationer med priser inden for denne radius.
@@ -637,7 +637,7 @@ spec_brake_pads_rear	Brake pads rear	Bremsbeläge hinten	Bremseklodser bag
 spec_fork_oil	Fork oil	Gabelöl	Forgaffelolie
 specs	Vehicle data sheet	Steckbrief	Datablad
 specs_empty	Oil, tire pressure, part numbers, VIN – always at hand, tap to copy.	Ölsorte, Reifendruck, Teilenummern, FIN – immer griffbereit, antippen zum Kopieren.	Olie, dæktryk, reservedelsnumre, VIN – altid ved hånden, tryk for at kopiere.
-specs_info	Fill in only what you need. In the overview, tap a value to copy it (e.g. for the insurer or when ordering parts).	Nur ausfüllen, was du brauchst. In der Übersicht einen Wert antippen, um ihn zu kopieren (z. B. für die Versicherung oder Teilebestellung).	Udfyld kun det, du har brug for. Tryk på en værdi i oversigten for at kopiere den (f.eks. til forsikringen eller ved bestilling af dele).
+specs_info	Fill in only what you need. In the overview, tap a value to copy it (e.g. for the insurer or when ordering parts).	Nur ausfüllen, was Sie brauchen. In der Übersicht einen Wert antippen, um ihn zu kopieren (z. B. für die Versicherung oder Teilebestellung).	Udfyld kun det, du har brug for. Tryk på en værdi i oversigten for at kopiere den (f.eks. til forsikringen eller ved bestilling af dele).
 specs_custom	Own fields	Eigene Felder	Egne felter
 specs_custom_add	+ Own field	+ Eigenes Feld	+ Eget felt
 specs_custom_label	Name	Bezeichnung	Betegnelse
@@ -700,7 +700,7 @@ crash_title	Crash reports	Absturzberichte	Nedbrudsrapporter
 crash_none	No crashes	Keine Abstürze	Ingen nedbrud
 pl_crashes#one	%d crash saved	%d Absturz gespeichert	%d nedbrud gemt
 pl_crashes#other	%d crashes saved	%d Abstürze gespeichert	%d nedbrud gemt
-crash_info	If the app crashes, the error is only saved on this device. Use “Share” to pass it on – otherwise it never leaves the device.	Stürzt die App ab, wird der Fehler nur auf diesem Gerät gespeichert. Über „Teilen“ kannst du ihn weitergeben – sonst verlässt er das Gerät nicht.	Hvis appen går ned, gemmes fejlen kun på denne enhed. Med “Del” kan du give den videre – ellers forlader den aldrig enheden.
+crash_info	If the app crashes, the error is only saved on this device. Use “Share” to pass it on – otherwise it never leaves the device.	Stürzt die App ab, wird der Fehler nur auf diesem Gerät gespeichert. Über „Teilen“ können Sie ihn weitergeben – sonst verlässt er das Gerät nicht.	Hvis appen går ned, gemmes fejlen kun på denne enhed. Med “Del” kan du give den videre – ellers forlader den aldrig enheden.
 set_maintenance	Data care	Datenpflege	Datapleje
 set_maintenance_sub	Data check, clean up storage, logs	Datenprüfung, Speicher aufräumen, Protokolle	Datatjek, oprydning, logs
 reg_title	Registration	Zulassung	Indregistrering
@@ -731,7 +731,7 @@ tire_age_warn	consider replacing	Austausch erwägen	overvej udskiftning
 tire_age_old	please replace	bitte erneuern	bør udskiftes
 tire_age_overview	%1$s: tires %2$s years old	%1$s: Reifen %2$s Jahre alt	%1$s: dæk %2$s år gamle
 ocr_timeout	Recognition took too long and was cancelled – try narrowing the area.	Die Erkennung hat zu lange gedauert und wurde abgebrochen – Bereich eingrenzen und erneut versuchen.	Genkendelsen tog for lang tid og blev afbrudt – afgræns området og prøv igen.
-scan_odo_info	Enter the odometer and how you drove – the camera opens next and the receipt data is added.	Trag Kilometerstand und Fahrweise ein – danach öffnet sich die Kamera und die Daten vom Bon kommen dazu.	Indtast kilometertal og kørsel – derefter åbner kameraet, og data fra kvitteringen tilføjes.
+scan_odo_info	Enter the odometer and how you drove – the camera opens next and the receipt data is added.	Tragen Sie Kilometerstand und Fahrweise ein – danach öffnet sich die Kamera und die Daten vom Bon kommen dazu.	Indtast kilometertal og kørsel – derefter åbner kameraet, og data fra kvitteringen tilføjes.
 scan_odo_continue	Take photo	Zum Foto	Til foto
 scan_odo_skip	Skip	Überspringen	Spring over
 fx_currency	Currency	Währung	Valuta
@@ -742,7 +742,7 @@ fx_source	ECB reference rate of %1$s	EZB-Referenzkurs vom %1$s	ECB-referencekurs
 fx_failed	Rate could not be fetched – please enter it manually.	Kurs nicht abrufbar – bitte von Hand eintragen.	Kursen kunne ikke hentes – indtast den manuelt.
 fx_manual	Rate entered manually	Kurs von Hand eingetragen	Kurs indtastet manuelt
 fx_need_rate	Please enter the exchange rate.	Bitte den Wechselkurs eintragen.	Indtast venligst vekselkursen.
-detour_info	Detour check based on your usual fill of %1$s %2$s and %3$s per 100 – there and back, by road.	Umweg-Rechnung mit deiner üblichen Tankmenge von %1$s %2$s und %3$s je 100 – hin und zurück, auf der Straße.	Omvejsberegning ud fra din sædvanlige tankning på %1$s %2$s og %3$s pr. 100 – frem og tilbage ad vej.
+detour_info	Detour check based on your usual fill of %1$s %2$s and %3$s per 100 – there and back, by road.	Umweg-Rechnung mit Ihrer üblichen Tankmenge von %1$s %2$s und %3$s je 100 – hin und zurück, auf der Straße.	Omvejsberegning ud fra din sædvanlige tankning på %1$s %2$s og %3$s pr. 100 – frem og tilbage ad vej.
 detour_reference	Nearest station (reference)	Nächste Tankstelle (Vergleich)	Nærmeste tank (sammenligning)
 detour_worth	Worth the detour: saves about %1$s	Umweg lohnt sich: spart ca. %1$s	Omvejen kan betale sig: sparer ca. %1$s
 detour_not_worth	Not worth it (%1$s)	Lohnt sich nicht (%1$s)	Kan ikke betale sig (%1$s)
@@ -763,7 +763,7 @@ tire_km_at_least	Driven: at least %1$s	Gefahren: mindestens %1$s	Kørt: mindst %
 tire_km_current	this season %1$s	diese Saison %1$s	denne sæson %1$s
 tire_wear	Wear approx. %1$s mm per %2$s	Abrieb ca. %1$s mm je %2$s	Slid ca. %1$s mm pr. %2$s
 tire_stints	Mileage per season	Laufleistung je Saison	Kørsel pr. sæson
-tire_stints_info	Calculated from your wheel changes. Changes without an odometer reading are missing here.	Berechnet aus deinen Radwechseln. Wechsel ohne Kilometerstand fehlen hier.	Beregnet ud fra dine hjulskift. Skift uden kilometertal mangler her.
+tire_stints_info	Calculated from your wheel changes. Changes without an odometer reading are missing here.	Berechnet aus Ihren Radwechseln. Wechsel ohne Kilometerstand fehlen hier.	Beregnet ud fra dine hjulskift. Skift uden kilometertal mangler her.
 tire_stint_since	since %1$s	seit %1$s	siden %1$s
 tire_km_axles	Driven: front %1$s · rear %2$s	Gefahren: vorne %1$s · hinten %2$s	Kørt: for %1$s · bag %2$s
 tire_km_min	at least %1$s	mind. %1$s	mindst %1$s
@@ -773,23 +773,23 @@ tire_wear_rear	rear approx. %1$s mm	hinten ca. %1$s mm	bag ca. %1$s mm
 tire_better_rear	More tread at the front than at the rear. The tires with more tread belong on the rear axle – it keeps the car on track and stable, especially in the wet and when braking.	Vorne mehr Profil als hinten. Die Reifen mit mehr Profil gehören auf die Hinterachse – sie hält das Auto in der Spur und stabil, gerade bei Nässe und beim Bremsen.	Mere mønster foran end bagpå. Dækkene med mest mønster hører til på bagakslen – den holder bilen i sporet og stabil, især i vådt føre og ved opbremsning.
 tire_renew	Renew tires	Reifen erneuern	Forny dæk
 tire_renew_button	New tires on one axle…	Neue Reifen auf einer Achse …	Nye dæk på en aksel …
-tire_renew_pick_axle	Choose at least one axle.	Wähle mindestens eine Achse.	Vælg mindst én aksel.
+tire_renew_pick_axle	Choose at least one axle.	Bitte mindestens eine Achse wählen.	Vælg mindst én aksel.
 tire_renew_both	both axles	beide Achsen	begge aksler
 tire_renew_both_moto	both wheels	beide Räder	begge hjul
 tire_renew_title	New tires: %1$s	Neue Reifen: %1$s	Nye dæk: %1$s
 tire_renew_info	New tires for the set “%1$s”. Mileage and wear restart on the renewed axle; the other axle keeps counting. A tire entry is added to the service history.	Neue Reifen für den Satz „%1$s“. Laufleistung und Abrieb zählen auf der erneuerten Achse neu, die andere zählt weiter. In der Service-Historie entsteht ein Reifen-Eintrag.	Nye dæk til sættet “%1$s”. Kørsel og slid tælles forfra på den fornyede aksel, den anden tæller videre. Der oprettes en dækpost i servicehistorikken.
 tire_renew_which	Which axle got new tires?	Welche Achse hat neue Reifen bekommen?	Hvilken aksel har fået nye dæk?
-tire_renew_rear_tip	Tip: the tires with the most tread always belong on the rear axle. It keeps the car on track and stable – worn rear tires let the back break away more easily in the wet or when braking. So new tires go to the rear and the previous rear tires move to the front. If the workshop fitted the new tires at the rear, choose “Rear axle” here.	Tipp: Die Reifen mit dem meisten Profil gehören immer auf die Hinterachse. Sie hält das Auto in der Spur und stabil – sind die Hinterreifen abgefahren, bricht das Heck bei Nässe oder beim Bremsen eher aus. Neue Reifen kommen also nach hinten, die bisherigen Hinterreifen nach vorn. Hat die Werkstatt die neuen hinten montiert, wähle hier „Hinterachse“.	Tip: dækkene med mest mønster hører altid til på bagakslen. Den holder bilen i sporet og stabil – er bagdækkene slidte, skrider bagenden lettere ud i vådt føre eller ved opbremsning. Nye dæk skal altså bagpå, og de hidtidige bagdæk flyttes frem. Har værkstedet monteret de nye bagpå, så vælg “Bagaksel” her.
+tire_renew_rear_tip	Tip: the tires with the most tread always belong on the rear axle. It keeps the car on track and stable – worn rear tires let the back break away more easily in the wet or when braking. So new tires go to the rear and the previous rear tires move to the front. If the workshop fitted the new tires at the rear, choose “Rear axle” here.	Tipp: Die Reifen mit dem meisten Profil gehören immer auf die Hinterachse. Sie hält das Auto in der Spur und stabil – sind die Hinterreifen abgefahren, bricht das Heck bei Nässe oder beim Bremsen eher aus. Neue Reifen kommen also nach hinten, die bisherigen Hinterreifen nach vorn. Hat die Werkstatt die neuen hinten montiert, wählen Sie hier „Hinterachse“.	Tip: dækkene med mest mønster hører altid til på bagakslen. Den holder bilen i sporet og stabil – er bagdækkene slidte, skrider bagenden lettere ud i vådt føre eller ved opbremsning. Nye dæk skal altså bagpå, og de hidtidige bagdæk flyttes frem. Har værkstedet monteret de nye bagpå, så vælg “Bagaksel” her.
 tire_renew_new_tires	New tires	Neue Reifen	Nye dæk
 tire_renew_tread_info	Tread depth of the new tires (optional) – the starting point for wear.	Profiltiefe der neuen Reifen (freiwillig) – Ausgangswert für den Abrieb.	Mønsterdybde på de nye dæk (valgfrit) – udgangspunkt for sliddet.
 tire_renewed_on	%1$s renewed on %2$s	%1$s erneuert am %2$s	%1$s fornyet den %2$s
 list_expiry_suggestions	First aid kit|Insurance (notice period)|Warranty|Vignette|Environmental badge|Lease end	Verbandskasten|Versicherung (Kündigungsfrist)|Garantie|Vignette|Umweltplakette|Leasingende	Førstehjælpskasse|Forsikring (opsigelsesfrist)|Garanti|Vignet|Miljøzonemærke|Leasingophør
 rem_kind_interval	Interval	Intervall	Interval
 rem_kind_expiry	Expiry date	Ablaufdatum	Udløbsdato
-err_enter_expiry	Choose the expiry date.	Wähle das Ablaufdatum.	Vælg udløbsdatoen.
+err_enter_expiry	Choose the expiry date.	Bitte das Ablaufdatum wählen.	Vælg udløbsdatoen.
 expires_on	Expires on %1$s	Läuft ab am %1$s	Udløber den %1$s
 expires_pick	Choose expiry date	Ablaufdatum wählen	Vælg udløbsdato
-expiry_info	You’ll be reminded 30 days before. When renewed, tap “Renewed” and enter the new date.	Du wirst 30 Tage vorher erinnert. Nach dem Erneuern auf „Erneuert“ tippen und das neue Datum eintragen.	Du bliver mindet om det 30 dage før. Når den er fornyet, tryk på “Fornyet” og indtast den nye dato.
+expiry_info	You’ll be reminded 30 days before. When renewed, tap “Renewed” and enter the new date.	Sie werden 30 Tage vorher erinnert. Nach dem Erneuern auf „Erneuert“ tippen und das neue Datum eintragen.	Du bliver mindet om det 30 dage før. Når den er fornyet, tryk på “Fornyet” og indtast den nye dato.
 renewed	Renewed	Erneuert	Fornyet
 tire_remaining	To %1$s: %2$s	Bis %1$s: %2$s	Til %1$s: %2$s
 tire_remaining_axles	To %1$s: %2$s · %3$s	Bis %1$s: %2$s · %3$s	Til %1$s: %2$s · %3$s
@@ -849,19 +849,19 @@ specs_section_new	New section	Neuer Abschnitt	Nyt afsnit
 specs_section_info	Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.	Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.	Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.
 set_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
 set_obd_sub	Read the odometer from the vehicle – test	Kilometerstand aus dem Fahrzeug lesen – Test	Læs kilometertallet fra køretøjet – test
-obd_test_info	Tests what your OBD2 adapter can read from the vehicle. Only reads data, changes nothing in the vehicle. Switch the ignition on first.	Testet, was dein OBD2-Adapter aus dem Fahrzeug lesen kann. Es werden nur Daten abgefragt, im Fahrzeug wird nichts verändert. Vorher die Zündung einschalten.	Tester, hvad din OBD2-adapter kan læse fra køretøjet. Der læses kun data, intet ændres i køretøjet. Slå tændingen til først.
+obd_test_info	Tests what your OBD2 adapter can read from the vehicle. Only reads data, changes nothing in the vehicle. Switch the ignition on first.	Testet, was Ihr OBD2-Adapter aus dem Fahrzeug lesen kann. Es werden nur Daten abgefragt, im Fahrzeug wird nichts verändert. Vorher die Zündung einschalten.	Tester, hvad din OBD2-adapter kan læse fra køretøjet. Der læses kun data, intet ændres i køretøjet. Slå tændingen til først.
 obd_permission_info	The app needs access to nearby devices to talk to the adapter. It is only used for this.	Für die Verbindung zum Adapter braucht die App Zugriff auf Geräte in der Nähe. Er wird nur dafür genutzt.	Appen skal have adgang til enheder i nærheden for at tale med adapteren. Den bruges kun til dette.
 obd_permission	Allow access	Zugriff erlauben	Tillad adgang
 obd_vehicle	Vehicle	Fahrzeug	Køretøj
 obd_adapter	Adapter	Adapter	Adapter
-obd_no_devices	No paired Bluetooth devices. Pair the adapter in the Android Bluetooth settings first (PIN usually 1234 or 0000).	Keine gekoppelten Bluetooth-Geräte. Koppel den Adapter zuerst in den Bluetooth-Einstellungen von Android (PIN meist 1234 oder 0000).	Ingen parrede Bluetooth-enheder. Par først adapteren i Androids Bluetooth-indstillinger (PIN normalt 1234 eller 0000).
+obd_no_devices	No paired Bluetooth devices. Pair the adapter in the Android Bluetooth settings first (PIN usually 1234 or 0000).	Keine gekoppelten Bluetooth-Geräte. Koppeln Sie den Adapter zuerst in den Bluetooth-Einstellungen von Android (PIN meist 1234 oder 0000).	Ingen parrede Bluetooth-enheder. Par først adapteren i Androids Bluetooth-indstillinger (PIN normalt 1234 eller 0000).
 obd_pair_hint	The adapter must be paired in the Android Bluetooth settings. The choice is remembered for this vehicle on this device.	Der Adapter muss in den Bluetooth-Einstellungen von Android gekoppelt sein. Die Auswahl merkt sich die App für dieses Fahrzeug auf diesem Gerät.	Adapteren skal være parret i Androids Bluetooth-indstillinger. Valget huskes for dette køretøj på denne enhed.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
 obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.
 obd_run	Test	Testen	Test
 obd_connect_failed	No connection to the adapter. Is it plugged in and switched on?	Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?	Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?
-obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.	Solange dein Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.
+obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.	Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.
 obd_trigger	Detect drive by	Fahrt erkennen an	Genkend kørsel ved
 obd_trigger_bike	Detect ride by (e.g. helmet headset)	Fahrt erkennen an (z. B. Helm-Headset)	Genkend kørsel ved (f.eks. hjelmheadset)
 obd_none	not selected	nicht gewählt	ikke valgt
@@ -925,3 +925,81 @@ tire_swap_info	Swap front and rear without new tires. Saved as a service entry.	
 tire_swap_q	Swap front and rear?	Vorne und hinten tauschen?	Byt for og bag?
 tire_swap_q_info	Tires, DOT, mileage and tread change sides together (left stays left).	Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse (links bleibt links).	Dæk, DOT, kørte km og mønster skifter aksel sammen (venstre forbliver venstre).
 tire_swap_title	Axles swapped	Achsen getauscht	Aksler byttet
+wiz_step	Step %1$d of %2$d	Schritt %1$d von %2$d	Trin %1$d af %2$d
+wiz_skip	Skip	Überspringen	Spring over
+wiz_back	Back	Zurück	Tilbage
+wiz_next	Next	Weiter	Næste
+wiz_start	Start setup	Einrichtung beginnen	Start opsætning
+wiz_finish	Go to the app	Zur App	Til appen
+wiz_welcome_text	This assistant guides you through the setup in a few steps: vehicle, data sheet, reminders, tires and additional features. You can skip any step; everything can be changed later in the settings.	Dieser Assistent führt Sie in wenigen Schritten durch die Einrichtung: Fahrzeug, Steckbrief, Erinnerungen, Reifen und Zusatzfunktionen. Jeder Schritt lässt sich überspringen, alles ist später in den Einstellungen änderbar.	Denne assistent fører dig gennem opsætningen i få trin: køretøj, datablad, påmindelser, dæk og ekstra funktioner. Hvert trin kan springes over, og alt kan ændres senere under indstillinger.
+wiz_never	Do not show automatically again	Nicht mehr automatisch anzeigen	Vis ikke automatisk igen
+wiz_reopen_hint	You can open the assistant again at any time under Settings → Setup assistant.	Den Assistenten können Sie jederzeit über Einstellungen → Einrichtungsassistent erneut aufrufen.	Du kan altid åbne assistenten igen under Indstillinger → Opsætningsassistent.
+wiz_data_title	Existing data	Vorhandene Daten	Eksisterende data
+wiz_data_text	Are you already using the app on another device, or do you have data from another app?	Nutzen Sie die App bereits auf einem anderen Gerät oder haben Sie Daten aus einer anderen App?	Bruger du allerede appen på en anden enhed, eller har du data fra en anden app?
+wiz_data_new	Start from scratch	Neu beginnen	Start forfra
+wiz_data_new_sub	Create your first vehicle in the next step.	Im nächsten Schritt legen Sie Ihr erstes Fahrzeug an.	I næste trin opretter du dit første køretøj.
+wiz_data_sync	Sync with Nextcloud	Mit Nextcloud abgleichen	Synkroniser med Nextcloud
+wiz_data_sync_sub	Gets vehicles and entries from your other devices.	Holt Fahrzeuge und Einträge von Ihren anderen Geräten.	Henter køretøjer og registreringer fra dine andre enheder.
+wiz_data_backup	Restore a backup	Sicherung wiederherstellen	Gendan en sikkerhedskopi
+wiz_data_backup_sub	From a backup file of this app.	Aus einer Sicherungsdatei dieser App.	Fra en sikkerhedskopi af denne app.
+wiz_data_import	Import from Spritmonitor	Aus Spritmonitor importieren	Importér fra Spritmonitor
+wiz_data_import_sub	Create the vehicle first, then start the import in the vehicle list via the menu (⋮).	Legen Sie zuerst das Fahrzeug an und starten Sie den Import danach in der Fahrzeugliste über das Menü (⋮).	Opret først køretøjet, og start derefter importen i køretøjslisten via menuen (⋮).
+wiz_data_hint	After syncing or restoring, return here with the back button – the assistant continues.	Nach dem Abgleich oder der Wiederherstellung kehren Sie mit „Zurück“ hierher zurück – der Assistent geht dann weiter.	Efter synkronisering eller gendannelse vender du tilbage hertil med tilbage-knappen – assistenten fortsætter.
+wiz_vehicle_title	Your vehicle	Ihr Fahrzeug	Dit køretøj
+wiz_vehicle_text	A name, the type and the current odometer are enough to start. Photos, units, tank size and more can be added later under “Edit vehicle”.	Für den Anfang genügen Name, Fahrzeugart und der aktuelle Kilometerstand. Fotos, Einheiten, Tankgröße und mehr ergänzen Sie später unter „Fahrzeug bearbeiten“.	Til at begynde med er navn, køretøjstype og aktuelt kilometertal nok. Fotos, enheder, tankstørrelse m.m. tilføjer du senere under “Rediger køretøj”.
+wiz_vehicle_odo	Current odometer	Aktueller Kilometerstand	Aktuelt kilometertal
+wiz_vehicle_hint	Further vehicles can be added at any time on the start screen.	Weitere Fahrzeuge legen Sie jederzeit auf der Startseite an.	Flere køretøjer kan tilføjes når som helst på startskærmen.
+wiz_vehicle_have	Vehicles already set up: %1$s	Bereits angelegt: %1$s	Allerede oprettet: %1$s
+wiz_vehicle_pick	Vehicle for the next steps	Fahrzeug für die nächsten Schritte	Køretøj til de næste trin
+wiz_vehicle_add	Add another vehicle	Weiteres Fahrzeug anlegen	Tilføj endnu et køretøj
+wiz_no_vehicle	Please create a vehicle first (previous step).	Bitte zuerst ein Fahrzeug anlegen (vorheriger Schritt).	Opret først et køretøj (forrige trin).
+wiz_specs_title	Data sheet	Steckbrief	Datablad
+wiz_specs_text	The data sheet collects everything you need at the workshop or when buying parts: vehicle data, oil grades and capacities, part numbers. In the overview, tapping a value copies it. Fill in only what you need.	Der Steckbrief sammelt alles, was Sie in der Werkstatt oder beim Teilekauf brauchen: Fahrzeugdaten, Ölsorten und Füllmengen, Teilenummern. In der Übersicht kopiert ein Antippen den Wert. Füllen Sie nur aus, was Sie benötigen.	Databladet samler alt, du skal bruge på værkstedet eller ved køb af reservedele: køretøjsdata, olietyper og mængder, varenumre. I oversigten kopierer et tryk værdien. Udfyld kun det, du har brug for.
+wiz_specs_bundles	Related entries can be combined into groups, e.g. “Rear differential” with designation and part number – and a sub-group “Oil”. Further fields, groups and the order are set in the full data sheet.	Zusammengehöriges fassen Sie in Bündeln zusammen, z. B. „Hinterachsdifferential“ mit Bezeichnung und Teilenummer – und darin ein Unterbündel „Öl“. Weitere Felder, Bündel und die Reihenfolge legen Sie im vollständigen Steckbrief fest.	Det, der hører sammen, samler du i grupper, f.eks. “Bagakseldifferentiale” med betegnelse og varenummer – og en undergruppe “Olie”. Flere felter, grupper og rækkefølgen fastlægger du i det fulde datablad.
+wiz_specs_open	Open full data sheet	Vollständigen Steckbrief öffnen	Åbn hele databladet
+wiz_rem_title	How reminders work	So funktionieren Erinnerungen	Sådan fungerer påmindelser
+wiz_rem_km_title	By distance and/or time	Nach Kilometern und/oder Zeit	Efter kilometer og/eller tid
+wiz_rem_km_text	Example: oil change every 15,000 km or every 12 months – whichever comes first. The app calculates the due date from the last time it was done and the current odometer and warns in good time beforehand.	Beispiel: Ölwechsel alle 15.000 km oder alle 12 Monate – je nachdem, was zuerst eintritt. Die App berechnet die Fälligkeit aus dem letzten Erledigen und dem aktuellen Kilometerstand und warnt rechtzeitig vorher.	Eksempel: olieskift hver 15.000 km eller hver 12. måned – det, der kommer først. Appen beregner forfaldet ud fra sidste gang og det aktuelle kilometertal og advarer i god tid.
+wiz_rem_exp_title	By expiry date	Nach Ablaufdatum	Efter udløbsdato
+wiz_rem_exp_text	For things with a fixed date, such as the first-aid kit, fire extinguisher, warranty or a vignette. You are reminded 30 days in advance; after renewing, you simply enter the new date.	Für Dinge mit festem Datum, etwa Verbandskasten, Feuerlöscher, Garantie oder Vignette. Sie werden 30 Tage vorher erinnert; nach dem Erneuern tragen Sie einfach das neue Datum ein.	Til ting med en fast dato, f.eks. førstehjælpskasse, ildslukker, garanti eller vignet. Du bliver mindet 30 dage før; efter fornyelse indtaster du blot den nye dato.
+wiz_rem_hu_title	Main inspection (HU/TÜV)	Hauptuntersuchung (HU/TÜV)	Syn (HU/TÜV)
+wiz_rem_hu_text	Enter the due date once. When you record the inspection with the result “passed”, the app sets the next date automatically.	Tragen Sie den Fälligkeitstermin einmal ein. Erfassen Sie die HU später mit dem Ergebnis „bestanden“, setzt die App den nächsten Termin automatisch.	Indtast forfaldsdatoen én gang. Når du registrerer synet med resultatet “bestået”, sætter appen automatisk næste dato.
+wiz_rem_auto_title	Automatic	Automatisch	Automatisk
+wiz_rem_auto_text	After a wheel change, new tires or work on brakes or suspension, the app reminds you to retighten the wheel bolts (after 75 km, overdue from 100 km). With two tire sets it also reminds you of the seasonal change (October to Easter).	Nach einem Radwechsel, neuen Reifen oder Arbeiten an Bremsen bzw. Fahrwerk erinnert die App ans Nachziehen der Radschrauben (nach 75 km, überfällig ab 100 km). Bei zwei Radsätzen erinnert sie außerdem an den Wechsel von O bis O.	Efter hjulskift, nye dæk eller arbejde på bremser eller undervogn minder appen om at efterspænde hjulboltene (efter 75 km, overskredet fra 100 km). Med to dæksæt minder den også om sæsonskiftet.
+wiz_rem_done_title	Done	Erledigt	Udført
+wiz_rem_done_text	Tapping “Done” records the work in the service history and starts the next interval. A service entry with the same title does the same automatically.	Ein Tipp auf „Erledigt“ trägt die Arbeit in die Service-Historie ein und startet das nächste Intervall. Ein Service-Eintrag mit gleichem Titel bewirkt dasselbe automatisch.	Et tryk på “Udført” registrerer arbejdet i servicehistorikken og starter næste interval. En serviceregistrering med samme titel gør det samme automatisk.
+wiz_rem_notif_title	Notifications	Mitteilungen	Meddelelser
+wiz_rem_notif_text	Due and overdue reminders appear in the overview with a coloured bar and as a notification – also with a seasonal registration only during the season.	Fällige und überfällige Erinnerungen erscheinen in der Übersicht mit farbigem Balken und als Mitteilung – bei Saisonkennzeichen nur in der Saison.	Forfaldne påmindelser vises i oversigten med en farvet bjælke og som meddelelse – ved sæsonindregistrering kun i sæsonen.
+wiz_remset_title	Set up reminders	Erinnerungen einrichten	Opsæt påmindelser
+wiz_remset_text	These reminders are created automatically for every vehicle. Adjust the intervals to your vehicle; leave fields you do not need empty.	Diese Erinnerungen legt die App für jedes Fahrzeug automatisch an. Passen Sie die Intervalle an Ihr Fahrzeug an; nicht benötigte Felder lassen Sie leer.	Disse påmindelser oprettes automatisk for hvert køretøj. Tilpas intervallerne til dit køretøj; lad felter, du ikke har brug for, stå tomme.
+wiz_remset_hint	“Last done” is set to today and the current odometer. If you know the real date, change it in the reminder.	Als „zuletzt erledigt“ gelten heute und der aktuelle Kilometerstand. Kennen Sie das tatsächliche Datum, passen Sie es in der Erinnerung an.	Som “sidst udført” gælder i dag og det aktuelle kilometertal. Kender du den faktiske dato, retter du den i påmindelsen.
+wiz_every_km	every	alle	hver
+wiz_every_months	or every	oder alle	eller hver
+wiz_months_short	months	Monate	mdr.
+wiz_hu_due	Main inspection due (optional)	HU fällig am (optional)	Syn senest (valgfrit)
+wiz_first_aid_until	First-aid kit valid until (optional)	Verbandskasten haltbar bis (optional)	Førstehjælpskasse holdbar til (valgfrit)
+wiz_first_aid	First-aid kit	Verbandskasten	Førstehjælpskasse
+wiz_allow_notif	Allow notifications	Mitteilungen erlauben	Tillad meddelelser
+wiz_notif_ok	Notifications are allowed.	Mitteilungen sind erlaubt.	Meddelelser er tilladt.
+wiz_tpl_brake_fluid	Brake fluid	Bremsflüssigkeit	Bremsevæske
+wiz_tpl_inspection	Inspection	Inspektion	Eftersyn
+wiz_extras_title	Tires and additional features	Reifen und Zusatzfunktionen	Dæk og ekstra funktioner
+wiz_extras_text	Everything here is optional. Deselected areas are hidden in the app and can be switched on again at any time.	Alles hier ist optional. Abgewählte Bereiche blendet die App aus; sie lassen sich jederzeit wieder einschalten.	Alt her er valgfrit. Fravalgte områder skjules i appen og kan slås til igen når som helst.
+wiz_x_tires	Tire sets	Radsätze	Dæksæt
+wiz_x_tires_sub	Summer/winter tires with tread depth, mileage, age and seasonal reminder.	Sommer-/Winterräder mit Profiltiefe, Laufleistung, Alter und Saison-Erinnerung.	Sommer-/vinterhjul med mønsterdybde, kørte km, alder og sæsonpåmindelse.
+wiz_x_prices	Fuel prices	Spritpreise	Brændstofpriser
+wiz_x_prices_sub	Current prices of nearby stations (Germany), with your own free Tankerkönig key.	Aktuelle Preise der Tankstellen in der Nähe (Deutschland), mit eigenem kostenlosem Tankerkönig-Schlüssel.	Aktuelle priser på tankstationer i nærheden (Tyskland) med din egen gratis Tankerkönig-nøgle.
+wiz_x_prices_key	Tankerkönig API key	Tankerkönig-Schlüssel	Tankerkönig-nøgle
+wiz_x_prices_hint	The key is free at creativecommons.tankerkoenig.de.	Den Schlüssel erhalten Sie kostenlos unter creativecommons.tankerkoenig.de.	Nøglen fås gratis på creativecommons.tankerkoenig.de.
+wiz_x_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
+wiz_x_obd_sub	Reads the odometer from the vehicle while driving and fills it into new entries.	Liest während der Fahrt den Kilometerstand aus dem Fahrzeug und trägt ihn in neue Einträge ein.	Læser kilometertallet fra køretøjet under kørslen og udfylder det i nye registreringer.
+wiz_x_sync	Sync via Nextcloud	Abgleich über Nextcloud	Synkronisering via Nextcloud
+wiz_x_sync_sub	Same data on all devices, optionally end-to-end encrypted.	Gleiche Daten auf allen Geräten, auf Wunsch Ende-zu-Ende-verschlüsselt.	Samme data på alle enheder, eventuelt end-to-end-krypteret.
+wiz_x_updates	Check for updates	Nach Updates suchen	Søg efter opdateringer
+wiz_x_updates_sub	Only for directly installed APKs; asks GitHub once a day.	Nur bei direkt installierter APK; fragt einmal täglich bei GitHub nach.	Kun ved direkte installeret APK; spørger GitHub én gang dagligt.
+wiz_x_setup_now	Set up now	Jetzt einrichten	Opsæt nu
+wiz_done_title	Setup complete	Einrichtung abgeschlossen	Opsætning fuldført
+wiz_done_text	You can now record your first refuel: open the vehicle and tap “Refuel” – also by photographing the receipt.	Ihre erste Betankung erfassen Sie jetzt in der Fahrzeugansicht über „Betankung“ – auch per Foto des Belegs.	Din første tankning registrerer du nu i køretøjsvisningen via “Tankning” – også ved at fotografere kvitteringen.
+wiz_done_tip	Tip: the manual (Settings → About) explains every feature in detail.	Tipp: Das Handbuch (Einstellungen → Über) erklärt jede Funktion ausführlich.	Tip: Manualen (Indstillinger → Om) forklarer alle funktioner udførligt.
+wiz_settings	Setup assistant	Einrichtungsassistent	Opsætningsassistent
+wiz_settings_sub	Vehicle, data sheet, reminders and features step by step	Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt	Køretøj, datablad, påmindelser og funktioner trin for trin

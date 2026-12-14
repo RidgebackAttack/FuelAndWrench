@@ -122,6 +122,8 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
     }
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     LaunchedEffect(Unit) {
+        // Einrichtungsassistent einmalig (auch für bestehende Installationen); er fragt selbst nach Mitteilungen
+        if (Wizard.shouldAutoStart(ctx)) { nav.navigate("wizard"); return@LaunchedEffect }
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -150,6 +152,7 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
             ReminderEditScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("id") ?: "new")
         }
         composable("settings") { SettingsScreen(nav) }
+        composable("wizard") { WizardScreen(nav) }
         composable("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
         composable("about") { AboutScreen(nav) }
         composable("map/{vehicleId}") { MapScreen(nav, it.arguments?.getString("vehicleId") ?: "") }

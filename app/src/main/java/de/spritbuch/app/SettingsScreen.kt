@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.ListItem
 import android.Manifest
 import android.content.Intent
@@ -530,6 +531,12 @@ private fun SettingsOverview(nav: NavController, prefs: Prefs, status: String) {
             modifier = Modifier.clickable { nav.navigate("settings/${s.key}") },
         )
     }
+    ListItem(
+        headlineContent = { Text(str(R.string.wiz_settings)) },
+        supportingContent = { Text(str(R.string.wiz_settings_sub)) },
+        leadingContent = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
+        modifier = Modifier.clickable { nav.navigate("wizard") },
+    )
     ListItem(
         headlineContent = { Text(str(R.string.about_licenses)) },
         supportingContent = { Text("Fuel & Wrench " + BuildConfig.VERSION_NAME) },

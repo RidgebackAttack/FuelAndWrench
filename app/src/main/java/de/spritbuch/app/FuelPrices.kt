@@ -61,7 +61,7 @@ object FuelPrices {
         else -> null
     }
 
-    fun enabled(ctx: Context) = Prefs(ctx).tankerkoenigKey.isNotBlank()
+    fun enabled(ctx: Context) = Prefs(ctx).let { it.showPrices && it.tankerkoenigKey.isNotBlank() }
 
     /** Auf ~1 km runden (Datenschutz und gemeinsame Zwischenspeicherung). */
     fun round(v: Double) = (v * 100).roundToInt() / 100.0

@@ -6,6 +6,7 @@ All pictures show made-up sample data: a diesel estate car and a motorcycle with
 
 ## Contents
 
+0. [Setup assistant](#setup-assistant)
 1. [Vehicles](#vehicles)
 2. [Vehicle overview](#vehicle-overview)
 3. [Refuelling](#refuelling)
@@ -20,6 +21,10 @@ All pictures show made-up sample data: a diesel estate car and a motorcycle with
 12. [Sync](#sync)
 13. [Data care](#data-care)
 14. [Widget and shortcuts](#widget-and-shortcuts)
+
+## Setup assistant
+
+On first start an assistant guides you through the setup in eight steps: existing data (Nextcloud, backup, Spritmonitor), first vehicle, the main data sheet fields, an explanation of reminders, templates for oil change, brake fluid and inspection plus the main inspection date and first-aid kit, and the additional features (tire sets, fuel prices, OBD2, sync, updates). Deselected areas are hidden. **Skip** ends the assistant at any time; with **Do not show automatically again** on the first page it will not appear by itself again. Open it again at any time under **Settings → Setup assistant**.
 
 ## Vehicles
 
