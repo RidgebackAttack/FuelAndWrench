@@ -881,11 +881,11 @@
     <string name="tire_move_front_rear">Flyt de hidtidige fordæk bagud</string>
     <string name="tire_move_rear_front_info">De gamle fordæk udgår. Kørte km, alder og mønster flytter med frem.</string>
     <string name="tire_move_front_rear_info">De gamle bagdæk udgår. Kørte km, alder og mønster flytter med bagud.</string>
-    <string name="tire_swap">Byt aksler</string>
+    <string name="tire_swap">Byt hjul for/bag</string>
     <string name="tire_swap_info">Byt for og bag uden nye dæk. Gemmes som en serviceregistrering.</string>
-    <string name="tire_swap_q">Byt for og bag?</string>
+    <string name="tire_swap_q">Byt hjulene for og bag?</string>
     <string name="tire_swap_q_info">Dæk, DOT, kørte km og mønster skifter aksel sammen (venstre forbliver venstre).</string>
-    <string name="tire_swap_title">Aksler byttet</string>
+    <string name="tire_swap_title">Hjul byttet for/bag</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

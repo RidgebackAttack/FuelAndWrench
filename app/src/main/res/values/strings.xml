@@ -881,11 +881,11 @@
     <string name="tire_move_front_rear">Move previous front tires to the rear</string>
     <string name="tire_move_rear_front_info">The old front tires are dropped. Mileage, age and tread move to the front with the tires.</string>
     <string name="tire_move_front_rear_info">The old rear tires are dropped. Mileage, age and tread move to the rear with the tires.</string>
-    <string name="tire_swap">Swap axles</string>
+    <string name="tire_swap">Swap wheels front/rear</string>
     <string name="tire_swap_info">Swap front and rear without new tires. Saved as a service entry.</string>
-    <string name="tire_swap_q">Swap front and rear?</string>
+    <string name="tire_swap_q">Swap the wheels front and rear?</string>
     <string name="tire_swap_q_info">Tires, DOT, mileage and tread change sides together (left stays left).</string>
-    <string name="tire_swap_title">Axles swapped</string>
+    <string name="tire_swap_title">Wheels swapped front/rear</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

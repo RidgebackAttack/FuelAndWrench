@@ -881,11 +881,11 @@
     <string name="tire_move_front_rear">Bisherige Vorderreifen nach hinten</string>
     <string name="tire_move_rear_front_info">Die alten Vorderreifen fallen weg. Laufleistung, Alter und Profil ziehen mit nach vorne.</string>
     <string name="tire_move_front_rear_info">Die alten Hinterreifen fallen weg. Laufleistung, Alter und Profil ziehen mit nach hinten.</string>
-    <string name="tire_swap">Achsen tauschen</string>
+    <string name="tire_swap">Räder vorne/hinten tauschen</string>
     <string name="tire_swap_info">Vorne und hinten tauschen, ohne neue Reifen. Wird als Service-Eintrag gespeichert.</string>
-    <string name="tire_swap_q">Vorne und hinten tauschen?</string>
+    <string name="tire_swap_q">Räder vorne und hinten tauschen?</string>
     <string name="tire_swap_q_info">Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse (links bleibt links).</string>
-    <string name="tire_swap_title">Achsen getauscht</string>
+    <string name="tire_swap_title">Räder vorne/hinten umgesetzt</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
