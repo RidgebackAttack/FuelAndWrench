@@ -3,3 +3,4 @@
 • Fahrzeug löschen entfernt auch seine Kosten
 • Sicherheit: Dateinamen aus Sync und Sicherung werden geprüft
 • Aufgeräumt und etwas schneller (gemeinsame Netzwerkverbindungen, weniger Rechenarbeit in Listen)
+• Kleinerer Download (rund 4 MB weniger)

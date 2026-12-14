@@ -3,3 +3,4 @@
 • Sletning af et køretøj fjerner også dets udgifter
 • Sikkerhed: filnavne fra synkronisering og backup kontrolleres
 • Ryddet op og lidt hurtigere (fælles netværksforbindelser, mindre arbejde i lister)
+• Mindre download (ca. 4 MB mindre)

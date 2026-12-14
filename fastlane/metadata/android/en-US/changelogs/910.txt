@@ -3,3 +3,4 @@
 • Deleting a vehicle also removes its costs
 • Security: file names from sync and backups are checked
 • Cleaned up and slightly faster (shared network connections, less work in lists)
+• Smaller download (about 4 MB less)

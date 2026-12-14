@@ -26,6 +26,8 @@ android {
     }
 
     // Eine kleine APK je Prozessortyp plus eine Universal-APK (für F-Droid/Reproducible Builds)
+    // Native Bibliotheken (Texterkennung) komprimiert: deutlich kleinerer Download, Android entpackt sie bei der Installation
+    packaging { jniLibs { useLegacyPackaging = true } }
     splits {
         abi {
             isEnable = true
