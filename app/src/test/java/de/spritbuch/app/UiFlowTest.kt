@@ -54,7 +54,8 @@ class UiFlowTest {
         }
     }
 
-    private fun launch(intent: Intent = Intent(ctx, MainActivity::class.java)) {
+    private fun launch(intent: Intent = Intent(ctx, MainActivity::class.java), wizard: Boolean = false) {
+        Prefs(ctx).wizardSeen = !wizard
         scenario = ActivityScenario.launch(intent)
     }
 
@@ -169,5 +170,20 @@ class UiFlowTest {
         waitForText(hint)
         rule.onNodeWithText(s(R.string.tires_due_done)).performClick()
         rule.waitUntil(10_000) { rule.onAllNodesWithText(hint).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test fun wizardShowsOnceAndCanBeSkipped() {
+        launch(wizard = true)
+        waitForText(s(R.string.wiz_skip))
+        // Auf der ersten Seite ohne Haken übersprungen: beim nächsten Start erneut anbieten
+        rule.onNodeWithText(s(R.string.wiz_skip)).performClick()
+        rule.waitForIdle()
+        assertEquals(false, Prefs(ctx).wizardSeen)
+        scenario?.close()
+        launch(wizard = true)
+        waitForText(s(R.string.wiz_never))
+        rule.onNodeWithText(s(R.string.wiz_never)).performClick()
+        rule.onNodeWithText(s(R.string.wiz_skip)).performClick()
+        rule.waitUntil(10_000) { Prefs(ctx).wizardSeen }
     }
 }
