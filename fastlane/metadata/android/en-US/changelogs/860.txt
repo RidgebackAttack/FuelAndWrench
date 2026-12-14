@@ -1,0 +1,1 @@
+OBD: the odometer read while driving counts as the current reading right away (reminders, tires) and shows in the notification; it is synced when the drive ends. New: after a wheel change, new tires or brake work the app reminds you to retighten the wheel bolts after 50 km.

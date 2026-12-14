@@ -182,7 +182,7 @@ In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung
 
 Unter **Einstellungen → OBD2-Adapter** ordnest du jedem Fahrzeug einen Bluetooth-OBD2-Adapter (ELM327) zu und wählst, woran die App eine Fahrt erkennt – beim Auto die Freisprecheinrichtung, beim Motorrad z. B. das Helm-Headset. Beide Geräte müssen vorher in den Bluetooth-Einstellungen von Android gekoppelt sein. Mit **Kilometerstand automatisch lesen** liest die App während der Fahrt etwa alle anderthalb Minuten mit und ein letztes Mal beim Abstellen; solange das läuft, zeigt Android eine Mitteilung.
 
-Legst du danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was du selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus deinem Fahrzeug lesen kann.
+Legst du danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was du selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus deinem Fahrzeug lesen kann. Der zuletzt gelesene Stand zählt sofort als aktueller Kilometerstand (Erinnerungen, Reifen, Übersicht) und wird zum Fahrtende einmal synchronisiert; die Mitteilung zeigt ihn während der Fahrt.
 
 <br clear="right">
 
@@ -203,6 +203,8 @@ Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwe
 **Ein- und ausklappen**: Alle Erinnerungen stehen als schmale Zeile mit Restzeit, Fälligkeit und Fortschrittsbalken. Antippen klappt eine auf – mit Details, **Erledigt** und **Bearbeiten**; **Alle aufklappen** öffnet alle auf einmal.
 
 <br clear="right">
+
+**Radschrauben nachziehen**: Nach einem Radwechsel, neuen Reifen oder Arbeiten an den Bremsen legt die App automatisch eine einmalige Erinnerung an, die Radschrauben nach 50 km nachzuziehen (beim Motorrad nicht). Mit **Erledigt** verschwindet sie wieder.
 
 **Ablaufdaten**: Für Dinge mit festem Datum – Verbandskasten, Kündigungsfrist der Versicherung, Garantie, Vignette – wählst du bei einer neuen Erinnerung oben **Ablaufdatum** und das Datum. 30 Tage vorher kommt die Benachrichtigung. Ist es erneuert, tippst du auf **Erneuert** und trägst das neue Datum ein.
 

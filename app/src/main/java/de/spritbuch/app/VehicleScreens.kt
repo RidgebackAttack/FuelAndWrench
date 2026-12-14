@@ -259,7 +259,7 @@ fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
     var odoDialog by remember { mutableStateOf(false) }
     val stats = remember(refuels, vehicle?.batteryCapacity) { StatsCache.get(vehicleId, refuels, vehicle?.batteryCapacity) }
     val v = vehicle
-    val currentOdo = if (v == null) 0 else maxOf(v.initialOdometer, v.manualOdometer, refuels.maxOfOrNull { it.odometer } ?: 0)
+    val currentOdo = if (v == null) 0 else maxOf(v.initialOdometer, v.manualOdometer, refuels.maxOfOrNull { it.odometer } ?: 0, repo.obdOdometer(v))
     val fuel = v?.defaultFuelType ?: ""
     val amt = Units.amount(v, fuel)
     val du = Units.dist(v)

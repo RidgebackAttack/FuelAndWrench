@@ -182,7 +182,7 @@ In the overview, a tap **copies** the value, e.g. for the insurer or when orderi
 
 Under **Settings → OBD2 adapter** you assign a Bluetooth OBD2 adapter (ELM327) to each vehicle and choose what tells the app you are driving – the hands-free kit in the car, e.g. the helmet headset on a motorcycle. Both must be paired in the Android Bluetooth settings first. With **Read odometer automatically** the app reads along about every 90 seconds while driving and once more when you stop; while it does, Android shows a notification.
 
-When you then add a refuel or service entry, the odometer is already filled in and marked **OBD**. If the last value is older than half an hour, the app asks the vehicle when the screen opens (ignition on). **Read again** fetches it anytime; what you type yourself is never overwritten. The app tries the standard odometer first, on BMW F models otherwise the value from the footwell module. It only reads data, and nothing leaves the device. **Test adapter** shows what the adapter can read from your vehicle.
+When you then add a refuel or service entry, the odometer is already filled in and marked **OBD**. If the last value is older than half an hour, the app asks the vehicle when the screen opens (ignition on). **Read again** fetches it anytime; what you type yourself is never overwritten. The app tries the standard odometer first, on BMW F models otherwise the value from the footwell module. It only reads data, and nothing leaves the device. **Test adapter** shows what the adapter can read from your vehicle. The last value read counts as the current odometer right away (reminders, tires, overview) and is synced once when the drive ends; the notification shows it while driving.
 
 <br clear="right">
 
@@ -203,6 +203,8 @@ Reminders work by distance, by time or both, e.g. “oil change every 30,000 km 
 **Collapse and expand**: every reminder is a slim row with time left, due date and progress bar. Tap one to expand it – with details, **Done** and **Edit**; **Expand all** opens all of them at once.
 
 <br clear="right">
+
+**Retighten wheel bolts**: After a wheel change, new tires or brake work the app automatically adds a one-off reminder to retighten the wheel bolts after 50 km (not for motorcycles). **Done** removes it again.
 
 **Expiry dates**: for things with a fixed date – first aid kit, insurance notice period, warranty, vignette – choose **Expiry date** at the top of a new reminder and pick the date. The notification comes 30 days before. Once renewed, tap **Renewed** and enter the new date.
 

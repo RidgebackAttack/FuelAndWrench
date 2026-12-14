@@ -875,6 +875,7 @@
     <string name="e2e_log_removed">Verschlüsselung hier ausgeschaltet: Schlüsseldatei entfernt</string>
     <string name="e2e_log_took_on">Verschlüsselung von anderem Gerät eingeschaltet – übernommen</string>
     <string name="e2e_log_took_off">Verschlüsselung von anderem Gerät ausgeschaltet – übernommen</string>
+    <string name="retorque_title">Radschrauben nachziehen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

@@ -182,7 +182,7 @@ I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved be
 
 Under **Indstillinger → OBD2-adapter** tildeler du hvert køretøj en Bluetooth-OBD2-adapter (ELM327) og vælger, hvad der fortæller appen, at du kører – i bilen håndfrisættet, på motorcyklen f.eks. hjelmens headset. Begge skal først parres i Androids Bluetooth-indstillinger. Med **Læs kilometertal automatisk** læser appen med cirka hvert halvandet minut under kørslen og en sidste gang, når du stopper; imens viser Android en meddelelse.
 
-Når du derefter opretter en tankning eller en serviceregistrering, står kilometertallet der allerede, markeret med **OBD**. Er den seneste værdi ældre end en halv time, spørger appen køretøjet, når skærmen åbnes (tænding slået til). **Læs igen** henter værdien når som helst; det, du selv skriver, overskrives aldrig. Appen prøver først det standardiserede kilometertal, på BMW F-serien ellers værdien fra fodrumsmodulet. Der læses kun data, og intet forlader enheden. **Test adapter** viser, hvad adapteren kan læse fra dit køretøj.
+Når du derefter opretter en tankning eller en serviceregistrering, står kilometertallet der allerede, markeret med **OBD**. Er den seneste værdi ældre end en halv time, spørger appen køretøjet, når skærmen åbnes (tænding slået til). **Læs igen** henter værdien når som helst; det, du selv skriver, overskrives aldrig. Appen prøver først det standardiserede kilometertal, på BMW F-serien ellers værdien fra fodrumsmodulet. Der læses kun data, og intet forlader enheden. **Test adapter** viser, hvad adapteren kan læse fra dit køretøj. Den senest læste værdi gælder straks som aktuelt kilometertal (påmindelser, dæk, oversigt) og synkroniseres én gang ved kørslens afslutning; meddelelsen viser den under kørslen.
 
 <br clear="right">
 
@@ -203,6 +203,8 @@ Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver
 **Fold sammen og ud**: alle påmindelser står som en smal linje med resttid, forfaldsdato og statuslinje. Tryk på en for at folde den ud – med detaljer, **Udført** og **Rediger**; **Fold alle ud** åbner dem alle på én gang.
 
 <br clear="right">
+
+**Efterspænd hjulbolte**: Efter hjulskift, nye dæk eller arbejde på bremserne opretter appen automatisk en engangspåmindelse om at efterspænde hjulboltene efter 50 km (ikke for motorcykler). Med **Udført** forsvinder den igen.
 
 **Udløbsdatoer**: til ting med en fast dato – førstehjælpskasse, forsikringens opsigelsesfrist, garanti, vignet – vælger du **Udløbsdato** øverst i en ny påmindelse og vælger datoen. Notifikationen kommer 30 dage før. Når den er fornyet, trykker du på **Fornyet** og indtaster den nye dato.
 

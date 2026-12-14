@@ -1,0 +1,1 @@
+OBD: Der während der Fahrt gelesene Stand gilt sofort als aktueller Kilometerstand (Erinnerungen, Reifen) und steht in der Mitteilung; zum Fahrtende wird er synchronisiert. Neu: Nach Radwechsel, neuen Reifen oder Bremsenarbeiten erinnert die App automatisch, die Radschrauben nach 50 km nachzuziehen.

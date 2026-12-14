@@ -153,7 +153,8 @@ class ObdDriveService : Service() {
         val started = System.currentTimeMillis()
         val v = repo.db.vehicles().get(vehicleId)
         val bike = v?.vehicleType == "Motorrad"
-        runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(v?.name ?: "")) }
+        name = v?.name ?: ""
+        runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
                 runCatching {
@@ -166,9 +167,19 @@ class ObdDriveService : Service() {
                     session?.close(); session = null
                 }.getOrNull()
             }
+            if (km != null) onRead(km)
             delay(if (km != null) INTERVAL_MS else RETRY_MS)
         }
         finish()
+    }
+
+    private var name = ""
+
+    /** Neuer Stand: Mitteilung zeigt ihn, fällige Erinnerungen (z. B. Radschrauben) melden sich gleich. */
+    private suspend fun onRead(km: Int) {
+        val v = repo.db.vehicles().get(vehicleId)
+        runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, km.toUnitOf(v).dist(v?.distanceUnit ?: "km"))) }
+        runCatching { ReminderChecker.check(this, vehicleId) }
     }
 
     /** Für ObdReader: über die bestehende Verbindung lesen. */
@@ -181,6 +192,9 @@ class ObdDriveService : Service() {
 
     private fun finish() {
         session?.close(); session = null
+        // Fahrtende: Stand als Kilometerstand des Fahrzeugs übernehmen (einmal synchronisieren statt alle 90 s)
+        val id = vehicleId
+        CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(id) } }
         running = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -197,17 +211,23 @@ class ObdDriveService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.obd_channel), NotificationManager.IMPORTANCE_LOW))
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
-        ServiceCompat.startForeground(this, NOTIF_ID, notification(""), type)
+        ServiceCompat.startForeground(this, NOTIF_ID, notification("", null), type)
     }
 
-    private fun notification(name: String): android.app.Notification {
+    private fun notification(name: String, km: String?): android.app.Notification {
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             android.app.PendingIntent.getActivity(this, 7, it, android.app.PendingIntent.FLAG_IMMUTABLE)
         }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Fuel & Wrench")
-            .setContentText(if (name.isEmpty()) getString(R.string.obd_notif_plain) else getString(R.string.obd_notif_text, name))
+            .setContentText(
+                when {
+                    km != null -> listOf(name, km).filter { it.isNotBlank() }.joinToString(" · ")
+                    name.isEmpty() -> getString(R.string.obd_notif_plain)
+                    else -> getString(R.string.obd_notif_text, name)
+                },
+            )
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(open)

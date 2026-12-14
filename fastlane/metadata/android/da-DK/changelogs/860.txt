@@ -1,0 +1,1 @@
+OBD: kilometertallet læst under kørslen gælder straks som aktuelt (påmindelser, dæk) og vises i meddelelsen; det synkroniseres ved kørslens afslutning. Nyt: efter hjulskift, nye dæk eller bremsearbejde minder appen om at efterspænde hjulboltene efter 50 km.

@@ -875,6 +875,7 @@
     <string name="e2e_log_removed">Encryption switched off here: key file removed</string>
     <string name="e2e_log_took_on">Encryption switched on by another device – applied</string>
     <string name="e2e_log_took_off">Encryption switched off by another device – applied</string>
+    <string name="retorque_title">Retighten wheel bolts</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

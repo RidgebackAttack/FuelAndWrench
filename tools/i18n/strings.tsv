@@ -914,3 +914,4 @@ e2e_log_created	Encryption switched on here: key file created	Verschlüsselung h
 e2e_log_removed	Encryption switched off here: key file removed	Verschlüsselung hier ausgeschaltet: Schlüsseldatei entfernt	Kryptering slået fra her: nøglefil fjernet
 e2e_log_took_on	Encryption switched on by another device – applied	Verschlüsselung von anderem Gerät eingeschaltet – übernommen	Kryptering slået til af en anden enhed – overtaget
 e2e_log_took_off	Encryption switched off by another device – applied	Verschlüsselung von anderem Gerät ausgeschaltet – übernommen	Kryptering slået fra af en anden enhed – overtaget
+retorque_title	Retighten wheel bolts	Radschrauben nachziehen	Efterspænd hjulbolte

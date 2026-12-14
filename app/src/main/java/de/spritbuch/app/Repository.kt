@@ -62,6 +62,9 @@ class Repository(
      */
     suspend fun saveService(s: ServiceEntry): Long? {
         val t = now()
+        // Wechsel auf einen anderen Radsatz (nicht nur Profil am montierten Satz gemessen)?
+        val before = db.services().lastWheelChange(s.vehicleId)?.takeIf { it.id != s.id }?.tireSetId
+        val wheelChange = s.tireSetId.isNotBlank() && s.tireSetId != before
         db.withTransaction {
             db.services().upsert(s.copy(updatedAt = t))
             // HU mit erheblichen Mängeln zählt nicht als erledigt (keine Plakette)
@@ -77,6 +80,7 @@ class Repository(
                     )
                 }
         }
+        if (!s.deleted) retorqueAfter(s, wheelChange)
         ReminderChecker.check(ctx, s.vehicleId)
         changed()
         return if (s.category == HU_CATEGORY && s.huResult in setOf(HU_OK, HU_MINOR)) completeHu(s) else null
@@ -229,7 +233,13 @@ class Repository(
     suspend fun completeReminder(r: Reminder, odometer: Int) {
         val hu = r.id == huReminder(r.vehicleId)?.id
         saveService(ServiceEntry(vehicleId = r.vehicleId, odometer = odometer, title = r.title, category = if (hu) HU_CATEGORY else "Wartung"))
-        db.reminders().get(r.id)?.let { db.reminders().upsert(it.copy(lastDoneKm = odometer, lastDoneDate = now(), updatedAt = now())) }
+        // „Radschrauben nachziehen“ ist einmalig: nach dem Erledigen verschwindet die Erinnerung
+        val once = r.id.contains("-retorque-")
+        db.reminders().get(r.id)?.let {
+            db.reminders().upsert(
+                if (once) it.copy(deleted = true, updatedAt = now()) else it.copy(lastDoneKm = odometer, lastDoneDate = now(), updatedAt = now()),
+            )
+        }
         changed()
     }
 
@@ -240,7 +250,43 @@ class Repository(
 
     suspend fun currentOdometer(vehicleId: String): Int {
         val v = db.vehicles().get(vehicleId) ?: return 0
-        return maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0)
+        return maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0, obdOdometer(v))
+    }
+
+    /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät, in der Einheit des Fahrzeugs). */
+    fun obdOdometer(v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
+
+    /**
+     * Fahrtende: OBD-Stand als Kilometerstand des Fahrzeugs übernehmen (wird synchronisiert).
+     * Nur nach oben – ein von Hand eingetragener höherer Stand bleibt.
+     */
+    suspend fun takeObdOdometer(vehicleId: String) {
+        val v = db.vehicles().get(vehicleId) ?: return
+        val km = obdOdometer(v)
+        val known = maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0)
+        if (km > known) setManualOdometer(vehicleId, km)
+    }
+
+    /**
+     * Räder waren ab (Radwechsel, neue Reifen, Bremsen): Erinnerung „Radschrauben nachziehen“ nach 50 km.
+     * Je Service-Eintrag höchstens einmal (auch nach dem Löschen nicht wieder), nur für frische Einträge.
+     */
+    private suspend fun retorqueAfter(s: ServiceEntry, wheelChange: Boolean) {
+        val v = db.vehicles().get(s.vehicleId) ?: return
+        if (v.vehicleType == "Motorrad" || s.odometer <= 0) return
+        if (now() - s.timestamp > 7 * 86_400_000L) return
+        val text = (s.title + " " + s.note).lowercase()
+        val brakes = Regex("brems|brake|bremse").containsMatchIn(text) && !Regex("flüssig|fluid|væske|vaeske").containsMatchIn(text)
+        if (!wheelChange && s.renewedSetId.isBlank() && !brakes) return
+        val id = "${s.vehicleId}-retorque-${s.id}"
+        if (db.reminders().forVehicleRaw(s.vehicleId).any { it.id == id }) return
+        val km = (50 / Units.distFactorToKm(v.distanceUnit)).roundToInt()
+        db.reminders().upsert(
+            Reminder(
+                id = id, vehicleId = s.vehicleId, title = str(R.string.retorque_title), intervalKm = km,
+                lastDoneKm = s.odometer, warnBeforeKm = km / 2, lastDoneDate = s.timestamp, updatedAt = now(),
+            ),
+        )
     }
 
     /**

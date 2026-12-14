@@ -875,6 +875,7 @@
     <string name="e2e_log_removed">Kryptering slået fra her: nøglefil fjernet</string>
     <string name="e2e_log_took_on">Kryptering slået til af en anden enhed – overtaget</string>
     <string name="e2e_log_took_off">Kryptering slået fra af en anden enhed – overtaget</string>
+    <string name="retorque_title">Efterspænd hjulbolte</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>
