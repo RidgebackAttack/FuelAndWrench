@@ -431,8 +431,8 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putLong("lastUpdateCheck", v).apply()
     var latestRelease: UpdateInfo?
         get() = sp.getString("latestRelease", null)?.split("|")?.takeIf { it.size >= 2 }
-            ?.let { UpdateInfo(it[0], it[1], it.getOrNull(2)?.ifBlank { null }) }
-        set(v) = sp.edit().putString("latestRelease", v?.let { "${it.version}|${it.pageUrl}|${it.apkUrl ?: ""}" }).apply()
+            ?.let { UpdateInfo(it[0], it[1], it.getOrNull(2)?.ifBlank { null }, it.getOrNull(3)?.toLongOrNull() ?: 0L) }
+        set(v) = sp.edit().putString("latestRelease", v?.let { "${it.version}|${it.pageUrl}|${it.apkUrl ?: ""}|${it.size}" }).apply()
     var notifiedUpdate: String
         get() = sp.getString("notifiedUpdate", "") ?: ""
         set(v) = sp.edit().putString("notifiedUpdate", v).apply()

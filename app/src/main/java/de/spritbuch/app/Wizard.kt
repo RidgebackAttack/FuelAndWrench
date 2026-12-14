@@ -370,7 +370,9 @@ fun WizardScreen(nav: NavController) {
                     if (useObd) TextButton(onClick = { nav.navigate("settings/obd") }) { Text(str(R.string.wiz_x_setup_now)) }
                     WizSwitch(str(R.string.wiz_x_sync), str(R.string.wiz_x_sync_sub), useSync) { useSync = it }
                     if (useSync) TextButton(onClick = { nav.navigate("settings/sync") }) { Text(str(R.string.wiz_x_setup_now)) }
-                    WizSwitch(str(R.string.wiz_x_updates), str(R.string.wiz_x_updates_sub), updates) { updates = it }
+                    if (UpdateChecker.isDirectInstall(ctx)) {
+                        WizSwitch(str(R.string.wiz_x_updates), str(R.string.wiz_x_updates_sub), updates) { updates = it }
+                    }
                 }
                 else -> {
                     H(str(R.string.wiz_done_title))

@@ -1,0 +1,2 @@
+• Opdateringer direkte i appen: den nye version hentes med statuslinje og installeres med det samme, uden browser (kun ved installation fra GitHub)
+• Egen F-Droid-version uden opdateringsfunktion – der opdaterer F-Droid

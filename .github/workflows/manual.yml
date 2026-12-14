@@ -32,7 +32,7 @@ jobs:
           gradle-version: 9.9.1
 
       - name: Screenshots erzeugen
-        run: gradle :app:testReleaseUnitTest -Pmanual --tests '*ManualScreenshots*' --no-daemon -i | grep -E "Screenshot|Handbuch|PASSED|FAILED|SKIPPED" || true
+        run: gradle :app:testGithubReleaseUnitTest -Pmanual --tests '*ManualScreenshots*' --no-daemon -i | grep -E "Screenshot|Handbuch|PASSED|FAILED|SKIPPED" || true
 
       - name: Ergebnis prüfen
         run: |

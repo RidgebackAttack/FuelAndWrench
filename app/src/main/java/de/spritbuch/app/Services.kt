@@ -59,6 +59,7 @@ class App : Application() {
             runCatching { repo.repairImportedData() }
             runCatching { repo.convertInspectionDocs() }
             runCatching { DataCheck.migrateLocalIgnores(this@App) }
+            runCatching { UpdateInstaller.cleanup(this@App) }
         }
     }
 }

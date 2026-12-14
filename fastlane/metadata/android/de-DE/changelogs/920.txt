@@ -1,0 +1,2 @@
+• Updates direkt in der App: Die neue Version wird mit Fortschrittsanzeige geladen und gleich installiert, ohne Umweg über den Browser (nur bei Installation über GitHub)
+• Für F-Droid gibt es eine eigene Fassung ohne Update-Funktion – dort aktualisiert F-Droid

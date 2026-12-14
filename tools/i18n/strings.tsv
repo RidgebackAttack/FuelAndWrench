@@ -333,8 +333,8 @@ or_sep	 or 	 oder 	 eller
 months_short	mo.	Mon.	md.
 update_channel	App updates	App-Updates	App-opdateringer
 update_available	Version %1$s is available	Version %1$s ist verfügbar	Version %1$s er tilgængelig
-update_tap	Tap to open the release page.	Antippen, um die Release-Seite zu öffnen.	Tryk for at åbne udgivelsessiden.
-update_download	Download	Herunterladen	Hent
+update_tap	Tap to open the app and install it.	Antippen, um die App zu öffnen und das Update zu installieren.	Tryk for at åbne appen og installere opdateringen.
+update_download	Update	Aktualisieren	Opdatér
 later	Later	Später	Senere
 update_check	Check for updates (GitHub)	Nach Updates suchen (GitHub)	Søg efter opdateringer (GitHub)
 update_check_info	Only for APKs installed directly. Asks api.github.com once a day for the newest version (sends your IP address). Installs via F-Droid or Obtainium are updated there.	Nur bei direkt installierter APK. Fragt einmal täglich api.github.com nach der neuesten Version (dabei wird Ihre IP-Adresse übertragen). Installationen über F-Droid oder Obtainium werden dort aktualisiert.	Kun for direkte installerede APK'er. Spørger api.github.com én gang dagligt om den nyeste version (din IP-adresse sendes). Installationer via F-Droid eller Obtainium opdateres der.
@@ -974,3 +974,11 @@ wiz_done_tip	Tip: the manual (Settings → About) explains every feature in deta
 wiz_settings	Setup assistant	Einrichtungsassistent	Opsætningsassistent
 wiz_settings_sub	Vehicle, data sheet, reminders and features step by step	Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt	Køretøj, datablad, påmindelser og funktioner trin for trin
 tire_swap_title	Wheels swapped front/rear	Räder vorne/hinten umgesetzt	Hjul byttet for/bag
+update_mb	%1$s MB	%1$s MB	%1$s MB
+update_loading	Downloading version %1$s …	Version %1$s wird geladen …	Version %1$s hentes …
+update_progress	%1$s of %2$s	%1$s von %2$s	%1$s af %2$s
+update_ready	Version %1$s is ready	Version %1$s ist bereit	Version %1$s er klar
+update_ready_hint	The first time, Android asks whether Fuel & Wrench may install apps.	Beim ersten Mal fragt Android, ob Fuel & Wrench Apps installieren darf.	Første gang spørger Android, om Fuel & Wrench må installere apps.
+update_install	Install now	Jetzt installieren	Installér nu
+update_failed	Download failed. Please try again.	Download fehlgeschlagen. Bitte erneut versuchen.	Download mislykkedes. Prøv igen.
+update_bad_file	The downloaded file does not match this app and was discarded.	Die geladene Datei passt nicht zu dieser App und wurde verworfen.	Den hentede fil passer ikke til denne app og blev kasseret.

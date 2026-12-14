@@ -12,6 +12,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // wie in der App: Texterkennung ohne OpenMP
         missingDimensionStrategy("parallelization", "standard")
+        missingDimensionStrategy("dist", "github")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

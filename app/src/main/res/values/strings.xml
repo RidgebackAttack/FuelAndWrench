@@ -336,8 +336,8 @@
     <string name="months_short">mo.</string>
     <string name="update_channel">App updates</string>
     <string name="update_available">Version %1$s is available</string>
-    <string name="update_tap">Tap to open the release page.</string>
-    <string name="update_download">Download</string>
+    <string name="update_tap">Tap to open the app and install it.</string>
+    <string name="update_download">Update</string>
     <string name="later">Later</string>
     <string name="update_check">Check for updates (GitHub)</string>
     <string name="update_check_info">Only for APKs installed directly. Asks api.github.com once a day for the newest version (sends your IP address). Installs via F-Droid or Obtainium are updated there.</string>
@@ -937,6 +937,14 @@
     <string name="wiz_settings">Setup assistant</string>
     <string name="wiz_settings_sub">Vehicle, data sheet, reminders and features step by step</string>
     <string name="tire_swap_title">Wheels swapped front/rear</string>
+    <string name="update_mb">%1$s MB</string>
+    <string name="update_loading">Downloading version %1$s …</string>
+    <string name="update_progress">%1$s of %2$s</string>
+    <string name="update_ready">Version %1$s is ready</string>
+    <string name="update_ready_hint">The first time, Android asks whether Fuel &amp; Wrench may install apps.</string>
+    <string name="update_install">Install now</string>
+    <string name="update_failed">Download failed. Please try again.</string>
+    <string name="update_bad_file">The downloaded file does not match this app and was discarded.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

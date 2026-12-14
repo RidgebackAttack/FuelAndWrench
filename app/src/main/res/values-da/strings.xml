@@ -336,8 +336,8 @@
     <string name="months_short">md.</string>
     <string name="update_channel">App-opdateringer</string>
     <string name="update_available">Version %1$s er tilgængelig</string>
-    <string name="update_tap">Tryk for at åbne udgivelsessiden.</string>
-    <string name="update_download">Hent</string>
+    <string name="update_tap">Tryk for at åbne appen og installere opdateringen.</string>
+    <string name="update_download">Opdatér</string>
     <string name="later">Senere</string>
     <string name="update_check">Søg efter opdateringer (GitHub)</string>
     <string name="update_check_info">Kun for direkte installerede APK\'er. Spørger api.github.com én gang dagligt om den nyeste version (din IP-adresse sendes). Installationer via F-Droid eller Obtainium opdateres der.</string>
@@ -937,6 +937,14 @@
     <string name="wiz_settings">Opsætningsassistent</string>
     <string name="wiz_settings_sub">Køretøj, datablad, påmindelser og funktioner trin for trin</string>
     <string name="tire_swap_title">Hjul byttet for/bag</string>
+    <string name="update_mb">%1$s MB</string>
+    <string name="update_loading">Version %1$s hentes …</string>
+    <string name="update_progress">%1$s af %2$s</string>
+    <string name="update_ready">Version %1$s er klar</string>
+    <string name="update_ready_hint">Første gang spørger Android, om Fuel &amp; Wrench må installere apps.</string>
+    <string name="update_install">Installér nu</string>
+    <string name="update_failed">Download mislykkedes. Prøv igen.</string>
+    <string name="update_bad_file">Den hentede fil passer ikke til denne app og blev kasseret.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

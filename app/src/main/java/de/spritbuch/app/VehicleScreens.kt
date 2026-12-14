@@ -9,6 +9,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -56,6 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -102,6 +105,7 @@ fun VehicleListScreen(nav: NavController) {
     val snackbar = remember { SnackbarHostState() }
     var showArchived by remember { mutableStateOf(false) }
     val update by UpdateChecker.available.collectAsStateWithLifecycle()
+    val installState by UpdateInstaller.state.collectAsStateWithLifecycle()
     var dismissedUpdate by remember { mutableStateOf(Prefs(ctx).dismissedUpdate) }
     LaunchedEffect(Unit) { UpdateChecker.check(ctx) }
 
@@ -143,22 +147,9 @@ fun VehicleListScreen(nav: NavController) {
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                update?.takeIf { it.version != dismissedUpdate }?.let { u ->
+                update?.takeIf { it.version != dismissedUpdate || installState !is UpdateInstaller.State.Idle }?.let { u ->
                     item(key = "update") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(str(R.string.update_available, u.version), style = MaterialTheme.typography.titleSmall)
-                                Row {
-                                    TextButton(onClick = { UpdateChecker.open(ctx, u) }) { Text(str(R.string.update_download)) }
-                                    TextButton(onClick = { Prefs(ctx).dismissedUpdate = u.version; dismissedUpdate = u.version }) {
-                                        Text(str(R.string.later))
-                                    }
-                                }
-                            }
-                        }
+                        UpdateCard(u, installState, onLater = { Prefs(ctx).dismissedUpdate = u.version; dismissedUpdate = u.version })
                     }
                 }
                 val active = vehicles.filter { !it.archived }
@@ -183,6 +174,61 @@ fun VehicleListScreen(nav: NavController) {
                         items(archived, key = { it.id }) { v -> VehicleHeroCard(nav, v, refuels, allReminders) }
                     } else {
                         items(archived, key = { it.id }) { v -> ArchivedVehicleRow(nav, v, refuels) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Update-Hinweis: verfügbar → wird geladen (mit Fortschritt) → bereit zum Installieren. */
+@Composable
+private fun UpdateCard(u: UpdateInfo, st: UpdateInstaller.State, onLater: () -> Unit) {
+    val ctx = LocalContext.current
+    fun mb(b: Long) = str(R.string.update_mb, (b / 1_048_576.0).fmt(1))
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 4.dp)) {
+            when (st) {
+                is UpdateInstaller.State.Loading -> {
+                    Text(str(R.string.update_loading, st.info.version), style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(10.dp))
+                    if (st.total > 0) LinearProgressIndicator(progress = { (st.done.toFloat() / st.total).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (st.total > 0) str(R.string.update_progress, mb(st.done), mb(st.total)) else mb(st.done),
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { UpdateInstaller.cancel() }) { Text(str(R.string.cancel)) }
+                    }
+                }
+                is UpdateInstaller.State.Ready -> {
+                    Text(str(R.string.update_ready, st.info.version), style = MaterialTheme.typography.titleSmall)
+                    Text(str(R.string.update_ready_hint), style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        TextButton(onClick = { UpdateInstaller.install(ctx) }) {
+                            Icon(Icons.Default.InstallMobile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(R.string.update_install))
+                        }
+                        TextButton(onClick = onLater) { Text(str(R.string.later)) }
+                    }
+                }
+                else -> {
+                    Text(str(R.string.update_available, u.version), style = MaterialTheme.typography.titleSmall)
+                    val failed = (st as? UpdateInstaller.State.Failed)?.message
+                    if (failed != null) Text(failed, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    else if (u.size > 0) Text(mb(u.size), style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        TextButton(onClick = { UpdateChecker.open(ctx, u) }) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(R.string.update_download))
+                        }
+                        TextButton(onClick = onLater) { Text(str(R.string.later)) }
                     }
                 }
             }

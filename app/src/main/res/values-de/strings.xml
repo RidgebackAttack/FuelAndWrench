@@ -336,8 +336,8 @@
     <string name="months_short">Mon.</string>
     <string name="update_channel">App-Updates</string>
     <string name="update_available">Version %1$s ist verfügbar</string>
-    <string name="update_tap">Antippen, um die Release-Seite zu öffnen.</string>
-    <string name="update_download">Herunterladen</string>
+    <string name="update_tap">Antippen, um die App zu öffnen und das Update zu installieren.</string>
+    <string name="update_download">Aktualisieren</string>
     <string name="later">Später</string>
     <string name="update_check">Nach Updates suchen (GitHub)</string>
     <string name="update_check_info">Nur bei direkt installierter APK. Fragt einmal täglich api.github.com nach der neuesten Version (dabei wird Ihre IP-Adresse übertragen). Installationen über F-Droid oder Obtainium werden dort aktualisiert.</string>
@@ -937,6 +937,14 @@
     <string name="wiz_settings">Einrichtungsassistent</string>
     <string name="wiz_settings_sub">Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt</string>
     <string name="tire_swap_title">Räder vorne/hinten umgesetzt</string>
+    <string name="update_mb">%1$s MB</string>
+    <string name="update_loading">Version %1$s wird geladen …</string>
+    <string name="update_progress">%1$s von %2$s</string>
+    <string name="update_ready">Version %1$s ist bereit</string>
+    <string name="update_ready_hint">Beim ersten Mal fragt Android, ob Fuel &amp; Wrench Apps installieren darf.</string>
+    <string name="update_install">Jetzt installieren</string>
+    <string name="update_failed">Download fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="update_bad_file">Die geladene Datei passt nicht zu dieser App und wurde verworfen.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

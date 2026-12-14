@@ -49,20 +49,20 @@ jobs:
         run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/release.jks.enc -out app/release.jks -pass env:SIGNING_PASSWORD
 
       - name: Build
-        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+        run: gradle testGithubReleaseUnitTest assembleGithubRelease compileFdroidReleaseKotlin --no-daemon --stacktrace
 
       # Android Lint: Warnungen stehen im Log, Fehler (z. B. Aufrufe, die es auf älteren Android-Versionen
       # nicht gibt) verhindern das Release
       - name: Lint
         run: |
-          gradle :app:lintRelease --no-daemon || { cat app/build/reports/lint-results-release.txt; exit 1; }
-          cat app/build/reports/lint-results-release.txt
+          gradle :app:lintGithubRelease --no-daemon || { cat app/build/reports/lint-results-githubRelease.txt; exit 1; }
+          cat app/build/reports/lint-results-githubRelease.txt
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lint-report
-          path: app/build/reports/lint-results-release.html
+          path: app/build/reports/lint-results-githubRelease.html
           if-no-files-found: ignore
 
       - name: Schlüssel entfernen
@@ -71,11 +71,11 @@ jobs:
 
       - name: APK umbenennen
         run: |
-          D=app/build/outputs/apk/release
+          D=app/build/outputs/apk/github/release
           ls -la $D
-          cp $D/app-universal-release*.apk "FuelAndWrench-$VERSION.apk"
-          cp $D/app-arm64-v8a-release*.apk "FuelAndWrench-$VERSION-arm64-v8a.apk"
-          cp $D/app-armeabi-v7a-release*.apk "FuelAndWrench-$VERSION-armeabi-v7a.apk"
+          cp $D/app-github-universal-release*.apk "FuelAndWrench-$VERSION.apk"
+          cp $D/app-github-arm64-v8a-release*.apk "FuelAndWrench-$VERSION-arm64-v8a.apk"
+          cp $D/app-github-armeabi-v7a-release*.apk "FuelAndWrench-$VERSION-armeabi-v7a.apk"
 
       - uses: actions/upload-artifact@v4
         with:
