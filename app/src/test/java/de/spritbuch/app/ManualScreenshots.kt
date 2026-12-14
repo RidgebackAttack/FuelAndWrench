@@ -128,10 +128,10 @@ class ManualScreenshots {
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }
-        step("23-wizard-4") { click(s(R.string.wiz_start)); click(s(R.string.wiz_next)); click(s(R.string.wiz_next)); waitText(s(R.string.wiz_specs_open)) }
-        step("23-wizard-5") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_rem_km_title)) }
-        step("23-wizard-6") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_remset_title)) }
-        step("23-wizard-7") { click(s(R.string.wiz_next)); waitText(s(R.string.wiz_x_tires)) }
+        step("23-wizard-4") { clickExact(s(R.string.wiz_start)); clickExact(s(R.string.wiz_next)); clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_specs_open)) }
+        step("23-wizard-5") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_rem_km_title)) }
+        step("23-wizard-6") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_remset_title)) }
+        step("23-wizard-7") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_x_tires)) }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
@@ -176,6 +176,13 @@ class ManualScreenshots {
     /** Antippen über die Semantik statt über Touch-Ereignisse (die gehen unter Robolectric bei Tabs daneben). */
     private fun click(text: String) {
         rule.onAllNodes(hasText(text, substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        if (rule.mainClock.autoAdvance) rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(400)
+    }
+
+    /** Antippen mit genau diesem Text (z. B. „Weiter“, ohne „Weiteres …“ zu treffen). */
+    private fun clickExact(text: String) {
+        rule.onAllNodes(hasText(text, substring = false) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         if (rule.mainClock.autoAdvance) rule.waitForIdle()
         rule.mainClock.advanceTimeBy(400)
     }
