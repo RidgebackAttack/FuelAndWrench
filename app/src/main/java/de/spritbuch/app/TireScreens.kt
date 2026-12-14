@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -41,7 +43,7 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
 /** Woher ein Profilwert stammt. */
-enum class TreadKind { MOUNTED, STORED, MEASURED, NEW }
+enum class TreadKind { MOUNTED, STORED, MEASURED, NEW, MOVED }
 
 /** Quelle eines Profilwerts: Zeitpunkt und Art des Eintrags. */
 data class TreadSource(val ts: Long, val kind: TreadKind)
@@ -75,13 +77,16 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
         for ((stored, m) in parts) {
             if (m.isEmpty()) continue
             if (first == null) first = s to stored
-            val kind = when {
+            val renewedHere = s.renewedAxleList()
+            fun kindOf(pos: String) = when {
                 stored -> TreadKind.STORED
+                s.renewedSetId == set.id && TireMileage.axleOf(pos) !in renewedHere &&
+                    renewedHere.any { it == AXLE_SWAP || it.contains(">") } -> TreadKind.MOVED
                 s.renewedSetId == set.id -> TreadKind.NEW
                 wasMounted[s.id] == true -> TreadKind.MEASURED
                 else -> TreadKind.MOUNTED
             }
-            m.forEach { (k, mm) -> if (merged.putIfAbsent(k, mm) == null) sources[k] = TreadSource(s.timestamp, kind) }
+            m.forEach { (k, mm) -> if (merged.putIfAbsent(k, mm) == null) sources[k] = TreadSource(s.timestamp, kindOf(k)) }
         }
     }
     val (entry, stored) = first ?: return null
@@ -177,6 +182,7 @@ fun TreadSource.text(): String = str(
         TreadKind.STORED -> R.string.stored_lower
         TreadKind.MEASURED -> R.string.measured_lower
         TreadKind.NEW -> R.string.new_lower
+        TreadKind.MOVED -> R.string.moved_lower
     },
 ) + " " + ts.date()
 
@@ -372,6 +378,7 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
     var dotF by rememberSaveable { mutableStateOf("") }
     var dotR by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmSwap by remember { mutableStateOf(false) }
     // Für die Laufleistung je Saison
     val history by repo.services(vehicleId).collectAsStateWithLifecycle(emptyList())
     var odoNow by remember { mutableStateOf(0) }
@@ -434,6 +441,14 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                 androidx.compose.material3.FilledTonalButton(
                     onClick = { nav.navigate("tireRenew/$vehicleId/$setId") }, modifier = Modifier.fillMaxWidth(),
                 ) { Text(str(R.string.tire_renew_button)) }
+                if (!moto) {
+                    androidx.compose.material3.OutlinedButton(onClick = { confirmSwap = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.SwapVert, contentDescription = null)
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                        Text(str(R.string.tire_swap))
+                    }
+                    Text(str(R.string.tire_swap_info), style = MaterialTheme.typography.bodySmall)
+                }
             }
             SectionTitle(str(R.string.tire_kind))
             SingleChips(Options.tireTypes, season) { season = it }
@@ -490,6 +505,29 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                 }
             }
         }
+    }
+
+    if (confirmSwap) {
+        var km by remember { mutableStateOf(odoNow.takeIf { it > 0 }?.toString() ?: "") }
+        AlertDialog(
+            onDismissRequest = { confirmSwap = false },
+            title = { Text(str(R.string.tire_swap_q)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(str(R.string.tire_swap_q_info))
+                    NumberField(str(R.string.odometer), km, { km = it }, suffix = Units.dist(veh), decimal = false)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmSwap = false
+                    val b = base ?: return@TextButton
+                    // Das Formular hält noch die alten Achsen – ohne zu speichern zurück
+                    scope.launch { repo.swapAxles(b, km.toIntKm() ?: 0); nav.popBackStack() }
+                }) { Text(str(R.string.tire_swap)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSwap = false }) { Text(str(R.string.cancel)) } },
+        )
     }
 
     if (confirmDelete) {

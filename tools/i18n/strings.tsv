@@ -915,3 +915,13 @@ e2e_log_removed	Encryption switched off here: key file removed	Verschlüsselung 
 e2e_log_took_on	Encryption switched on by another device – applied	Verschlüsselung von anderem Gerät eingeschaltet – übernommen	Kryptering slået til af en anden enhed – overtaget
 e2e_log_took_off	Encryption switched off by another device – applied	Verschlüsselung von anderem Gerät ausgeschaltet – übernommen	Kryptering slået fra af en anden enhed – overtaget
 retorque_title	Retighten wheel bolts	Radschrauben nachziehen	Efterspænd hjulbolte
+moved_lower	moved	umgesetzt	flyttet
+tire_move_rear_front	Move previous rear tires to the front	Bisherige Hinterreifen nach vorne	Flyt de hidtidige bagdæk frem
+tire_move_front_rear	Move previous front tires to the rear	Bisherige Vorderreifen nach hinten	Flyt de hidtidige fordæk bagud
+tire_move_rear_front_info	The old front tires are dropped. Mileage, age and tread move to the front with the tires.	Die alten Vorderreifen fallen weg. Laufleistung, Alter und Profil ziehen mit nach vorne.	De gamle fordæk udgår. Kørte km, alder og mønster flytter med frem.
+tire_move_front_rear_info	The old rear tires are dropped. Mileage, age and tread move to the rear with the tires.	Die alten Hinterreifen fallen weg. Laufleistung, Alter und Profil ziehen mit nach hinten.	De gamle bagdæk udgår. Kørte km, alder og mønster flytter med bagud.
+tire_swap	Swap axles	Achsen tauschen	Byt aksler
+tire_swap_info	Swap front and rear without new tires. Saved as a service entry.	Vorne und hinten tauschen, ohne neue Reifen. Wird als Service-Eintrag gespeichert.	Byt for og bag uden nye dæk. Gemmes som en serviceregistrering.
+tire_swap_q	Swap front and rear?	Vorne und hinten tauschen?	Byt for og bag?
+tire_swap_q_info	Tires, DOT, mileage and tread change sides together (left stays left).	Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse (links bleibt links).	Dæk, DOT, kørte km og mønster skifter aksel sammen (venstre forbliver venstre).
+tire_swap_title	Axles swapped	Achsen getauscht	Aksler byttet

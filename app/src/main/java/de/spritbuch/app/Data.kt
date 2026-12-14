@@ -115,6 +115,11 @@ const val HU_MAJOR = "erhebliche Mängel"
 /** Achsen für „Reifen erneuert“ (beim Motorrad: Vorder- bzw. Hinterrad). */
 const val AXLE_FRONT = "front"
 const val AXLE_REAR = "rear"
+/** Bisherige Hinterreifen nach vorne umgesetzt (bzw. umgekehrt) – Laufleistung, Alter, Profil ziehen mit. */
+const val MOVE_REAR_TO_FRONT = "rear>front"
+const val MOVE_FRONT_TO_REAR = "front>rear"
+/** Vorne und hinten getauscht (ohne neue Reifen). */
+const val AXLE_SWAP = "swap"
 
 @Serializable
 @Entity(tableName = "vehicles")

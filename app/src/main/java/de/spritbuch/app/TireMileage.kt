@@ -97,7 +97,10 @@ object TireMileage {
                     val mk = mountKm
                     if (mk != null && odo != null && odo >= mk) doneKm() + (odo - mk) else { gapsAt += e.timestamp; doneKm() }
                 } else doneKm()
-                e.renewedAxleList().forEach { renewedKm[it] = km; renewedTs[it] = e.timestamp }
+                // Erst umsetzen/tauschen (Reifen samt Laufleistung und Profilverlauf), dann erneuern
+                val list = e.renewedAxleList()
+                for (mv in list) moveAxles(mv, renewedKm, renewedTs, measures)
+                list.filter { it == AXLE_FRONT || it == AXLE_REAR }.forEach { renewedKm[it] = km; renewedTs[it] = e.timestamp }
                 // Neues Profil der erneuerten Achse(n) als Startwert (bei einem Radwechsel schon oben erfasst)
                 if (!isChange) tread(e, old = false)?.let { measures += Measure(km, e.timestamp, it) }
             }
@@ -119,6 +122,40 @@ object TireMileage {
             )
         }
         return Result(stints, gapsAt.isNotEmpty(), measures, axle(AXLE_FRONT), axle(AXLE_REAR))
+    }
+
+    /** Positionsname auf der anderen Achse (gleiche Seite): HL ↔ VL, HR ↔ VR, H ↔ V. */
+    fun otherAxlePos(p: String): String = when {
+        p.startsWith("V") -> "H" + p.drop(1)
+        p.startsWith("H") -> "V" + p.drop(1)
+        else -> p
+    }
+
+    /**
+     * Reifen wandern zwischen den Achsen: Der Stand (seit wann gezählt wird) und die bisherigen Profilmessungen
+     * gehen mit. Beim Umsetzen fallen die Reifen der Zielachse weg, beim Tauschen wechseln beide.
+     */
+    private fun moveAxles(mv: String, km: MutableMap<String, Int>, ts: MutableMap<String, Long>, measures: MutableList<Measure>) {
+        fun <T> move(m: MutableMap<String, T>, from: String, to: String) { val v = m[from]; if (v == null) m.remove(to) else m[to] = v }
+        fun <T> swap(m: MutableMap<String, T>) {
+            val f = m.remove(AXLE_FRONT)
+            val r = m.remove(AXLE_REAR)
+            if (r != null) m[AXLE_FRONT] = r
+            if (f != null) m[AXLE_REAR] = f
+        }
+        val (from, to) = when (mv) {
+            MOVE_REAR_TO_FRONT -> AXLE_REAR to AXLE_FRONT
+            MOVE_FRONT_TO_REAR -> AXLE_FRONT to AXLE_REAR
+            AXLE_SWAP -> { swap(km); swap(ts); measures.replaceAll { m -> m.copy(mm = m.mm.mapKeys { (k, _) -> otherAxlePos(k) }) }; return }
+            else -> return
+        }
+        move(km, from, to); move(ts, from, to)
+        measures.replaceAll { m ->
+            val keep = m.mm.filterKeys { axleOf(it) != to }
+            val moved = m.mm.filterKeys { axleOf(it) == from }.mapKeys { (k, _) -> otherAxlePos(k) }
+            m.copy(mm = keep + moved)
+        }
+        measures.removeAll { it.mm.isEmpty() }
     }
 
     /** Abrieb aus erster und letzter Messung (gemittelt über die Positionen der Achse bzw. alle). */

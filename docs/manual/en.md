@@ -204,6 +204,8 @@ Reminders work by distance, by time or both, e.g. “oil change every 30,000 km 
 
 <br clear="right">
 
+**Moving tires**: If you get new tires only on the rear under “Renew tires”, **Move previous rear tires to the front** is already on: the old front tires are dropped, the previous rear tires move to the front with their mileage, age and tread (left stays left). The other way round works too. Without new tires, **Swap axles** in the tire set swaps front and rear; it is saved as a service entry.
+
 **Retighten wheel bolts**: After a wheel change, new tires, brake or suspension work (wheel bearings, shocks, control arms …) the app automatically adds a one-off reminder to retighten the wheel bolts: it shows up after 75 km and is overdue from 100 km (not for motorcycles). **Done** removes it again.
 
 **Expiry dates**: for things with a fixed date – first aid kit, insurance notice period, warranty, vignette – choose **Expiry date** at the top of a new reminder and pick the date. The notification comes 30 days before. Once renewed, tap **Renewed** and enter the new date.

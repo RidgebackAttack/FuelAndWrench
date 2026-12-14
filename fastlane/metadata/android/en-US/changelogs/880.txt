@@ -1,0 +1,1 @@
+Moving tires: when renewing one axle, the previous tires can move to the other axle (e.g. new rear, old rear tires to the front) – mileage, age and tread move along. New in the tire set: "Swap axles" without new tires.

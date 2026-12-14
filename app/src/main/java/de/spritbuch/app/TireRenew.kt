@@ -70,6 +70,9 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
     var size by rememberSaveable { mutableStateOf("") }
     var dot by rememberSaveable { mutableStateOf("") }
     val tread = remember { mutableStateMapOf<String, String>() }
+    // Bisherige Reifen der erneuerten Achse auf die andere Achse umsetzen (meist: hinten neu, alte Hinterreifen nach vorn)
+    var move by rememberSaveable { mutableStateOf(false) }
+    var oldTread by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var showDate by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -82,9 +85,13 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
         // Vorschlag: bisherige Reifen der Vorderachse (meist werden die gleichen wieder aufgezogen)
         brand = t.brandFront; model = t.modelFront; size = t.sizeFront
         repo.currentOdometer(vehicleId).takeIf { it > 0 }?.let { odometer = it.toString() }
+        oldTread = lastTreadOf(t, repo.db.services().forVehicle(vehicleId))?.values.orEmpty()
     }
 
     val moto = veh?.vehicleType == "Motorrad"
+    val canMove = veh != null && !moto && front != rear
+    val moving = canMove && move
+    val moveToken = if (rear) MOVE_REAR_TO_FRONT else MOVE_FRONT_TO_REAR
     val axles = listOfNotNull(AXLE_FRONT.takeIf { front }, AXLE_REAR.takeIf { rear })
     val positions = Options.tirePositions(veh?.vehicleType).filter { (k, _) -> TireMileage.axleOf(k) in axles }
 
@@ -103,6 +110,10 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                             else -> str(if (moto) R.string.rear_wheel else R.string.rear_axle)
                         }
                         val b = brand.trim(); val m = model.trim(); val sz = size.trim(); val d = dot.filter { it.isDigit() }
+                        // Umsetzen: Profil der bisherigen Reifen zieht auf die andere Achse (gleiche Seite)
+                        val src = if (rear) AXLE_REAR else AXLE_FRONT
+                        val movedTread = if (!moving) emptyMap() else oldTread.filterKeys { TireMileage.axleOf(it) == src }
+                            .entries.associate { (k, mm) -> TireMileage.otherAxlePos(k) to Tread(null, mm) }
                         scope.launch {
                             repo.saveService(
                                 ServiceEntry(
@@ -110,16 +121,22 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                                     title = str(R.string.tire_renew_title, axleName), category = "Reifen",
                                     cost = cost.toDoubleDe() ?: 0.0, workshop = workshop.trim(),
                                     tireSeason = t.season, tireBrand = listOf(b, m).filter { it.isNotBlank() }.joinToString(" "), tireSize = sz,
-                                    renewedSetId = t.id, renewedAxles = axles.joinToString(","),
-                                    treadDepth = TreadCodec.encode(positions.associate { (k, _) -> k to Tread(null, tread[k]?.toDoubleDe()) }),
+                                    renewedSetId = t.id, renewedAxles = (axles + listOfNotNull(moveToken.takeIf { moving })).joinToString(","),
+                                    treadDepth = TreadCodec.encode(movedTread + positions.associate { (k, _) -> k to Tread(null, tread[k]?.toDoubleDe()) }),
                                 )
                             )
+                            // Umsetzen: die andere Achse bekommt die bisherigen Reifen der erneuerten Achse
+                            val base = when {
+                                moving && rear -> t.copy(brandFront = t.brandRear, modelFront = t.modelRear, sizeFront = t.sizeRear, dotFront = t.dotRear)
+                                moving && front -> t.copy(brandRear = t.brandFront, modelRear = t.modelFront, sizeRear = t.sizeFront, dotRear = t.dotFront)
+                                else -> t
+                            }
                             repo.saveTireSet(
-                                t.copy(
-                                    brandFront = if (front) b else t.brandFront, modelFront = if (front) m else t.modelFront,
-                                    sizeFront = if (front) sz else t.sizeFront, dotFront = if (front) d else t.dotFront,
-                                    brandRear = if (rear) b else t.brandRear, modelRear = if (rear) m else t.modelRear,
-                                    sizeRear = if (rear) sz else t.sizeRear, dotRear = if (rear) d else t.dotRear,
+                                base.copy(
+                                    brandFront = if (front) b else base.brandFront, modelFront = if (front) m else base.modelFront,
+                                    sizeFront = if (front) sz else base.sizeFront, dotFront = if (front) d else base.dotFront,
+                                    brandRear = if (rear) b else base.brandRear, modelRear = if (rear) m else base.modelRear,
+                                    sizeRear = if (rear) sz else base.sizeRear, dotRear = if (rear) d else base.dotRear,
                                 )
                             )
                             // Zurück bis zur Liste: Das Radsatz-Formular darunter hält noch die alten Reifen und würde sie
@@ -147,7 +164,16 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                 FilterChip(rear, {
                     rear = !rear
                     if (rear && !front) { brand = t.brandRear; model = t.modelRear; size = t.sizeRear }
+                    // Hinten neu: üblich ist, die bisherigen Hinterreifen nach vorn zu setzen
+                    if (rear && !front) move = true
                 }, label = { Text(str(if (moto) R.string.rear_wheel else R.string.rear_axle)) })
+            }
+            if (canMove) {
+                LabeledSwitch(str(if (rear) R.string.tire_move_rear_front else R.string.tire_move_front_rear), move) { move = it }
+                Text(
+                    str(if (rear) R.string.tire_move_rear_front_info else R.string.tire_move_front_rear_info),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             // Nur eine Achse am Auto: Die neuen Reifen gehören nach hinten
             if (!moto && front && !rear) {

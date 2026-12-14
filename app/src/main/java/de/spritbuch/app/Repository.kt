@@ -253,6 +253,28 @@ class Repository(
         return maxOf(v.initialOdometer, v.manualOdometer, db.refuels().maxOdometer(vehicleId) ?: 0, obdOdometer(v))
     }
 
+    /**
+     * Vorne und hinten eines Radsatzes tauschen (ohne neue Reifen): Service-Eintrag, Reifenangaben und DOT tauschen,
+     * das bisherige Profil zieht mit (gleiche Seite).
+     */
+    suspend fun swapAxles(set: TireSet, odometer: Int) {
+        val hist = db.services().forVehicle(set.vehicleId)
+        val tread = lastTreadOf(set, hist)?.values.orEmpty()
+        saveService(
+            ServiceEntry(
+                vehicleId = set.vehicleId, odometer = odometer, title = str(R.string.tire_swap_title), category = "Reifen",
+                tireSeason = set.season, renewedSetId = set.id, renewedAxles = AXLE_SWAP,
+                treadDepth = TreadCodec.encode(tread.entries.associate { (k, mm) -> TireMileage.otherAxlePos(k) to Tread(null, mm) }),
+            ),
+        )
+        saveTireSet(
+            set.copy(
+                brandFront = set.brandRear, modelFront = set.modelRear, sizeFront = set.sizeRear, dotFront = set.dotRear,
+                brandRear = set.brandFront, modelRear = set.modelFront, sizeRear = set.sizeFront, dotRear = set.dotFront,
+            ),
+        )
+    }
+
     /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät, in der Einheit des Fahrzeugs). */
     fun obdOdometer(v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
 
