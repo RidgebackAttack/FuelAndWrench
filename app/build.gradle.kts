@@ -26,6 +26,7 @@ android {
     }
 
     // Eine kleine APK je Prozessortyp plus eine Universal-APK (für F-Droid/Reproducible Builds)
+    packaging { jniLibs { useLegacyPackaging = true } }
     splits {
         abi {
             isEnable = true
