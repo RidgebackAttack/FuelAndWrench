@@ -209,7 +209,7 @@ Påmindelser fungerer efter kilometer, tid eller begge, f.eks. “olieskift hver
 
 <br clear="right">
 
-**Flyt dæk**: Får du under “Forny dæk” kun nye dæk bagpå, er **Flyt de hidtidige bagdæk frem** allerede slået til: de gamle fordæk udgår, de hidtidige bagdæk flytter frem med kørte km, alder og mønster (venstre forbliver venstre). Den anden vej fungerer også. Uden nye dæk bytter **Byt aksler** i dæksættet for og bag; det gemmes som en serviceregistrering.
+**Flyt dæk**: Får du under “Forny dæk” kun nye dæk bagpå, er **Flyt de hidtidige bagdæk frem** allerede slået til: de gamle fordæk udgår, de hidtidige bagdæk flytter frem med kørte km, alder og mønster (venstre forbliver venstre). Den anden vej fungerer også. Uden nye dæk bytter **Byt hjul for/bag** i dæksættet for og bag; det gemmes som en serviceregistrering.
 
 **Efterspænd hjulbolte**: Efter hjulskift, nye dæk, arbejde på bremser eller undervogn (hjullejer, støddæmpere, bærearme …) opretter appen automatisk en engangspåmindelse om at efterspænde hjulboltene: den melder sig efter 75 km og er overskredet fra 100 km (ikke for motorcykler). Med **Udført** forsvinder den igen.
 

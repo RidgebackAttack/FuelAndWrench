@@ -1,0 +1,1 @@
+New: setup assistant – guides you step by step through vehicle, data sheet, reminders and additional features; can be skipped and reopened at any time from the settings. "Swap wheels front/rear" instead of "Swap axles".

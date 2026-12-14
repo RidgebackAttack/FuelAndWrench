@@ -209,7 +209,11 @@ Erinnerungen gibt es nach Kilometern, nach Zeit oder nach beidem, z. B. „Ölwe
 
 <br clear="right">
 
+<<<<<<< HEAD
 **Reifen umsetzen**: Bekommen Sie unter „Reifen erneuern“ nur hinten neue Reifen, ist **Bisherige Hinterreifen nach vorne** schon eingeschaltet: Die alten Vorderreifen fallen weg, die bisherigen Hinterreifen kommen samt Laufleistung, Alter und Profil nach vorne (links bleibt links). Umgekehrt geht es genauso. Ohne neue Reifen tauscht **Achsen tauschen** im Radsatz vorne und hinten; das wird als Service-Eintrag gespeichert.
+=======
+**Reifen umsetzen**: Bekommst du unter „Reifen erneuern“ nur hinten neue Reifen, ist **Bisherige Hinterreifen nach vorne** schon eingeschaltet: Die alten Vorderreifen fallen weg, die bisherigen Hinterreifen kommen samt Laufleistung, Alter und Profil nach vorne (links bleibt links). Umgekehrt geht es genauso. Ohne neue Reifen tauscht **Räder vorne/hinten tauschen** im Radsatz vorne und hinten; das wird als Service-Eintrag gespeichert.
+>>>>>>> wheel-swap-wording
 
 **Radschrauben nachziehen**: Nach einem Radwechsel, neuen Reifen, Arbeiten an Bremsen oder Fahrwerk (Radlager, Stoßdämpfer, Querlenker …) legt die App automatisch eine einmalige Erinnerung an, die Radschrauben nachzuziehen: Sie meldet sich nach 75 km und ist ab 100 km überfällig (beim Motorrad nicht). Mit **Erledigt** verschwindet sie wieder.
 
