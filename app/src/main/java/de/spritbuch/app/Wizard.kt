@@ -1,5 +1,6 @@
 package de.spritbuch.app
 
+import androidx.compose.foundation.selection.toggleable
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -261,8 +262,11 @@ fun WizardScreen(nav: NavController) {
                 0 -> {
                     H(str(R.string.welcome_title))
                     P(str(R.string.wiz_welcome_text))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(never, { never = it })
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(never, role = androidx.compose.ui.semantics.Role.Checkbox) { never = it },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(never, null)
                         Text(str(R.string.wiz_never))
                     }
                     Hint(str(R.string.wiz_reopen_hint))
