@@ -924,8 +924,6 @@ tire_swap	Swap wheels front/rear	Räder vorne/hinten tauschen	Byt hjul for/bag
 tire_swap_info	Swap front and rear without new tires. Saved as a service entry.	Vorne und hinten tauschen, ohne neue Reifen. Wird als Service-Eintrag gespeichert.	Byt for og bag uden nye dæk. Gemmes som en serviceregistrering.
 tire_swap_q	Swap the wheels front and rear?	Räder vorne und hinten tauschen?	Byt hjulene for og bag?
 tire_swap_q_info	Tires, DOT, mileage and tread change sides together (left stays left).	Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse (links bleibt links).	Dæk, DOT, kørte km og mønster skifter aksel sammen (venstre forbliver venstre).
-<<<<<<< HEAD
-tire_swap_title	Axles swapped	Achsen getauscht	Aksler byttet
 wiz_step	Step %1$d of %2$d	Schritt %1$d von %2$d	Trin %1$d af %2$d
 wiz_skip	Skip	Überspringen	Spring over
 wiz_back	Back	Zurück	Tilbage
@@ -1004,6 +1002,4 @@ wiz_done_text	You can now record your first refuel: open the vehicle and tap “
 wiz_done_tip	Tip: the manual (Settings → About) explains every feature in detail.	Tipp: Das Handbuch (Einstellungen → Über) erklärt jede Funktion ausführlich.	Tip: Manualen (Indstillinger → Om) forklarer alle funktioner udførligt.
 wiz_settings	Setup assistant	Einrichtungsassistent	Opsætningsassistent
 wiz_settings_sub	Vehicle, data sheet, reminders and features step by step	Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt	Køretøj, datablad, påmindelser og funktioner trin for trin
-=======
 tire_swap_title	Wheels swapped front/rear	Räder vorne/hinten umgesetzt	Hjul byttet for/bag
->>>>>>> wheel-swap-wording

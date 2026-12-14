@@ -885,8 +885,6 @@
     <string name="tire_swap_info">Vorne und hinten tauschen, ohne neue Reifen. Wird als Service-Eintrag gespeichert.</string>
     <string name="tire_swap_q">Räder vorne und hinten tauschen?</string>
     <string name="tire_swap_q_info">Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse (links bleibt links).</string>
-<<<<<<< HEAD
-    <string name="tire_swap_title">Achsen getauscht</string>
     <string name="wiz_step">Schritt %1$d von %2$d</string>
     <string name="wiz_skip">Überspringen</string>
     <string name="wiz_back">Zurück</string>
@@ -965,9 +963,7 @@
     <string name="wiz_done_tip">Tipp: Das Handbuch (Einstellungen → Über) erklärt jede Funktion ausführlich.</string>
     <string name="wiz_settings">Einrichtungsassistent</string>
     <string name="wiz_settings_sub">Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt</string>
-=======
     <string name="tire_swap_title">Räder vorne/hinten umgesetzt</string>
->>>>>>> wheel-swap-wording
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
