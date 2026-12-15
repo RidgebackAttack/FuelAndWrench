@@ -1004,3 +1004,5 @@ trip_delete_confirm	Tap Delete again to remove this trip.	Zum Entfernen der Fahr
 tabs_title	Tabs	Reiter	Faner
 tabs_info	Hide tabs you don't use. The data is kept and synced as before.	Nicht genutzte Reiter ausblenden. Die Daten bleiben erhalten und werden weiter abgeglichen.	Skjul faner, du ikke bruger. Dataene bevares og synkroniseres som før.
 tabs_always	always visible	immer sichtbar	altid synlig
+sync_upload_incomplete	The server did not store the upload completely. Please sync again.	Der Server hat die Datei nicht vollständig gespeichert. Bitte erneut abgleichen.	Serveren gemte ikke filen fuldstændigt. Synkronisér igen.
+sync_log_repaired	Data file on the server was damaged (e.g. upload interrupted) – replaced with this device's data	Datendatei auf dem Server war beschädigt (z. B. abgebrochener Upload) – mit den Daten dieses Geräts ersetzt	Datafilen på serveren var beskadiget (fx afbrudt upload) – erstattet med denne enheds data

@@ -965,6 +965,8 @@
     <string name="tabs_title">Reiter</string>
     <string name="tabs_info">Nicht genutzte Reiter ausblenden. Die Daten bleiben erhalten und werden weiter abgeglichen.</string>
     <string name="tabs_always">immer sichtbar</string>
+    <string name="sync_upload_incomplete">Der Server hat die Datei nicht vollständig gespeichert. Bitte erneut abgleichen.</string>
+    <string name="sync_log_repaired">Datendatei auf dem Server war beschädigt (z. B. abgebrochener Upload) – mit den Daten dieses Geräts ersetzt</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

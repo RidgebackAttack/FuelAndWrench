@@ -56,6 +56,8 @@ interface Dav {
     fun delete(path: String): Int
     fun put(path: String, data: ByteArray, type: String, ifMatch: String? = null, ifNoneMatch: Boolean = false): Int
     fun ensureDir(path: String)
+    /** Größe einer Datei auf dem Server; null = unbekannt (Datei fehlt oder Server sagt es nicht). */
+    fun size(path: String): Long? = null
     /** Dateien eines Ordners mit Größe; null = kann der Server (bzw. Test-Server) nicht. */
     fun listFiles(path: String): List<Pair<String, Long>>? = null
 }
@@ -89,6 +91,9 @@ class WebDavClient(baseUrl: String, user: String, password: String) : Dav {
         )
     }
     override fun head(path: String): Int = exec(req(path).head().build()).code
+    override fun size(path: String): Long? = client.newCall(req(path).head().build()).execute().use {
+        if (it.isSuccessful) it.header("Content-Length")?.toLongOrNull() else null
+    }
     override fun delete(path: String): Int = exec(req(path).delete().build()).code
 
     override fun put(path: String, data: ByteArray, type: String, ifMatch: String?, ifNoneMatch: Boolean): Int {
@@ -202,10 +207,23 @@ object SyncManager {
         repeat(5) {
             val remote = dav.get(FILE)
             val remoteEncrypted = remote.body?.let { SyncCrypto.isEncrypted(it) } == true
+            var repair = false
             val remoteData: SyncData? = when {
                 remote.code == 404 -> null
-                remote.code in 200..299 -> json.decodeFromString<SyncData>(remote.body?.let { crypt.open(it, str(R.string.e2e_file_data)) }?.decodeToString() ?: "{}")
+                remote.code in 200..299 -> try {
+                    json.decodeFromString<SyncData>(remote.body?.let { crypt.open(it, str(R.string.e2e_file_data)) }?.decodeToString() ?: "{}")
+                } catch (e: SyncCrypto.WrongPassword) {
+                    // Passt der Schlüssel nachweislich, ist die Datei beschädigt (z. B. abgebrochener Upload) → mit
+                    // den Daten dieses Geräts ersetzen. Andere Geräte führen ihre Änderungen danach wieder zusammen.
+                    if (crypt.keyVerified()) { repair = true; null } else throw e
+                } catch (e: kotlinx.serialization.SerializationException) {
+                    repair = true; null
+                }
                 else -> throw IOException(httpMessage(remote.code))
+            }
+            if (repair) {
+                DebugLog.info("Sync: Datendatei auf dem Server beschädigt (${remote.body?.size ?: 0} Bytes) – wird ersetzt")
+                SyncLog.add(ctx, "${now().dateTime()} – ${str(R.string.sync_log_repaired)}")
             }
             // Löschvermerke, die älter als ein Jahr sind, endgültig entfernen (lokal und auf dem Server)
             val cutoff = Purge.cutoff()
@@ -248,12 +266,13 @@ object SyncManager {
                 merged.templatesUpdatedAt != r.templatesUpdatedAt || merged.reminderTemplates != r.reminderTemplates
 
             if (remoteChanged) {
-                val code = dav.put(
-                    FILE,
+                val code = putVerified(
+                    dav, FILE,
                     crypt.seal(json.encodeToString(merged).toByteArray()),
                     crypt.type("application/json"),
-                    ifMatch = if (remoteData != null && !etagUnreliable) remote.etag else null,
-                    ifNoneMatch = remoteData == null,
+                    // Beim Ersetzen einer beschädigten Datei: nur, wenn sie seitdem niemand anders überschrieben hat
+                    ifMatch = if ((remoteData != null || repair) && !etagUnreliable) remote.etag else null,
+                    ifNoneMatch = remoteData == null && !repair,
                 )
                 if (code == 412) {
                     // Hat sich die Datei seit dem letzten Versuch gar nicht verändert, ist es kein echter
@@ -291,10 +310,32 @@ object SyncManager {
             val v = merged.vehicles.count { !it.deleted }
             val t = merged.refuels.count { !it.deleted }
             prefs.syncKeyId = if (crypt.enabled) crypt.keyId else ""
+            runCatching { crypt.ensureCheck() }
             val ok = str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
             return if (unreadable.isEmpty()) ok else ok + " " + str(R.string.e2e_unreadable, unreadable.joinToString(", "))
         }
         throw IOException(str(R.string.sync_conflict))
+    }
+
+    /**
+     * Hochladen und prüfen, ob die Datei vollständig angekommen ist. Abgebrochene Uploads (z. B. Funkloch)
+     * kann ein Server als Bruchstück speichern; dann sofort neu hochladen. Eine Sperre vom abgebrochenen
+     * Upload (423) gibt Nextcloud nach kurzer Zeit frei.
+     */
+    private fun putVerified(dav: Dav, path: String, data: ByteArray, type: String, ifMatch: String? = null, ifNoneMatch: Boolean = false): Int {
+        var match = ifMatch
+        var noneMatch = ifNoneMatch
+        repeat(4) { attempt ->
+            val code = dav.put(path, data, type, match, noneMatch)
+            if (code == 423) { Thread.sleep(3_000L * (attempt + 1)); return@repeat }
+            if (code !in 200..299) return code
+            val size = runCatching { dav.size(path) }.getOrNull()
+            if (size == null || size == data.size.toLong()) return code
+            DebugLog.info("Sync: $path unvollständig auf dem Server ($size von ${data.size} Bytes) – neu hochladen")
+            // Unsere eigene, nur unvollständige Fassung: ohne Vorbedingung ersetzen
+            match = null; noneMatch = false
+        }
+        throw IOException(str(R.string.sync_upload_incomplete))
     }
 
     private suspend fun <T> mergeInto(
@@ -321,7 +362,7 @@ object SyncManager {
             if (file.exists()) {
                 if (name in uploaded && !reupload) continue
                 if (reupload || dav.head(remotePath) == 404) {
-                    val code = dav.put(remotePath, crypt.seal(file.readBytes()), crypt.type(AttachmentStore.mime(name)))
+                    val code = putVerified(dav, remotePath, crypt.seal(file.readBytes()), crypt.type(AttachmentStore.mime(name)))
                     if (code !in 200..299) continue
                     nUp++
                 }
@@ -360,7 +401,7 @@ object SyncManager {
             if (file.exists()) {
                 if (name in uploaded && !reupload) continue
                 if (reupload || dav.head("photos/$name") == 404) {
-                    val code = dav.put("photos/$name", crypt.seal(file.readBytes()), crypt.type("image/jpeg"))
+                    val code = putVerified(dav, "photos/$name", crypt.seal(file.readBytes()), crypt.type("image/jpeg"))
                     if (code !in 200..299) continue
                     nUp++
                 }
@@ -430,6 +471,11 @@ object SyncManager {
  * die anderen ziehen beim nächsten Sync nach (und brauchen dafür dasselbe Sync-Passwort).
  */
 private class Crypt(private val dav: Dav, private val prefs: Prefs, private val log: (String) -> Unit = {}) {
+    private companion object {
+        /** Kleine verschlüsselte Datei, an der sich das Sync-Passwort prüfen lässt (unabhängig von der Datendatei). */
+        const val CHECK_FILE = "spritbuch.check"
+        const val CHECK_TEXT = "fuel-and-wrench-check-1"
+    }
     private var salt: ByteArray? = null
     private var key: javax.crypto.SecretKey? = null
     /** Kennung des in diesem Durchlauf benutzten Schlüssels. */
@@ -473,10 +519,39 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs, private val 
         if (enabled && prefs.syncPassphrase.isBlank()) throw IOException(str(R.string.e2e_need_password))
     }
 
+    /**
+     * Ist sicher, dass das Sync-Passwort stimmt? Ja, wenn sich die kleine Prüfdatei entschlüsseln lässt oder –
+     * solange es sie noch nicht gibt – wenn dieser Schlüssel beim letzten erfolgreichen Abgleich schon galt.
+     * Nur dann darf eine nicht lesbare Datendatei als beschädigt gelten und ersetzt werden.
+     */
+    fun keyVerified(): Boolean {
+        if (!enabled) return false
+        val k = runCatching { key() }.getOrNull() ?: return false
+        val check = dav.get(CHECK_FILE)
+        if (check.code in 200..299) {
+            val b = check.body ?: return false
+            return SyncCrypto.isEncrypted(b) && runCatching { SyncCrypto.decrypt(k, b).decodeToString() == CHECK_TEXT }.getOrDefault(false)
+        }
+        return check.code == 404 && keyId.isNotEmpty() && keyId == prefs.syncKeyId
+    }
+
+    /** Prüfdatei anlegen, falls sie fehlt (einmal je Schlüssel). */
+    fun ensureCheck() {
+        if (!enabled || keyId.isEmpty() || prefs.syncCheckFor == keyId) return
+        val head = dav.head(CHECK_FILE)
+        if (head == 404) dav.put(CHECK_FILE, SyncCrypto.encrypt(key(), CHECK_TEXT.toByteArray()), "application/octet-stream")
+        if (head in 200..299 || head == 404) prefs.syncCheckFor = keyId
+    }
+
     /** Nach erfolgreichem Hochladen: beim Ausschalten erst jetzt die Schlüsseldatei entfernen. */
     fun finish() {
+        if (prefs.syncEncryptChanged && enabled && salt != null) {
+            // Neu eingeschaltet bzw. neues Passwort: alte Prüfdatei passt evtl. nicht mehr
+            dav.delete(CHECK_FILE); prefs.syncCheckFor = ""
+        }
         if (!prefs.syncEncryptChanged) return
         if (!enabled && salt != null) {
+            dav.delete(CHECK_FILE); prefs.syncCheckFor = ""
             val code = dav.delete(SyncCrypto.KEY_FILE)
             if (code !in 200..299 && code != 404) throw IOException(httpMessage(code))
             log(str(R.string.e2e_log_removed))

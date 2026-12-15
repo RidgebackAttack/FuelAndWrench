@@ -20,6 +20,10 @@ class MemoryDav : Dav {
     val files = mutableMapOf<String, ByteArray>()
     private val etags = mutableMapOf<String, String>()
     private var counter = 0
+    /** So viele der nächsten Uploads kommen nur bis zu dieser Größe an (wie bei einem Funkloch). */
+    var truncateNext = 0
+    var truncateTo = 32
+
 
     override fun get(path: String) =
         files[path]?.let { WebDavClient.Result(200, it, etags[path]) } ?: WebDavClient.Result(404, null, null)
@@ -31,12 +35,14 @@ class MemoryDav : Dav {
     override fun put(path: String, data: ByteArray, type: String, ifMatch: String?, ifNoneMatch: Boolean): Int {
         if (ifNoneMatch && path in files) return 412
         if (ifMatch != null && etags[path] != ifMatch) return 412
-        files[path] = data
+        files[path] = if (truncateNext > 0) { truncateNext--; data.copyOf(minOf(truncateTo, data.size)) } else data
         etags[path] = "\"${++counter}\""
         return 201
     }
 
     override fun ensureDir(path: String) = Unit
+
+    override fun size(path: String): Long? = files[path]?.size?.toLong()
 
     fun text(path: String) = files[path]?.toString(Charsets.ISO_8859_1) ?: ""
 }
@@ -76,6 +82,8 @@ class SyncEncryptionTest {
         prefs.syncEncrypt = false
         prefs.syncEncryptChanged = false
         prefs.syncPassphrase = passphrase
+        prefs.syncKeyId = ""
+        prefs.syncCheckFor = ""
     }
 
     @Test fun plainSyncStaysReadable() {
@@ -143,5 +151,60 @@ class SyncEncryptionTest {
         assertTrue(server.text("spritbuch.json").contains("BMW"))
         assertNull(server.files[SyncCrypto.KEY_FILE])
         assertFalse(prefs.syncEncryptChanged)
+    }
+
+    private fun encrypted() {
+        prefs.syncPassphrase = "geheim-geheim"
+        prefs.syncEncrypt = true
+        prefs.syncEncryptChanged = true
+        assertTrue(sync().ok)
+        assertNotNull("Prüfdatei angelegt", server.files["spritbuch.check"])
+    }
+
+    @Test fun incompleteUploadIsRepeated() {
+        encrypted()
+        runBlocking { db.refuels().upsert(Refuel(id = "r2", vehicleId = "v1", odometer = 1900, amount = 30.0, totalPrice = 55.0)) }
+        server.truncateNext = 1
+        val r = sync()
+        assertTrue(r.message, r.ok)
+        newDevice("geheim-geheim")
+        assertTrue(sync().ok)
+        runBlocking { assertEquals(2, db.refuels().getAllRaw().size) }
+    }
+
+    @Test fun damagedFileIsReplacedAutomatically() {
+        encrypted()
+        // Bruchstück wie nach einem abgebrochenen Upload
+        server.files["spritbuch.json"] = server.files["spritbuch.json"]!!.copyOf(40)
+        val r = sync()
+        assertTrue(r.message, r.ok)
+        newDevice("geheim-geheim")
+        assertTrue(sync().ok)
+        runBlocking { assertEquals(listOf("BMW"), db.vehicles().getAllRaw().map { it.name }) }
+    }
+
+    @Test fun damagedFileRepairedWithoutCheckFileWhenKeyWorkedBefore() {
+        encrypted()
+        server.files.remove("spritbuch.check")
+        server.files["spritbuch.json"] = server.files["spritbuch.json"]!!.copyOf(40)
+        assertTrue(sync().ok)
+    }
+
+    @Test fun wrongPasswordNeverReplacesServerData() {
+        encrypted()
+        server.files["spritbuch.json"] = server.files["spritbuch.json"]!!.copyOf(40)
+        val broken = server.files["spritbuch.json"]!!.copyOf()
+        newDevice("falsches-passwort")
+        val r = sync()
+        assertFalse(r.ok)
+        assertTrue("nichts ersetzt", broken.contentEquals(server.files["spritbuch.json"]!!))
+    }
+
+    @Test fun damagedPlainFileIsReplaced() {
+        assertTrue(sync().ok)
+        server.files["spritbuch.json"] = server.files["spritbuch.json"]!!.copyOf(20)
+        val r = sync()
+        assertTrue(r.message, r.ok)
+        assertTrue(server.text("spritbuch.json").contains("BMW"))
     }
 }

@@ -965,6 +965,8 @@
     <string name="tabs_title">Faner</string>
     <string name="tabs_info">Skjul faner, du ikke bruger. Dataene bevares og synkroniseres som før.</string>
     <string name="tabs_always">altid synlig</string>
+    <string name="sync_upload_incomplete">Serveren gemte ikke filen fuldstændigt. Synkronisér igen.</string>
+    <string name="sync_log_repaired">Datafilen på serveren var beskadiget (fx afbrudt upload) – erstattet med denne enheds data</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

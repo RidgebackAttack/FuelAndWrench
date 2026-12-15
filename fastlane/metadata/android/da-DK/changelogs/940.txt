@@ -1,0 +1,2 @@
+• Mere robust synkronisering: efter hver upload kontrollerer appen, at filen er nået helt frem til serveren, og uploader ellers igen
+• Er datafilen på serveren beskadiget (fx afbrudt upload), erstatter appen den automatisk – før stod der fejlagtigt, at sync-adgangskoden var forkert

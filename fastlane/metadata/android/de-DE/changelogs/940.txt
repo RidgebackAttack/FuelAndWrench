@@ -1,0 +1,2 @@
+• Abgleich robuster: Die App prüft nach jedem Hochladen, ob die Datei vollständig auf dem Server angekommen ist, und lädt sonst sofort neu hoch
+• Ist die Datendatei auf dem Server beschädigt (z. B. nach einem Funkloch beim Hochladen), ersetzt die App sie automatisch – vorher erschien fälschlich „Sync-Passwort passt nicht“

@@ -1,0 +1,2 @@
+• More robust sync: after each upload the app checks that the file arrived complete on the server and re-uploads otherwise
+• If the data file on the server is damaged (e.g. upload interrupted by a dead spot), the app replaces it automatically – previously it wrongly said the sync password was wrong

@@ -306,7 +306,11 @@ class Prefs(ctx: Context) {
         get() = Secrets.open(sp.getString("syncPassphrase", "") ?: "")
         set(v) = sp.edit().putString("syncPassphrase", Secrets.seal(v)).apply()
     /** Kennung des zuletzt benutzten Sync-Schlüssels (zum Vergleichen zwischen Geräten), leer = unverschlüsselt. */
-    var syncKeyId: String
+    /** Schlüssel-Kennung, für die die Prüfdatei auf dem Server angelegt ist. */
+    var syncCheckFor: String
+        get() = sp.getString("syncCheckFor", "") ?: ""
+        set(v) = sp.edit().putString("syncCheckFor", v).apply()
+        var syncKeyId: String
         get() = sp.getString("syncKeyId", "") ?: ""
         set(v) = sp.edit().putString("syncKeyId", v).apply()
     /** Auf diesem Gerät umgeschaltet, beim nächsten Sync auf dem Server umsetzen. */
