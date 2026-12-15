@@ -212,7 +212,7 @@ class ObdDriveService : Service() {
         val a = firstKm; val b = lastKm
         if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
             val from = withTimeoutOrNull(5_000) { startPlace?.await() } ?: ""
-            val to = if (TripLog.placesOn(this)) withTimeoutOrNull(20_000) { TripLog.place(this) } ?: "" else ""
+            val to = if (TripLog.placesOn(this)) withTimeoutOrNull(20_000) { TripLog.place(this@ObdDriveService) } ?: "" else ""
             val v = repo.db.vehicles().get(id)
             TripLog.build(v, started, System.currentTimeMillis(), a, b, from, to, Prefs(this).tripDriver)?.let { repo.saveTrip(it) }
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
