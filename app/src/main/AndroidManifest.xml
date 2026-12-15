@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Nur fürs Fahrtenbuch (Start-/Zielort, wenn die Fahrterkennung im Hintergrund startet); erst auf Wunsch angefragt -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 17+: nur nötig, wenn der Sync-Server im eigenen Netz liegt; wird dann erst beim Einrichten erfragt -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />

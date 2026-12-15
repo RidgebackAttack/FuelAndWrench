@@ -982,3 +982,25 @@ update_ready_hint	The first time, Android asks whether Fuel & Wrench may install
 update_install	Install now	Jetzt installieren	Installér nu
 update_failed	Download failed. Please try again.	Download fehlgeschlagen. Bitte erneut versuchen.	Download mislykkedes. Prøv igen.
 update_bad_file	The downloaded file does not match this app and was discarded.	Die geladene Datei passt nicht zu dieser App und wurde verworfen.	Den hentede fil passer ikke til denne app og blev kasseret.
+tab_trips	Trips	Fahrten	Ture
+trip_log	Trip log	Fahrtenbuch	Kørebog
+trip_log_info	Every drive detected via OBD is entered with start, end and odometer readings. For your own overview, not a tax-compliant logbook.	Jede per OBD erkannte Fahrt wird mit Beginn, Ende und Kilometerständen eingetragen. Für den eigenen Überblick, kein steuerlich anerkanntes Fahrtenbuch.	Hver tur, der registreres via OBD, indføres med start, slut og kilometerstand. Til eget overblik, ikke en skattegodkendt kørebog.
+trip_log_on	Keep trip log	Fahrtenbuch führen	Før kørebog
+trip_driver_default	Driver on this device	Fahrer auf diesem Gerät	Fører på denne enhed
+trip_places	Save start and destination	Start- und Zielort speichern	Gem start- og slutsted
+trip_places_info	Position by GPS at the start and end of the drive. Shown as an address if address lookup is enabled under Location, otherwise as coordinates. Needs location access "Allow all the time", because trip detection starts in the background.	Position per GPS bei Fahrtbeginn und -ende. Als Adresse, wenn unter Standort die Adresssuche eingeschaltet ist, sonst als Koordinaten. Braucht den Standortzugriff „Immer zulassen“, weil die Fahrterkennung im Hintergrund startet.	Position via GPS ved start og slut. Som adresse, hvis adresseopslag er slået til under Placering, ellers som koordinater. Kræver placeringsadgang "Tillad altid", fordi turregistreringen starter i baggrunden.
+trip_places_need_bg	Location access "Allow all the time" is missing – places are not saved. Please allow it in the Android settings for Fuel & Wrench.	Standortzugriff „Immer zulassen“ fehlt – Orte werden nicht gespeichert. Bitte in den Android-Einstellungen für Fuel & Wrench erlauben.	Placeringsadgang "Tillad altid" mangler – steder gemmes ikke. Tillad det i Android-indstillingerne for Fuel & Wrench.
+trip_export	Export trips (CSV)	Fahrten exportieren (CSV)	Eksportér ture (CSV)
+trips_empty_title	No trips yet	Noch keine Fahrten	Ingen ture endnu
+trips_empty_text	Trips are entered automatically once the trip log is enabled under Settings → OBD2 and the car is connected.	Fahrten erscheinen automatisch, sobald unter Einstellungen → OBD2 das Fahrtenbuch eingeschaltet ist und das Fahrzeug verbunden wird.	Ture indføres automatisk, når kørebogen er slået til under Indstillinger → OBD2, og køretøjet forbindes.
+trips_month_sum	%1$s · %2$s	%1$s · %2$s	%1$s · %2$s
+pl_trips#one	%d trip	%d Fahrt	%d tur
+pl_trips#other	%d trips	%d Fahrten	%d ture
+trip_driver_is	Driver: %1$s	Fahrer: %1$s	Fører: %1$s
+trip_driver	Driver	Fahrer	Fører
+trip_from	Start	Start	Start
+trip_to	Destination	Ziel	Mål
+trip_delete_confirm	Tap Delete again to remove this trip.	Zum Entfernen der Fahrt noch einmal auf Löschen tippen.	Tryk på Slet igen for at fjerne turen.
+tabs_title	Tabs	Reiter	Faner
+tabs_info	Hide tabs you don't use. The data is kept and synced as before.	Nicht genutzte Reiter ausblenden. Die Daten bleiben erhalten und werden weiter abgeglichen.	Skjul faner, du ikke bruger. Dataene bevares og synkroniseres som før.
+tabs_always	always visible	immer sichtbar	altid synlig

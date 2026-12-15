@@ -81,7 +81,7 @@ object Purge {
 
     suspend fun local(db: AppDatabase, cutoff: Long): Int =
         db.refuels().purgeDeleted(cutoff) + db.services().purgeDeleted(cutoff) + db.reminders().purgeDeleted(cutoff) +
-            db.tireSets().purgeDeleted(cutoff) + db.expenses().purgeDeleted(cutoff) + db.vehicles().purgeDeleted(cutoff)
+            db.tireSets().purgeDeleted(cutoff) + db.expenses().purgeDeleted(cutoff) + db.trips().purgeDeleted(cutoff) + db.vehicles().purgeDeleted(cutoff)
 
     /** Alte Löschvermerke aus dem Stand vom Server herausnehmen. */
     fun remote(d: SyncData, cutoff: Long): SyncData = d.copy(
@@ -91,6 +91,7 @@ object Purge {
         services = d.services.filterNot { it.deleted && it.updatedAt < cutoff },
         tireSets = d.tireSets.filterNot { it.deleted && it.updatedAt < cutoff },
         expenses = d.expenses.filterNot { it.deleted && it.updatedAt < cutoff },
+        trips = d.trips.filterNot { it.deleted && it.updatedAt < cutoff },
     )
 }
 

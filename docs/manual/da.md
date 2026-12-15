@@ -40,7 +40,7 @@ Et køretøj, du ikke længere kører, kan **arkiveres**: dataene bevares, men d
 
 <img src="img/da/02-overview.png" width="300" align="right">
 
-Et køretøj har fire faner: **Oversigt**, **Tankning**, **Service** og **Omkostninger**. Ikonerne øverst fører til brændstofpriser, statistik og redigering.
+Et køretøj har op til fem faner: **Oversigt**, **Tankning**, **Service**, **Omkostninger** og **Ture**. Under **Indstillinger → Udseende → Faner** kan du skjule faner, du ikke bruger; oversigten er altid synlig, og dataene i skjulte faner bevares og synkroniseres som før. Ikonerne øverst fører til brændstofpriser, statistik og redigering.
 
 Oversigten viser det, der er vigtigt lige nu:
 
@@ -188,6 +188,10 @@ I oversigten **kopierer** et tryk værdien, f.eks. til forsikringen eller ved be
 Under **Indstillinger → OBD2-adapter** tildeler du hvert køretøj en Bluetooth-OBD2-adapter (ELM327) og vælger, hvad der fortæller appen, at du kører – i bilen håndfrisættet, på motorcyklen f.eks. hjelmens headset. Begge skal først parres i Androids Bluetooth-indstillinger. Med **Læs kilometertal automatisk** læser appen med cirka hvert halvandet minut under kørslen og en sidste gang, når du stopper; imens viser Android en meddelelse.
 
 Når du derefter opretter en tankning eller en serviceregistrering, står kilometertallet der allerede, markeret med **OBD**. Er den seneste værdi ældre end en halv time, spørger appen køretøjet, når skærmen åbnes (tænding slået til). **Læs igen** henter værdien når som helst; det, du selv skriver, overskrives aldrig. Appen prøver først det standardiserede kilometertal, på BMW F-serien ellers værdien fra fodrumsmodulet. Der læses kun data, og intet forlader enheden. **Test adapter** viser, hvad adapteren kan læse fra dit køretøj. Den senest læste værdi gælder straks som aktuelt kilometertal (påmindelser, dæk, oversigt) og synkroniseres én gang ved kørslens afslutning; meddelelsen viser den under kørslen.
+
+### Kørebog
+
+Med **Før kørebog** under **Indstillinger → OBD2-adapter** indfører appen hver registreret tur med start, slut og kilometertal under fanen **Ture** (fanen slås til). Som fører står navnet fra **Fører på denne enhed**; tryk på en tur for at ændre fører eller steder eller slette den. **Gem start- og slutsted** henter GPS-positionen ved turens start og slut – som adresse, hvis adresseopslag er slået til under **Placering**, ellers som koordinater. Fordi turregistreringen starter i baggrunden, kræver det placeringsadgang **Tillad altid**. Med ikonet øverst eksporterer du turene som CSV. Kørebogen er til eget overblik og ikke en skattegodkendt kørebog; ture uden OBD-forbindelse mangler.
 
 <br clear="right">
 

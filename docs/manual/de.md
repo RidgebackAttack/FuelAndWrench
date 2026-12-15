@@ -40,7 +40,7 @@ Ein Fahrzeug, das Sie nicht mehr fahren, können Sie **archivieren**: Die Daten 
 
 <img src="img/de/02-overview.png" width="300" align="right">
 
-Ein Fahrzeug hat vier Reiter: **Übersicht**, **Tanken**, **Service** und **Kosten**. Oben rechts geht es zu den Spritpreisen, zur Statistik und zum Bearbeiten.
+Ein Fahrzeug hat bis zu fünf Reiter: **Übersicht**, **Tanken**, **Service**, **Kosten** und **Fahrten**. Unter **Einstellungen → Darstellung → Reiter** blenden Sie nicht genutzte Reiter aus; die Übersicht bleibt immer sichtbar, die Daten ausgeblendeter Reiter bleiben erhalten und werden weiter abgeglichen. Oben rechts geht es zu den Spritpreisen, zur Statistik und zum Bearbeiten.
 
 Die Übersicht zeigt, was gerade wichtig ist:
 
@@ -187,7 +187,11 @@ In der Übersicht **kopiert** ein Antippen den Wert, z. B. für die Versicherung
 
 Unter **Einstellungen → OBD2-Adapter** ordnen Sie jedem Fahrzeug einen Bluetooth-OBD2-Adapter (ELM327) zu und wählen, woran die App eine Fahrt erkennt – beim Auto die Freisprecheinrichtung, beim Motorrad z. B. das Helm-Headset. Beide Geräte müssen vorher in den Bluetooth-Einstellungen von Android gekoppelt sein. Mit **Kilometerstand automatisch lesen** liest die App während der Fahrt etwa alle anderthalb Minuten mit und ein letztes Mal beim Abstellen; solange das läuft, zeigt Android eine Mitteilung.
 
-Legen Sie danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was Sie selbst eintippst, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus Ihrem Fahrzeug lesen kann. Der zuletzt gelesene Stand zählt sofort als aktueller Kilometerstand (Erinnerungen, Reifen, Übersicht) und wird zum Fahrtende einmal synchronisiert; die Mitteilung zeigt ihn während der Fahrt.
+Legen Sie danach eine Betankung oder einen Service-Eintrag an, steht der Kilometerstand schon drin, gekennzeichnet mit **OBD**. Ist der letzte Wert älter als eine halbe Stunde, fragt die App beim Öffnen frisch nach (Zündung an). **Neu lesen** holt den Wert jederzeit neu; was Sie selbst eintippen, überschreibt die App nicht. Gelesen wird zuerst der genormte Kilometerstand, bei BMW der F-Reihe sonst der Wert aus dem Fußraummodul. Es werden nur Daten abgefragt, nichts verlässt das Gerät. **Adapter testen** zeigt, was der Adapter aus Ihrem Fahrzeug lesen kann. Der zuletzt gelesene Stand zählt sofort als aktueller Kilometerstand (Erinnerungen, Reifen, Übersicht) und wird zum Fahrtende einmal synchronisiert; die Mitteilung zeigt ihn während der Fahrt.
+
+### Fahrtenbuch
+
+Mit **Fahrtenbuch führen** unter **Einstellungen → OBD2-Adapter** trägt die App jede erkannte Fahrt mit Beginn, Ende und den Kilometerständen in den Reiter **Fahrten** ein (Reiter wird dabei eingeblendet). Als Fahrer steht der unter **Fahrer auf diesem Gerät** eingetragene Name; tippen Sie eine Fahrt an, um Fahrer oder Orte zu ändern oder die Fahrt zu löschen. **Start- und Zielort speichern** holt bei Fahrtbeginn und -ende die Position per GPS – als Adresse, wenn unter **Standort** die Adresssuche eingeschaltet ist, sonst als Koordinaten. Weil die Fahrterkennung im Hintergrund startet, braucht das den Standortzugriff **Immer zulassen**. Über das Symbol oben exportieren Sie die Fahrten als CSV. Das Fahrtenbuch dient dem eigenen Überblick und ist kein steuerlich anerkanntes Fahrtenbuch; Fahrten ohne OBD-Verbindung fehlen darin.
 
 <br clear="right">
 

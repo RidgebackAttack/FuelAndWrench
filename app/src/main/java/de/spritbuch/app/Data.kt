@@ -392,6 +392,46 @@ data class Expense(
     fun attachmentList(): List<String> = attachments.split("|").filter { it.isNotBlank() }
 }
 
+/** Fahrt im Fahrtenbuch – automatisch aus der OBD-Fahrterkennung; Kilometer in der Einheit des Fahrzeugs. */
+@Serializable
+@Entity(tableName = "trips", indices = [Index("vehicleId")])
+data class Trip(
+    @PrimaryKey val id: String = newId(),
+    val vehicleId: String = "",
+    val startTime: Long = 0,
+    val endTime: Long = 0,
+    val startKm: Int = 0,
+    val endKm: Int = 0,
+    val startPlace: String = "",
+    val endPlace: String = "",
+    val driver: String = "",
+    val updatedAt: Long = now(),
+    val deleted: Boolean = false,
+) {
+    val distance: Int get() = (endKm - startKm).coerceAtLeast(0)
+}
+
+@Dao
+interface TripDao {
+    @Query("DELETE FROM trips WHERE deleted = 1 AND updatedAt < :cutoff")
+    suspend fun purgeDeleted(cutoff: Long): Int
+
+    @Query("SELECT * FROM trips WHERE deleted = 0 AND vehicleId = :vehicleId ORDER BY startTime DESC")
+    fun observeForVehicle(vehicleId: String): Flow<List<Trip>>
+
+    @Query("SELECT * FROM trips WHERE deleted = 0 AND vehicleId = :vehicleId ORDER BY startTime")
+    suspend fun forVehicle(vehicleId: String): List<Trip>
+
+    @Query("SELECT * FROM trips WHERE id = :id")
+    suspend fun get(id: String): Trip?
+
+    @Query("SELECT * FROM trips")
+    suspend fun getAllRaw(): List<Trip>
+
+    @Upsert
+    suspend fun upsert(item: Trip)
+}
+
 @Dao
 interface ExpenseDao {
     /** Gelöschte Einträge endgültig entfernen, wenn die Löschung lange genug zurückliegt. */
@@ -582,7 +622,7 @@ data class VehicleImage(val version: Long, val thumbPos: String = "0,0,1", val l
     }
 }
 
-@Database(entities = [Vehicle::class, Refuel::class, Reminder::class, ServiceEntry::class, TireSet::class, Expense::class], version = 18, exportSchema = false)
+@Database(entities = [Vehicle::class, Refuel::class, Reminder::class, ServiceEntry::class, TireSet::class, Expense::class, Trip::class], version = 19, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun vehicles(): VehicleDao
     abstract fun refuels(): RefuelDao
@@ -590,6 +630,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun services(): ServiceDao
     abstract fun tireSets(): TireSetDao
     abstract fun expenses(): ExpenseDao
+    abstract fun trips(): TripDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -636,6 +677,18 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE refuels ADD COLUMN payCurrency TEXT NOT NULL DEFAULT ''")
                 db.execSQL("ALTER TABLE refuels ADD COLUMN payTotal REAL")
                 db.execSQL("ALTER TABLE refuels ADD COLUMN fxRate REAL")
+            }
+        }
+
+        /** 1.22.0: Fahrtenbuch. */
+        private val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `trips` (`id` TEXT NOT NULL, `vehicleId` TEXT NOT NULL, `startTime` INTEGER NOT NULL, " +
+                        "`endTime` INTEGER NOT NULL, `startKm` INTEGER NOT NULL, `endKm` INTEGER NOT NULL, `startPlace` TEXT NOT NULL, " +
+                        "`endPlace` TEXT NOT NULL, `driver` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `deleted` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_trips_vehicleId` ON `trips` (`vehicleId`)")
             }
         }
 
@@ -755,7 +808,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         /** Alle Datenbank-Updates; werden in MigrationTest mit den echten alten Schemas geprüft. */
         val MIGRATIONS: Array<Migration>
-            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18)
+            get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19)
 
         fun create(ctx: Context, name: String = "spritbuch.db"): AppDatabase =
             Room.databaseBuilder(ctx.applicationContext, AppDatabase::class.java, name)

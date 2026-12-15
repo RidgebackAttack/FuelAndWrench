@@ -1,0 +1,2 @@
+• Trip log (new "Trips" tab): every drive detected via OBD is entered with times, odometer readings and driver, optionally with start and destination; CSV export
+• Choose your tabs: hide Fuel, Service, Costs and Trips under Settings → Appearance

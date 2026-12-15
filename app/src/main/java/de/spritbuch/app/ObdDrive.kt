@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -129,7 +130,9 @@ class ObdDriveService : Service() {
                 scope.launch {
                     loop?.cancel()
                     // Letzte Lesung kurz nach dem Abstellen: die Steuergeräte sind meist noch wach
-                    withTimeoutOrNull(10_000) { session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method) } } }
+                    withTimeoutOrNull(10_000) {
+                        session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method); lastKm = it } }
+                    }
                     finish()
                 }
             }
@@ -149,11 +152,19 @@ class ObdDriveService : Service() {
     private var session: ObdSession? = null
     private val lock = Mutex()
 
+    // Fahrtenbuch: erster und letzter Stand dieser Fahrt, Startort
+    private var started = 0L
+    private var firstKm: Int? = null
+    private var lastKm: Int? = null
+    private var startPlace: kotlinx.coroutines.Deferred<String>? = null
+
     private suspend fun drive() {
-        val started = System.currentTimeMillis()
+        started = System.currentTimeMillis()
+        firstKm = null; lastKm = null
         val v = repo.db.vehicles().get(vehicleId)
         val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
+        startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
@@ -177,6 +188,8 @@ class ObdDriveService : Service() {
 
     /** Neuer Stand: Mitteilung zeigt ihn, fällige Erinnerungen (z. B. Radschrauben) melden sich gleich. */
     private suspend fun onRead(km: Int) {
+        if (firstKm == null) firstKm = km
+        lastKm = km
         val v = repo.db.vehicles().get(vehicleId)
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, km.toUnitOf(v).dist(v?.distanceUnit ?: "km"))) }
         runCatching { ReminderChecker.check(this, vehicleId) }
@@ -190,11 +203,20 @@ class ObdDriveService : Service() {
             ?.also { ObdReader.remember(this, vehicleId, it, s.method) }
     }
 
-    private fun finish() {
+    private suspend fun finish() {
         session?.close(); session = null
         // Fahrtende: Stand als Kilometerstand des Fahrzeugs übernehmen (einmal synchronisieren statt alle 90 s)
         val id = vehicleId
         CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(id) } }
+        // Fahrtenbuch: Zielort noch vor dem Beenden holen (Dienst läuft dafür höchstens ~20 s länger)
+        val a = firstKm; val b = lastKm
+        if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
+            val from = withTimeoutOrNull(5_000) { startPlace?.await() } ?: ""
+            val to = if (TripLog.placesOn(this)) withTimeoutOrNull(20_000) { TripLog.place(this) } ?: "" else ""
+            val v = repo.db.vehicles().get(id)
+            TripLog.build(v, started, System.currentTimeMillis(), a, b, from, to, Prefs(this).tripDriver)?.let { repo.saveTrip(it) }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
+        firstKm = null; lastKm = null
         running = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -272,5 +294,37 @@ class ObdTriggerReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_CONNECTED -> ObdDriveService.start(ctx, ids.first())
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> ObdDriveService.stop(ctx)
         }
+    }
+}
+
+/** Fahrtenbuch aus der OBD-Fahrterkennung. */
+object TripLog {
+    fun on(ctx: Context) = Prefs(ctx).tripLog
+
+    fun hasBackgroundLocation(ctx: Context) = LocationHelper.hasPermission(ctx) &&
+        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** Orte nur mit Fahrtenbuch, eingeschalteter Option und Standort „Immer zulassen“ (Dienst startet im Hintergrund). */
+    fun placesOn(ctx: Context) = on(ctx) && Prefs(ctx).tripPlaces && hasBackgroundLocation(ctx)
+
+    /** Aktueller Ort als Adresse (mit Geocoder) oder sonst als Koordinaten; leer, wenn keine Ortung. */
+    suspend fun place(ctx: Context): String {
+        val loc = runCatching { LocationHelper.current(ctx) }.getOrNull() ?: return ""
+        // Wie beim Tanken: OpenStreetMap, sonst Android-Geocoder – je nach Einstellung unter „Standort“
+        val p = Prefs(ctx)
+        val addr = (if (p.useOverpass) LocationHelper.osmAddress(loc.latitude, loc.longitude) else null)
+            ?: (if (p.useGeocoder) LocationHelper.address(ctx, loc.latitude, loc.longitude) else null)
+        return addr ?: String.format(java.util.Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude)
+    }
+
+    /** Fahrt aus zwei OBD-Ständen (km); null, wenn sich nichts bewegt hat. */
+    fun build(v: Vehicle?, start: Long, end: Long, firstKm: Int, lastKm: Int, from: String, to: String, driver: String): Trip? {
+        if (v == null || lastKm <= firstKm || end <= start) return null
+        return Trip(
+            vehicleId = v.id, startTime = start, endTime = end,
+            startKm = firstKm.toUnitOf(v), endKm = lastKm.toUnitOf(v),
+            startPlace = from, endPlace = to, driver = driver,
+        ).takeIf { it.distance > 0 }
     }
 }

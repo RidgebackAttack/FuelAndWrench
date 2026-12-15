@@ -1,0 +1,2 @@
+• Kørebog (ny fane "Ture"): hver tur registreret via OBD indføres med tider, kilometertal og fører, valgfrit med start- og slutsted; CSV-eksport
+• Vælg faner: skjul Tankning, Service, Omkostninger og Ture under Indstillinger → Udseende

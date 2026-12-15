@@ -116,6 +116,7 @@ data class SyncData(
     val services: List<ServiceEntry> = emptyList(),
     val tireSets: List<TireSet> = emptyList(),
     val expenses: List<Expense> = emptyList(),
+    val trips: List<Trip> = emptyList(),
     val reminderTemplates: List<TemplateItem> = emptyList(),
     val templatesUpdatedAt: Long = 0,
 )
@@ -232,6 +233,7 @@ object SyncManager {
                     services = mergeInto(db.services().getAllRaw(), r.services, { it.id }, { it.updatedAt }) { db.services().upsert(it) },
                     tireSets = mergeInto(db.tireSets().getAllRaw(), r.tireSets, { it.id }, { it.updatedAt }) { db.tireSets().upsert(it) },
                     expenses = mergeInto(db.expenses().getAllRaw(), r.expenses, { it.id }, { it.updatedAt }) { db.expenses().upsert(it) },
+                    trips = mergeInto(db.trips().getAllRaw(), r.trips, { it.id }, { it.updatedAt }) { db.trips().upsert(it) },
                 )
             }
 
@@ -242,6 +244,7 @@ object SyncManager {
                 merged.services.toSet() != r.services.toSet() ||
                 merged.tireSets.toSet() != r.tireSets.toSet() ||
                 merged.expenses.toSet() != r.expenses.toSet() ||
+                merged.trips.toSet() != r.trips.toSet() ||
                 merged.templatesUpdatedAt != r.templatesUpdatedAt || merged.reminderTemplates != r.reminderTemplates
 
             if (remoteChanged) {
@@ -266,7 +269,8 @@ object SyncManager {
             val up = if (!remoteChanged) 0 else
                 (merged.vehicles.toSet() - r.vehicles.toSet()).size + (merged.refuels.toSet() - r.refuels.toSet()).size +
                     (merged.reminders.toSet() - r.reminders.toSet()).size + (merged.services.toSet() - r.services.toSet()).size +
-                    (merged.tireSets.toSet() - r.tireSets.toSet()).size + (merged.expenses.toSet() - r.expenses.toSet()).size
+                    (merged.tireSets.toSet() - r.tireSets.toSet()).size + (merged.expenses.toSet() - r.expenses.toSet()).size +
+                    (merged.trips.toSet() - r.trips.toSet()).size
 
             val reupload = prefs.reuploadFiles
             val photos = syncPhotos(ctx, dav, prefs, crypt, reupload, merged.vehicles)

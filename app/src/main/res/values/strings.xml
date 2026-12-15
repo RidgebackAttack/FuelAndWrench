@@ -945,6 +945,26 @@
     <string name="update_install">Install now</string>
     <string name="update_failed">Download failed. Please try again.</string>
     <string name="update_bad_file">The downloaded file does not match this app and was discarded.</string>
+    <string name="tab_trips">Trips</string>
+    <string name="trip_log">Trip log</string>
+    <string name="trip_log_info">Every drive detected via OBD is entered with start, end and odometer readings. For your own overview, not a tax-compliant logbook.</string>
+    <string name="trip_log_on">Keep trip log</string>
+    <string name="trip_driver_default">Driver on this device</string>
+    <string name="trip_places">Save start and destination</string>
+    <string name="trip_places_info">Position by GPS at the start and end of the drive. Shown as an address if address lookup is enabled under Location, otherwise as coordinates. Needs location access \"Allow all the time\", because trip detection starts in the background.</string>
+    <string name="trip_places_need_bg">Location access \"Allow all the time\" is missing – places are not saved. Please allow it in the Android settings for Fuel &amp; Wrench.</string>
+    <string name="trip_export">Export trips (CSV)</string>
+    <string name="trips_empty_title">No trips yet</string>
+    <string name="trips_empty_text">Trips are entered automatically once the trip log is enabled under Settings → OBD2 and the car is connected.</string>
+    <string name="trips_month_sum">%1$s · %2$s</string>
+    <string name="trip_driver_is">Driver: %1$s</string>
+    <string name="trip_driver">Driver</string>
+    <string name="trip_from">Start</string>
+    <string name="trip_to">Destination</string>
+    <string name="trip_delete_confirm">Tap Delete again to remove this trip.</string>
+    <string name="tabs_title">Tabs</string>
+    <string name="tabs_info">Hide tabs you don\'t use. The data is kept and synced as before.</string>
+    <string name="tabs_always">always visible</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>
@@ -1024,5 +1044,9 @@
     <plurals name="pl_months">
         <item quantity="one">%d month</item>
         <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="pl_trips">
+        <item quantity="one">%d trip</item>
+        <item quantity="other">%d trips</item>
     </plurals>
 </resources>

@@ -945,6 +945,26 @@
     <string name="update_install">Installér nu</string>
     <string name="update_failed">Download mislykkedes. Prøv igen.</string>
     <string name="update_bad_file">Den hentede fil passer ikke til denne app og blev kasseret.</string>
+    <string name="tab_trips">Ture</string>
+    <string name="trip_log">Kørebog</string>
+    <string name="trip_log_info">Hver tur, der registreres via OBD, indføres med start, slut og kilometerstand. Til eget overblik, ikke en skattegodkendt kørebog.</string>
+    <string name="trip_log_on">Før kørebog</string>
+    <string name="trip_driver_default">Fører på denne enhed</string>
+    <string name="trip_places">Gem start- og slutsted</string>
+    <string name="trip_places_info">Position via GPS ved start og slut. Som adresse, hvis adresseopslag er slået til under Placering, ellers som koordinater. Kræver placeringsadgang \"Tillad altid\", fordi turregistreringen starter i baggrunden.</string>
+    <string name="trip_places_need_bg">Placeringsadgang \"Tillad altid\" mangler – steder gemmes ikke. Tillad det i Android-indstillingerne for Fuel &amp; Wrench.</string>
+    <string name="trip_export">Eksportér ture (CSV)</string>
+    <string name="trips_empty_title">Ingen ture endnu</string>
+    <string name="trips_empty_text">Ture indføres automatisk, når kørebogen er slået til under Indstillinger → OBD2, og køretøjet forbindes.</string>
+    <string name="trips_month_sum">%1$s · %2$s</string>
+    <string name="trip_driver_is">Fører: %1$s</string>
+    <string name="trip_driver">Fører</string>
+    <string name="trip_from">Start</string>
+    <string name="trip_to">Mål</string>
+    <string name="trip_delete_confirm">Tryk på Slet igen for at fjerne turen.</string>
+    <string name="tabs_title">Faner</string>
+    <string name="tabs_info">Skjul faner, du ikke bruger. Dataene bevares og synkroniseres som før.</string>
+    <string name="tabs_always">altid synlig</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>
@@ -1024,5 +1044,9 @@
     <plurals name="pl_months">
         <item quantity="one">%d måned</item>
         <item quantity="other">%d måneder</item>
+    </plurals>
+    <plurals name="pl_trips">
+        <item quantity="one">%d tur</item>
+        <item quantity="other">%d ture</item>
     </plurals>
 </resources>

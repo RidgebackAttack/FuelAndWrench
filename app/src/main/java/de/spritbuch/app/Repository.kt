@@ -29,6 +29,17 @@ class Repository(
     fun services(vehicleId: String) = db.services().observeForVehicle(vehicleId)
     fun tireSets(vehicleId: String) = db.tireSets().observeForVehicle(vehicleId)
     fun expenses(vehicleId: String) = db.expenses().observeForVehicle(vehicleId)
+    fun trips(vehicleId: String) = db.trips().observeForVehicle(vehicleId)
+
+    suspend fun saveTrip(t: Trip) {
+        db.trips().upsert(t.copy(updatedAt = now()))
+        changed()
+    }
+
+    suspend fun deleteTrip(id: String) {
+        db.trips().get(id)?.let { db.trips().upsert(it.copy(deleted = true, updatedAt = now())) }
+        changed()
+    }
     suspend fun getExpense(id: String) = db.expenses().get(id)
 
     suspend fun saveExpense(e: Expense) {
@@ -374,6 +385,9 @@ class Repository(
                 db.services().forVehicle(v.id).forEach { s ->
                     db.services().upsert(s.copy(odometer = d(s.odometer), updatedAt = t))
                 }
+                db.trips().forVehicle(v.id).forEach { tr ->
+                    db.trips().upsert(tr.copy(startKm = d(tr.startKm), endKm = d(tr.endKm), updatedAt = t))
+                }
                 db.reminders().forVehicle(v.id).forEach { r ->
                     db.reminders().upsert(
                         r.copy(intervalKm = d(r.intervalKm), lastDoneKm = d(r.lastDoneKm), warnBeforeKm = d(r.warnBeforeKm), updatedAt = t)
@@ -409,6 +423,7 @@ class Repository(
             db.services().forVehicle(id).forEach { db.services().upsert(it.copy(deleted = true, updatedAt = t)) }
             db.tireSets().forVehicle(id).forEach { db.tireSets().upsert(it.copy(deleted = true, updatedAt = t)) }
             db.expenses().forVehicle(id).forEach { db.expenses().upsert(it.copy(deleted = true, updatedAt = t)) }
+            db.trips().forVehicle(id).forEach { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) }
         }
         changed()
     }

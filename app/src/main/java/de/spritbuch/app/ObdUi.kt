@@ -38,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.OutlinedTextField
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -62,6 +65,7 @@ fun ObdSection(nav: NavController) {
     }
     if (devices.isEmpty()) Text(str(R.string.obd_no_devices), style = MaterialTheme.typography.bodySmall)
     vehicles.filter { !it.archived }.forEach { v -> ObdVehicleCard(v, devices) }
+    TripLogCard()
     Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
     TextButton(onClick = { nav.navigate("settings/obdtest") }) {
         Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -108,10 +112,69 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>) {
     }
 }
 
+/** Fahrtenbuch: an/aus, Standardfahrer dieses Geräts, Start- und Zielort (Standort „Immer zulassen“). */
+@Composable
+private fun TripLogCard() {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    var on by remember { mutableStateOf(prefs.tripLog) }
+    var places by remember { mutableStateOf(prefs.tripPlaces) }
+    var driver by remember { mutableStateOf(prefs.tripDriver) }
+    var background by remember { mutableStateOf(TripLog.hasBackgroundLocation(ctx)) }
+    // Erst „genauer Standort“, dann „Immer zulassen“ – Android verlangt die Reihenfolge
+    val bgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        background = TripLog.hasBackgroundLocation(ctx)
+        places = background; prefs.tripPlaces = background
+    }
+    val fineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (LocationHelper.hasPermission(ctx)) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        else { places = false; prefs.tripPlaces = false }
+    }
+    // Nach Rückkehr aus den Android-Einstellungen den Stand neu prüfen
+    LifecycleResumeEffect(Unit) { background = TripLog.hasBackgroundLocation(ctx); onPauseOrDispose { } }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Route, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.trip_log), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(str(R.string.trip_log_info), style = MaterialTheme.typography.bodySmall)
+            LabeledSwitch(str(R.string.trip_log_on), on) {
+                on = it; prefs.tripLog = it
+                if (it) prefs.setTabShown(Tabs.TRIPS, true)
+            }
+            if (on) {
+                OutlinedTextField(
+                    driver, { driver = it; prefs.tripDriver = it }, label = { Text(str(R.string.trip_driver_default)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
+                LabeledSwitch(str(R.string.trip_places), places && background) { want ->
+                    if (!want) { places = false; prefs.tripPlaces = false }
+                    else {
+                        places = true; prefs.tripPlaces = true
+                        when {
+                            background -> Unit
+                            !LocationHelper.hasPermission(ctx) -> fineLauncher.launch(
+                                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                            )
+                            else -> bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                        }
+                    }
+                }
+                Text(
+                    str(if (places && !background) R.string.trip_places_need_bg else R.string.trip_places_info),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (places && !background) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 /** OBD-Wert (km) in der Einheit des Fahrzeugs als Text. */
 private fun Int.toKmOf(v: Vehicle?): String = toUnitOf(v).dist(Units.dist(v))
 
-/** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
 /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät), in der Einheit des Fahrzeugs; 0 = keiner. */
 fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
 
@@ -121,6 +184,7 @@ fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm
  */
 fun Vehicle.odometer(maxRefuelKm: Int, obdKm: Int = 0): Int = maxOf(initialOdometer, manualOdometer, maxRefuelKm, obdKm)
 
+/** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
 fun Int.toUnitOf(v: Vehicle?): Int = (this / Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
 
 /**

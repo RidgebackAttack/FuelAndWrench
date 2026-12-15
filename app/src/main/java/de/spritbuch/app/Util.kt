@@ -408,6 +408,25 @@ class Prefs(ctx: Context) {
     var wizardSeen: Boolean
         get() = sp.getBoolean("wizardSeen", false)
         set(v) = sp.edit().putBoolean("wizardSeen", v).apply()
+    /** Fahrtenbuch: jede per OBD erkannte Fahrt eintragen (Einstellung je Gerät). */
+    var tripLog: Boolean
+        get() = sp.getBoolean("tripLog", false)
+        set(v) = sp.edit().putBoolean("tripLog", v).apply()
+    /** Fahrtenbuch: Start- und Zielort per GPS speichern (braucht Standort „Immer zulassen“). */
+    var tripPlaces: Boolean
+        get() = sp.getBoolean("tripPlaces", false)
+        set(v) = sp.edit().putBoolean("tripPlaces", v).apply()
+    /** Fahrer, der bei neuen Fahrten von diesem Gerät eingetragen wird. */
+    var tripDriver: String
+        get() = sp.getString("tripDriver", "") ?: ""
+        set(v) = sp.edit().putString("tripDriver", v.trim()).apply()
+    /** Ausgeblendete Reiter der Fahrzeugseite (Übersicht ist immer sichtbar). */
+    var hiddenTabs: Set<String>
+        get() = sp.getStringSet("hiddenTabs", setOf(Tabs.TRIPS)) ?: setOf(Tabs.TRIPS)
+        set(v) = sp.edit().putStringSet("hiddenTabs", v - Tabs.OVERVIEW).apply()
+    fun showsTab(key: String) = key == Tabs.OVERVIEW || key !in hiddenTabs
+    fun setTabShown(key: String, on: Boolean) { hiddenTabs = if (on) hiddenTabs - key else hiddenTabs + key }
+
     /** Radsätze anzeigen (im Assistenten abwählbar). */
     var showTires: Boolean
         get() = sp.getBoolean("showTires", true)

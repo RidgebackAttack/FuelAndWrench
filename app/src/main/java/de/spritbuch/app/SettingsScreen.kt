@@ -33,6 +33,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
@@ -178,6 +179,21 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(str(R.string.language_button, appLocale().getDisplayLanguage(appLocale()))) }
+                }
+                // Reiter der Fahrzeugseite: nicht genutzte ausblenden (Daten bleiben erhalten)
+                Text(str(R.string.tabs_title), style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.tabs_info), style = MaterialTheme.typography.bodySmall)
+                Tabs.ALL.forEach { key ->
+                    var shown by remember(key) { mutableStateOf(prefs.showsTab(key)) }
+                    if (key == Tabs.OVERVIEW) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(Tabs.title(key))
+                                Text(str(R.string.tabs_always), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else LabeledSwitch(Tabs.title(key), shown) { shown = it; prefs.setTabShown(key, it) }
                 }
             }
             if (section == "device") {

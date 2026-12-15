@@ -37,6 +37,7 @@ object Backup {
             services = db.services().getAllRaw(),
             tireSets = db.tireSets().getAllRaw(),
             expenses = db.expenses().getAllRaw(),
+            trips = db.trips().getAllRaw(),
             reminderTemplates = prefs.reminderTemplates.map { TemplateItem(it.title, it.km, it.months) },
             templatesUpdatedAt = prefs.templatesUpdatedAt,
         )
@@ -65,6 +66,7 @@ object Backup {
             put("csv/refuels.csv", Csv.refuels(data.refuels.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
             put("csv/services.csv", Csv.services(data.services.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
             put("csv/expenses.csv", Csv.expenses(data.expenses.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
+            put("csv/trips.csv", Csv.trips(data.trips.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
         }
         Summary(
             data.vehicles.count { !it.deleted }, data.refuels.count { !it.deleted },
@@ -109,6 +111,7 @@ object Backup {
             merge(db.services().getAllRaw(), d.services, { it.id }, { it.updatedAt }) { db.services().upsert(it) }
             merge(db.tireSets().getAllRaw(), d.tireSets, { it.id }, { it.updatedAt }) { db.tireSets().upsert(it) }
             merge(db.expenses().getAllRaw(), d.expenses, { it.id }, { it.updatedAt }) { db.expenses().upsert(it) }
+            merge(db.trips().getAllRaw(), d.trips, { it.id }, { it.updatedAt }) { db.trips().upsert(it) }
         }
         val prefs = Prefs(ctx)
         if (d.templatesUpdatedAt > prefs.templatesUpdatedAt) {
@@ -170,6 +173,17 @@ object Csv {
         },
     )
 
+    fun trips(list: List<Trip>, vehicles: Map<String, Vehicle>): String = table(
+        listOf("vehicle", "start", "end", "odometer start", "odometer end", "distance", "unit", "from", "to", "driver"),
+        list.sortedWith(compareBy({ vehicles[it.vehicleId]?.name }, { it.startTime })).map { t ->
+            val v = vehicles[t.vehicleId]
+            listOf(
+                v?.name ?: "", date(t.startTime), date(t.endTime), t.startKm.toString(), t.endKm.toString(), t.distance.toString(),
+                Units.dist(v), t.startPlace, t.endPlace, t.driver,
+            )
+        },
+    )
+
     fun expenses(list: List<Expense>, vehicles: Map<String, Vehicle>): String = table(
         listOf("vehicle", "date", "category", "title", "amount", "currency", "note"),
         list.sortedWith(compareBy({ vehicles[it.vehicleId]?.name }, { it.timestamp })).map { e ->
@@ -191,11 +205,28 @@ object CsvShare {
                 "$safe-betankungen.csv" to Csv.refuels(repo.db.refuels().getAllRaw().filter { !it.deleted && it.vehicleId == v.id }, byId),
                 "$safe-service.csv" to Csv.services(repo.db.services().getAllRaw().filter { !it.deleted && it.vehicleId == v.id }, byId),
                 "$safe-kosten.csv" to Csv.expenses(repo.db.expenses().getAllRaw().filter { !it.deleted && it.vehicleId == v.id }, byId),
-            ).map { (name, text) ->
+            ).let { l ->
+                val trips = repo.db.trips().forVehicle(v.id)
+                if (trips.isEmpty()) l else l + ("$safe-fahrten.csv" to Csv.trips(trips, byId))
+            }.map { (name, text) ->
                 // BOM, damit Excel Umlaute richtig erkennt
                 File(dir, name).apply { writeText("\uFEFF" + text) }
             }
         }
+        share(ctx, v, files)
+    }
+
+    /** Nur das Fahrtenbuch eines Fahrzeugs (Reiter „Fahrten“). */
+    suspend fun trips(ctx: Context, v: Vehicle) {
+        val file = withContext(Dispatchers.IO) {
+            val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
+            val text = Csv.trips(ctx.repo.db.trips().forVehicle(v.id), mapOf(v.id to v))
+            File(dir, SafeName.forFile(v.name) + "-fahrten.csv").apply { writeText("\uFEFF" + text) }
+        }
+        share(ctx, v, listOf(file))
+    }
+
+    private fun share(ctx: Context, v: Vehicle, files: List<File>) {
         val uris = ArrayList(files.map { AttachmentStore.uri(ctx, it) })
         val send = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE)
             .setType("text/csv")

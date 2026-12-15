@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class MigrationTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val current = 18
+    private val current = 19
 
     private fun schema(version: Int): List<String> =
         javaClass.classLoader!!.getResource("schemas/db_$version.sql")!!.readText()
@@ -64,6 +64,7 @@ class MigrationTest {
                         if ("services" in tables) insertRow(db, "services", mapOf("id" to "s1", "vehicleId" to "v1", "deleted" to 0))
                         if ("tire_sets" in tables) insertRow(db, "tire_sets", mapOf("id" to "t1", "vehicleId" to "v1", "deleted" to 0))
                         if ("expenses" in tables) insertRow(db, "expenses", mapOf("id" to "e1", "vehicleId" to "v1", "deleted" to 0))
+                        if ("trips" in tables) insertRow(db, "trips", mapOf("id" to "tr1", "vehicleId" to "v1", "deleted" to 0))
                     }
 
                     override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
@@ -84,6 +85,7 @@ class MigrationTest {
                 if ("services" in tables) assertEquals(1, db.services().getAllRaw().size)
                 if ("tire_sets" in tables) assertEquals(1, db.tireSets().getAllRaw().size)
                 if ("expenses" in tables) assertEquals(1, db.expenses().getAllRaw().size)
+                if ("trips" in tables) assertEquals(1, db.trips().getAllRaw().size)
             }
         } finally {
             db.close()
@@ -108,6 +110,7 @@ class MigrationTest {
     @Test fun from15() = migrateFrom(15)
     @Test fun from16() = migrateFrom(16)
     @Test fun from17() = migrateFrom(17)
+    @Test fun from18() = migrateFrom(18)
 
     /** Das aktuelle Schema muss exakt zum Datenmodell passen (Grundlage für das nächste Update). */
     @Test fun currentSchemaMatches() = migrateFrom(current)

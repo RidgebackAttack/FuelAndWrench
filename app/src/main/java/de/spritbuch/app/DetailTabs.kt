@@ -293,9 +293,15 @@ fun VehicleDetailContent(
 ) {
     val repo = LocalContext.current.repo
     val scope = rememberCoroutineScope()
-    val tabs = listOf(str(R.string.tab_overview), str(R.string.tab_refuels_short), str(R.string.tab_service), str(R.string.tab_costs))
+    val ctx = LocalContext.current
+    // Sichtbare Reiter laut Einstellungen; Übersicht immer
+    val keys = remember { Tabs.ALL.filter { Prefs(ctx).showsTab(it) } }
     val expenses by repo.expenses(vehicleId).collectAsStateWithLifecycle(emptyList())
-    val pager = rememberPagerState { tabs.size }
+    val trips by repo.trips(vehicleId).collectAsStateWithLifecycle(emptyList())
+    val pager = rememberPagerState { keys.size }
+    fun keyAt(i: Int) = keys.getOrElse(i) { Tabs.OVERVIEW }
+    val tab = keyAt(pager.currentPage)
+    fun open(key: String) { keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { pager.animateScrollToPage(it) } } }
     val importServices = rememberServiceImporter(vehicleId, vehicle, snackbar)
     val importCosts = rememberCostImporter(vehicleId, vehicle, snackbar)
     val tireSets by repo.tireSets(vehicleId).collectAsStateWithLifecycle(emptyList())
@@ -308,7 +314,6 @@ fun VehicleDetailContent(
     val dotColor = MaterialTheme.colorScheme.primary
     val distances = remember(refuels) { distancesSincePrevious(refuels) }
     val refuelYears = remember(v, refuels, stats, distances) { if (v == null) emptyList() else groupRefuelsByYear(v, refuels, stats, distances) }
-    val ctx = LocalContext.current
     var serviceFilter by remember(vehicleId) { mutableStateOf(ServiceFilter.load(ctx, vehicleId)) }
     // Suchbegriffe je Reiter (nur für diese Sitzung, nicht gespeichert)
     var serviceQuery by remember(vehicleId) { mutableStateOf("") }
@@ -316,7 +321,7 @@ fun VehicleDetailContent(
     // Lupe in der Kopfzeile (nur bei Service und Kosten); offen = Kopfzeile wird zum Suchfeld
     var searchOpen by remember(vehicleId) { mutableStateOf(false) }
     val remOpen = remember(vehicleId) { androidx.compose.runtime.mutableStateListOf<String>() }
-    val searchable = pager.currentPage == 2 || pager.currentPage == 3
+    val searchable = tab == Tabs.SERVICE || tab == Tabs.COSTS
     fun closeSearch() { searchOpen = false; serviceQuery = ""; expenseQuery = "" }
     LaunchedEffect(pager.currentPage) { if (!searchable) closeSearch() }
     androidx.activity.compose.BackHandler(enabled = searchOpen) { closeSearch() }
@@ -326,8 +331,8 @@ fun VehicleDetailContent(
         topBar = {
             if (searchOpen && searchable) TopAppBar(
                 title = {
-                    val q = if (pager.currentPage == 2) serviceQuery else expenseQuery
-                    TopBarSearchField(q) { if (pager.currentPage == 2) serviceQuery = it else expenseQuery = it }
+                    val q = if (tab == Tabs.SERVICE) serviceQuery else expenseQuery
+                    TopBarSearchField(q) { if (tab == Tabs.SERVICE) serviceQuery = it else expenseQuery = it }
                 },
                 navigationIcon = {
                     IconButton(onClick = { closeSearch() }) {
@@ -335,8 +340,8 @@ fun VehicleDetailContent(
                     }
                 },
                 actions = {
-                    val q = if (pager.currentPage == 2) serviceQuery else expenseQuery
-                    if (q.isNotEmpty()) IconButton(onClick = { if (pager.currentPage == 2) serviceQuery = "" else expenseQuery = "" }) {
+                    val q = if (tab == Tabs.SERVICE) serviceQuery else expenseQuery
+                    if (q.isNotEmpty()) IconButton(onClick = { if (tab == Tabs.SERVICE) serviceQuery = "" else expenseQuery = "" }) {
                         Icon(Icons.Default.Close, contentDescription = str(R.string.search_clear))
                     }
                 },
@@ -347,8 +352,8 @@ fun VehicleDetailContent(
                     if (searchable) IconButton(onClick = { searchOpen = true }) {
                         Icon(Icons.Default.Search, contentDescription = str(R.string.search_hint))
                     }
-                    when (pager.currentPage) {
-                        0 -> {
+                    when (tab) {
+                        Tabs.OVERVIEW -> {
                             if (v != null && FuelPrices.typeFor(v.defaultFuelType) != null && Prefs(ctx).showPrices) {
                                 IconButton(onClick = { nav.navigate("prices/$vehicleId") }) {
                                     Icon(Icons.Default.Euro, contentDescription = str(R.string.prices_cd))
@@ -358,7 +363,7 @@ fun VehicleDetailContent(
                                 Icon(Icons.Default.BarChart, contentDescription = str(R.string.statistics))
                             }
                         }
-                        1 -> {
+                        Tabs.REFUELS -> {
                             IconButton(onClick = { nav.navigate("map/$vehicleId") }) {
                                 Icon(Icons.Default.Map, contentDescription = str(R.string.map))
                             }
@@ -366,11 +371,14 @@ fun VehicleDetailContent(
                                 Icon(Icons.Default.FileUpload, contentDescription = str(R.string.cd_spritmonitor_import))
                             }
                         }
-                        2 -> IconButton(onClick = importServices) {
+                        Tabs.SERVICE -> IconButton(onClick = importServices) {
                             Icon(Icons.Default.FileUpload, contentDescription = str(R.string.cd_service_import))
                         }
-                        3 -> IconButton(onClick = importCosts) {
+                        Tabs.COSTS -> IconButton(onClick = importCosts) {
                             Icon(Icons.Default.FileUpload, contentDescription = str(R.string.cd_cost_import))
+                        }
+                        Tabs.TRIPS -> if (trips.isNotEmpty()) IconButton(onClick = { scope.launch { CsvShare.trips(ctx, v ?: return@launch) } }) {
+                            Icon(Icons.Default.FileDownload, contentDescription = str(R.string.trip_export))
                         }
                     }
                     IconButton(onClick = { nav.navigate("vehicleEdit/$vehicleId") }) {
@@ -380,19 +388,21 @@ fun VehicleDetailContent(
             )
         },
         floatingActionButton = {
-            if (pager.currentPage == 2) {
+            if (tab == Tabs.TRIPS) {
+                // Fahrten kommen automatisch aus der OBD-Fahrterkennung
+            } else if (tab == Tabs.SERVICE) {
                 ExtendedFloatingActionButton(
                     onClick = { nav.navigate("serviceEdit/$vehicleId/new") },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(str(R.string.tab_service)) },
                 )
-            } else if (pager.currentPage == 3) {
+            } else if (tab == Tabs.COSTS) {
                 ExtendedFloatingActionButton(
                     onClick = { nav.navigate("expenseEdit/$vehicleId/new") },
                     icon = { Icon(Icons.Default.Payments, contentDescription = null) },
                     text = { Text(str(R.string.expense)) },
                 )
-            } else {
+            } else if (tab == Tabs.REFUELS || Prefs(ctx).showsTab(Tabs.REFUELS)) {
                 val ev = vehicle?.isElectric == true
                 ExtendedFloatingActionButton(
                     onClick = { nav.navigate("refuelEdit/$vehicleId/new") },
@@ -415,18 +425,17 @@ fun VehicleDetailContent(
                 }
             }
             TabRow(selectedTabIndex = pager.currentPage) {
-                val icons = listOf(Icons.Default.Dashboard, Icons.Default.LocalGasStation, Icons.Default.Build, Icons.Default.Payments)
-                tabs.forEachIndexed { i, t ->
+                keys.forEachIndexed { i, key ->
                     Tab(
                         selected = pager.currentPage == i,
                         onClick = { scope.launch { pager.animateScrollToPage(i) } },
                         icon = {
                             // Punkt nur, wenn etwas zu tun ist: Erinnerungen stehen in der Übersicht
-                            BadgedBox(badge = { if (i == 0 && dueTone != null) Badge(containerColor = dueTone) }) {
-                                Icon(icons[i], contentDescription = null)
+                            BadgedBox(badge = { if (key == Tabs.OVERVIEW && dueTone != null) Badge(containerColor = dueTone) }) {
+                                Icon(Tabs.icon(key), contentDescription = null)
                             }
                         },
-                        text = { Text(t, maxLines = 1, style = MaterialTheme.typography.labelMedium, overflow = TextOverflow.Ellipsis) },
+                        text = { Text(Tabs.title(key), maxLines = 1, style = MaterialTheme.typography.labelMedium, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -436,8 +445,8 @@ fun VehicleDetailContent(
                     contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    when (page) {
-                        0 -> {
+                    when (keyAt(page)) {
+                        Tabs.OVERVIEW -> {
                             overviewItems(
                             nav, v, refuels, reminders, services, expenses, stats, currentOdo, fuel, amt, du, cur,
                             onEditOdometer,
@@ -447,15 +456,15 @@ fun VehicleDetailContent(
                                     snackbar.showSnackbar(str(R.string.done_service_created))
                                 }
                             },
-                            openTab = { scope.launch { pager.animateScrollToPage(it) } },
+                            openTab = { open(it) },
                             remOpen = remOpen,
                             )
                             // Fahrzeugdokumente (Fahrzeugschein, Versicherungskarte, aktueller TÜV-Bericht) und Steckbrief
                             specItems(nav, v)
                             documentItems(nav, v, services)
                         }
-                        1 -> refuelItems(nav, v, refuelYears, stats, distances)
-                        2 -> {
+                        Tabs.REFUELS -> refuelItems(nav, v, refuelYears, stats, distances)
+                        Tabs.SERVICE -> {
                             if (Prefs(ctx).showTires) tireSetItems(nav, v, tireSets, services, currentOdo)
                             else item(key = "svc-head") { SectionTitle(str(R.string.service_history)) }
                             serviceItems(nav, v, services, serviceFilter, serviceQuery, lineColor, dotColor) {
@@ -463,7 +472,8 @@ fun VehicleDetailContent(
                                 ServiceFilter.save(ctx, vehicleId, it)
                             }
                         }
-                        3 -> expenseItems(nav, v, expenses, expenseQuery)
+                        Tabs.COSTS -> expenseItems(nav, v, expenses, expenseQuery)
+                        Tabs.TRIPS -> tripItems(v, trips)
                     }
                 }
             }
@@ -486,7 +496,7 @@ private fun LazyListScope.overviewItems(
     cur: String,
     onEditOdometer: () -> Unit,
     onDone: (Reminder) -> Unit,
-    openTab: (Int) -> Unit,
+    openTab: (String) -> Unit,
     remOpen: androidx.compose.runtime.snapshots.SnapshotStateList<String>,
 ) {
     if (v.archived) item {
@@ -620,11 +630,11 @@ private fun LazyListScope.overviewItems(
     if (!v.isElectric) item(key = "oil") { OilCard(v, services, currentOdo) }
     refuels.firstOrNull()?.let { last ->
         item { SectionTitle(str(R.string.last_refuel)) }
-        item(key = "last-refuel") { RefuelCard(v, last, stats.perRefuel[last.id], stats.avg) { openTab(1) } }
+        item(key = "last-refuel") { RefuelCard(v, last, stats.perRefuel[last.id], stats.avg) { openTab(Tabs.REFUELS) } }
     }
     services.firstOrNull()?.let { last ->
         item { SectionTitle(str(R.string.last_service)) }
-        item(key = "last-service") { ServiceCard(v, last) { openTab(2) } }
+        item(key = "last-service") { ServiceCard(v, last) { openTab(Tabs.SERVICE) } }
     }
 }
 

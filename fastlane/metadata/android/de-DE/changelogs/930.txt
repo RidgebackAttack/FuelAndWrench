@@ -1,0 +1,2 @@
+• Fahrtenbuch (neuer Reiter „Fahrten“): Jede per OBD erkannte Fahrt wird mit Zeit, Kilometerständen und Fahrer eingetragen, auf Wunsch mit Start- und Zielort; Export als CSV
+• Reiter frei wählbar: Unter Einstellungen → Darstellung lassen sich Tanken, Service, Kosten und Fahrten ausblenden

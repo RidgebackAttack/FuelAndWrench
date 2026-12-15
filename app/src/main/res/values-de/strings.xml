@@ -945,6 +945,26 @@
     <string name="update_install">Jetzt installieren</string>
     <string name="update_failed">Download fehlgeschlagen. Bitte erneut versuchen.</string>
     <string name="update_bad_file">Die geladene Datei passt nicht zu dieser App und wurde verworfen.</string>
+    <string name="tab_trips">Fahrten</string>
+    <string name="trip_log">Fahrtenbuch</string>
+    <string name="trip_log_info">Jede per OBD erkannte Fahrt wird mit Beginn, Ende und Kilometerständen eingetragen. Für den eigenen Überblick, kein steuerlich anerkanntes Fahrtenbuch.</string>
+    <string name="trip_log_on">Fahrtenbuch führen</string>
+    <string name="trip_driver_default">Fahrer auf diesem Gerät</string>
+    <string name="trip_places">Start- und Zielort speichern</string>
+    <string name="trip_places_info">Position per GPS bei Fahrtbeginn und -ende. Als Adresse, wenn unter Standort die Adresssuche eingeschaltet ist, sonst als Koordinaten. Braucht den Standortzugriff „Immer zulassen“, weil die Fahrterkennung im Hintergrund startet.</string>
+    <string name="trip_places_need_bg">Standortzugriff „Immer zulassen“ fehlt – Orte werden nicht gespeichert. Bitte in den Android-Einstellungen für Fuel &amp; Wrench erlauben.</string>
+    <string name="trip_export">Fahrten exportieren (CSV)</string>
+    <string name="trips_empty_title">Noch keine Fahrten</string>
+    <string name="trips_empty_text">Fahrten erscheinen automatisch, sobald unter Einstellungen → OBD2 das Fahrtenbuch eingeschaltet ist und das Fahrzeug verbunden wird.</string>
+    <string name="trips_month_sum">%1$s · %2$s</string>
+    <string name="trip_driver_is">Fahrer: %1$s</string>
+    <string name="trip_driver">Fahrer</string>
+    <string name="trip_from">Start</string>
+    <string name="trip_to">Ziel</string>
+    <string name="trip_delete_confirm">Zum Entfernen der Fahrt noch einmal auf Löschen tippen.</string>
+    <string name="tabs_title">Reiter</string>
+    <string name="tabs_info">Nicht genutzte Reiter ausblenden. Die Daten bleiben erhalten und werden weiter abgeglichen.</string>
+    <string name="tabs_always">immer sichtbar</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>
@@ -1024,5 +1044,9 @@
     <plurals name="pl_months">
         <item quantity="one">%d Monat</item>
         <item quantity="other">%d Monate</item>
+    </plurals>
+    <plurals name="pl_trips">
+        <item quantity="one">%d Fahrt</item>
+        <item quantity="other">%d Fahrten</item>
     </plurals>
 </resources>

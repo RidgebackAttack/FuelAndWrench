@@ -40,7 +40,7 @@ A vehicle you no longer drive can be **archived**: its data stays, but it no lon
 
 <img src="img/en/02-overview.png" width="300" align="right">
 
-A vehicle has four tabs: **Overview**, **Fuel**, **Service** and **Costs**. The icons at the top lead to fuel prices, statistics and editing.
+A vehicle has up to five tabs: **Overview**, **Fuel**, **Service**, **Costs** and **Trips**. Under **Settings → Appearance → Tabs** you can hide tabs you don't use; the overview always stays, and the data of hidden tabs is kept and synced as before. The icons at the top lead to fuel prices, statistics and editing.
 
 The overview shows what matters right now:
 
@@ -188,6 +188,10 @@ In the overview, a tap **copies** the value, e.g. for the insurer or when orderi
 Under **Settings → OBD2 adapter** you assign a Bluetooth OBD2 adapter (ELM327) to each vehicle and choose what tells the app you are driving – the hands-free kit in the car, e.g. the helmet headset on a motorcycle. Both must be paired in the Android Bluetooth settings first. With **Read odometer automatically** the app reads along about every 90 seconds while driving and once more when you stop; while it does, Android shows a notification.
 
 When you then add a refuel or service entry, the odometer is already filled in and marked **OBD**. If the last value is older than half an hour, the app asks the vehicle when the screen opens (ignition on). **Read again** fetches it anytime; what you type yourself is never overwritten. The app tries the standard odometer first, on BMW F models otherwise the value from the footwell module. It only reads data, and nothing leaves the device. **Test adapter** shows what the adapter can read from your vehicle. The last value read counts as the current odometer right away (reminders, tires, overview) and is synced once when the drive ends; the notification shows it while driving.
+
+### Trip log
+
+With **Keep trip log** under **Settings → OBD2 adapter**, the app enters every detected drive with start, end and odometer readings in the **Trips** tab (the tab is switched on). The driver is the name set under **Driver on this device**; tap a trip to change the driver or places, or to delete it. **Save start and destination** takes the GPS position at the start and end of the drive – as an address if address lookup is enabled under **Location**, otherwise as coordinates. Because trip detection starts in the background, this needs location access **Allow all the time**. The icon at the top exports the trips as CSV. The trip log is for your own overview and is not a tax-compliant logbook; drives without an OBD connection are missing.
 
 <br clear="right">
 
