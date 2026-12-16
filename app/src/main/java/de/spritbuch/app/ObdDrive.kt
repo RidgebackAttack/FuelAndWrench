@@ -157,6 +157,7 @@ class ObdDriveService : Service() {
     private var firstKm: Int? = null
     private var lastKm: Int? = null
     private var startPlace: kotlinx.coroutines.Deferred<String>? = null
+    private var recorder: RouteRecorder? = null
 
     private suspend fun drive() {
         started = System.currentTimeMillis()
@@ -165,6 +166,8 @@ class ObdDriveService : Service() {
         val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
         startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
+        recorder?.stop()
+        recorder = if (TripLog.routeOn(this)) RouteRecorder(this).takeIf { it.start() } else null
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
@@ -210,11 +213,17 @@ class ObdDriveService : Service() {
         CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(id) } }
         // Fahrtenbuch: Zielort noch vor dem Beenden holen (Dienst läuft dafür höchstens ~20 s länger)
         val a = firstKm; val b = lastKm
+        val track = recorder?.stop().orEmpty()
+        recorder = null
         if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
             val from = withTimeoutOrNull(5_000) { startPlace?.await() } ?: ""
             val to = if (TripLog.placesOn(this)) withTimeoutOrNull(20_000) { TripLog.place(this@ObdDriveService) } ?: "" else ""
             val v = repo.db.vehicles().get(id)
-            TripLog.build(v, started, System.currentTimeMillis(), a, b, from, to, Prefs(this).tripDriver)?.let { repo.saveTrip(it) }
+            TripLog.build(v, started, System.currentTimeMillis(), a, b, from, to, Prefs(this).tripDriver)?.let { t ->
+                val withRoute = track.size >= 2
+                if (withRoute) Route.save(this, t.id, track)
+                repo.saveTrip(t.copy(route = withRoute))
+            }
         }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
         firstKm = null; lastKm = null
         running = null
@@ -223,6 +232,7 @@ class ObdDriveService : Service() {
     }
 
     override fun onDestroy() {
+        recorder?.stop(); recorder = null
         session?.close()
         if (running === this) running = null
         scope.cancel()
@@ -232,7 +242,11 @@ class ObdDriveService : Service() {
     private fun startInForeground(id: String) {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.obd_channel), NotificationManager.IMPORTANCE_LOW))
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+        // Standort nur mit Fahrtenbuch-Orten/-Strecke und Freigabe „Immer zulassen“ (sonst verweigert Android den Start)
+        val loc = TripLog.placesOn(this) || TripLog.routeOn(this)
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or (if (loc) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+        } else 0
         ServiceCompat.startForeground(this, NOTIF_ID, notification("", null), type)
     }
 
@@ -307,6 +321,9 @@ object TripLog {
 
     /** Orte nur mit Fahrtenbuch, eingeschalteter Option und Standort „Immer zulassen“ (Dienst startet im Hintergrund). */
     fun placesOn(ctx: Context) = on(ctx) && Prefs(ctx).tripPlaces && hasBackgroundLocation(ctx)
+
+    /** Streckenverlauf: wie Orte, eigener Schalter. */
+    fun routeOn(ctx: Context) = on(ctx) && Prefs(ctx).tripRoute && hasBackgroundLocation(ctx)
 
     /** Aktueller Ort als Adresse (mit Geocoder) oder sonst als Koordinaten; leer, wenn keine Ortung. */
     suspend fun place(ctx: Context): String {

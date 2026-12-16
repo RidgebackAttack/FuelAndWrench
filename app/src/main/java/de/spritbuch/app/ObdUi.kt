@@ -119,16 +119,24 @@ private fun TripLogCard() {
     val prefs = remember { Prefs(ctx) }
     var on by remember { mutableStateOf(prefs.tripLog) }
     var places by remember { mutableStateOf(prefs.tripPlaces) }
+    var route by remember { mutableStateOf(prefs.tripRoute) }
     var driver by remember { mutableStateOf(prefs.tripDriver) }
     var background by remember { mutableStateOf(TripLog.hasBackgroundLocation(ctx)) }
     // Erst „genauer Standort“, dann „Immer zulassen“ – Android verlangt die Reihenfolge
     val bgLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         background = TripLog.hasBackgroundLocation(ctx)
-        places = background; prefs.tripPlaces = background
+        if (!background) { places = false; prefs.tripPlaces = false; route = false; prefs.tripRoute = false }
     }
     val fineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (LocationHelper.hasPermission(ctx)) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-        else { places = false; prefs.tripPlaces = false }
+        else { places = false; prefs.tripPlaces = false; route = false; prefs.tripRoute = false }
+    }
+    fun askLocation() = when {
+        background -> Unit
+        !LocationHelper.hasPermission(ctx) -> fineLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+        )
+        else -> bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
     }
     // Nach Rückkehr aus den Android-Einstellungen den Stand neu prüfen
     LifecycleResumeEffect(Unit) { background = TripLog.hasBackgroundLocation(ctx); onPauseOrDispose { } }
@@ -150,23 +158,19 @@ private fun TripLogCard() {
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 LabeledSwitch(str(R.string.trip_places), places && background) { want ->
-                    if (!want) { places = false; prefs.tripPlaces = false }
-                    else {
-                        places = true; prefs.tripPlaces = true
-                        when {
-                            background -> Unit
-                            !LocationHelper.hasPermission(ctx) -> fineLauncher.launch(
-                                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                            )
-                            else -> bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                        }
-                    }
+                    places = want; prefs.tripPlaces = want
+                    if (want) askLocation()
+                }
+                LabeledSwitch(str(R.string.trip_route), route && background) { want ->
+                    route = want; prefs.tripRoute = want
+                    if (want) askLocation()
                 }
                 Text(
-                    str(if (places && !background) R.string.trip_places_need_bg else R.string.trip_places_info),
+                    str(if ((places || route) && !background) R.string.trip_places_need_bg else R.string.trip_places_info),
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (places && !background) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if ((places || route) && !background) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (route) Text(str(R.string.trip_route_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

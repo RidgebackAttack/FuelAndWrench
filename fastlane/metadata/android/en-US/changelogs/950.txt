@@ -1,0 +1,3 @@
+• Trip log with route (Settings → OBD2 adapter, separate switch): GPS point about every 100 m; mini sketch in the list, map in the opened trip, large and zoomable on tap
+• Trips show duration, odometer readings and average speed
+• Tab labels fit even with five tabs

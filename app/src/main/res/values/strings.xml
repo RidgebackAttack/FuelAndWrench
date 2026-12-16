@@ -967,6 +967,13 @@
     <string name="tabs_always">always visible</string>
     <string name="sync_upload_incomplete">The server did not store the upload completely. Please sync again.</string>
     <string name="sync_log_repaired">Data file on the server was damaged (e.g. upload interrupted) – replaced with this device\'s data</string>
+    <string name="trip_dur_min">%1$d min</string>
+    <string name="trip_dur_h">%1$d h %2$d min</string>
+    <string name="trip_avg">Ø %1$d %2$s</string>
+    <string name="trip_map_open">Open map</string>
+    <string name="trip_no_route">No route recorded for this trip.</string>
+    <string name="trip_route">Record route</string>
+    <string name="trip_route_info">During the drive a GPS point is saved about every 100 m. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

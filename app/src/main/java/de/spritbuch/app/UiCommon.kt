@@ -156,6 +156,7 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
         composable("settings/{section}") { SettingsScreen(nav, it.arguments?.getString("section")) }
         composable("about") { AboutScreen(nav) }
         composable("map/{vehicleId}") { MapScreen(nav, it.arguments?.getString("vehicleId") ?: "") }
+        composable("tripMap/{id}") { TripMapScreen(nav, it.arguments?.getString("id") ?: "") }
         composable("prices/{vehicleId}") { PricesScreen(nav, it.arguments?.getString("vehicleId") ?: "") }
         composable("services/{vehicleId}") { ServiceTimelineScreen(nav, it.arguments?.getString("vehicleId") ?: "") }
         composable("tireSetEdit/{vehicleId}/{id}") {

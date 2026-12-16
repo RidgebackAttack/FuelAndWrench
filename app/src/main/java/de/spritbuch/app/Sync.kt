@@ -197,6 +197,7 @@ object SyncManager {
         dav.ensureDir("")
         dav.ensureDir("photos")
         dav.ensureDir(AttachmentStore.DIR)
+        dav.ensureDir(Route.DIR)
         val db = ctx.repo.db
         val crypt = Crypt(dav, prefs) { SyncLog.add(ctx, "${now().dateTime()} – $it") }
         crypt.prepare()
@@ -299,8 +300,9 @@ object SyncManager {
                     merged.expenses.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
                     merged.vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.documentList().flatMap { it.files } },
             )
+            val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
             if (reupload) prefs.reuploadFiles = false
-            details = str(R.string.sync_log_details, down, up, photos.second + files.second, photos.first + files.first) +
+            details = str(R.string.sync_log_details, down, up, photos.second + files.second + routes.second, photos.first + files.first + routes.first) +
                 (if (purged > 0) " · " + str(R.string.sync_log_purged, purged) else "") +
                 (if (unreadable.isNotEmpty()) " · " + str(R.string.e2e_unreadable, unreadable.joinToString(", ")) else "")
             ReminderChecker.checkAll(ctx)
@@ -385,6 +387,52 @@ object SyncManager {
             }
         }
         prefs.uploadedAttachments = uploaded
+        return nUp to nDown
+    }
+
+    /**
+     * Streckenverläufe des Fahrtenbuchs: eine kleine Datei je Fahrt, einmal hochgeladen; fehlende werden geholt.
+     * Gelöschte Fahrten: Strecke auch auf dem Server und lokal entfernen.
+     */
+    private fun syncRoutes(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, trips: List<Trip>): Pair<Int, Int> {
+        var nUp = 0
+        var nDown = 0
+        val uploaded = prefs.uploadedRoutes.toMutableSet()
+        for (t in trips) {
+            if (!t.route || !prefs.shows(t.vehicleId)) continue
+            val name = Route.name(t.id)
+            val remote = Route.DIR + "/" + name
+            val file = Route.file(ctx, t.id)
+            if (t.deleted) {
+                if (name in uploaded) { dav.delete(remote); uploaded -= name }
+                Route.delete(ctx, t.id)
+                continue
+            }
+            if (file.exists()) {
+                if (name in uploaded && !reupload) continue
+                if (reupload || dav.head(remote) == 404) {
+                    val code = putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type("text/plain"))
+                    if (code !in 200..299) continue
+                    nUp++
+                }
+                uploaded += name
+            } else {
+                val got = dav.get(remote)
+                val body = got.body
+                if (got.code in 200..299 && body != null) {
+                    val plain = try {
+                        crypt.open(body, name)
+                    } catch (e: SyncCrypto.WrongPassword) {
+                        DebugLog.info("Sync: Strecke $name nicht lesbar")
+                        continue
+                    }
+                    file.writeBytes(plain)
+                    uploaded += name
+                    nDown++
+                }
+            }
+        }
+        prefs.uploadedRoutes = uploaded
         return nUp to nDown
     }
 

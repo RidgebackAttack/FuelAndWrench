@@ -17,6 +17,8 @@
     <!-- Kilometerstand während der Fahrt mitlesen (läuft nur, solange Freisprecheinrichtung/Headset verbunden ist) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Nur Fahrtenbuch mit Orten/Strecke: Standort während der Fahrt -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <application
         android:name=".App"
@@ -52,7 +54,7 @@
         <service
             android:name=".ObdDriveService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice" />
+            android:foregroundServiceType="connectedDevice|location" />
         <receiver
             android:name=".ObdTriggerReceiver"
             android:exported="true">

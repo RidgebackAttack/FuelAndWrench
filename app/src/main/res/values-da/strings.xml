@@ -967,6 +967,13 @@
     <string name="tabs_always">altid synlig</string>
     <string name="sync_upload_incomplete">Serveren gemte ikke filen fuldstændigt. Synkronisér igen.</string>
     <string name="sync_log_repaired">Datafilen på serveren var beskadiget (fx afbrudt upload) – erstattet med denne enheds data</string>
+    <string name="trip_dur_min">%1$d min</string>
+    <string name="trip_dur_h">%1$d t %2$d min</string>
+    <string name="trip_avg">Ø %1$d %2$s</string>
+    <string name="trip_map_open">Åbn kort</string>
+    <string name="trip_no_route">Der er ikke optaget en rute for denne tur.</string>
+    <string name="trip_route">Optag rute</string>
+    <string name="trip_route_info">Under kørslen gemmes et GPS-punkt cirka hver 100 m. Ruten er en nøjagtig bevægelsesprofil: den bliver på dine enheder og din egen synkroniseringsserver (krypteret med end-to-end-kryptering). GPS bruger lidt batteri under kørslen.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

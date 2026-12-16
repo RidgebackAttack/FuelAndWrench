@@ -63,3 +63,39 @@ class TripLogTest {
         assertTrue(p.showsTab(Tabs.COSTS) && p.showsTab(Tabs.TRIPS))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RouteTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Test fun polylineRoundTrip() {
+        val pts = listOf(GeoPt(54.78431, 9.43961), GeoPt(54.79012, 9.42005), GeoPt(54.80177, 9.41023), GeoPt(-33.8688, 151.2093))
+        val back = Route.decode(Route.encode(pts))
+        assertEquals(pts.size, back.size)
+        pts.zip(back).forEach { (a, b) -> assertEquals(a.lat, b.lat, 1e-5); assertEquals(a.lon, b.lon, 1e-5) }
+    }
+
+    @Test fun straightLineIsSimplified() {
+        // 30 Punkte auf einer Geraden → nur Anfang und Ende bleiben; Knick bleibt erhalten
+        val line = (0..29).map { GeoPt(54.0 + it * 0.001, 9.0) }
+        assertEquals(2, Route.simplify(line).size)
+        val bend = line + (1..10).map { GeoPt(54.029, 9.0 + it * 0.001) }
+        assertEquals(3, Route.simplify(bend).size)
+    }
+
+    @Test fun saveLoadDelete() {
+        Route.save(ctx, "trip-x", listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.02), GeoPt(54.03, 9.0)))
+        assertEquals(3, Route.load(ctx, "trip-x")!!.size)
+        Route.delete(ctx, "trip-x")
+        assertNull(Route.load(ctx, "trip-x"))
+    }
+
+    @Test fun durationAndAverage() {
+        val v = Vehicle(id = "d", name = "x")
+        val t = Trip(vehicleId = "d", startTime = 0, endTime = 41 * 60_000L, startKm = 100, endKm = 138)
+        assertEquals("41 min · Ø 56 km/h", tripDuration(v, t))
+        val long = t.copy(endTime = 72 * 60_000L)
+        assertTrue(tripDuration(v, long).startsWith("1 h 12 min"))
+    }
+}

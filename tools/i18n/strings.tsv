@@ -1006,3 +1006,10 @@ tabs_info	Hide tabs you don't use. The data is kept and synced as before.	Nicht 
 tabs_always	always visible	immer sichtbar	altid synlig
 sync_upload_incomplete	The server did not store the upload completely. Please sync again.	Der Server hat die Datei nicht vollständig gespeichert. Bitte erneut abgleichen.	Serveren gemte ikke filen fuldstændigt. Synkronisér igen.
 sync_log_repaired	Data file on the server was damaged (e.g. upload interrupted) – replaced with this device's data	Datendatei auf dem Server war beschädigt (z. B. abgebrochener Upload) – mit den Daten dieses Geräts ersetzt	Datafilen på serveren var beskadiget (fx afbrudt upload) – erstattet med denne enheds data
+trip_dur_min	%1$d min	%1$d min	%1$d min
+trip_dur_h	%1$d h %2$d min	%1$d h %2$d min	%1$d t %2$d min
+trip_avg	Ø %1$d %2$s	Ø %1$d %2$s	Ø %1$d %2$s
+trip_map_open	Open map	Karte öffnen	Åbn kort
+trip_no_route	No route recorded for this trip.	Für diese Fahrt ist keine Strecke aufgezeichnet.	Der er ikke optaget en rute for denne tur.
+trip_route	Record route	Streckenverlauf aufzeichnen	Optag rute
+trip_route_info	During the drive a GPS point is saved about every 100 m. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.	Während der Fahrt wird etwa alle 100 m ein GPS-Punkt gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.	Under kørslen gemmes et GPS-punkt cirka hver 100 m. Ruten er en nøjagtig bevægelsesprofil: den bliver på dine enheder og din egen synkroniseringsserver (krypteret med end-to-end-kryptering). GPS bruger lidt batteri under kørslen.

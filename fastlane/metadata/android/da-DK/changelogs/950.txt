@@ -1,0 +1,3 @@
+• Kørebog med rute (Indstillinger → OBD2-adapter, egen kontakt): GPS-punkt cirka hver 100 m; miniskitse i listen, kort i den åbnede tur, stort og med zoom ved tryk
+• Ture viser varighed, kilometertal og gennemsnitshastighed
+• Fanetekster passer også med fem faner

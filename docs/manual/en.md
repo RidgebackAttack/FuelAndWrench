@@ -193,6 +193,8 @@ When you then add a refuel or service entry, the odometer is already filled in a
 
 With **Keep trip log** under **Settings → OBD2 adapter**, the app enters every detected drive with start, end and odometer readings in the **Trips** tab (the tab is switched on). The driver is the name set under **Driver on this device**; tap a trip to change the driver or places, or to delete it. **Save start and destination** takes the GPS position at the start and end of the drive – as an address if address lookup is enabled under **Location**, otherwise as coordinates. Because trip detection starts in the background, this needs location access **Allow all the time**. The icon at the top exports the trips as CSV. The trip log is for your own overview and is not a tax-compliant logbook; drives without an OBD connection are missing.
 
+**Record route** saves a GPS point about every 100 m during the drive (same "Allow all the time" access). Each trip in the list then shows a small sketch of the route; the opened trip shows it on a map that you tap to open large and zoomable. Each route is synced as its own small file (encrypted with end-to-end encryption) and removed when the trip is deleted. Next to duration and distance, each trip shows the average speed.
+
 <br clear="right">
 
 ## Motorcycle and seasonal registration

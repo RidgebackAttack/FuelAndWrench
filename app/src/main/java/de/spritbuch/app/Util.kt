@@ -420,6 +420,14 @@ class Prefs(ctx: Context) {
     var tripPlaces: Boolean
         get() = sp.getBoolean("tripPlaces", false)
         set(v) = sp.edit().putBoolean("tripPlaces", v).apply()
+    /** Fahrtenbuch: Streckenverlauf aufzeichnen (alle ~100 m; Standort „Immer zulassen“). */
+    var tripRoute: Boolean
+        get() = sp.getBoolean("tripRoute", false)
+        set(v) = sp.edit().putBoolean("tripRoute", v).apply()
+    /** Hochgeladene Streckendateien. */
+    var uploadedRoutes: Set<String>
+        get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()
+        set(v) = sp.edit().putStringSet("uploadedRoutes", v).apply()
     /** Fahrer, der bei neuen Fahrten von diesem Gerät eingetragen wird. */
     var tripDriver: String
         get() = sp.getString("tripDriver", "") ?: ""

@@ -967,6 +967,13 @@
     <string name="tabs_always">immer sichtbar</string>
     <string name="sync_upload_incomplete">Der Server hat die Datei nicht vollständig gespeichert. Bitte erneut abgleichen.</string>
     <string name="sync_log_repaired">Datendatei auf dem Server war beschädigt (z. B. abgebrochener Upload) – mit den Daten dieses Geräts ersetzt</string>
+    <string name="trip_dur_min">%1$d min</string>
+    <string name="trip_dur_h">%1$d h %2$d min</string>
+    <string name="trip_avg">Ø %1$d %2$s</string>
+    <string name="trip_map_open">Karte öffnen</string>
+    <string name="trip_no_route">Für diese Fahrt ist keine Strecke aufgezeichnet.</string>
+    <string name="trip_route">Streckenverlauf aufzeichnen</string>
+    <string name="trip_route_info">Während der Fahrt wird etwa alle 100 m ein GPS-Punkt gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

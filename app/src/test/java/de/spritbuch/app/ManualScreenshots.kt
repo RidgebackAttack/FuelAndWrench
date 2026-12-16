@@ -176,9 +176,12 @@ class ManualScreenshots {
                 T(1, 17, 0, 14, 9, "Baumarkt, Musterstadt-Süd", "Lindenweg, Musterdorf", "Alex"),
             ).forEachIndexed { i, t ->
                 val start = today - t.d * day + (t.h * 60 + t.m) * 60_000L
+                // Erfundene Strecke (Zickzack um einen Punkt im Nirgendwo des Atlantiks wäre leer – daher Musterkurve)
+                val n = 12
+                Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
                 ctx.repo.db.trips().upsert(
                     Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,
-                        startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver),
+                        startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver, route = i != 2),
                 )
                 km += t.dist
             }

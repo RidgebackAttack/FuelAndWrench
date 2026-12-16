@@ -1,0 +1,3 @@
+• Fahrtenbuch mit Streckenverlauf (Einstellungen → OBD2-Adapter, eigener Schalter): GPS-Punkt etwa alle 100 m; Mini-Skizze in der Liste, Karte in der geöffneten Fahrt, groß und zoombar per Antippen
+• Fahrten zeigen Dauer, Kilometerstände und Durchschnittsgeschwindigkeit
+• Reiter-Beschriftung passt auch bei fünf Reitern

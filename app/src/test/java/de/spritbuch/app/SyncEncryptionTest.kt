@@ -207,4 +207,21 @@ class SyncEncryptionTest {
         assertTrue(r.message, r.ok)
         assertTrue(server.text("spritbuch.json").contains("BMW"))
     }
+
+    @Test fun routeFileIsSyncedAndDeletedWithTrip() {
+        encrypted()
+        Route.save(ctx, "tr1", listOf(GeoPt(54.0, 9.0), GeoPt(54.02, 9.03)))
+        runBlocking { ctx.repo.saveTrip(Trip(id = "tr1", vehicleId = "v1", startTime = 1, endTime = 2, startKm = 10, endKm = 20, route = true)) }
+        assertTrue(sync().ok)
+        assertNotNull(server.files["routes/tr1.poly"])
+        assertTrue("Strecke verschlüsselt", SyncCrypto.isEncrypted(server.files["routes/tr1.poly"]!!))
+        newDevice("geheim-geheim")
+        Route.delete(ctx, "tr1")
+        assertTrue(sync().ok)
+        assertEquals(2, Route.load(ctx, "tr1")!!.size)
+        runBlocking { ctx.repo.deleteTrip("tr1") }
+        prefs.uploadedRoutes = setOf("tr1.poly")
+        assertTrue(sync().ok)
+        assertNull("auf dem Server entfernt", server.files["routes/tr1.poly"])
+    }
 }

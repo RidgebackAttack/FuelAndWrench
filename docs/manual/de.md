@@ -193,6 +193,8 @@ Legen Sie danach eine Betankung oder einen Service-Eintrag an, steht der Kilomet
 
 Mit **Fahrtenbuch führen** unter **Einstellungen → OBD2-Adapter** trägt die App jede erkannte Fahrt mit Beginn, Ende und den Kilometerständen in den Reiter **Fahrten** ein (Reiter wird dabei eingeblendet). Als Fahrer steht der unter **Fahrer auf diesem Gerät** eingetragene Name; tippen Sie eine Fahrt an, um Fahrer oder Orte zu ändern oder die Fahrt zu löschen. **Start- und Zielort speichern** holt bei Fahrtbeginn und -ende die Position per GPS – als Adresse, wenn unter **Standort** die Adresssuche eingeschaltet ist, sonst als Koordinaten. Weil die Fahrterkennung im Hintergrund startet, braucht das den Standortzugriff **Immer zulassen**. Über das Symbol oben exportieren Sie die Fahrten als CSV. Das Fahrtenbuch dient dem eigenen Überblick und ist kein steuerlich anerkanntes Fahrtenbuch; Fahrten ohne OBD-Verbindung fehlen darin.
 
+**Streckenverlauf aufzeichnen** speichert während der Fahrt etwa alle 100 m einen GPS-Punkt (gleiche Freigabe „Immer zulassen“). In der Liste zeigt jede Fahrt dann eine kleine Skizze der Strecke; in der geöffneten Fahrt erscheint sie auf einer Karte, die Sie durch Antippen groß und zoombar öffnen. Jede Strecke wird als eigene kleine Datei abgeglichen (mit Ende-zu-Ende-Verschlüsselung verschlüsselt) und beim Löschen der Fahrt mit entfernt. Neben Dauer und Strecke zeigt jede Fahrt die Durchschnittsgeschwindigkeit.
+
 <br clear="right">
 
 ## Motorrad und Saisonkennzeichen

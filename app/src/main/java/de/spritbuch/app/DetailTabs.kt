@@ -427,17 +427,24 @@ fun VehicleDetailContent(
             }
             TabRow(selectedTabIndex = pager.currentPage) {
                 keys.forEachIndexed { i, key ->
+                    // Eigener Inhalt statt text/icon: ohne die festen Seitenränder des Standard-Reiters passt die
+                    // Beschriftung auch bei fünf Reitern auf schmale Telefone
                     Tab(
                         selected = pager.currentPage == i,
                         onClick = { scope.launch { pager.animateScrollToPage(i) } },
-                        icon = {
-                            // Punkt nur, wenn etwas zu tun ist: Erinnerungen stehen in der Übersicht
-                            BadgedBox(badge = { if (key == Tabs.OVERVIEW && dueTone != null) Badge(containerColor = dueTone) }) {
-                                Icon(Tabs.icon(key), contentDescription = null)
-                            }
-                        },
-                        text = { Text(Tabs.title(key), maxLines = 1, style = MaterialTheme.typography.labelMedium, overflow = TextOverflow.Ellipsis) },
-                    )
+                        modifier = Modifier.height(64.dp),
+                    ) {
+                        // Punkt nur, wenn etwas zu tun ist: Erinnerungen stehen in der Übersicht
+                        BadgedBox(badge = { if (key == Tabs.OVERVIEW && dueTone != null) Badge(containerColor = dueTone) }) {
+                            Icon(Tabs.icon(key), contentDescription = null)
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            Tabs.title(key), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            style = if (keys.size >= 5) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                    }
                 }
             }
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
@@ -474,7 +481,7 @@ fun VehicleDetailContent(
                             }
                         }
                         Tabs.COSTS -> expenseItems(nav, v, expenses, expenseQuery)
-                        Tabs.TRIPS -> tripItems(v, trips)
+                        Tabs.TRIPS -> tripItems(v, trips) { nav.navigate("tripMap/$it") }
                     }
                 }
             }

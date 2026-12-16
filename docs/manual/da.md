@@ -193,6 +193,8 @@ Når du derefter opretter en tankning eller en serviceregistrering, står kilome
 
 Med **Før kørebog** under **Indstillinger → OBD2-adapter** indfører appen hver registreret tur med start, slut og kilometertal under fanen **Ture** (fanen slås til). Som fører står navnet fra **Fører på denne enhed**; tryk på en tur for at ændre fører eller steder eller slette den. **Gem start- og slutsted** henter GPS-positionen ved turens start og slut – som adresse, hvis adresseopslag er slået til under **Placering**, ellers som koordinater. Fordi turregistreringen starter i baggrunden, kræver det placeringsadgang **Tillad altid**. Med ikonet øverst eksporterer du turene som CSV. Kørebogen er til eget overblik og ikke en skattegodkendt kørebog; ture uden OBD-forbindelse mangler.
 
+**Optag rute** gemmer et GPS-punkt cirka hver 100 m under kørslen (samme adgang "Tillad altid"). Hver tur i listen viser så en lille skitse af ruten; den åbnede tur viser den på et kort, som du trykker på for at åbne stort og med zoom. Hver rute synkroniseres som sin egen lille fil (krypteret med end-to-end-kryptering) og fjernes, når turen slettes. Ud over varighed og strækning viser hver tur gennemsnitshastigheden.
+
 <br clear="right">
 
 ## Motorcykel og sæsonindregistrering

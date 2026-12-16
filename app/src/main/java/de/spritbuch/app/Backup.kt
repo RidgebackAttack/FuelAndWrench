@@ -62,6 +62,7 @@ object Backup {
                 data.expenses.filter { !it.deleted }.flatMap { it.attachmentList() } +
                 data.vehicles.filter { !it.deleted }.flatMap { v -> v.documentList().flatMap { it.files } }
             names.distinct().filter { SafeName.ok(it) }.forEach { putFile("${AttachmentStore.DIR}/$it", AttachmentStore.file(ctx, it)) }
+            data.trips.filter { !it.deleted && it.route }.forEach { putFile(Route.DIR + "/" + Route.name(it.id), Route.file(ctx, it.id)) }
             val byId = vehicles.associateBy { it.id }
             put("csv/refuels.csv", Csv.refuels(data.refuels.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
             put("csv/services.csv", Csv.services(data.services.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
@@ -89,6 +90,10 @@ object Backup {
                     name == "backup.json" -> data = json.decodeFromString<SyncData>(zip.readBytes().decodeToString())
                     name.startsWith("photos/") -> {
                         val f = File(File(ctx.filesDir, "photos").apply { mkdirs() }, base)
+                        if (!f.exists()) { f.writeBytes(zip.readBytes()); files++ }
+                    }
+                    name.startsWith(Route.DIR + "/") -> {
+                        val f = File(Route.dir(ctx), SafeName.part(base))
                         if (!f.exists()) { f.writeBytes(zip.readBytes()); files++ }
                     }
                     name.startsWith(AttachmentStore.DIR + "/") -> {
