@@ -132,6 +132,20 @@ class ManualScreenshots {
         step("23-wizard-5") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_rem_km_title)) }
         step("23-wizard-6") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_remset_title)) }
         step("23-wizard-7") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_x_tires)) }
+        // Fahrtenbuch: Liste und geöffnete Fahrt
+        step("24-trips") { demoTrips(); go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips)); waitText("Alex", true) }
+        step("24b-trip-open", idle = false) {
+            rule.onAllNodes(hasText("Hafenstraße", substring = true) and hasClickAction()).onFirst()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            val deadline = System.currentTimeMillis() + 10_000
+            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
+                rule.mainClock.advanceTimeBy(100)
+                looper.idleFor(java.time.Duration.ofMillis(100))
+            }
+            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
+            dialogShot = true
+        }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
@@ -140,6 +154,35 @@ class ManualScreenshots {
         }.onFailure { failed += "fahrzeugakte"; println("Fahrzeugakte: ${it.message}") }
 
         if (failed.isNotEmpty()) println("Handbuch-Screenshots ohne Ergebnis ($lang): $failed")
+    }
+
+    /** Erfundene Fahrten der letzten Tage (Orte und Fahrer ausgedacht). */
+    private fun demoTrips() {
+        val p = Prefs(ctx)
+        p.tripLog = true
+        p.setTabShown(Tabs.TRIPS, true)
+        kotlinx.coroutines.runBlocking {
+            var km = ctx.repo.currentOdometer(DemoData.CAR) - 260
+            val day = 24 * 3600_000L
+            val today = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+            data class T(val d: Int, val h: Int, val m: Int, val min: Int, val dist: Int, val from: String, val to: String, val driver: String)
+            listOf(
+                T(3, 7, 10, 28, 31, "Lindenweg, Musterdorf", "Hafenstraße, Musterstadt", "Alex"),
+                T(3, 15, 40, 33, 31, "Hafenstraße, Musterstadt", "Lindenweg, Musterdorf", "Alex"),
+                T(2, 9, 5, 12, 7, "Lindenweg, Musterdorf", "Marktplatz, Musterdorf", "Sam"),
+                T(2, 10, 20, 11, 7, "Marktplatz, Musterdorf", "Lindenweg, Musterdorf", "Sam"),
+                T(1, 7, 12, 29, 31, "Lindenweg, Musterdorf", "Hafenstraße, Musterstadt", "Alex"),
+                T(1, 16, 2, 41, 38, "Hafenstraße, Musterstadt", "Baumarkt, Musterstadt-Süd", "Alex"),
+                T(1, 17, 0, 14, 9, "Baumarkt, Musterstadt-Süd", "Lindenweg, Musterdorf", "Alex"),
+            ).forEachIndexed { i, t ->
+                val start = today - t.d * day + (t.h * 60 + t.m) * 60_000L
+                ctx.repo.db.trips().upsert(
+                    Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,
+                        startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver),
+                )
+                km += t.dist
+            }
+        }
     }
 
     /** Erfundene Bluetooth-Geräte und OBD-Zuordnung für die Bilder. */
