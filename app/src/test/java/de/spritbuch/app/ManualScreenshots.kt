@@ -133,7 +133,17 @@ class ManualScreenshots {
         step("23-wizard-6") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_remset_title)) }
         step("23-wizard-7") { clickExact(s(R.string.wiz_next)); waitText(s(R.string.wiz_x_tires)) }
         // Fahrtenbuch: Liste und geöffnete Fahrt
-        step("24-trips") { demoTrips(); go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips)); waitText("Alex", true) }
+        step("24-trips") { demoTrips(); go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips)); waitText("Alex", true)
+            // Mini-Karten laden ihre Kacheln im Hintergrund: warten, bis sie da sind, dann neu zeichnen lassen
+            val thumbs = java.io.File(ctx.cacheDir, "routethumbs")
+            val until = System.currentTimeMillis() + 30_000
+            while ((thumbs.listFiles()?.size ?: 0) < 4 && System.currentTimeMillis() < until) {
+                Thread.sleep(300); rule.mainClock.advanceTimeBy(300)
+                org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            }
+            println("Mini-Karten: ${thumbs.listFiles()?.size ?: 0}")
+            rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        }
         step("24b-trip-open", idle = false) {
             rule.onAllNodes(hasText("Hafenstraße", substring = true) and hasClickAction()).onFirst()
                 .performSemanticsAction(SemanticsActions.OnClick)
