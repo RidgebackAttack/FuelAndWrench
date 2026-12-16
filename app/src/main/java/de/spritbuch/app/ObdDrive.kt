@@ -151,7 +151,12 @@ class ObdDriveService : Service() {
             }
             else -> {
                 if (id.isEmpty()) { stopSelf(); return START_NOT_STICKY }
-                startInForeground(id)
+                try {
+                    startInForeground(id)
+                } catch (e: Exception) {
+                    DebugLog.info("OBD: Vordergrund-Dienst abgelehnt: ${e.javaClass.simpleName} ${e.message}")
+                    stopSelf(); return START_NOT_STICKY
+                }
                 gen++
                 val (resume, old) = synchronized(tripLock) {
                     if (!inGrace) false to null
@@ -231,6 +236,8 @@ class ObdDriveService : Service() {
         val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
+        var fails = 0
+        if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
                 runCatching {
@@ -240,9 +247,11 @@ class ObdDriveService : Service() {
                     s?.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) }
                 }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (fails++ < 3) DebugLog.info("OBD: Lesen fehlgeschlagen: ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }.getOrNull()
             }
+            if (km != null && fails > 0) { DebugLog.info("OBD: Lesen klappt wieder"); fails = 0 }
             if (km != null) onRead(km)
             delay(if (km != null) INTERVAL_MS else RETRY_MS)
         }
