@@ -153,3 +153,79 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
         return synchronized(points) { points.toList() }
     }
 }
+
+/**
+ * Kleine Kartenansicht einer Strecke für die Liste: wenige OSM-Kacheln, einmal geladen und mit der
+ * eingezeichneten Strecke als Bild zwischengespeichert (je Fahrt nur einmal Datenverbrauch).
+ */
+object RouteThumbs {
+    private fun dir(ctx: Context) = File(ctx.cacheDir, "routethumbs").apply { mkdirs() }
+    private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), Route.name(tripId) + "_$px.png")
+
+    fun cached(ctx: Context, tripId: String, px: Int): android.graphics.Bitmap? =
+        file(ctx, tripId, px).takeIf { it.isFile }?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path) }.getOrNull() }
+
+    fun delete(ctx: Context, tripId: String) {
+        dir(ctx).listFiles()?.filter { it.name.startsWith(Route.name(tripId) + "_") }?.forEach { it.delete() }
+    }
+
+    private fun wx(lon: Double, z: Int) = (lon + 180.0) / 360.0 * (256.0 * (1 shl z))
+    private fun wy(lat: Double, z: Int): Double {
+        val r = Math.toRadians(lat.coerceIn(-85.0, 85.0))
+        return (1.0 - kotlin.math.ln(kotlin.math.tan(r) + 1.0 / kotlin.math.cos(r)) / PI) / 2.0 * (256.0 * (1 shl z))
+    }
+
+    /** Bild bauen (Netz); null, wenn Kacheln nicht ladbar – dann zeigt die Liste die reine Streckenform. */
+    fun build(ctx: Context, tripId: String, pts: List<GeoPt>, px: Int, lineColor: Int): android.graphics.Bitmap? {
+        if (pts.size < 2) return null
+        var z = 17
+        while (z > 3) {
+            val w = wx(pts.maxOf { it.lon }, z) - wx(pts.minOf { it.lon }, z)
+            val h = wy(pts.minOf { it.lat }, z) - wy(pts.maxOf { it.lat }, z)
+            if (maxOf(w, h) <= px * 0.72) break
+            z--
+        }
+        val cx = (wx(pts.maxOf { it.lon }, z) + wx(pts.minOf { it.lon }, z)) / 2
+        val cy = (wy(pts.minOf { it.lat }, z) + wy(pts.maxOf { it.lat }, z)) / 2
+        val ox = cx - px / 2.0
+        val oy = cy - px / 2.0
+        val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val n = 1 shl z
+        for (tx in kotlin.math.floor(ox / 256).toInt()..kotlin.math.floor((ox + px) / 256).toInt()) {
+            for (ty in kotlin.math.floor(oy / 256).toInt()..kotlin.math.floor((oy + px) / 256).toInt()) {
+                if (ty < 0 || ty >= n) continue
+                val tile = tile(z, ((tx % n) + n) % n, ty) ?: return null
+                c.drawBitmap(tile, (tx * 256 - ox).toFloat(), (ty * 256 - oy).toFloat(), null)
+            }
+        }
+        val d = ctx.resources.displayMetrics.density
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            style = android.graphics.Paint.Style.STROKE; strokeWidth = 3f * d; color = lineColor
+            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        val path = android.graphics.Path()
+        pts.forEachIndexed { i, p ->
+            val x = (wx(p.lon, z) - ox).toFloat(); val y = (wy(p.lat, z) - oy).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        c.drawPath(path, paint)
+        val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        fun mark(p: GeoPt, color: Int) {
+            val x = (wx(p.lon, z) - ox).toFloat(); val y = (wy(p.lat, z) - oy).toFloat()
+            dot.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 4.5f * d, dot)
+            dot.color = color; c.drawCircle(x, y, 3.2f * d, dot)
+        }
+        mark(pts.first(), 0xFF1D9E75.toInt()); mark(pts.last(), 0xFFD85A30.toInt())
+        runCatching { file(ctx, tripId, px).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        return bmp
+    }
+
+    private fun tile(z: Int, x: Int, y: Int): android.graphics.Bitmap? = runCatching {
+        val req = okhttp3.Request.Builder().url("https://tile.openstreetmap.org/$z/$x/$y.png")
+            .header("User-Agent", "FuelAndWrench/${BuildConfig.VERSION_NAME} (Android; github.com/RidgebackAttack/FuelAndWrench)").build()
+        Http.short.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) null else r.body?.bytes()?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+        }
+    }.getOrNull()
+}

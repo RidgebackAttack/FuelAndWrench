@@ -6,6 +6,7 @@ import kotlin.math.cos
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
@@ -142,12 +143,12 @@ private fun TripCard(v: Vehicle, t: Trip, onOpenMap: (String) -> Unit) {
     val pts = rememberRoute(t)
     Card(onClick = { edit = true }, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // Mini-Strecke: nur die Form, ohne Kartenkacheln (kein Datenverbrauch beim Blättern)
+            // Mini-Karte: einmal je Fahrt geladen und zwischengespeichert; bis dahin bzw. offline nur die Streckenform
             Box(
                 Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center,
             ) {
-                if (pts != null) RouteThumb(pts, Modifier.fillMaxSize().padding(6.dp))
+                if (pts != null) MiniMap(t.id, pts)
                 else Icon(Icons.Default.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -166,6 +167,19 @@ private fun TripCard(v: Vehicle, t: Trip, onOpenMap: (String) -> Unit) {
         }
     }
     if (edit) TripEditDialog(v, t, pts, onOpenMap = { edit = false; onOpenMap(t.id) }) { edit = false }
+}
+
+@Composable
+private fun MiniMap(tripId: String, pts: List<GeoPt>) {
+    val ctx = LocalContext.current
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
+    val color = MaterialTheme.colorScheme.primary.toArgb()
+    val img by produceState<androidx.compose.ui.graphics.ImageBitmap?>(RouteThumbs.cached(ctx, tripId, px)?.asImageBitmap(), tripId, pts) {
+        if (value == null) value = withContext(Dispatchers.IO) { RouteThumbs.build(ctx, tripId, pts, px, color) }?.asImageBitmap()
+    }
+    val i = img
+    if (i != null) androidx.compose.foundation.Image(i, contentDescription = null, modifier = Modifier.fillMaxSize())
+    else RouteThumb(pts, Modifier.fillMaxSize().padding(6.dp))
 }
 
 /** Form der Strecke, eingepasst; Start grün, Ziel rot. */

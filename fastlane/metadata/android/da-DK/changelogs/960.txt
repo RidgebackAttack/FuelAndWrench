@@ -1,0 +1,3 @@
+• Kørebog: korte Bluetooth-afbrydelser deler ikke længere turen – den slutter først, når forbindelsen har været væk i 2 minutter
+• Rettet: efter en kort afbrydelse blev resten af turen ikke optaget
+• Minikort i turlisten med rigtig kortbaggrund (hentes én gang pr. tur)

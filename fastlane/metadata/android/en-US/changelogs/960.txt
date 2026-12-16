@@ -1,0 +1,3 @@
+• Trip log: short Bluetooth dropouts no longer split a trip – it ends only after the connection stays gone for 2 minutes
+• Fixed: after a brief disconnect the rest of the drive was not recorded
+• Mini map in the trip list with a real map background (loaded once per trip)

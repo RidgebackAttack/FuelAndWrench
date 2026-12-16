@@ -25,6 +25,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -126,24 +128,53 @@ class ObdDriveService : Service() {
         val id = intent?.getStringExtra(EXTRA_VEHICLE) ?: vehicleId
         when (intent?.action) {
             ACTION_STOP -> {
-                if (loop == null) { stopSelf(); return START_NOT_STICKY }
-                scope.launch {
-                    loop?.cancel()
+                if (loop == null && pendingStop?.isActive != true) { stopSelf(); return START_NOT_STICKY }
+                if (pendingStop?.isActive == true) return START_NOT_STICKY
+                DebugLog.info("OBD: Verbindung getrennt")
+                val myGen = gen
+                synchronized(tripLock) { inGrace = true }
+                pendingStop = scope.launch {
+                    loop?.cancel(); loop = null
                     // Letzte Lesung kurz nach dem Abstellen: die Steuergeräte sind meist noch wach
                     withTimeoutOrNull(10_000) {
-                        session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method); lastKm = it } }
+                        session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method); onKm(it) } }
                     }
-                    finish()
+                    synchronized(tripLock) { recorder?.stop()?.let { track += it }; recorder = null }
+                    endPlace = if (TripLog.placesOn(this@ObdDriveService)) scope.async { TripLog.place(this@ObdDriveService) } else null
+                    // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
+                    delay(GRACE_MS)
+                    val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
+                    withContext(NonCancellable) { saveTrip(snap) }
+                    // Nur beenden, wenn inzwischen keine neue Fahrt begonnen hat
+                    if (gen == myGen) stopService()
                 }
             }
             else -> {
                 if (id.isEmpty()) { stopSelf(); return START_NOT_STICKY }
                 startInForeground(id)
+                gen++
+                val (resume, old) = synchronized(tripLock) {
+                    if (!inGrace) false to null
+                    else { inGrace = false; if (id == vehicleId) true to null else false to snapshot() }
+                }
+                pendingStop?.cancel(); pendingStop = null
+                if (resume) {
+                    DebugLog.info("OBD: Verbindung wieder da – Fahrt geht weiter")
+                    endPlace?.cancel(); endPlace = null
+                    running = this
+                    loop = scope.launch { drive(resume = true) }
+                    return START_NOT_STICKY
+                }
                 if (loop?.isActive == true && id == vehicleId) return START_NOT_STICKY
+                DebugLog.info("OBD: Fahrt beginnt")
                 loop?.cancel()
                 vehicleId = id
                 running = this
-                loop = scope.launch { drive() }
+                loop = scope.launch {
+                    // Anderes Fahrzeug innerhalb der Wartezeit: vorige Fahrt zuerst speichern
+                    old?.let { withContext(NonCancellable) { saveTrip(it) } }
+                    drive(resume = false)
+                }
             }
         }
         return START_NOT_STICKY
@@ -152,22 +183,53 @@ class ObdDriveService : Service() {
     private var session: ObdSession? = null
     private val lock = Mutex()
 
-    // Fahrtenbuch: erster und letzter Stand dieser Fahrt, Startort
+    // Fahrtenbuch: Zustand der laufenden Fahrt (geschützt durch tripLock)
+    private val tripLock = Any()
     private var started = 0L
     private var firstKm: Int? = null
     private var lastKm: Int? = null
+    private var lastAt = 0L
+    private val track = ArrayList<GeoPt>()
     private var startPlace: kotlinx.coroutines.Deferred<String>? = null
+    private var endPlace: kotlinx.coroutines.Deferred<String>? = null
     private var recorder: RouteRecorder? = null
+    /** Verbindung getrennt, Fahrt wartet noch auf eine mögliche Rückkehr. */
+    private var inGrace = false
+    private var pendingStop: Job? = null
+    /** Zählt jeden Start; ein später beendeter Stopp darf eine neuere Fahrt nicht beenden. */
+    @Volatile private var gen = 0
 
-    private suspend fun drive() {
-        started = System.currentTimeMillis()
-        firstKm = null; lastKm = null
+    private class TripSnap(
+        val vehicleId: String, val started: Long, val firstKm: Int?, val lastKm: Int?, val lastAt: Long,
+        val track: List<GeoPt>, val startPlace: kotlinx.coroutines.Deferred<String>?, val endPlace: kotlinx.coroutines.Deferred<String>?,
+    )
+
+    private fun snapshot(): TripSnap {
+        val pts = track.toList() + (recorder?.stop().orEmpty())
+        recorder = null
+        return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace)
+    }
+
+    private fun onKm(km: Int) = synchronized(tripLock) {
+        if (firstKm == null) firstKm = km
+        lastKm = km
+        lastAt = System.currentTimeMillis()
+    }
+
+    private suspend fun drive(resume: Boolean) {
+        if (!resume) synchronized(tripLock) {
+            started = System.currentTimeMillis()
+            firstKm = null; lastKm = null; lastAt = 0L
+            track.clear()
+            endPlace = null
+            startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
+        }
+        synchronized(tripLock) {
+            if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this).takeIf { it.start() }
+        }
         val v = repo.db.vehicles().get(vehicleId)
         val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
-        startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
-        recorder?.stop()
-        recorder = if (TripLog.routeOn(this)) RouteRecorder(this).takeIf { it.start() } else null
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
@@ -184,15 +246,18 @@ class ObdDriveService : Service() {
             if (km != null) onRead(km)
             delay(if (km != null) INTERVAL_MS else RETRY_MS)
         }
-        finish()
+        // Höchstdauer erreicht
+        val snap = synchronized(tripLock) { snapshot() }
+        val myGen = gen
+        withContext(NonCancellable) { saveTrip(snap) }
+        if (gen == myGen) stopService()
     }
 
     private var name = ""
 
     /** Neuer Stand: Mitteilung zeigt ihn, fällige Erinnerungen (z. B. Radschrauben) melden sich gleich. */
     private suspend fun onRead(km: Int) {
-        if (firstKm == null) firstKm = km
-        lastKm = km
+        onKm(km)
         val v = repo.db.vehicles().get(vehicleId)
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, km.toUnitOf(v).dist(v?.distanceUnit ?: "km"))) }
         runCatching { ReminderChecker.check(this, vehicleId) }
@@ -206,26 +271,27 @@ class ObdDriveService : Service() {
             ?.also { ObdReader.remember(this, vehicleId, it, s.method) }
     }
 
-    private suspend fun finish() {
-        session?.close(); session = null
+    /** Fahrt ins Fahrtenbuch und Kilometerstand übernehmen. */
+    private suspend fun saveTrip(st: TripSnap) {
         // Fahrtende: Stand als Kilometerstand des Fahrzeugs übernehmen (einmal synchronisieren statt alle 90 s)
-        val id = vehicleId
-        CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(id) } }
-        // Fahrtenbuch: Zielort noch vor dem Beenden holen (Dienst läuft dafür höchstens ~20 s länger)
-        val a = firstKm; val b = lastKm
-        val track = recorder?.stop().orEmpty()
-        recorder = null
+        CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(st.vehicleId) } }
+        val a = st.firstKm; val b = st.lastKm
         if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
-            val from = withTimeoutOrNull(5_000) { startPlace?.await() } ?: ""
-            val to = if (TripLog.placesOn(this)) withTimeoutOrNull(20_000) { TripLog.place(this@ObdDriveService) } ?: "" else ""
-            val v = repo.db.vehicles().get(id)
-            TripLog.build(v, started, System.currentTimeMillis(), a, b, from, to, Prefs(this).tripDriver)?.let { t ->
-                val withRoute = track.size >= 2
-                if (withRoute) Route.save(this, t.id, track)
+            val from = withTimeoutOrNull(5_000) { st.startPlace?.await() } ?: ""
+            val to = withTimeoutOrNull(20_000) { st.endPlace?.await() } ?: ""
+            val v = repo.db.vehicles().get(st.vehicleId)
+            val end = if (st.lastAt > st.started) st.lastAt else System.currentTimeMillis()
+            TripLog.build(v, st.started, end, a, b, from, to, Prefs(this).tripDriver)?.let { t ->
+                val withRoute = st.track.size >= 2
+                if (withRoute) Route.save(this, t.id, st.track)
                 repo.saveTrip(t.copy(route = withRoute))
+                DebugLog.info("Fahrtenbuch: Fahrt gespeichert (${t.distance} km, ${st.track.size} Streckenpunkte)")
             }
-        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
-        firstKm = null; lastKm = null
+        }.onFailure { DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
+    }
+
+    private fun stopService() {
+        session?.close(); session = null
         running = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -279,6 +345,8 @@ class ObdDriveService : Service() {
         private const val INTERVAL_MS = 90_000L
         private const val RETRY_MS = 30_000L
         private const val MAX_MS = 8 * 3_600_000L
+        /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
+        private const val GRACE_MS = 120_000L
 
         @Volatile private var running: ObdDriveService? = null
 
@@ -305,8 +373,8 @@ class ObdTriggerReceiver : BroadcastReceiver() {
         val ids = ObdPrefs.vehiclesForTrigger(ctx, dev.address)
         if (ids.isEmpty()) return
         when (intent.action) {
-            BluetoothDevice.ACTION_ACL_CONNECTED -> ObdDriveService.start(ctx, ids.first())
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> ObdDriveService.stop(ctx)
+            BluetoothDevice.ACTION_ACL_CONNECTED -> { DebugLog.info("OBD: Auslöser verbunden"); ObdDriveService.start(ctx, ids.first()) }
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> { DebugLog.info("OBD: Auslöser getrennt"); ObdDriveService.stop(ctx) }
         }
     }
 }

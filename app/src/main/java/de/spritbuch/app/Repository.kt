@@ -39,6 +39,7 @@ class Repository(
     suspend fun deleteTrip(id: String) {
         db.trips().get(id)?.let { db.trips().upsert(it.copy(deleted = true, updatedAt = now())) }
         Route.delete(ctx, id)
+        RouteThumbs.delete(ctx, id)
         changed()
     }
     suspend fun getExpense(id: String) = db.expenses().get(id)
