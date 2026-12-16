@@ -381,9 +381,23 @@ class ObdTriggerReceiver : BroadcastReceiver() {
         val dev = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) ?: return
         val ids = ObdPrefs.vehiclesForTrigger(ctx, dev.address)
         if (ids.isEmpty()) return
-        when (intent.action) {
-            BluetoothDevice.ACTION_ACL_CONNECTED -> { DebugLog.info("OBD: Auslöser verbunden"); ObdDriveService.start(ctx, ids.first()) }
-            BluetoothDevice.ACTION_ACL_DISCONNECTED -> { DebugLog.info("OBD: Auslöser getrennt"); ObdDriveService.stop(ctx) }
+        val connected = when (intent.action) {
+            BluetoothDevice.ACTION_ACL_CONNECTED -> true
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> false
+            // Profil-Meldungen (Freisprechen, Audio): nur „verbunden“/„getrennt“, keine Zwischenstände
+            else -> when (intent.getIntExtra(android.bluetooth.BluetoothProfile.EXTRA_STATE, -1)) {
+                android.bluetooth.BluetoothProfile.STATE_CONNECTED -> true
+                android.bluetooth.BluetoothProfile.STATE_DISCONNECTED -> false
+                else -> return
+            }
+        }
+        val via = intent.action?.substringAfterLast('.') ?: ""
+        DebugLog.info("OBD: Auslöser ${if (connected) "verbunden" else "getrennt"} ($via)")
+        // Mehrere Meldungen je Verbinden schaden nicht: ein laufender Dienst ignoriert den zweiten Start.
+        // Beendet wird nur, wenn die ganze Verbindung weg ist – Audio allein trennt sich auch während der Fahrt.
+        when {
+            connected -> ObdDriveService.start(ctx, ids.first())
+            intent.action == BluetoothDevice.ACTION_ACL_DISCONNECTED -> ObdDriveService.stop(ctx)
         }
     }
 }

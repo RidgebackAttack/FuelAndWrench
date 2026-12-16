@@ -1,3 +1,3 @@
 • Fahrtenbuch: Kurze Aussetzer der Bluetooth-Verbindung teilen die Fahrt nicht mehr – die Fahrt endet erst, wenn die Verbindung 2 Minuten weg bleibt
-• Behoben: Nach einem kurzen Verbindungsabbruch wurde die weitere Fahrt nicht aufgezeichnet
+• Fahrterkennung zuverlässiger: startet auch, wenn die Freisprecheinrichtung nur das Freisprech- oder Audioprofil meldet; Verbinden, Trennen und Lesefehler stehen im Fehlerprotokoll
 • Mini-Karte in der Fahrtenliste mit echtem Kartenhintergrund (einmal je Fahrt geladen)

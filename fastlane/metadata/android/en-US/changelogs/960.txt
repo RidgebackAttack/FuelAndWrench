@@ -1,3 +1,3 @@
 • Trip log: short Bluetooth dropouts no longer split a trip – it ends only after the connection stays gone for 2 minutes
-• Fixed: after a brief disconnect the rest of the drive was not recorded
+• More reliable trip detection: also starts when the car kit only reports the hands-free or audio profile; connects, disconnects and read errors are in the debug log
 • Mini map in the trip list with a real map background (loaded once per trip)
