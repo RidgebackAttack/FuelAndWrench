@@ -294,6 +294,7 @@ class ObdDriveService : Service() {
                 val withRoute = st.track.size >= 2
                 if (withRoute) Route.save(this, t.id, st.track)
                 repo.saveTrip(t.copy(route = withRoute))
+                repo.db.trips().get(t.id)?.let { repo.autoMergeTrip(it, Prefs(this).tripMergeMin) }
                 DebugLog.info("Fahrtenbuch: Fahrt gespeichert (${t.distance} km, ${st.track.size} Streckenpunkte)")
             }
         }.onFailure { DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }

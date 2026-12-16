@@ -99,3 +99,47 @@ class RouteTest {
         assertTrue(tripDuration(v, long).startsWith("1 h 12 min"))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TripMergeTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val min = 60_000L
+
+    private fun setup(gapMin: Long): Pair<Trip, Trip> = runBlocking {
+        val repo = ctx.repo
+        repo.db.vehicles().upsert(Vehicle(id = "m1", name = "Kombi"))
+        val a = Trip(id = "a", vehicleId = "m1", startTime = 0, endTime = 3 * min, startKm = 100, endKm = 102,
+            startPlace = "Start A", endPlace = "Ziel A", driver = "Martin", route = true)
+        val b = Trip(id = "b", vehicleId = "m1", startTime = (3 + gapMin) * min, endTime = (3 + gapMin + 50) * min,
+            startKm = 102, endKm = 155, startPlace = "Start B", endPlace = "Ziel B", driver = "Martin", route = true)
+        Route.save(ctx, "a", listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.01)))
+        Route.save(ctx, "b", listOf(GeoPt(54.02, 9.02), GeoPt(54.2, 9.3)))
+        repo.saveTrip(a); repo.saveTrip(b)
+        repo.db.trips().get("a")!! to repo.db.trips().get("b")!!
+    }
+
+    @Test fun shortBreakIsMergedAutomatically() = runBlocking {
+        val (_, b) = setup(16)
+        val m = ctx.repo.autoMergeTrip(b, 30)
+        assertTrue(m.id != "a" && m.id != "b")
+        assertEquals(55, m.distance)
+        assertEquals("Start A", m.startPlace)
+        assertEquals("Ziel B", m.endPlace)
+        assertEquals(16L, m.pauseMinutes)
+        assertEquals(53L, m.driveMinutes)
+        assertEquals(4, Route.load(ctx, m.id)!!.size)
+        assertTrue(ctx.repo.db.trips().get("a")!!.deleted && ctx.repo.db.trips().get("b")!!.deleted)
+        assertEquals(listOf(m.id), ctx.repo.db.trips().forVehicle("m1").map { it.id })
+        assertTrue(tripDuration(Vehicle(id = "m1", name = "x"), m).startsWith("53 min driving · 16 min break · Ø 62"))
+    }
+
+    @Test fun longBreakOrSwitchedOffStaysSeparate() = runBlocking {
+        val (_, b) = setup(45)
+        assertEquals("b", ctx.repo.autoMergeTrip(b, 30).id)
+        assertEquals("b", ctx.repo.autoMergeTrip(b, 0).id)
+        // Von Hand geht es trotzdem
+        val m = ctx.repo.mergeTrips(ctx.repo.previousTrip(b)!!, b)
+        assertEquals(45L, m.pauseMinutes)
+    }
+}

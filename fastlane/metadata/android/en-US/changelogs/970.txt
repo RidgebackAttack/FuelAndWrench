@@ -1,0 +1,2 @@
+• Trip log: breaks up to 30 minutes (adjustable) no longer split a trip – the new trip is added to the previous one, showing the break; the average counts only driving time
+• Trips can be merged by hand with the previous trip

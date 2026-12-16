@@ -974,6 +974,12 @@
     <string name="trip_no_route">Für diese Fahrt ist keine Strecke aufgezeichnet.</string>
     <string name="trip_route">Streckenverlauf aufzeichnen</string>
     <string name="trip_route_info">Während der Fahrt wird etwa alle 100 m ein GPS-Punkt gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.</string>
+    <string name="trip_drive">%1$s Fahrt</string>
+    <string name="trip_pause">%1$s Pause</string>
+    <string name="trip_merge_prev">Mit vorheriger Fahrt vereinen</string>
+    <string name="trip_merge_gap">%1$s davor</string>
+    <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
+    <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

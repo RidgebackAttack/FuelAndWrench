@@ -1013,3 +1013,9 @@ trip_map_open	Open map	Karte öffnen	Åbn kort
 trip_no_route	No route recorded for this trip.	Für diese Fahrt ist keine Strecke aufgezeichnet.	Der er ikke optaget en rute for denne tur.
 trip_route	Record route	Streckenverlauf aufzeichnen	Optag rute
 trip_route_info	During the drive a GPS point is saved about every 100 m. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.	Während der Fahrt wird etwa alle 100 m ein GPS-Punkt gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.	Under kørslen gemmes et GPS-punkt cirka hver 100 m. Ruten er en nøjagtig bevægelsesprofil: den bliver på dine enheder og din egen synkroniseringsserver (krypteret med end-to-end-kryptering). GPS bruger lidt batteri under kørslen.
+trip_drive	%1$s driving	%1$s Fahrt	%1$s kørsel
+trip_pause	%1$s break	%1$s Pause	%1$s pause
+trip_merge_prev	Merge with previous trip	Mit vorheriger Fahrt vereinen	Sammenlæg med forrige tur
+trip_merge_gap	%1$s before	%1$s davor	%1$s før
+trip_merge_min	Breaks belong to the trip up to	Pausen gehören zur Fahrt bis	Pauser hører til turen op til
+trip_merge_info	If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.	Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.	Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.

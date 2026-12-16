@@ -195,6 +195,8 @@ Med **Før kørebog** under **Indstillinger → OBD2-adapter** indfører appen h
 
 **Optag rute** gemmer et GPS-punkt cirka hver 100 m under kørslen (samme adgang "Tillad altid"). Hver tur i listen viser så en lille skitse af ruten; den åbnede tur viser den på et kort, som du trykker på for at åbne stort og med zoom. Hver rute synkroniseres som sin egen lille fil (krypteret med end-to-end-kryptering) og fjernes, når turen slettes. Ud over varighed og strækning viser hver tur gennemsnitshastigheden.
 
+Starter en ny tur med samme køretøj inden for 30 minutter (kan indstilles under **Pauser hører til turen op til**), føjer appen den til den forrige; pausen vises, og gennemsnittet tæller kun køretiden. I en åbnet tur sammenlægger **Sammenlæg med forrige tur** den manuelt med turen før.
+
 <br clear="right">
 
 ## Motorcykel og sæsonindregistrering

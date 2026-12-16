@@ -195,6 +195,8 @@ With **Keep trip log** under **Settings → OBD2 adapter**, the app enters every
 
 **Record route** saves a GPS point about every 100 m during the drive (same "Allow all the time" access). Each trip in the list then shows a small sketch of the route; the opened trip shows it on a map that you tap to open large and zoomable. Each route is synced as its own small file (encrypted with end-to-end encryption) and removed when the trip is deleted. Next to duration and distance, each trip shows the average speed.
 
+If a new trip with the same vehicle starts within 30 minutes (adjustable under **Breaks belong to the trip up to**), the app adds it to the previous one; the break is shown and the average counts only driving time. In an opened trip, **Merge with previous trip** joins it by hand with the trip before it.
+
 <br clear="right">
 
 ## Motorcycle and seasonal registration

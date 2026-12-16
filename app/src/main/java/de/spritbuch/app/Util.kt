@@ -428,6 +428,10 @@ class Prefs(ctx: Context) {
     var uploadedRoutes: Set<String>
         get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedRoutes", v).apply()
+    /** Fahrtenbuch: beginnt innerhalb so vieler Minuten eine neue Fahrt, wird sie an die vorige angehängt (0 = nie). */
+    var tripMergeMin: Int
+        get() = sp.getInt("tripMergeMin", 30)
+        set(v) = sp.edit().putInt("tripMergeMin", v.coerceIn(0, 24 * 60)).apply()
     /** Fahrer, der bei neuen Fahrten von diesem Gerät eingetragen wird. */
     var tripDriver: String
         get() = sp.getString("tripDriver", "") ?: ""

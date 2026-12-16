@@ -1,0 +1,2 @@
+• Kørebog: pauser op til 30 minutter (kan indstilles) deler ikke længere en tur – den nye tur føjes til den forrige med visning af pausen; gennemsnittet tæller kun køretiden
+• Ture kan sammenlægges manuelt med den forrige tur

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -112,15 +113,20 @@ fun LazyListScope.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -
                 Text(dayTrips.first().startTime.dayDate(), style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             }
-            dayTrips.forEach { t -> item(key = "t-" + t.id) { TripCard(v, t, onOpenMap) } }
+            // Vorige Fahrt = nächste in der (neueste zuerst sortierten) Liste
+            dayTrips.forEach { t -> item(key = "t-" + t.id) { TripCard(v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap) } }
         }
     }
 }
 
 /** „41 min · Ø 56 km/h“ – Dauer der Fahrt und Durchschnitt über die Strecke. */
+fun durText(m: Long): String =
+    if (m >= 60) str(R.string.trip_dur_h, (m / 60).toInt(), (m % 60).toInt()) else str(R.string.trip_dur_min, m.toInt())
+
+/** Mit Pause: „53 min Fahrt · 16 min Pause · Ø 62 km/h“ – der Durchschnitt zählt nur die Fahrzeit. */
 fun tripDuration(v: Vehicle?, t: Trip): String {
-    val m = t.minutes
-    val dur = if (m >= 60) str(R.string.trip_dur_h, (m / 60).toInt(), (m % 60).toInt()) else str(R.string.trip_dur_min, m.toInt())
+    val m = t.driveMinutes
+    val dur = if (t.pauseMinutes > 0) str(R.string.trip_drive, durText(m)) + " · " + str(R.string.trip_pause, durText(t.pauseMinutes)) else durText(m)
     if (m <= 0 || t.distance <= 0) return dur
     val speed = (t.distance * 60.0 / m).roundToInt()
     return dur + " · " + str(R.string.trip_avg, speed, if (Units.dist(v) == "mi") "mph" else "km/h")
@@ -137,7 +143,7 @@ fun rememberRoute(t: Trip): List<GeoPt>? {
 }
 
 @Composable
-private fun TripCard(v: Vehicle, t: Trip, onOpenMap: (String) -> Unit) {
+private fun TripCard(v: Vehicle, t: Trip, prev: Trip?, onOpenMap: (String) -> Unit) {
     var edit by remember { mutableStateOf(false) }
     val du = Units.dist(v)
     val pts = rememberRoute(t)
@@ -166,7 +172,7 @@ private fun TripCard(v: Vehicle, t: Trip, onOpenMap: (String) -> Unit) {
             }
         }
     }
-    if (edit) TripEditDialog(v, t, pts, onOpenMap = { edit = false; onOpenMap(t.id) }) { edit = false }
+    if (edit) TripEditDialog(v, t, prev, pts, onOpenMap = { edit = false; onOpenMap(t.id) }) { edit = false }
 }
 
 @Composable
@@ -208,7 +214,7 @@ val ROUTE_END = androidx.compose.ui.graphics.Color(0xFFD85A30)
 
 /** Fahrer und Orte nachtragen oder korrigieren; Fahrt löschen. */
 @Composable
-private fun TripEditDialog(v: Vehicle, t: Trip, pts: List<GeoPt>?, onOpenMap: () -> Unit, onClose: () -> Unit) {
+private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, onOpenMap: () -> Unit, onClose: () -> Unit) {
     val repo = LocalContext.current.repo
     val scope = rememberCoroutineScope()
     var driver by remember { mutableStateOf(t.driver) }
@@ -239,6 +245,31 @@ private fun TripEditDialog(v: Vehicle, t: Trip, pts: List<GeoPt>?, onOpenMap: ()
                 OutlinedTextField(driver, { driver = it }, label = { Text(str(R.string.trip_driver)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(from, { from = it }, label = { Text(str(R.string.trip_from)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(to, { to = it }, label = { Text(str(R.string.trip_to)) }, modifier = Modifier.fillMaxWidth())
+                // Mit der zeitlich vorigen Fahrt vereinen (z. B. nach einer längeren Pause)
+                if (prev != null) {
+                    val gap = ((t.startTime - prev.endTime) / 60_000L).coerceAtLeast(0)
+                    val du = Units.dist(v)
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                            scope.launch { repo.mergeTrips(prev, t.copy(driver = driver.trim(), startPlace = from.trim(), endPlace = to.trim())) }
+                            onClose()
+                        }.padding(vertical = 6.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.CallMerge, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Text(" " + str(R.string.trip_merge_prev), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(
+                            listOf(
+                                (if (dayKey(prev.startTime) != dayKey(t.startTime)) prev.startTime.dayDate() + ", " else "") +
+                                    "${prev.startTime.time()} – ${prev.endTime.time()}",
+                                prev.distance.dist(du),
+                                str(R.string.trip_merge_gap, durText(gap)),
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (confirmDelete) Text(str(R.string.trip_delete_confirm), color = MaterialTheme.colorScheme.error)
             }
         },

@@ -195,6 +195,8 @@ Mit **Fahrtenbuch führen** unter **Einstellungen → OBD2-Adapter** trägt die 
 
 **Streckenverlauf aufzeichnen** speichert während der Fahrt etwa alle 100 m einen GPS-Punkt (gleiche Freigabe „Immer zulassen“). In der Liste zeigt jede Fahrt dann eine kleine Skizze der Strecke; in der geöffneten Fahrt erscheint sie auf einer Karte, die Sie durch Antippen groß und zoombar öffnen. Jede Strecke wird als eigene kleine Datei abgeglichen (mit Ende-zu-Ende-Verschlüsselung verschlüsselt) und beim Löschen der Fahrt mit entfernt. Neben Dauer und Strecke zeigt jede Fahrt die Durchschnittsgeschwindigkeit.
 
+Beginnt innerhalb von 30 Minuten (einstellbar unter **Pausen gehören zur Fahrt bis**) eine neue Fahrt mit demselben Fahrzeug, hängt die App sie an die vorige an; die Pause wird angezeigt, der Durchschnitt zählt nur die Fahrzeit. In einer geöffneten Fahrt vereint **Mit vorheriger Fahrt vereinen** sie von Hand mit der zeitlich davor liegenden Fahrt.
+
 <br clear="right">
 
 ## Motorrad und Saisonkennzeichen

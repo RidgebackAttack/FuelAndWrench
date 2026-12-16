@@ -36,6 +36,47 @@ class Repository(
         changed()
     }
 
+    /** Zeitlich vorige Fahrt desselben Fahrzeugs. */
+    suspend fun previousTrip(t: Trip): Trip? =
+        db.trips().forVehicle(t.vehicleId).filter { it.id != t.id && it.startTime < t.startTime }.maxByOrNull { it.startTime }
+
+    /**
+     * Zwei aufeinanderfolgende Fahrten zu einer vereinen: Beginn/Start von [a], Ende/Ziel von [b], Strecke
+     * aneinandergesetzt, Lücke als Pause. Neue Kennung, damit andere Geräte die neue Strecke sicher abholen.
+     */
+    suspend fun mergeTrips(a: Trip, b: Trip): Trip {
+        val (first, second) = if (a.startTime <= b.startTime) a to b else b to a
+        val gap = (second.startTime - first.endTime).coerceAtLeast(0)
+        val pts = (Route.load(ctx, first.id).orEmpty()) + (Route.load(ctx, second.id).orEmpty())
+        val merged = Trip(
+            vehicleId = first.vehicleId, startTime = first.startTime, endTime = maxOf(first.endTime, second.endTime),
+            startKm = first.startKm, endKm = maxOf(first.endKm, second.endKm),
+            startPlace = first.startPlace.ifBlank { second.startPlace }, endPlace = second.endPlace.ifBlank { first.endPlace },
+            driver = first.driver.ifBlank { second.driver }, pauseMs = first.pauseMs + second.pauseMs + gap,
+            route = pts.size >= 2,
+        )
+        if (merged.route) Route.save(ctx, merged.id, pts)
+        val t = now()
+        db.withTransaction {
+            db.trips().upsert(merged.copy(updatedAt = t))
+            listOf(first, second).forEach { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) }
+        }
+        listOf(first, second).forEach { Route.delete(ctx, it.id); RouteThumbs.delete(ctx, it.id) }
+        changed()
+        return merged
+    }
+
+    /** Neue Fahrt nach kurzer Pause an die vorige anhängen (Einstellung „Pausen gehören zur Fahrt bis …“). */
+    suspend fun autoMergeTrip(t: Trip, maxPauseMin: Int): Trip {
+        if (maxPauseMin <= 0) return t
+        val prev = previousTrip(t) ?: return t
+        val gap = t.startTime - prev.endTime
+        // Nur echte Fortsetzung: kurze Pause und der Kilometerstand passt
+        if (gap < 0 || gap > maxPauseMin * 60_000L || t.startKm + 1 < prev.endKm) return t
+        DebugLog.info("Fahrtenbuch: an vorige Fahrt angehängt (${gap / 60_000} min Pause)")
+        return mergeTrips(prev, t)
+    }
+
     suspend fun deleteTrip(id: String) {
         db.trips().get(id)?.let { db.trips().upsert(it.copy(deleted = true, updatedAt = now())) }
         Route.delete(ctx, id)

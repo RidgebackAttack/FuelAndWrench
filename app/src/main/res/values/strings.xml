@@ -974,6 +974,12 @@
     <string name="trip_no_route">No route recorded for this trip.</string>
     <string name="trip_route">Record route</string>
     <string name="trip_route_info">During the drive a GPS point is saved about every 100 m. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.</string>
+    <string name="trip_drive">%1$s driving</string>
+    <string name="trip_pause">%1$s break</string>
+    <string name="trip_merge_prev">Merge with previous trip</string>
+    <string name="trip_merge_gap">%1$s before</string>
+    <string name="trip_merge_min">Breaks belong to the trip up to</string>
+    <string name="trip_merge_info">If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

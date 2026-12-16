@@ -1,0 +1,2 @@
+• Fahrtenbuch: Pausen bis 30 Minuten (einstellbar) teilen eine Fahrt nicht mehr – die neue Fahrt wird an die vorige angehängt, mit Anzeige der Pause; der Durchschnitt zählt nur die Fahrzeit
+• Fahrten lassen sich von Hand mit der vorigen Fahrt vereinen

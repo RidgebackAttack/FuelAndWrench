@@ -171,6 +171,15 @@ private fun TripLogCard() {
                     color = if ((places || route) && !background) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (route) Text(str(R.string.trip_route_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Kurze Pausen: Fortsetzung derselben Fahrt
+                var merge by remember { mutableStateOf(prefs.tripMergeMin.toString()) }
+                OutlinedTextField(
+                    merge, { s -> merge = s.filter { it.isDigit() }.take(4); merge.toIntOrNull()?.let { prefs.tripMergeMin = it } },
+                    label = { Text(str(R.string.trip_merge_min)) }, suffix = { Text("min") }, singleLine = true,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(str(R.string.trip_merge_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
