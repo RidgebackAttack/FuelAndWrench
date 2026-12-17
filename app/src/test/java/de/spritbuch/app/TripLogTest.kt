@@ -146,6 +146,7 @@ class TripMergeTest {
 }
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class GpsPresetTest {
     @Test fun defaultIsPreviousBehaviour() {
         val p = Prefs(ApplicationProvider.getApplicationContext())
