@@ -87,6 +87,17 @@ class ManualScreenshots {
         step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
     }
 
+    /** Tablet hochkant: zwei Fahrzeuge füllen die Breite. */
+    @Test @Config(qualifiers = "de-w800dp-h1280dp-hdpi") fun germanTablet() {
+        assumeTrue(System.getProperty("fw.manual") == "true")
+        dir = File(System.getProperty("fw.manualDir") ?: "build/manual", "de").apply { mkdirs() }
+        DemoData.seed(db)
+        Prefs(ctx).wizardSeen = true
+        scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
+        waitText(DemoData.CAR_NAME)
+        step("26-tablet-vehicles") { }
+    }
+
     private fun s(id: Int) = ctx.getString(id)
 
     private fun shoot(lang: String) {

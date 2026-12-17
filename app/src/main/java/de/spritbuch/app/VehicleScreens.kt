@@ -149,9 +149,12 @@ fun VehicleListScreen(nav: NavController) {
             val single = wide && activeCount == 1
             val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> androidx.compose.foundation.lazy.grid.GridItemSpan) =
                 { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
+            // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
+            // auf dem Tablet leere Spalten und die Kacheln wirken verloren
+            val maxCols = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 20) / 332).coerceAtLeast(1)
+            val cols = if (!wide || single) 1 else minOf(maxCols, activeCount.coerceAtLeast(1))
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                columns = if (wide && !single) androidx.compose.foundation.lazy.grid.GridCells.Adaptive(320.dp)
-                else androidx.compose.foundation.lazy.grid.GridCells.Fixed(1),
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                 modifier = Modifier.padding(pad),
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -160,6 +160,8 @@ fun VehicleHeroCard(
             Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Quer (ein Fahrzeug): Chips untereinander
+            maxItemsInEachRow = if (horizontal) 1 else Int.MAX_VALUE,
         ) {
             // Verbrauch farbig nach Trend: letzte drei Werte gegen den Gesamtschnitt
             val trend = remember(mine, stats) {
