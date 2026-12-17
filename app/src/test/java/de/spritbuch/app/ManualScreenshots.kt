@@ -152,6 +152,11 @@ class ManualScreenshots {
             go("settings/obd"); waitText(s(R.string.trip_gps_title)); scrollTo(s(R.string.trip_gps_advanced))
         }
         step("21c-obd-gps-advanced") { click(s(R.string.trip_gps_advanced)); scrollTo(s(R.string.trip_gps_advanced_info)) }
+        step("21d-dawarich") {
+            Prefs(ctx).apply { dawarichOn = true; dawarichUrl = "https://dawarich.example.org"; dawarichKey = "demo-key-123"; dawarichEvery = 0 }
+            go("settings"); waitText(s(R.string.set_maintenance))
+            go("settings/obd"); waitText(s(R.string.dw_title)); scrollTo(s(R.string.dw_test))
+        }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }
@@ -183,6 +188,18 @@ class ManualScreenshots {
             repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
             dialogShot = true
         }
+        step("24c-trips-day") {
+            org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
+            Prefs(ctx).tripDayView = true
+            go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips))
+            rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
+        }
+        step("24d-trip-day-map") {
+            val y = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
+            go("tripDay/${DemoData.CAR}/${dayKey(y)}")
+            waitText(s(R.string.trip_drive, "").trim(), true)
+            rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
@@ -194,6 +211,10 @@ class ManualScreenshots {
     }
 
     /** Erfundene Fahrten der letzten Tage (Orte und Fahrer ausgedacht). */
+    private val H = GeoPt(50.000, 8.000)
+    private val W = GeoPt(50.080, 8.110)
+    private val B = GeoPt(50.040, 8.170)
+
     private fun demoTrips() {
         val p = Prefs(ctx)
         p.tripLog = true
@@ -215,7 +236,23 @@ class ManualScreenshots {
                 val start = today - t.d * day + (t.h * 60 + t.m) * 60_000L
                 // Erfundene Strecke (Zickzack um einen Punkt im Nirgendwo des Atlantiks wäre leer – daher Musterkurve)
                 val n = 12
-                Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
+                val chain = mapOf(4 to (H to W), 5 to (W to B), 6 to (B to H))[i]
+                if (chain != null) {
+                    // Gestern: drei aneinander anschließende Fahrten mit Uhrzeiten (Tagesansicht mit Pins);
+                    // in der zweiten ein 6-min-Halt (wie eine zusammengeführte Fahrt)
+                    val (a, b) = chain
+                    val m = 40
+                    val dur = t.min * 60_000L
+                    Route.save(ctx, "demo-trip-$i", (0..m).map { k ->
+                        val f = k.toDouble() / m
+                        val stop = if (i == 5 && k > m / 2) 6 * 60_000L else 0L
+                        GeoPt(
+                            a.lat + (b.lat - a.lat) * f + 0.006 * kotlin.math.sin(f * 9),
+                            a.lon + (b.lon - a.lon) * f + 0.004 * kotlin.math.cos(f * 7),
+                            start + ((dur - if (i == 5) 6 * 60_000L else 0L) * f).toLong() + stop,
+                        )
+                    })
+                } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
                 ctx.repo.db.trips().upsert(
                     Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,
                         startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver, route = i != 2),

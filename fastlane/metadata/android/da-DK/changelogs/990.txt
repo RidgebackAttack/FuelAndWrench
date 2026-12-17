@@ -1,0 +1,7 @@
+• Dawarich: ruter sendes automatisk til egen server, gerne live
+• GPX-eksport pr. tur og dag
+• Dagsvisning: hele dagen som én tur, kort med start, pauser og mål
+• Tidspunkt pr. rutepunkt, niveau "Meget nøjagtig"
+• Turens slut: sidste position som slutpunkt
+• Tankning: kilometertal fra anden enhed (f.eks. navi)
+• Liggende format: indhold side om side

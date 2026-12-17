@@ -1,0 +1,7 @@
+• Dawarich: routes sent to your own server automatically, live if you like
+• GPX export per drive and day
+• Day view: whole day as one trip, map with start, breaks and arrival
+• Time per route point, level "Very accurate"
+• End of drive: last position as end point
+• Refuel: odometer from your other device (e.g. navi)
+• Landscape: content side by side

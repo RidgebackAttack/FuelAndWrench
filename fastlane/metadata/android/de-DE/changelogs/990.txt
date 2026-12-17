@@ -1,0 +1,7 @@
+• Dawarich: Strecken automatisch an den eigenen Server, auf Wunsch live
+• GPX-Export je Fahrt und Tag
+• Tagesansicht: ganzer Tag als eine Fahrt, Karte mit Start, Pausen und Ziel
+• Uhrzeit je Streckenpunkt, Stufe „Sehr genau“
+• Fahrtende: letzte Position als Endpunkt
+• Tanken: km-Stand vom anderen Gerät (z. B. Navi)
+• Querformat: Inhalte nebeneinander
