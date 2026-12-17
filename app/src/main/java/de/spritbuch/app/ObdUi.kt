@@ -243,7 +243,6 @@ private fun GpsSettings(prefs: Prefs) {
             onValueChange = { dist = (it / 25f).roundToInt() * 25 },
             onValueChangeFinished = { prefs.tripGpsDist = dist },
             valueRange = GpsPreset.DIST_MIN.toFloat()..GpsPreset.DIST_MAX.toFloat(),
-            steps = (GpsPreset.DIST_MAX - GpsPreset.DIST_MIN) / 25 - 1,
         )
         Text(str(R.string.trip_gps_sec, sec), style = MaterialTheme.typography.bodyMedium)
         Slider(
@@ -251,7 +250,6 @@ private fun GpsSettings(prefs: Prefs) {
             onValueChange = { sec = it.roundToInt() },
             onValueChangeFinished = { prefs.tripGpsSec = sec },
             valueRange = GpsPreset.SEC_MIN.toFloat()..GpsPreset.SEC_MAX.toFloat(),
-            steps = GpsPreset.SEC_MAX - GpsPreset.SEC_MIN - 1,
         )
         Text(str(R.string.trip_gps_advanced_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
