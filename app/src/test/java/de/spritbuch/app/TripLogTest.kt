@@ -211,7 +211,7 @@ class RouteTimesTest {
         val a = Trip(id = "a", vehicleId = "v", startTime = t0, endTime = t0 + 1_200_000, startKm = 100, endKm = 120)
         val b = Trip(id = "b", vehicleId = "v", startTime = t0 + 2_400_000, endTime = t0 + 3_600_000, startKm = 120, endKm = 140)
         val ra = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.05, 9.05, t0 + 60_000), GeoPt(54.06, 9.06, t0 + 660_000), GeoPt(54.1, 9.1, t0 + 720_000))
-        val rb = listOf(GeoPt(54.1, 9.1, t0 + 2_400_000), GeoPt(54.2, 9.2, t0 + 3_600_000))
+        val rb = (0..20).map { i -> GeoPt(54.1 + i * 0.005, 9.1 + i * 0.005, t0 + 2_400_000 + i * 60_000L) }
         val pins = TripGroup(listOf(b, a), mapOf("a" to ra, "b" to rb)).pins()
         assertEquals(TripPin.Kind.START, pins.first().kind)
         assertEquals(t0, pins.first().time)
