@@ -1,0 +1,2 @@
+• Fahrzeugliste: hochkant wieder untereinander, quer füllen die Kacheln die ganze Breite
+• Ein Fahrzeug quer: Werte untereinander neben dem Bild

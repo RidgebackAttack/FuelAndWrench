@@ -1,0 +1,2 @@
+• Vehicle list: stacked again in portrait, in landscape the cards fill the whole width
+• Single vehicle in landscape: values stacked next to the picture
