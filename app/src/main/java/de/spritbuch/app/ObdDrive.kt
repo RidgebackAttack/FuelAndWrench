@@ -150,11 +150,15 @@ class ObdDriveService : Service() {
                     synchronized(tripLock) {
                         recorder?.let { r ->
                             track += r.stop()
-                            fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let { track += GeoPt(it.latitude, it.longitude) }
+                            fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let {
+                                track += GeoPt(it.latitude, it.longitude, System.currentTimeMillis())
+                                Dawarich.onFix(ctx, it, System.currentTimeMillis())
+                            }
                         }
                         recorder = null
                     }
                     DebugLog.info("Strecke: Endpunkt " + if (fix != null) "erfasst" else "nicht erfasst")
+                    Dawarich.tripEnded(ctx)
                     endPlace = if (TripLog.placesOn(ctx)) scope.async { TripLog.place(ctx, fix) } else null
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
                     delay(GRACE_MS)

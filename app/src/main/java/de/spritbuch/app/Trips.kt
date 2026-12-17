@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -86,12 +87,12 @@ object Tabs {
 }
 
 private fun monthKey(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 100 + it.get(Calendar.MONTH) }
-private fun dayKey(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
+fun dayKey(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let { it.get(Calendar.YEAR) * 1000 + it.get(Calendar.DAY_OF_YEAR) }
 private fun Long.monthLong(): String =
     SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "LLLLyyyy"), appLocale()).format(Date(this))
 
 /** Reiter „Fahrten“: nach Monat und Tag, neueste zuerst; Antippen öffnet Fahrer/Orte zum Bearbeiten. */
-fun Rows.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -> Unit) {
+fun Rows.tripItems(v: Vehicle, trips: List<Trip>, dayView: Boolean = false, onOpenDay: (Int) -> Unit = {}, onOpenMap: (String) -> Unit) {
     if (trips.isEmpty()) {
         item(key = "trips-empty") { EmptyState(Icons.Default.Route, str(R.string.trips_empty_title), str(R.string.trips_empty_text)) }
         return
@@ -107,6 +108,16 @@ fun Rows.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -> Unit) {
                 Text(str(R.string.trips_month_sum, plural(R.plurals.pl_trips, list.size), list.sumOf { it.distance }.dist(du)),
                     style = MaterialTheme.typography.titleSmall)
             }
+        }
+        if (dayView) {
+            list.groupBy { dayKey(it.startTime) }.forEach { (day, dayTrips) ->
+                item(key = "tdv-$day") {
+                    Text(dayTrips.first().startTime.dayDate(), style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+                }
+                item(key = "day-$day", cell = true) { DayCard(v, dayTrips) { onOpenDay(day) } }
+            }
+            return@forEach
         }
         list.groupBy { dayKey(it.startTime) }.forEach { (day, dayTrips) ->
             item(key = "td-$day") {
@@ -211,6 +222,32 @@ fun RouteThumb(pts: List<GeoPt>, modifier: Modifier = Modifier) {
 
 val ROUTE_START = androidx.compose.ui.graphics.Color(0xFF1D9E75)
 val ROUTE_END = androidx.compose.ui.graphics.Color(0xFFD85A30)
+val ROUTE_PAUSE = androidx.compose.ui.graphics.Color(0xFFBA7517)
+
+/** Beschriftete Markierung: Schild mit Text über einem Punkt in der Farbe der Art. */
+private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Float): android.graphics.Bitmap {
+    val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f * density; this.color = fg; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+    val pad = 6f * density
+    val dotR = 6f * density
+    val bar = 4f * density
+    val tw = text.measureText(label)
+    val boxH = text.textSize + 2 * pad
+    val w = (tw + 2 * pad + bar).toInt() + 2
+    val h = (boxH + 4 * density + 2 * dotR).toInt() + 2
+    val bmp = android.graphics.Bitmap.createBitmap(maxOf(w, (2 * dotR).toInt() + 2), h, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val box = android.graphics.RectF(0f, 0f, w - 1f, boxH)
+    val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    fill.color = bg; c.drawRoundRect(box, 6f * density, 6f * density, fill)
+    fill.color = color; c.drawRoundRect(android.graphics.RectF(0f, 0f, bar + 6f * density, boxH), 6f * density, 6f * density, fill)
+    fill.color = bg; c.drawRect(bar, 0f, bar + 6f * density, boxH, fill)
+    c.drawText(label, bar + pad, pad - text.ascent() - (text.descent() + text.ascent() + text.textSize) / 2 + text.textSize / 2 - text.descent() / 2, text)
+    val cx = bmp.width / 2f
+    val cy = h - dotR - 1
+    fill.color = android.graphics.Color.WHITE; c.drawCircle(cx, cy, dotR, fill)
+    fill.color = color; c.drawCircle(cx, cy, dotR - 1.5f * density, fill)
+    return bmp
+}
 
 /** Fahrer und Orte nachtragen oder korrigieren; Fahrt löschen. */
 @Composable
@@ -240,6 +277,16 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
                             Icons.Default.OpenInFull, contentDescription = str(R.string.trip_map_open),
                             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(6.dp)).padding(4.dp).size(18.dp),
                         )
+                    }
+                }
+                if (pts != null) {
+                    val ctx = LocalContext.current
+                    Row(
+                        Modifier.clip(RoundedCornerShape(8.dp)).clickable { scope.launch { Gpx.share(ctx, v, listOf(t)) } }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Text(" " + str(R.string.gpx_share), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 OutlinedTextField(driver, { driver = it }, label = { Text(str(R.string.trip_driver)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -288,9 +335,18 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
     )
 }
 
-/** OSM-Karte mit der Strecke; [interactive] = verschieben/zoomen erlaubt. */
+/**
+ * OSM-Karte mit der Strecke; [interactive] = verschieben/zoomen erlaubt. [segments] = mehrere Fahrten
+ * (Tagesansicht), [pins] = beschriftete Markierungen für Start, Pausen und Ziel.
+ */
 @Composable
-fun RouteMap(pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifier) {
+fun RouteMap(
+    pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifier,
+    segments: List<List<GeoPt>> = listOf(pts), pins: List<TripPin> = emptyList(),
+) {
+    val pinBg = MaterialTheme.colorScheme.surface.toArgb()
+    val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
+    val density = androidx.compose.ui.platform.LocalDensity.current.density
     val ctx = LocalContext.current
     val line = MaterialTheme.colorScheme.primary.toArgb()
     remember {
@@ -328,8 +384,8 @@ fun RouteMap(pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifi
         update = { mv ->
             if (mv.overlays.isNotEmpty()) return@AndroidView
             val geo = pts.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
-            mv.overlays.add(org.osmdroid.views.overlay.Polyline(mv).apply {
-                setPoints(geo)
+            for (seg in segments.filter { it.size >= 2 }) mv.overlays.add(org.osmdroid.views.overlay.Polyline(mv).apply {
+                setPoints(seg.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) })
                 outlinePaint.color = line
                 outlinePaint.strokeWidth = 10f
                 outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
@@ -343,8 +399,29 @@ fun RouteMap(pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifi
                 setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
                 setInfoWindow(null)
             }
-            mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
-            mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
+            if (pins.isEmpty()) {
+                mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
+                mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
+            } else for (pin in pins) {
+                val color = when (pin.kind) {
+                    TripPin.Kind.START -> ROUTE_START
+                    TripPin.Kind.PAUSE -> ROUTE_PAUSE
+                    TripPin.Kind.END -> ROUTE_END
+                }.toArgb()
+                val label = when (pin.kind) {
+                    TripPin.Kind.START -> str(R.string.pin_start, pin.time.time())
+                    TripPin.Kind.PAUSE -> str(R.string.pin_pause, durText(pin.pauseMs / 60_000L))
+                    TripPin.Kind.END -> str(R.string.pin_end, pin.time.time())
+                }
+                mv.overlays.add(org.osmdroid.views.overlay.Marker(mv).apply {
+                    position = org.osmdroid.util.GeoPoint(pin.at.lat, pin.at.lon)
+                    icon = android.graphics.drawable.BitmapDrawable(ctx.resources, pinBitmap(label, color, pinBg, pinText, density))
+                    // Unterkante Mitte = Punkt auf der Strecke
+                    setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
+                    setInfoWindow(null)
+                    title = label
+                })
+            }
             // Pflichthinweis der OpenStreetMap-Lizenz
             mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(10) })
             val zoom = { mv.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPointsSafe(geo).increaseByScale(1.25f), false) }
@@ -372,6 +449,12 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
                     Text(d?.let { (t, v, _) -> "${t.startTime.dayDate()}, ${t.startTime.time()} · ${t.distance.dist(Units.dist(v))}" } ?: "")
                 },
                 navigationIcon = { BackButton(nav) },
+                actions = {
+                    val scope = rememberCoroutineScope()
+                    if (d?.third != null) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, d.second, listOf(d.first)) } }) {
+                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = str(R.string.gpx_share))
+                    }
+                },
             )
         },
     ) { pad ->
@@ -379,7 +462,120 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
         if (pts == null) {
             Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (d == null) "" else str(R.string.trip_no_route)) }
         } else {
-            RouteMap(pts, interactive = true, modifier = Modifier.padding(pad).fillMaxSize())
+            val pins = remember(pts) { TripGroup(listOf(d.first), mapOf(d.first.id to pts)).pins() }
+            RouteMap(pts, interactive = true, modifier = Modifier.padding(pad).fillMaxSize(), pins = pins)
+        }
+    }
+}
+
+/** Ganzer Tag: alle Fahrten auf einer Karte mit Start, Pausen und Ziel; darunter die Einzelfahrten. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun TripDayScreen(nav: androidx.navigation.NavController, vehicleId: String, day: Int) {
+    val ctx = LocalContext.current
+    val v by ctx.repo.vehicle(vehicleId).collectAsStateWithLifecycle(null)
+    val all by ctx.repo.trips(vehicleId).collectAsStateWithLifecycle(emptyList())
+    val trips = remember(all, day) { all.filter { dayKey(it.startTime) == day } }
+    val group by produceState<TripGroup?>(null, trips) {
+        value = if (trips.isEmpty()) null else withContext(Dispatchers.IO) {
+            TripGroup(trips, trips.filter { it.route }.mapNotNull { t -> Route.load(ctx, t.id)?.let { t.id to it } }.toMap())
+        }
+    }
+    val scope = rememberCoroutineScope()
+    val g = group
+    val du = Units.dist(v)
+    androidx.compose.material3.Scaffold(
+        topBar = {
+            androidx.compose.material3.TopAppBar(
+                title = { Text(g?.let { "${it.start.dayDate()} · ${it.distance.dist(du)}" } ?: "") },
+                navigationIcon = { BackButton(nav) },
+                actions = {
+                    if (g != null && g.routes.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, v, trips) } }) {
+                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = str(R.string.gpx_share))
+                    }
+                },
+            )
+        },
+    ) { pad ->
+        if (g == null) return@Scaffold
+        val segs = g.ordered.mapNotNull { g.routes[it.id] }
+        Column(Modifier.padding(pad).fillMaxSize()) {
+            if (segs.isNotEmpty()) {
+                val pins = remember(g) { g.pins() }
+                RouteMap(segs.flatten(), interactive = true, modifier = Modifier.fillMaxWidth().weight(1f), segments = segs, pins = pins)
+            }
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.fillMaxWidth().then(if (segs.isNotEmpty()) Modifier.height(240.dp) else Modifier.weight(1f)),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item { DaySummary(v, g) }
+                val vv = v
+                if (vv != null) g.ordered.reversed().forEach { t ->
+                    item(key = t.id) { TripCard(vv, t, all.getOrNull(all.indexOf(t) + 1)) { nav.navigate("tripMap/$it") } }
+                }
+            }
+        }
+    }
+}
+
+/** „09:12 – 17:40 · 3 Fahrten · 2 h 10 min Fahrt · 1 h 5 min Pause“ */
+@Composable
+private fun DaySummary(v: Vehicle?, g: TripGroup) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("${g.start.time()} – ${g.end.time()} · ${plural(R.plurals.pl_trips, g.trips.size)}", style = MaterialTheme.typography.titleSmall)
+        val parts = listOfNotNull(
+            str(R.string.trip_drive, durText(g.driveMinutes)),
+            g.pauseMinutes.takeIf { it > 0 }?.let { str(R.string.trip_pause, durText(it)) },
+        )
+        Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val from = g.ordered.first().startPlace
+        val to = g.ordered.last().endPlace
+        if (from.isNotBlank() || to.isNotBlank()) Text("${from.ifBlank { "?" }} → ${to.ifBlank { "?" }}", style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Tageskarte in der Liste (Einstellung „Ganzen Tag als eine Fahrt“). */
+@Composable
+private fun DayCard(v: Vehicle, dayTrips: List<Trip>, onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val du = Units.dist(v)
+    val key = remember(dayTrips) { "day-" + dayTrips.joinToString("") { it.id.take(6) + it.updatedAt }.hashCode().toUInt().toString(16) }
+    val g by produceState<TripGroup?>(null, dayTrips) {
+        value = withContext(Dispatchers.IO) {
+            TripGroup(dayTrips, dayTrips.filter { it.route }.mapNotNull { t -> Route.load(ctx, t.id)?.let { t.id to it } }.toMap())
+        }
+    }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                val pts = g?.let { gr -> gr.ordered.mapNotNull { gr.routes[it.id] }.flatten() }
+                if (pts != null && pts.size >= 2) MiniMap(key, pts)
+                else Icon(Icons.Default.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                val sorted = dayTrips.sortedBy { it.startTime }
+                Row {
+                    Text("${sorted.first().startTime.time()} – ${sorted.last().endTime.time()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(dayTrips.sumOf { it.distance }.dist(du), fontWeight = FontWeight.SemiBold)
+                }
+                g?.let { gr ->
+                    val from = gr.ordered.first().startPlace
+                    val to = gr.ordered.last().endPlace
+                    if (from.isNotBlank() || to.isNotBlank()) Text("${from.ifBlank { "?" }} → ${to.ifBlank { "?" }}", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        listOfNotNull(
+                            plural(R.plurals.pl_trips, dayTrips.size),
+                            str(R.string.trip_drive, durText(gr.driveMinutes)),
+                            gr.pauseMinutes.takeIf { it > 0 }?.let { str(R.string.trip_pause, durText(it)) },
+                        ).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

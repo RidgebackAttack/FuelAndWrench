@@ -62,7 +62,10 @@ object Backup {
                 data.expenses.filter { !it.deleted }.flatMap { it.attachmentList() } +
                 data.vehicles.filter { !it.deleted }.flatMap { v -> v.documentList().flatMap { it.files } }
             names.distinct().filter { SafeName.ok(it) }.forEach { putFile("${AttachmentStore.DIR}/$it", AttachmentStore.file(ctx, it)) }
-            data.trips.filter { !it.deleted && it.route }.forEach { putFile(Route.DIR + "/" + Route.name(it.id), Route.file(ctx, it.id)) }
+            data.trips.filter { !it.deleted && it.route }.forEach {
+                putFile(Route.DIR + "/" + Route.name(it.id), Route.file(ctx, it.id))
+                Route.timeFile(ctx, it.id).takeIf { f -> f.isFile }?.let { f -> putFile(Route.DIR + "/" + Route.timeName(it.id), f) }
+            }
             val byId = vehicles.associateBy { it.id }
             put("csv/refuels.csv", Csv.refuels(data.refuels.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
             put("csv/services.csv", Csv.services(data.services.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())

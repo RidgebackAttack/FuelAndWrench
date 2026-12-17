@@ -26,6 +26,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Slider
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -187,6 +191,85 @@ private fun TripLogCard() {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(str(R.string.trip_merge_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var dayView by remember { mutableStateOf(prefs.tripDayView) }
+                LabeledSwitch(str(R.string.trip_day_view), dayView) { dayView = it; prefs.tripDayView = it }
+                Text(str(R.string.trip_day_view_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+    if (on) DawarichCard(route && background)
+}
+
+/** Dawarich: Streckenpunkte dieses Geräts an den eigenen Server – live, in Abständen oder am Fahrtende. */
+@Composable
+private fun DawarichCard(routeOn: Boolean) {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(prefs.dawarichOn) }
+    var url by remember { mutableStateOf(prefs.dawarichUrl) }
+    var key by remember { mutableStateOf(prefs.dawarichKey) }
+    var every by remember { mutableStateOf(prefs.dawarichEvery) }
+    var test by remember { mutableStateOf<String?>(null) }
+    var showKey by remember { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(8.dp))
+                Text(str(R.string.dw_title), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(str(R.string.dw_info), style = MaterialTheme.typography.bodySmall)
+            LabeledSwitch(str(R.string.dw_on), enabled) { enabled = it; prefs.dawarichOn = it }
+            if (enabled && !routeOn) Text(str(R.string.dw_need_route), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            if (enabled) {
+                OutlinedTextField(
+                    url, { url = it; prefs.dawarichUrl = it }, label = { Text(str(R.string.dw_url)) },
+                    placeholder = { Text("https://dawarich.example.org") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+                )
+                OutlinedTextField(
+                    key, { key = it; prefs.dawarichKey = it }, label = { Text(str(R.string.dw_key)) }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None
+                    else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    trailingIcon = {
+                        androidx.compose.material3.IconButton(onClick = { showKey = !showKey }) {
+                            Icon(if (showKey) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = str(R.string.dw_key_show))
+                        }
+                    },
+                )
+                Text(str(R.string.dw_key_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(str(R.string.dw_every), style = MaterialTheme.typography.titleSmall)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0 to R.string.dw_live, 60 to R.string.dw_1min, 120 to R.string.dw_2min, 300 to R.string.dw_5min, -1 to R.string.dw_end).forEach { (sec, label) ->
+                        FilterChip(selected = every == sec, onClick = { every = sec; prefs.dawarichEvery = sec }, label = { Text(str(label)) })
+                    }
+                }
+                Text(
+                    str(if (every == 0) R.string.dw_live_info else R.string.dw_every_info),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { test = str(R.string.dw_testing); scope.launch { test = Dawarich.test(url, key) } }) { Text(str(R.string.dw_test)) }
+                    test?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f)) }
+                }
+                // Stand der Übertragung
+                var status by remember { mutableStateOf("") }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        val waiting = withContext(kotlinx.coroutines.Dispatchers.IO) { Dawarich.pending(ctx) }
+                        val last = prefs.dawarichLastSent
+                        status = listOfNotNull(
+                            if (last > 0) str(R.string.dw_last_sent, last.dateTime()) else str(R.string.dw_never_sent),
+                            waiting.takeIf { it > 0 }?.let { str(R.string.dw_waiting, it) },
+                            prefs.dawarichLastError.takeIf { it.isNotBlank() && waiting > 0 },
+                        ).joinToString(" · ")
+                        kotlinx.coroutines.delay(3_000)
+                    }
+                }
+                Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (status.isNotEmpty() && Dawarich.enabled(ctx)) TextButton(onClick = { Dawarich.kick(ctx) }) { Text(str(R.string.dw_send_now)) }
             }
         }
     }
@@ -201,8 +284,9 @@ private fun GpsSettings(prefs: Prefs) {
     var advanced by rememberSaveable { mutableStateOf(false) }
     val preset = GpsPreset.of(dist, sec)
     Text(str(R.string.trip_gps_title), style = MaterialTheme.typography.titleSmall)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
+            GpsPreset.VERY_EXACT to R.string.trip_gps_very_exact,
             GpsPreset.EXACT to R.string.trip_gps_exact,
             GpsPreset.BALANCED to R.string.trip_gps_balanced,
             GpsPreset.SAVE to R.string.trip_gps_save,
@@ -217,6 +301,7 @@ private fun GpsSettings(prefs: Prefs) {
     Text(
         str(
             when (preset) {
+                GpsPreset.VERY_EXACT -> R.string.trip_gps_very_exact_info
                 GpsPreset.EXACT -> R.string.trip_gps_exact_info
                 GpsPreset.BALANCED -> R.string.trip_gps_balanced_info
                 GpsPreset.SAVE -> R.string.trip_gps_save_info

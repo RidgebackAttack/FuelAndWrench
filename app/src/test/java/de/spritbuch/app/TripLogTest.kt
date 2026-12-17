@@ -175,3 +175,66 @@ class GpsPresetTest {
         assertEquals(GpsPreset.SEC_MAX, p.tripGpsSec)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class RouteTimesTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val t0 = 1_800_000_000_000L
+
+    @Test fun timesRoundTrip() {
+        val ts = listOf(t0, t0 + 5_000, t0 + 65_000, t0 + 3_600_000)
+        assertEquals(ts, Route.decodeTimes(Route.encodeTimes(ts)))
+    }
+
+    @Test fun saveLoadWithTimes() {
+        val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.02, t0 + 60_000), GeoPt(54.03, 9.0, t0 + 120_000))
+        Route.save(ctx, "timed", pts)
+        assertTrue(Route.timeFile(ctx, "timed").isFile)
+        assertEquals(pts, Route.load(ctx, "timed"))
+        Route.delete(ctx, "timed")
+        assertFalse(Route.timeFile(ctx, "timed").exists())
+    }
+
+    @Test fun oldRoutesWithoutTimesStillLoad() {
+        Route.save(ctx, "old", listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.02)))
+        assertFalse(Route.timeFile(ctx, "old").exists())
+        val pts = Route.load(ctx, "old")!!
+        assertFalse(Route.timed(pts))
+        // Zeiten gleichmäßig verteilt
+        val w = Route.withTimes(pts, t0, t0 + 600_000)
+        assertEquals(t0, w.first().t)
+        assertEquals(t0 + 600_000, w.last().t)
+    }
+
+    @Test fun pausesAndPins() {
+        val a = Trip(id = "a", vehicleId = "v", startTime = t0, endTime = t0 + 1_200_000, startKm = 100, endKm = 120)
+        val b = Trip(id = "b", vehicleId = "v", startTime = t0 + 2_400_000, endTime = t0 + 3_600_000, startKm = 120, endKm = 140)
+        val ra = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.05, 9.05, t0 + 60_000), GeoPt(54.06, 9.06, t0 + 660_000), GeoPt(54.1, 9.1, t0 + 720_000))
+        val rb = listOf(GeoPt(54.1, 9.1, t0 + 2_400_000), GeoPt(54.2, 9.2, t0 + 3_600_000))
+        val pins = TripGroup(listOf(b, a), mapOf("a" to ra, "b" to rb)).pins()
+        assertEquals(TripPin.Kind.START, pins.first().kind)
+        assertEquals(t0, pins.first().time)
+        assertEquals(TripPin.Kind.END, pins.last().kind)
+        assertEquals(t0 + 3_600_000, pins.last().time)
+        // 10 min Lücke in Fahrt a, 20 min zwischen a und b
+        assertEquals(listOf(600_000L, 1_200_000L), pins.filter { it.kind == TripPin.Kind.PAUSE }.map { it.pauseMs })
+        val gpx = Gpx.build(null, TripGroup(listOf(a, b), mapOf("a" to ra, "b" to rb)))
+        assertTrue(gpx.contains("<trkpt lat=\"54.000000\" lon=\"9.000000\"><time>"))
+        assertEquals(2, Regex("<trk>").findAll(gpx).count())
+        assertEquals(4, Regex("<wpt ").findAll(gpx).count())
+    }
+
+    @Test fun dawarichFormat() {
+        assertEquals("https://dw.example.org", Dawarich.base(" dw.example.org/ "))
+        assertEquals("http://10.0.0.2:3000", Dawarich.base("http://10.0.0.2:3000"))
+        val f = Dawarich.feature(54.5, 9.25, 1_800_000_000_000L, 4f, 12.0, 13.9f)
+        assertEquals("Feature", f.getString("type"))
+        val c = f.getJSONObject("geometry").getJSONArray("coordinates")
+        assertEquals(9.25, c.getDouble(0), 1e-9)
+        assertEquals(54.5, c.getDouble(1), 1e-9)
+        val p = f.getJSONObject("properties")
+        assertEquals("2027-01-15T08:00:00Z", p.getString("timestamp"))
+        assertEquals(4.0, p.getDouble("horizontal_accuracy"), 1e-9)
+    }
+}

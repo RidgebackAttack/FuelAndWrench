@@ -400,35 +400,43 @@ object SyncManager {
         val uploaded = prefs.uploadedRoutes.toMutableSet()
         for (t in trips) {
             if (!t.route || !prefs.shows(t.vehicleId)) continue
-            val name = Route.name(t.id)
-            val remote = Route.DIR + "/" + name
-            val file = Route.file(ctx, t.id)
+            // Strecke (.poly) und – ab 1.26 – die Uhrzeiten der Punkte (.ptime, fehlt bei älteren Fahrten)
+            val parts = listOf(Route.name(t.id) to Route.file(ctx, t.id), Route.timeName(t.id) to Route.timeFile(ctx, t.id))
             if (t.deleted) {
-                if (name in uploaded) { dav.delete(remote); uploaded -= name }
+                parts.forEach { (name, _) -> if (name in uploaded) { dav.delete(Route.DIR + "/" + name); uploaded -= name } }
                 Route.delete(ctx, t.id)
                 continue
             }
-            if (file.exists()) {
-                if (name in uploaded && !reupload) continue
-                if (reupload || dav.head(remote) == 404) {
-                    val code = putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type("text/plain"))
-                    if (code !in 200..299) continue
-                    nUp++
-                }
-                uploaded += name
-            } else {
-                val got = dav.get(remote)
-                val body = got.body
-                if (got.code in 200..299 && body != null) {
-                    val plain = try {
-                        crypt.open(body, name)
-                    } catch (e: SyncCrypto.WrongPassword) {
-                        DebugLog.info("Sync: Strecke $name nicht lesbar")
-                        continue
+            for ((name, file) in parts) {
+                val remote = Route.DIR + "/" + name
+                val times = name.endsWith(".ptime")
+                if (file.exists()) {
+                    if (name in uploaded && !reupload) continue
+                    if (reupload || dav.head(remote) == 404) {
+                        val code = putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type("text/plain"))
+                        if (code !in 200..299) continue
+                        nUp++
                     }
-                    file.writeBytes(plain)
                     uploaded += name
-                    nDown++
+                } else {
+                    if (times && name in uploaded) continue
+                    val got = dav.get(remote)
+                    val body = got.body
+                    if (got.code in 200..299 && body != null) {
+                        val plain = try {
+                            crypt.open(body, name)
+                        } catch (e: SyncCrypto.WrongPassword) {
+                            DebugLog.info("Sync: Strecke $name nicht lesbar")
+                            continue
+                        }
+                        file.writeBytes(plain)
+                        Route.forget(t.id)
+                        uploaded += name
+                        nDown++
+                    } else if (times && got.code == 404 && System.currentTimeMillis() - t.updatedAt > 3_600_000L) {
+                        // Ältere Fahrt ohne Uhrzeiten: nicht bei jedem Abgleich erneut nachfragen
+                        uploaded += name
+                    }
                 }
             }
         }

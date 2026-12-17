@@ -481,7 +481,7 @@ fun VehicleDetailContent(
                             }
                         }
                         Tabs.COSTS -> expenseItems(nav, v, expenses, expenseQuery)
-                        Tabs.TRIPS -> tripItems(v, trips) { nav.navigate("tripMap/$it") }
+                        Tabs.TRIPS -> tripItems(v, trips, Prefs(ctx).tripDayView, onOpenDay = { nav.navigate("tripDay/$vehicleId/$it") }) { nav.navigate("tripMap/$it") }
                     }
                 }
                 val pagePad = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp)

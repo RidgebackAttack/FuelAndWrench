@@ -1034,3 +1034,39 @@ trip_merge_gap	%1$s before	%1$s davor	%1$s før
 trip_merge_min	Breaks belong to the trip up to	Pausen gehören zur Fahrt bis	Pauser hører til turen op til
 trip_merge_info	If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.	Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.	Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.
 obd_synced_ago	Latest reading from your other device %1$s – please check	Letzter Stand vom anderen Gerät %1$s – bitte prüfen	Seneste stand fra din anden enhed %1$s – kontrollér venligst
+pin_start	Start %1$s	Start %1$s	Start %1$s
+pin_pause	Break %1$s	Pause %1$s	Pause %1$s
+pin_end	Arrival %1$s	Ziel %1$s	Mål %1$s
+gpx_share	Share GPX	GPX teilen	Del GPX
+trip_gps_very_exact	Very accurate	Sehr genau	Meget nøjagtig
+trip_gps_very_exact_info	A point every %1$d m, location continuously. Finest route, e.g. for Dawarich.	Ein Punkt alle %1$d m, Ortung laufend. Feinste Strecke, z. B. für Dawarich.	Et punkt hver %1$d m, løbende placering. Fineste rute, f.eks. til Dawarich.
+trip_day_view	Show the whole day as one trip	Ganzen Tag als eine Fahrt anzeigen	Vis hele dagen som én tur
+trip_day_view_info	The list shows one card per day with total distance, driving and break time. Tapping it opens the day on a map with start, breaks and arrival; the single trips stay below and can still be edited. Only changes the display.	Die Liste zeigt je Tag eine Karte mit Gesamtstrecke, Fahr- und Pausenzeit. Antippen öffnet den Tag auf einer Karte mit Start, Pausen und Ziel; darunter stehen die Einzelfahrten, die sich weiter bearbeiten lassen. Ändert nur die Anzeige.	Listen viser ét kort pr. dag med samlet strækning, køre- og pausetid. Et tryk åbner dagen på et kort med start, pauser og mål; de enkelte ture står nedenunder og kan stadig redigeres. Ændrer kun visningen.
+dw_title	Dawarich	Dawarich	Dawarich
+dw_info	Sends the recorded route points of this device to your own Dawarich server – like a tracking app. Only the device that records sends; synced routes are never sent twice.	Sendet die aufgezeichneten Streckenpunkte dieses Geräts an Ihren eigenen Dawarich-Server – wie eine Tracking-App. Nur das aufzeichnende Gerät sendet; abgeglichene Strecken werden nie doppelt gesendet.	Sender de optagede rutepunkter fra denne enhed til din egen Dawarich-server – som en tracking-app. Kun den optagende enhed sender; synkroniserede ruter sendes aldrig dobbelt.
+dw_on	Send routes to Dawarich	Strecken an Dawarich senden	Send ruter til Dawarich
+dw_need_route	Needs "Record route" above.	Braucht „Streckenverlauf aufzeichnen“ oben.	Kræver "Optag rute" ovenfor.
+dw_url	Server address	Server-Adresse	Serveradresse
+dw_key	API key	API-Schlüssel	API-nøgle
+dw_key_show	Show key	Schlüssel zeigen	Vis nøgle
+dw_key_info	You find the key in Dawarich under your account settings. It stays on this device and is not synced.	Den Schlüssel finden Sie in Dawarich in Ihren Kontoeinstellungen. Er bleibt auf diesem Gerät und wird nicht abgeglichen.	Nøglen finder du i Dawarich under dine kontoindstillinger. Den bliver på denne enhed og synkroniseres ikke.
+dw_every	Send	Senden	Send
+dw_live	Immediately (live)	Sofort (live)	Straks (live)
+dw_1min	1 min	1 min	1 min
+dw_2min	2 min	2 min	2 min
+dw_5min	5 min	5 min	5 min
+dw_end	At the end of the drive	Am Fahrtende	Ved turens slut
+dw_live_info	Each point is sent right after the fix, so Dawarich shows the drive live. Without network the points wait and are sent later. Uses the mobile connection continuously while driving.	Jeder Punkt geht direkt nach der Ortung hinaus – Dawarich zeigt die Fahrt live. Ohne Netz warten die Punkte und werden nachgeschickt. Nutzt während der Fahrt laufend die Mobilfunkverbindung.	Hvert punkt sendes lige efter placeringen – Dawarich viser turen live. Uden netværk venter punkterne og sendes senere. Bruger mobilforbindelsen løbende under kørslen.
+dw_every_info	Points are collected and sent in packages; whatever is left goes at the end of the drive. Without network they wait and are sent later.	Punkte werden gesammelt und paketweise gesendet; der Rest geht am Fahrtende hinaus. Ohne Netz warten sie und werden nachgeschickt.	Punkter samles og sendes i pakker; resten sendes ved turens slut. Uden netværk venter de og sendes senere.
+dw_test	Test connection	Verbindung testen	Test forbindelse
+dw_testing	Testing…	Wird geprüft…	Tester…
+dw_test_ok	Connection works	Verbindung klappt	Forbindelsen virker
+dw_test_key	Server reached, but the API key is not accepted	Server erreicht, aber der API-Schlüssel wird nicht angenommen	Server nået, men API-nøglen accepteres ikke
+dw_test_reachable	Server reached (the key is checked when sending)	Server erreicht (der Schlüssel wird beim Senden geprüft)	Server nået (nøglen kontrolleres ved afsendelse)
+dw_test_missing	Enter server address and API key	Server-Adresse und API-Schlüssel eintragen	Indtast serveradresse og API-nøgle
+dw_err_network	No connection to the server	Keine Verbindung zum Server	Ingen forbindelse til serveren
+dw_err_http	Server answered with error %1$d	Server antwortet mit Fehler %1$d	Serveren svarede med fejl %1$d
+dw_last_sent	Last sent: %1$s	Zuletzt gesendet: %1$s	Sidst sendt: %1$s
+dw_never_sent	Nothing sent yet	Noch nichts gesendet	Intet sendt endnu
+dw_waiting	%1$d points waiting	%1$d Punkte warten	%1$d punkter venter
+dw_send_now	Send now	Jetzt senden	Send nu

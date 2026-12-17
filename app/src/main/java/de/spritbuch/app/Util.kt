@@ -441,6 +441,31 @@ class Prefs(ctx: Context) {
     var tripGpsChargeExact: Boolean
         get() = sp.getBoolean("tripGpsChargeExact", false)
         set(v) = sp.edit().putBoolean("tripGpsChargeExact", v).apply()
+    // Dawarich (selbst betriebener Standortverlauf): Streckenpunkte dieses Geräts senden
+    var dawarichOn: Boolean
+        get() = sp.getBoolean("dawarichOn", false)
+        set(v) = sp.edit().putBoolean("dawarichOn", v).apply()
+    var dawarichUrl: String
+        get() = sp.getString("dawarichUrl", "") ?: ""
+        set(v) = sp.edit().putString("dawarichUrl", v.trim()).apply()
+    /** API-Schlüssel – verschlüsselt abgelegt, wird nicht synchronisiert. */
+    var dawarichKey: String
+        get() = Secrets.open(sp.getString("dawarichKey", "") ?: "")
+        set(v) = sp.edit().putString("dawarichKey", Secrets.seal(v.trim())).apply()
+    /** Senden: 0 = sofort (live), sonst alle n Sekunden, -1 = nur am Fahrtende. */
+    var dawarichEvery: Int
+        get() = sp.getInt("dawarichEvery", 0)
+        set(v) = sp.edit().putInt("dawarichEvery", v).apply()
+    var dawarichLastSent: Long
+        get() = sp.getLong("dawarichLastSent", 0L)
+        set(v) = sp.edit().putLong("dawarichLastSent", v).apply()
+    var dawarichLastError: String
+        get() = sp.getString("dawarichLastError", "") ?: ""
+        set(v) = sp.edit().putString("dawarichLastError", v).apply()
+    /** Fahrtenbuch: alle Fahrten eines Tages als eine anzeigen. */
+    var tripDayView: Boolean
+        get() = sp.getBoolean("tripDayView", false)
+        set(v) = sp.edit().putBoolean("tripDayView", v).apply()
     var tripMergeMin: Int
         get() = sp.getInt("tripMergeMin", 30)
         set(v) = sp.edit().putInt("tripMergeMin", v.coerceIn(0, 24 * 60)).apply()

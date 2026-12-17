@@ -12,8 +12,8 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToLong
 
-/** Punkt einer Streckenaufzeichnung (Grad). */
-data class GeoPt(val lat: Double, val lon: Double)
+/** Punkt einer Streckenaufzeichnung (Grad); [t] = Zeitpunkt in ms (0 = unbekannt, ältere Aufzeichnungen). */
+data class GeoPt(val lat: Double, val lon: Double, val t: Long = 0L)
 
 /**
  * Streckenverlauf einer Fahrt: wird während der OBD-Fahrt alle ~100 m aufgezeichnet, vereinfacht und als
@@ -27,9 +27,15 @@ object Route {
     fun dir(ctx: Context) = File(ctx.filesDir, DIR).apply { mkdirs() }
     fun name(tripId: String) = SafeName.part(tripId) + ".poly"
     fun file(ctx: Context, tripId: String) = File(dir(ctx), name(tripId))
+    /** Uhrzeiten der Punkte in eigener Datei – ältere App-Versionen lesen die .poly-Datei unverändert. */
+    fun timeName(tripId: String) = SafeName.part(tripId) + ".ptime"
+    fun timeFile(ctx: Context, tripId: String) = File(dir(ctx), timeName(tripId))
 
     fun save(ctx: Context, tripId: String, points: List<GeoPt>) {
-        file(ctx, tripId).writeText(encode(simplify(points)))
+        val pts = simplify(points)
+        file(ctx, tripId).writeText(encode(pts))
+        val tf = timeFile(ctx, tripId)
+        if (pts.isNotEmpty() && pts.all { it.t > 0 }) tf.writeText(encodeTimes(pts.map { it.t })) else tf.delete()
         cache.remove(tripId)
     }
 
@@ -40,12 +46,86 @@ object Route {
         cache.get(tripId)?.let { return it }
         val f = file(ctx, tripId)
         if (!f.isFile) return null
-        return runCatching { decode(f.readText()) }.getOrNull()?.takeIf { it.size >= 2 }?.also { cache.put(tripId, it) }
+        val pts = runCatching { decode(f.readText()) }.getOrNull()?.takeIf { it.size >= 2 } ?: return null
+        val times = timeFile(ctx, tripId).takeIf { it.isFile }?.let { runCatching { decodeTimes(it.readText()) }.getOrNull() }
+        val out = if (times != null && times.size == pts.size) pts.mapIndexed { i, p -> p.copy(t = times[i]) } else pts
+        return out.also { cache.put(tripId, it) }
     }
+
+    /** Zwischenspeicher verwerfen (z. B. nachdem der Abgleich die Zeiten nachgeliefert hat). */
+    fun forget(tripId: String) { cache.remove(tripId) }
 
     fun delete(ctx: Context, tripId: String) {
         file(ctx, tripId).delete()
+        timeFile(ctx, tripId).delete()
         cache.remove(tripId)
+    }
+
+    /** Hat die Strecke echte Uhrzeiten (ab Version 1.26)? */
+    fun timed(points: List<GeoPt>) = points.isNotEmpty() && points.all { it.t > 0 }
+
+    /**
+     * Uhrzeiten für ältere Strecken ohne Zeiten: gleichmäßig nach Weg zwischen Beginn und Ende verteilt.
+     * Strecken mit echten Zeiten bleiben unverändert.
+     */
+    fun withTimes(points: List<GeoPt>, start: Long, end: Long): List<GeoPt> {
+        if (timed(points) || points.size < 2) return points
+        val cum = DoubleArray(points.size)
+        for (i in 1 until points.size) cum[i] = cum[i - 1] + meters(points[i - 1], points[i])
+        val total = cum.last().takeIf { it > 0 } ?: return points.mapIndexed { i, p -> p.copy(t = start + (end - start) * i / (points.size - 1)) }
+        return points.mapIndexed { i, p -> p.copy(t = start + ((end - start) * (cum[i] / total)).toLong()) }
+    }
+
+    /** Abstand zweier Punkte in Metern (für kurze Strecken genau genug). */
+    fun meters(a: GeoPt, b: GeoPt): Double {
+        val r = 6_371_000.0
+        val dLat = Math.toRadians(b.lat - a.lat)
+        val dLon = Math.toRadians(b.lon - a.lon)
+        val h = kotlin.math.sin(dLat / 2).let { it * it } +
+            cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * kotlin.math.sin(dLon / 2).let { it * it }
+        return 2 * r * kotlin.math.asin(kotlin.math.sqrt(h.coerceIn(0.0, 1.0)))
+    }
+
+    /**
+     * Pausen innerhalb einer Strecke: Zeitlücken ab [minMs] zwischen zwei Punkten (nur mit echten Zeiten).
+     * 5 min, damit Ampeln und Stau nicht als Pause zählen.
+     */
+    fun pauses(points: List<GeoPt>, minMs: Long = 5 * 60_000L): List<Pair<GeoPt, Long>> =
+        if (!timed(points)) emptyList()
+        else points.zipWithNext().mapNotNull { (a, b) -> (b.t - a.t).takeIf { it >= minMs }?.let { a to it } }
+
+    // Uhrzeiten: Sekunden, als Differenzen im selben Zeichenformat wie die Polyline
+    fun encodeTimes(times: List<Long>): String {
+        val sb = StringBuilder()
+        var prev = 0L
+        for (ms in times) {
+            val s = ms / 1000
+            val v = s - prev
+            prev = s
+            var x = if (v < 0) (v shl 1).inv() else v shl 1
+            while (x >= 0x20) { sb.append(((0x20 or (x and 0x1f).toInt()) + 63).toChar()); x = x shr 5 }
+            sb.append((x + 63).toInt().toChar())
+        }
+        return sb.toString()
+    }
+
+    fun decodeTimes(s: String): List<Long> {
+        val out = ArrayList<Long>()
+        var i = 0
+        var acc = 0L
+        while (i < s.length) {
+            var shift = 0
+            var result = 0L
+            while (true) {
+                val b = s[i++].code - 63
+                result = result or ((b and 0x1f).toLong() shl shift)
+                shift += 5
+                if (b < 0x20) break
+            }
+            acc += if (result and 1L != 0L) (result shr 1).inv() else result shr 1
+            out += acc * 1000
+        }
+        return out
     }
 
     // --- Google-Polyline (5 Nachkommastellen ≈ 1 m) ---
@@ -124,7 +204,7 @@ object Route {
 
 /** Stufen der Streckenaufzeichnung: Punktabstand (m) und Ortungsintervall (s). */
 enum class GpsPreset(val distM: Int, val sec: Int) {
-    EXACT(50, 1), BALANCED(100, 5), SAVE(100, 30);
+    VERY_EXACT(25, 1), EXACT(50, 1), BALANCED(100, 5), SAVE(100, 30);
 
     companion object {
         const val DIST_MIN = 25
@@ -184,7 +264,9 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     override fun onLocationChanged(l: Location) {
         // Ungenaue Ortungen (z. B. nur Funkzelle) verwerfen
         if (l.hasAccuracy() && l.accuracy > 60f) return
-        synchronized(points) { points += GeoPt(l.latitude, l.longitude) }
+        synchronized(points) { points += GeoPt(l.latitude, l.longitude, l.time) }
+        // Dawarich: jeden Punkt in die Warteschlange (nur dieses, das aufzeichnende Gerät sendet)
+        Dawarich.onFix(ctx, l)
     }
 
     @Deprecated("Deprecated in Java")
