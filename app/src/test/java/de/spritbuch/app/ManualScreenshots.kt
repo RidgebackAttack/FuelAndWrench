@@ -71,6 +71,22 @@ class ManualScreenshots {
         step("05-service-dark") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
     }
 
+    /** Querformat (Telefon quer): Liste nebeneinander, ein Fahrzeug, Übersicht und Listen zweispaltig. */
+    @Test @Config(qualifiers = "de-w852dp-h393dp-land-xhdpi") fun germanLandscape() {
+        assumeTrue(System.getProperty("fw.manual") == "true")
+        dir = File(System.getProperty("fw.manualDir") ?: "build/manual", "de").apply { mkdirs() }
+        DemoData.seed(db)
+        DemoData.seedDocuments(ctx, db)
+        Prefs(ctx).wizardSeen = true
+        scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
+        waitText(DemoData.CAR_NAME)
+        step("25-land-vehicles") { }
+        step("25b-land-single") { Prefs(ctx).visibleVehicles = setOf(DemoData.CAR); go("vehicles"); waitText(DemoData.CAR_NAME) }
+        step("25c-land-overview") { Prefs(ctx).visibleVehicles = null; go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)) }
+        step("25d-land-refuels") { click(s(R.string.tab_refuels_short)); waitText("2026", true) }
+        step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
+    }
+
     private fun s(id: Int) = ctx.getString(id)
 
     private fun shoot(lang: String) {

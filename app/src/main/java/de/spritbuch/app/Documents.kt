@@ -123,7 +123,7 @@ private fun docIcon(type: String): ImageVector = when (type) {
 }
 
 /** Dokumente in der Fahrzeugübersicht; der aktuelle TÜV-Bericht kommt aus dem neuesten HU/TÜV-Service-Eintrag. */
-fun LazyListScope.documentItems(nav: NavController, v: Vehicle, services: List<ServiceEntry>) {
+fun Rows.documentItems(nav: NavController, v: Vehicle, services: List<ServiceEntry>) {
     val docs = v.documentList()
     val hu = services.filter { it.category == HU_CATEGORY && it.attachments.isNotBlank() }.maxByOrNull { it.timestamp }
     item(key = "docs-head") {

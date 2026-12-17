@@ -75,8 +75,8 @@ private val ScrimBrush = Brush.verticalGradient(
 
 /** Großes Fahrzeugbild mit Farbverlauf; ohne Foto ein farbiger Verlauf mit Symbol. */
 @Composable
-fun VehicleHero(v: Vehicle, modifier: Modifier = Modifier, overlay: @Composable () -> Unit = {}) {
-    Box(modifier.fillMaxWidth().aspectRatio(LARGE_PHOTO_ASPECT).clip(RoundedCornerShape(16.dp))) {
+fun VehicleHero(v: Vehicle, modifier: Modifier = Modifier, aspect: Float = LARGE_PHOTO_ASPECT, overlay: @Composable () -> Unit = {}) {
+    Box(modifier.fillMaxWidth().aspectRatio(aspect).clip(RoundedCornerShape(16.dp))) {
         if (v.photoVersion > 0) {
             VehiclePhoto(v, Modifier.fillMaxSize(), large = true)
         } else {
@@ -126,7 +126,11 @@ fun StatChip(icon: ImageVector, text: String, warn: Boolean = false, tone: Color
 /** Fahrzeugkarte für die Startliste. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>) {
+fun VehicleHeroCard(
+    nav: NavController, v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>,
+    // Querformat: flacheres Bild (mehrere nebeneinander) bzw. Bild links, Werte rechts (nur ein Fahrzeug)
+    aspect: Float = LARGE_PHOTO_ASPECT, horizontal: Boolean = false,
+) {
     val mine = remember(refuels, v.id) { refuels.filter { it.vehicleId == v.id } }
     val stats = remember(mine, v.batteryCapacity) { StatsCache.get(v.id, mine, v.batteryCapacity) }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -139,7 +143,8 @@ fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, remin
         colors = if (v.archived) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
         else CardDefaults.elevatedCardColors(),
     ) {
-        VehicleHero(v) {
+      val hero = @Composable { m: Modifier ->
+        VehicleHero(v, m, aspect) {
             Column {
                 Text(
                     v.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
@@ -149,6 +154,8 @@ fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, remin
                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
             }
         }
+      }
+      val details = @Composable {
         FlowRow(
             Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -205,6 +212,16 @@ fun VehicleHeroCard(nav: NavController, v: Vehicle, refuels: List<Refuel>, remin
                 modifier = Modifier.clickable { nav.navigate("prices/${v.id}") }.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             )
         }
+      }
+      if (horizontal) {
+          Row(verticalAlignment = Alignment.CenterVertically) {
+              hero(Modifier.weight(1.2f))
+              Column(Modifier.weight(1f)) { details() }
+          }
+      } else {
+          hero(Modifier)
+          details()
+      }
     }
 }
 

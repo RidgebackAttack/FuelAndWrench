@@ -447,13 +447,10 @@ fun VehicleDetailContent(
                     }
                 }
             }
+            val wide = isWide()
             HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { page ->
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    when (keyAt(page)) {
+                fun Rows.pageItems(key: String, part: OverviewPart = OverviewPart.ALL) {
+                    when (key) {
                         Tabs.OVERVIEW -> {
                             overviewItems(
                             nav, v, refuels, reminders, services, expenses, stats, currentOdo, fuel, amt, du, cur,
@@ -466,10 +463,13 @@ fun VehicleDetailContent(
                             },
                             openTab = { open(it) },
                             remOpen = remOpen,
+                            part = part,
                             )
                             // Fahrzeugdokumente (Fahrzeugschein, Versicherungskarte, aktueller TÜV-Bericht) und Steckbrief
-                            specItems(nav, v)
-                            documentItems(nav, v, services)
+                            if (part != OverviewPart.HEAD) {
+                                specItems(nav, v)
+                                documentItems(nav, v, services)
+                            }
                         }
                         Tabs.REFUELS -> refuelItems(nav, v, refuelYears, stats, distances)
                         Tabs.SERVICE -> {
@@ -484,12 +484,35 @@ fun VehicleDetailContent(
                         Tabs.TRIPS -> tripItems(v, trips) { nav.navigate("tripMap/$it") }
                     }
                 }
+                val pagePad = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp)
+                val gap = Arrangement.spacedBy(12.dp)
+                val key = keyAt(page)
+                when {
+                    // Querformat: Übersicht in zwei Spalten (links Bild und Hinweise, rechts Kennzahlen und Rest)
+                    wide && key == Tabs.OVERVIEW -> Row(Modifier.fillMaxSize()) {
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(16.dp, 16.dp, 8.dp, 96.dp), verticalArrangement = gap) {
+                            ListRows(this).pageItems(key, OverviewPart.HEAD)
+                        }
+                        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(8.dp, 16.dp, 16.dp, 96.dp), verticalArrangement = gap) {
+                            ListRows(this).pageItems(key, OverviewPart.REST)
+                        }
+                    }
+                    // Listen: Karten nebeneinander
+                    wide -> androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid(
+                        columns = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells.Fixed(2),
+                        modifier = Modifier.fillMaxSize(), contentPadding = pagePad,
+                        horizontalArrangement = gap, verticalItemSpacing = 12.dp,
+                    ) { GridRows(this).pageItems(key) }
+                    else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = pagePad, verticalArrangement = gap) {
+                        ListRows(this).pageItems(key)
+                    }
+                }
             }
         }
     }
 }
 
-private fun LazyListScope.overviewItems(
+private fun Rows.overviewItems(
     nav: NavController,
     v: Vehicle,
     refuels: List<Refuel>,
@@ -506,7 +529,16 @@ private fun LazyListScope.overviewItems(
     onDone: (Reminder) -> Unit,
     openTab: (String) -> Unit,
     remOpen: androidx.compose.runtime.snapshots.SnapshotStateList<String>,
+    part: OverviewPart = OverviewPart.ALL,
 ) {
+    if (part != OverviewPart.REST) overviewHead(nav, v, refuels, services)
+    if (part != OverviewPart.HEAD) overviewRest(nav, v, refuels, reminders, services, expenses, stats, currentOdo, fuel, amt, du, cur, onEditOdometer, onDone, openTab, remOpen)
+}
+
+/** Querformat: Kopf (Bild, Hinweise) links, Kennzahlen und Rest rechts. */
+enum class OverviewPart { ALL, HEAD, REST }
+
+private fun Rows.overviewHead(nav: NavController, v: Vehicle, refuels: List<Refuel>, services: List<ServiceEntry>) {
     if (v.archived) item {
         Card(
             Modifier.fillMaxWidth(),
@@ -546,6 +578,14 @@ private fun LazyListScope.overviewItems(
     }
     item(key = "tire-season") { TireSeasonBanner(nav, v, services) }
     item(key = "tire-age") { TireAgeWarning(v) }
+}
+
+private fun Rows.overviewRest(
+    nav: NavController, v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>, services: List<ServiceEntry>,
+    expenses: List<Expense>, stats: Stats, currentOdo: Int, fuel: String, amt: String, du: String, cur: String,
+    onEditOdometer: () -> Unit, onDone: (Reminder) -> Unit, openTab: (String) -> Unit,
+    remOpen: androidx.compose.runtime.snapshots.SnapshotStateList<String>,
+) {
     item(key = "kpi") {
         val otherCost = services.sumOf { it.cost } + expenses.sumOf { it.amount }
         KpiSection(v, stats, otherCost, currentOdo, onEditOdometer) {
@@ -671,7 +711,7 @@ fun groupRefuelsByYear(v: Vehicle, refuels: List<Refuel>, stats: Stats, distance
     }
 }
 
-private fun LazyListScope.refuelItems(nav: NavController, v: Vehicle, years: List<RefuelYear>, stats: Stats, distances: Map<String, Int>) {
+private fun Rows.refuelItems(nav: NavController, v: Vehicle, years: List<RefuelYear>, stats: Stats, distances: Map<String, Int>) {
     if (years.isEmpty()) {
         item {
             EmptyState(
@@ -724,7 +764,7 @@ private fun TireSeasonBanner(nav: NavController, v: Vehicle, services: List<Serv
 }
 
 /** Radsätze mit Status (montiert/eingelagert) und letzter Profiltiefe. */
-private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: List<TireSet>, services: List<ServiceEntry>, currentOdo: Int) {
+private fun Rows.tireSetItems(nav: NavController, v: Vehicle, sets: List<TireSet>, services: List<ServiceEntry>, currentOdo: Int) {
     val tireHistory = services.filter { it.category == "Reifen" }
     // Radwechsel können nach der letzten Betankung liegen – dann zählt deren Kilometerstand
     val odoNow = maxOf(currentOdo, services.maxOfOrNull { it.odometer } ?: 0)
@@ -756,7 +796,7 @@ private fun LazyListScope.tireSetItems(nav: NavController, v: Vehicle, sets: Lis
     item(key = "svc-head") { SectionTitle(str(R.string.service_history)) }
 }
 
-private fun LazyListScope.serviceItems(
+private fun Rows.serviceItems(
     nav: NavController,
     v: Vehicle,
     all: List<ServiceEntry>,

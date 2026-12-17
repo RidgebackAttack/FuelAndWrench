@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -142,22 +143,33 @@ fun VehicleListScreen(nav: NavController) {
                 )
             }
         } else {
-            LazyColumn(
+            val wide = isWide()
+            val activeCount = vehicles.count { !it.archived }
+            // Querformat: mehrere Fahrzeuge nebeneinander; nur eins: Bild links, Werte rechts
+            val single = wide && activeCount == 1
+            val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> androidx.compose.foundation.lazy.grid.GridItemSpan) =
+                { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = if (wide && !single) androidx.compose.foundation.lazy.grid.GridCells.Adaptive(320.dp)
+                else androidx.compose.foundation.lazy.grid.GridCells.Fixed(1),
                 modifier = Modifier.padding(pad),
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 update?.takeIf { it.version != dismissedUpdate || installState !is UpdateInstaller.State.Idle }?.let { u ->
-                    item(key = "update") {
+                    item(key = "update", span = full) {
                         UpdateCard(u, installState, onLater = { Prefs(ctx).dismissedUpdate = u.version; dismissedUpdate = u.version })
                     }
                 }
                 val active = vehicles.filter { !it.archived }
                 val archived = vehicles.filter { it.archived }
-                if (active.isEmpty()) item { Text(str(R.string.all_archived)) }
-                items(active, key = { it.id }) { v -> VehicleHeroCard(nav, v, refuels, allReminders) }
+                if (active.isEmpty()) item(span = full) { Text(str(R.string.all_archived)) }
+                gridItems(active, key = { it.id }) { v ->
+                    VehicleHeroCard(nav, v, refuels, allReminders, aspect = if (wide && !single) 2.4f else LARGE_PHOTO_ASPECT, horizontal = single)
+                }
                 if (archived.isNotEmpty()) {
-                    item(key = "archive-header") {
+                    item(key = "archive-header", span = full) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                             Text(
                                 str(R.string.archive_title, archived.size),
@@ -171,9 +183,11 @@ fun VehicleListScreen(nav: NavController) {
                         }
                     }
                     if (showArchived) {
-                        items(archived, key = { it.id }) { v -> VehicleHeroCard(nav, v, refuels, allReminders) }
+                        gridItems(archived, key = { it.id }) { v ->
+                            VehicleHeroCard(nav, v, refuels, allReminders, aspect = if (wide) 2.4f else LARGE_PHOTO_ASPECT)
+                        }
                     } else {
-                        items(archived, key = { it.id }) { v -> ArchivedVehicleRow(nav, v, refuels) }
+                        gridItems(archived, key = { it.id }, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { v -> ArchivedVehicleRow(nav, v, refuels) }
                     }
                 }
             }

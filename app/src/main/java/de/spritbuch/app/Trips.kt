@@ -91,7 +91,7 @@ private fun Long.monthLong(): String =
     SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "LLLLyyyy"), appLocale()).format(Date(this))
 
 /** Reiter „Fahrten“: nach Monat und Tag, neueste zuerst; Antippen öffnet Fahrer/Orte zum Bearbeiten. */
-fun LazyListScope.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -> Unit) {
+fun Rows.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -> Unit) {
     if (trips.isEmpty()) {
         item(key = "trips-empty") { EmptyState(Icons.Default.Route, str(R.string.trips_empty_title), str(R.string.trips_empty_text)) }
         return
@@ -114,7 +114,7 @@ fun LazyListScope.tripItems(v: Vehicle, trips: List<Trip>, onOpenMap: (String) -
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             }
             // Vorige Fahrt = nächste in der (neueste zuerst sortierten) Liste
-            dayTrips.forEach { t -> item(key = "t-" + t.id) { TripCard(v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap) } }
+            dayTrips.forEach { t -> item(key = "t-" + t.id, cell = true) { TripCard(v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap) } }
         }
     }
 }

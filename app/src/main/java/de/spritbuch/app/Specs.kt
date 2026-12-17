@@ -191,7 +191,7 @@ fun copyToClipboard(ctx: android.content.Context, label: String, text: String) {
 private const val SPECS_PREVIEW = 6
 
 /** Steckbrief in der Fahrzeugübersicht. */
-fun LazyListScope.specItems(nav: NavController, v: Vehicle) {
+fun Rows.specItems(nav: NavController, v: Vehicle) {
     val fields = Specs.of(v)
     item(key = "specs-head") {
         Row(verticalAlignment = Alignment.CenterVertically) {

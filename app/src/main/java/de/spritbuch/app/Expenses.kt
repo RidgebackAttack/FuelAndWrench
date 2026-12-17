@@ -71,7 +71,7 @@ fun expenseIcon(category: String): ImageVector = when (category) {
 
 private fun yearOf(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
 
-fun LazyListScope.expenseItems(nav: NavController, v: Vehicle, all: List<Expense>, query: String) {
+fun Rows.expenseItems(nav: NavController, v: Vehicle, all: List<Expense>, query: String) {
     if (all.isEmpty()) {
         item {
             EmptyState(
@@ -101,7 +101,7 @@ fun LazyListScope.expenseItems(nav: NavController, v: Vehicle, all: List<Expense
             }
         }
         list.forEach { e ->
-            item(key = "e-" + e.id) { ExpenseCard(v, e) { nav.navigate("expenseEdit/${v.id}/${e.id}") } }
+            item(key = "e-" + e.id, cell = true) { ExpenseCard(v, e) { nav.navigate("expenseEdit/${v.id}/${e.id}") } }
         }
     }
 }
