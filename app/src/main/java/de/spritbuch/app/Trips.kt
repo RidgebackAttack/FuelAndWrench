@@ -226,7 +226,7 @@ val ROUTE_END = androidx.compose.ui.graphics.Color(0xFFD85A30)
 val ROUTE_PAUSE = androidx.compose.ui.graphics.Color(0xFFBA7517)
 
 /** Beschriftete Markierung: Schild mit Text über einem Punkt in der Farbe der Art. */
-private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Float): android.graphics.Bitmap {
+private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Float, below: Boolean = false): android.graphics.Bitmap {
     val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textSize = 12f * density; this.color = fg; typeface = android.graphics.Typeface.DEFAULT_BOLD }
     val pad = 6f * density
     val dotR = 6f * density
@@ -237,14 +237,18 @@ private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Floa
     val h = (boxH + 4 * density + 2 * dotR).toInt() + 2
     val bmp = android.graphics.Bitmap.createBitmap(maxOf(w, (2 * dotR).toInt() + 2), h, android.graphics.Bitmap.Config.ARGB_8888)
     val c = android.graphics.Canvas(bmp)
+    // Schild über dem Punkt, beim Ziel darunter
+    val top = if (below) h - boxH else 0f
+    c.save(); c.translate(0f, top)
     val box = android.graphics.RectF(0f, 0f, w - 1f, boxH)
     val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     fill.color = bg; c.drawRoundRect(box, 6f * density, 6f * density, fill)
     fill.color = color; c.drawRoundRect(android.graphics.RectF(0f, 0f, bar + 6f * density, boxH), 6f * density, 6f * density, fill)
     fill.color = bg; c.drawRect(bar, 0f, bar + 6f * density, boxH, fill)
     c.drawText(label, bar + pad, pad - text.ascent() - (text.descent() + text.ascent() + text.textSize) / 2 + text.textSize / 2 - text.descent() / 2, text)
+    c.restore()
     val cx = bmp.width / 2f
-    val cy = h - dotR - 1
+    val cy = if (below) dotR + 1 else h - dotR - 1
     fill.color = android.graphics.Color.WHITE; c.drawCircle(cx, cy, dotR, fill)
     fill.color = color; c.drawCircle(cx, cy, dotR - 1.5f * density, fill)
     return bmp
@@ -416,9 +420,13 @@ fun RouteMap(
                 }
                 mv.overlays.add(org.osmdroid.views.overlay.Marker(mv).apply {
                     position = org.osmdroid.util.GeoPoint(pin.at.lat, pin.at.lon)
-                    icon = android.graphics.drawable.BitmapDrawable(ctx.resources, pinBitmap(label, color, pinBg, pinText, density))
-                    // Unterkante Mitte = Punkt auf der Strecke
-                    setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_BOTTOM)
+                    // Ziel-Schild unter dem Punkt, damit es bei Rundfahrten den Start nicht verdeckt
+                    val below = pin.kind == TripPin.Kind.END
+                    val bmp = pinBitmap(label, color, pinBg, pinText, density, below)
+                    icon = android.graphics.drawable.BitmapDrawable(ctx.resources, bmp)
+                    // Punkt auf der Strecke = Mitte des Kreises (unten bzw. oben im Bild)
+                    val dotR = 6f * density
+                    setAnchor(0.5f, (if (below) dotR + 1 else bmp.height - dotR - 1) / bmp.height)
                     setInfoWindow(null)
                     title = label
                 })

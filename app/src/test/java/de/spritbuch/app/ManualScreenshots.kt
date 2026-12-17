@@ -194,7 +194,7 @@ class ManualScreenshots {
             go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips))
             rule.mainClock.advanceTimeBy(800); rule.waitForIdle()
         }
-        step("24d-trip-day-map") {
+        step("24d-trip-day-map") { Prefs(ctx).tripDayView = true
             val y = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
             go("tripDay/${DemoData.CAR}/${dayKey(y)}")
             waitText(ctx.getString(R.string.trip_drive, "").trim(), true)
