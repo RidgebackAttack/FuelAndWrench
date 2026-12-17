@@ -994,6 +994,7 @@
     <string name="trip_merge_gap">%1$s davor</string>
     <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
     <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
+    <string name="obd_synced_ago">Letzter Stand vom anderen Gerät %1$s – bitte prüfen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

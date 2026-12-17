@@ -135,12 +135,27 @@ class ObdDriveService : Service() {
                 synchronized(tripLock) { inGrace = true }
                 pendingStop = scope.launch {
                     loop?.cancel(); loop = null
+                    // Letzte Position beim Abstellen – gleichzeitig mit der letzten Lesung, das GPS ist noch warm.
+                    // Sonst fehlt bei der Strecke das Stück seit dem letzten Punkt (Punktabstand) bis zum Ziel.
+                    val ctx = this@ObdDriveService
+                    val needFix = recorder != null || TripLog.placesOn(ctx)
+                    val endFix = if (needFix) scope.async { runCatching { LocationHelper.current(ctx) }.getOrNull() } else null
                     // Letzte Lesung kurz nach dem Abstellen: die Steuergeräte sind meist noch wach
                     withTimeoutOrNull(10_000) {
-                        session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(this@ObdDriveService, vehicleId, it, s.method); onKm(it) } }
+                        session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(ctx, vehicleId, it, s.method); onKm(it) } }
                     }
-                    synchronized(tripLock) { recorder?.stop()?.let { track += it }; recorder = null }
-                    endPlace = if (TripLog.placesOn(this@ObdDriveService)) scope.async { TripLog.place(this@ObdDriveService) } else null
+                    // Stand gleich übernehmen und abgleichen – nicht erst nach der Wartezeit (z. B. Tanken mit dem Handy)
+                    runCatching { repo.takeObdOdometer(vehicleId) }
+                    val fix = withTimeoutOrNull(30_000) { endFix?.await() }
+                    synchronized(tripLock) {
+                        recorder?.let { r ->
+                            track += r.stop()
+                            fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let { track += GeoPt(it.latitude, it.longitude) }
+                        }
+                        recorder = null
+                    }
+                    DebugLog.info("Strecke: Endpunkt " + if (fix != null) "erfasst" else "nicht erfasst")
+                    endPlace = if (TripLog.placesOn(ctx)) scope.async { TripLog.place(ctx, fix) } else null
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
                     delay(GRACE_MS)
                     val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
@@ -418,8 +433,8 @@ object TripLog {
     fun routeOn(ctx: Context) = on(ctx) && Prefs(ctx).tripRoute && hasBackgroundLocation(ctx)
 
     /** Aktueller Ort als Adresse (mit Geocoder) oder sonst als Koordinaten; leer, wenn keine Ortung. */
-    suspend fun place(ctx: Context): String {
-        val loc = runCatching { LocationHelper.current(ctx) }.getOrNull() ?: return ""
+    suspend fun place(ctx: Context, known: android.location.Location? = null): String {
+        val loc = known ?: runCatching { LocationHelper.current(ctx) }.getOrNull() ?: return ""
         // Wie beim Tanken: OpenStreetMap, sonst Android-Geocoder – je nach Einstellung unter „Standort“
         val p = Prefs(ctx)
         val addr = (if (p.useOverpass) LocationHelper.osmAddress(loc.latitude, loc.longitude) else null)

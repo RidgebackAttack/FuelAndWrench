@@ -310,10 +310,35 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
         if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false, current) else readNow(false)
     }
 
+    // Kein eigener Adapter (z. B. Motorrad: das Navi liest per OBD, getankt wird mit dem Handy):
+    // frischen, per Sync angekommenen Stand vom anderen Gerät eintragen. Nach dem Öffnen kurz auf den Sync warten.
+    var syncedValue by rememberSaveable(id) { mutableStateOf("") }
+    var syncedAt by rememberSaveable(id) { mutableLongStateOf(0L) }
+    LaunchedEffect(id, ready, loaded) {
+        if (!isNew || ready || !loaded || id.isEmpty() || syncedValue.isNotEmpty()) return@LaunchedEffect
+        repeat(4) { i ->
+            if (i > 0) kotlinx.coroutines.delay(5_000)
+            if (touched || current.isNotBlank()) return@LaunchedEffect
+            val fresh = ctx.repo.db.vehicles().get(id) ?: return@LaunchedEffect
+            val maxRefuel = ctx.repo.db.refuels().maxOdometer(id) ?: 0
+            if (fresh.manualOdometer > maxRefuel && System.currentTimeMillis() - fresh.updatedAt < SYNCED_FRESH_MS) {
+                val text = fresh.manualOdometer.toString()
+                syncedValue = text; syncedAt = fresh.updatedAt; onChange(text)
+                return@LaunchedEffect
+            }
+        }
+    }
+
     NumberField(
         str(R.string.odometer), value, { touched = true; onChange(it) }, suffix = Units.dist(v), decimal = false,
     )
-    if (!ready) return
+    if (!ready) {
+        if (syncedValue.isNotEmpty() && syncedValue == value) Text(
+            str(R.string.obd_synced_ago, ago(syncedAt)), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (obdValue.isNotEmpty() && obdValue == value) {
             AssistChip(
@@ -342,6 +367,8 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
 }
 
 private const val FRESH_MS = 30 * 60_000L
+/** Per Sync angekommener Stand gilt beim Tanken als frisch (z. B. vom Navi am Motorrad). */
+private const val SYNCED_FRESH_MS = 3 * 60 * 60_000L
 
 private fun ago(at: Long): String {
     val min = ((System.currentTimeMillis() - at) / 60_000L).toInt()
