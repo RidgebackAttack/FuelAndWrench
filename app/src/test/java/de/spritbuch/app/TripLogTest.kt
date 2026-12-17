@@ -144,3 +144,33 @@ class TripMergeTest {
         assertEquals(45L, m.pauseMinutes)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+class GpsPresetTest {
+    @Test fun defaultIsPreviousBehaviour() {
+        val p = Prefs(ApplicationProvider.getApplicationContext())
+        assertEquals(100, p.tripGpsDist)
+        assertEquals(5, p.tripGpsSec)
+        assertFalse(p.tripGpsChargeExact)
+        assertEquals(GpsPreset.BALANCED, GpsPreset.of(p.tripGpsDist, p.tripGpsSec))
+    }
+
+    @Test fun presetsAndCustom() {
+        assertEquals(GpsPreset.EXACT, GpsPreset.of(50, 1))
+        assertEquals(GpsPreset.SAVE, GpsPreset.of(100, 30))
+        assertNull(GpsPreset.of(150, 20))
+    }
+
+    @Test fun chargingSwitchesToExact() {
+        assertEquals(50 to 1, GpsPreset.effective(100, 30, charging = true, chargeExact = true))
+        assertEquals(100 to 30, GpsPreset.effective(100, 30, charging = false, chargeExact = true))
+        assertEquals(100 to 30, GpsPreset.effective(100, 30, charging = true, chargeExact = false))
+    }
+
+    @Test fun valuesAreClamped() {
+        val p = Prefs(ApplicationProvider.getApplicationContext())
+        p.tripGpsDist = 5; p.tripGpsSec = 999
+        assertEquals(GpsPreset.DIST_MIN, p.tripGpsDist)
+        assertEquals(GpsPreset.SEC_MAX, p.tripGpsSec)
+    }
+}

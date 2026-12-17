@@ -1012,7 +1012,21 @@ trip_avg	Ø %1$d %2$s	Ø %1$d %2$s	Ø %1$d %2$s
 trip_map_open	Open map	Karte öffnen	Åbn kort
 trip_no_route	No route recorded for this trip.	Für diese Fahrt ist keine Strecke aufgezeichnet.	Der er ikke optaget en rute for denne tur.
 trip_route	Record route	Streckenverlauf aufzeichnen	Optag rute
-trip_route_info	During the drive a GPS point is saved about every 100 m. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.	Während der Fahrt wird etwa alle 100 m ein GPS-Punkt gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.	Under kørslen gemmes et GPS-punkt cirka hver 100 m. Ruten er en nøjagtig bevægelsesprofil: den bliver på dine enheder og din egen synkroniseringsserver (krypteret med end-to-end-kryptering). GPS bruger lidt batteri under kørslen.
+trip_route_info	During the drive GPS points are saved along the route. The route is a detailed movement profile: it stays on your devices and your own sync server (encrypted with end-to-end encryption). GPS uses some battery while driving.	Während der Fahrt werden GPS-Punkte entlang der Strecke gespeichert. Die Strecke ist ein genaues Bewegungsprofil: Sie bleibt auf Ihren Geräten und Ihrem eigenen Sync-Server (mit Ende-zu-Ende-Verschlüsselung verschlüsselt). GPS braucht während der Fahrt etwas Akku.	Under kørslen gemmes GPS-punkter langs ruten. Ruten er en nøjagtig bevægelsesprofil: den bliver på dine enheder og din egen synkroniseringsserver (krypteret med end-to-end-kryptering). GPS bruger lidt batteri under kørslen.
+trip_gps_title	Recording accuracy	Genauigkeit der Aufzeichnung	Optagelsens nøjagtighed
+trip_gps_exact	Accurate	Genau	Nøjagtig
+trip_gps_balanced	Balanced	Ausgewogen	Afbalanceret
+trip_gps_save	Economical	Sparsam	Sparsom
+trip_gps_exact_info	A point every %1$d m, location continuously. Most accurate route, highest battery use.	Ein Punkt alle %1$d m, Ortung laufend. Genaueste Strecke, höchster Akkuverbrauch.	Et punkt hver %1$d m, løbende placering. Mest nøjagtig rute, højeste batteriforbrug.
+trip_gps_balanced_info	A point every %1$d m, location every %2$d s. Standard setting.	Ein Punkt alle %1$d m, Ortung alle %2$d s. Standardeinstellung.	Et punkt hver %1$d m, placering hver %2$d s. Standardindstilling.
+trip_gps_save_info	A point every %1$d m, location only every %2$d s. Saves battery; on winding roads the route is drawn more roughly.	Ein Punkt alle %1$d m, Ortung nur alle %2$d s. Schont den Akku; auf kurvigen Strecken wird der Verlauf gröber gezeichnet.	Et punkt hver %1$d m, placering kun hver %2$d s. Skåner batteriet; på snoede veje tegnes ruten grovere.
+trip_gps_custom_info	Custom: a point every %1$d m, location every %2$d s.	Eigene Einstellung: ein Punkt alle %1$d m, Ortung alle %2$d s.	Egen indstilling: et punkt hver %1$d m, placering hver %2$d s.
+trip_gps_charge	Always accurate when charging	Am Ladekabel immer genau	Altid nøjagtig ved opladning
+trip_gps_charge_info	While the phone is charging, a point is recorded every %1$d m regardless of the level above. Switches automatically when the cable is plugged in or removed.	Solange das Telefon geladen wird, wird unabhängig von der Stufe oben alle %1$d m ein Punkt aufgezeichnet. Wechselt automatisch beim Ein- und Ausstecken.	Mens telefonen oplades, optages et punkt hver %1$d m uanset niveauet ovenfor. Skifter automatisk, når kablet sættes i eller tages ud.
+trip_gps_advanced	Advanced	Erweitert	Avanceret
+trip_gps_dist	Point distance: %1$d m	Punktabstand: %1$d m	Punktafstand: %1$d m
+trip_gps_sec	Location interval: %1$d s	Ortungsintervall: %1$d s	Placeringsinterval: %1$d s
+trip_gps_advanced_info	A point is saved only when both the distance and the interval have been reached. Longer intervals save the most battery. Changes apply from the next drive.	Ein Punkt wird erst gespeichert, wenn Abstand und Intervall beide erreicht sind. Längere Intervalle sparen am meisten Akku. Änderungen gelten ab der nächsten Fahrt.	Et punkt gemmes først, når både afstand og interval er nået. Længere intervaller sparer mest batteri. Ændringer gælder fra næste tur.
 trip_drive	%1$s driving	%1$s Fahrt	%1$s kørsel
 trip_pause	%1$s break	%1$s Pause	%1$s pause
 trip_merge_prev	Merge with previous trip	Mit vorheriger Fahrt vereinen	Sammenlæg med forrige tur

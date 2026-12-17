@@ -21,8 +21,6 @@ data class GeoPt(val lat: Double, val lon: Double)
  */
 object Route {
     const val DIR = "routes"
-    /** Abstand der Aufzeichnung in Metern. */
-    const val STEP_M = 100f
     /** Toleranz der Vereinfachung in Metern (gerade Abschnitte brauchen kaum Punkte). */
     private const val SIMPLIFY_M = 15.0
 
@@ -124,15 +122,62 @@ object Route {
     }
 }
 
-/** Zeichnet während einer Fahrt alle ~100 m einen Punkt auf (nur mit Standort „Immer zulassen“). */
+/** Stufen der Streckenaufzeichnung: Punktabstand (m) und Ortungsintervall (s). */
+enum class GpsPreset(val distM: Int, val sec: Int) {
+    EXACT(50, 1), BALANCED(100, 5), SAVE(100, 30);
+
+    companion object {
+        const val DIST_MIN = 25
+        const val DIST_MAX = 500
+        const val SEC_MIN = 1
+        const val SEC_MAX = 60
+        /** Passende Stufe zu den Werten, sonst null („Eigene“). */
+        fun of(distM: Int, sec: Int) = entries.firstOrNull { it.distM == distM && it.sec == sec }
+        /** Wirksame Werte: am Ladekabel ggf. „Genau“, sonst die eingestellten. */
+        fun effective(distM: Int, sec: Int, charging: Boolean, chargeExact: Boolean): Pair<Int, Int> =
+            if (charging && chargeExact) EXACT.distM to EXACT.sec else distM to sec
+    }
+}
+
+/** Zeichnet während einer Fahrt GPS-Punkte auf (nur mit Standort „Immer zulassen“), Abstand/Intervall laut Einstellung. */
 class RouteRecorder(private val ctx: Context) : LocationListener {
     private val points = ArrayList<GeoPt>()
     private val lm = ctx.getSystemService(LocationManager::class.java)
+    private val prefs = Prefs(ctx)
+    private var provider = LocationManager.GPS_PROVIDER
+    private var current: Pair<Int, Int>? = null
+    private var powerReceiver: android.content.BroadcastReceiver? = null
+
+    private fun charging(): Boolean = runCatching {
+        ctx.getSystemService(android.os.BatteryManager::class.java).isCharging
+    }.getOrDefault(false)
 
     @SuppressLint("MissingPermission")
+    private fun request(charging: Boolean) {
+        val want = GpsPreset.effective(prefs.tripGpsDist, prefs.tripGpsSec, charging, prefs.tripGpsChargeExact)
+        if (want == current) return
+        runCatching { lm.removeUpdates(this) }
+        lm.requestLocationUpdates(provider, want.second * 1000L, want.first.toFloat(), this, Looper.getMainLooper())
+        current = want
+        DebugLog.info("Strecke: alle ${want.first} m / ${want.second} s" + if (charging) " (Ladekabel)" else "")
+    }
+
     fun start(): Boolean = runCatching {
-        val provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-        lm.requestLocationUpdates(provider, 5_000L, Route.STEP_M, this, Looper.getMainLooper())
+        provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+        request(charging())
+        if (prefs.tripGpsChargeExact) {
+            val r = object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context, i: android.content.Intent) {
+                    runCatching { request(i.action == android.content.Intent.ACTION_POWER_CONNECTED) }
+                }
+            }
+            val f = android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_POWER_CONNECTED)
+                addAction(android.content.Intent.ACTION_POWER_DISCONNECTED)
+            }
+            androidx.core.content.ContextCompat.registerReceiver(ctx, r, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            powerReceiver = r
+        }
         true
     }.getOrElse { DebugLog.info("Strecke: Aufzeichnung nicht gestartet: ${it.javaClass.simpleName}"); false }
 
@@ -150,6 +195,8 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     /** Aufzeichnung beenden; liefert die gesammelten Punkte. */
     fun stop(): List<GeoPt> {
         runCatching { lm.removeUpdates(this) }
+        powerReceiver?.let { r -> runCatching { ctx.unregisterReceiver(r) } }
+        powerReceiver = null
         return synchronized(points) { points.toList() }
     }
 }

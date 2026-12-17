@@ -22,6 +22,10 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Slider
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -170,7 +174,10 @@ private fun TripLogCard() {
                     style = MaterialTheme.typography.bodySmall,
                     color = if ((places || route) && !background) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (route) Text(str(R.string.trip_route_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (route) {
+                    Text(str(R.string.trip_route_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    GpsSettings(prefs)
+                }
                 // Kurze Pausen: Fortsetzung derselben Fahrt
                 var merge by remember { mutableStateOf(prefs.tripMergeMin.toString()) }
                 OutlinedTextField(
@@ -182,6 +189,71 @@ private fun TripLogCard() {
                 Text(str(R.string.trip_merge_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** Genauigkeit der Streckenaufzeichnung: Stufen, Ladekabel-Schalter, eingeklappt die genauen Werte. */
+@Composable
+private fun GpsSettings(prefs: Prefs) {
+    var dist by remember { mutableStateOf(prefs.tripGpsDist) }
+    var sec by remember { mutableStateOf(prefs.tripGpsSec) }
+    var charge by remember { mutableStateOf(prefs.tripGpsChargeExact) }
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    val preset = GpsPreset.of(dist, sec)
+    Text(str(R.string.trip_gps_title), style = MaterialTheme.typography.titleSmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+            GpsPreset.EXACT to R.string.trip_gps_exact,
+            GpsPreset.BALANCED to R.string.trip_gps_balanced,
+            GpsPreset.SAVE to R.string.trip_gps_save,
+        ).forEach { (p, label) ->
+            FilterChip(
+                selected = preset == p,
+                onClick = { dist = p.distM; sec = p.sec; prefs.tripGpsDist = dist; prefs.tripGpsSec = sec },
+                label = { Text(str(label)) },
+            )
+        }
+    }
+    Text(
+        str(
+            when (preset) {
+                GpsPreset.EXACT -> R.string.trip_gps_exact_info
+                GpsPreset.BALANCED -> R.string.trip_gps_balanced_info
+                GpsPreset.SAVE -> R.string.trip_gps_save_info
+                null -> R.string.trip_gps_custom_info
+            },
+            dist, sec,
+        ),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    LabeledSwitch(str(R.string.trip_gps_charge), charge) { charge = it; prefs.tripGpsChargeExact = it }
+    Text(
+        str(R.string.trip_gps_charge_info, GpsPreset.EXACT.distM),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    TextButton(onClick = { advanced = !advanced }) {
+        Icon(if (advanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(str(R.string.trip_gps_advanced))
+    }
+    if (advanced) {
+        Text(str(R.string.trip_gps_dist, dist), style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = dist.toFloat(),
+            onValueChange = { dist = (it / 25f).roundToInt() * 25 },
+            onValueChangeFinished = { prefs.tripGpsDist = dist },
+            valueRange = GpsPreset.DIST_MIN.toFloat()..GpsPreset.DIST_MAX.toFloat(),
+            steps = (GpsPreset.DIST_MAX - GpsPreset.DIST_MIN) / 25 - 1,
+        )
+        Text(str(R.string.trip_gps_sec, sec), style = MaterialTheme.typography.bodyMedium)
+        Slider(
+            value = sec.toFloat(),
+            onValueChange = { sec = it.roundToInt() },
+            onValueChangeFinished = { prefs.tripGpsSec = sec },
+            valueRange = GpsPreset.SEC_MIN.toFloat()..GpsPreset.SEC_MAX.toFloat(),
+            steps = GpsPreset.SEC_MAX - GpsPreset.SEC_MIN - 1,
+        )
+        Text(str(R.string.trip_gps_advanced_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

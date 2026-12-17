@@ -429,6 +429,18 @@ class Prefs(ctx: Context) {
         get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedRoutes", v).apply()
     /** Fahrtenbuch: beginnt innerhalb so vieler Minuten eine neue Fahrt, wird sie an die vorige angehängt (0 = nie). */
+    /** Streckenaufzeichnung: Mindestabstand zwischen zwei Punkten (m). Standard = bisheriges Verhalten. */
+    var tripGpsDist: Int
+        get() = sp.getInt("tripGpsDist", GpsPreset.BALANCED.distM)
+        set(v) = sp.edit().putInt("tripGpsDist", v.coerceIn(GpsPreset.DIST_MIN, GpsPreset.DIST_MAX)).apply()
+    /** Streckenaufzeichnung: Ortungsintervall (s). */
+    var tripGpsSec: Int
+        get() = sp.getInt("tripGpsSec", GpsPreset.BALANCED.sec)
+        set(v) = sp.edit().putInt("tripGpsSec", v.coerceIn(GpsPreset.SEC_MIN, GpsPreset.SEC_MAX)).apply()
+    /** Am Ladekabel immer mit der Stufe „Genau“ aufzeichnen. */
+    var tripGpsChargeExact: Boolean
+        get() = sp.getBoolean("tripGpsChargeExact", false)
+        set(v) = sp.edit().putBoolean("tripGpsChargeExact", v).apply()
     var tripMergeMin: Int
         get() = sp.getInt("tripMergeMin", 30)
         set(v) = sp.edit().putInt("tripMergeMin", v.coerceIn(0, 24 * 60)).apply()

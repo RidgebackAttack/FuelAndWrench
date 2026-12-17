@@ -125,6 +125,17 @@ class ManualScreenshots {
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
         step("21-obd") { demoObd(); go("settings/obd"); waitText(s(R.string.obd_auto)) }
+        // Fahrtenbuch mit Streckenaufzeichnung: Genauigkeit, dann „Erweitert“ aufgeklappt
+        step("21b-obd-gps") {
+            org.robolectric.Shadows.shadowOf(ctx as android.app.Application).grantPermissions(
+                android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            )
+            Prefs(ctx).apply { tripLog = true; tripRoute = true }
+            go("settings"); waitText(s(R.string.set_maintenance))
+            go("settings/obd"); waitText(s(R.string.trip_gps_title)); scrollTo(s(R.string.trip_gps_advanced))
+        }
+        step("21c-obd-gps-advanced") { click(s(R.string.trip_gps_advanced)); scrollTo(s(R.string.trip_gps_advanced_info)) }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }
