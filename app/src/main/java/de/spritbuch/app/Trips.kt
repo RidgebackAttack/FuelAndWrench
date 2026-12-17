@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -285,7 +286,7 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
                         Modifier.clip(RoundedCornerShape(8.dp)).clickable { scope.launch { Gpx.share(ctx, v, listOf(t)) } }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Share, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Text(" " + str(R.string.gpx_share), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
@@ -452,7 +453,7 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
                 actions = {
                     val scope = rememberCoroutineScope()
                     if (d?.third != null) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, d.second, listOf(d.first)) } }) {
-                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = str(R.string.gpx_share))
+                        Icon(Icons.Default.Share, contentDescription = str(R.string.gpx_share))
                     }
                 },
             )
@@ -491,7 +492,7 @@ fun TripDayScreen(nav: androidx.navigation.NavController, vehicleId: String, day
                 navigationIcon = { BackButton(nav) },
                 actions = {
                     if (g != null && g.routes.isNotEmpty()) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, v, trips) } }) {
-                        Icon(androidx.compose.material.icons.Icons.Default.Share, contentDescription = str(R.string.gpx_share))
+                        Icon(Icons.Default.Share, contentDescription = str(R.string.gpx_share))
                     }
                 },
             )
