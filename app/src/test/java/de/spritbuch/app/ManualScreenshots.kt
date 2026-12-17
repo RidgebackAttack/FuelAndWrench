@@ -197,7 +197,7 @@ class ManualScreenshots {
         step("24d-trip-day-map") {
             val y = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }.timeInMillis
             go("tripDay/${DemoData.CAR}/${dayKey(y)}")
-            waitText(s(R.string.trip_drive, "").trim(), true)
+            waitText(ctx.getString(R.string.trip_drive, "").trim(), true)
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
 
