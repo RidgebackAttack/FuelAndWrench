@@ -143,7 +143,9 @@ fun VehicleListScreen(nav: NavController) {
                 )
             }
         } else {
-            val wide = isWide()
+            // Nebeneinander nur quer (Telefon, Navi, Tablet); hochkant bleiben die Fahrzeuge untereinander
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val wide = isWide() && cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
             val activeCount = vehicles.count { !it.archived }
             // Querformat: mehrere Fahrzeuge nebeneinander; nur eins: Bild links, Werte rechts
             val single = wide && activeCount == 1

@@ -87,8 +87,8 @@ class ManualScreenshots {
         step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
     }
 
-    /** Tablet hochkant: zwei Fahrzeuge füllen die Breite. */
-    @Test @Config(qualifiers = "de-w800dp-h1280dp-hdpi") fun germanTablet() {
+    /** Tablet quer: zwei Fahrzeuge füllen die Breite (hochkant bleiben sie untereinander). */
+    @Test @Config(qualifiers = "de-w1280dp-h800dp-land-hdpi") fun germanTablet() {
         assumeTrue(System.getProperty("fw.manual") == "true")
         dir = File(System.getProperty("fw.manualDir") ?: "build/manual", "de").apply { mkdirs() }
         DemoData.seed(db)
