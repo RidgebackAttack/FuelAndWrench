@@ -21,8 +21,8 @@ android {
         // Feste Version (F-Droid liest sie von hier). Für jedes Release um 10 erhöhen
         // und eine Änderungsnotiz unter fastlane/metadata/android/*/changelogs/<versionCode>.txt anlegen.
         // Die APKs je Prozessortyp bekommen +1 (armeabi-v7a) bzw. +2 (arm64-v8a), die Universal-APK +0.
-        versionCode = 970
-        versionName = "1.24.0"
+        versionCode = 980
+        versionName = "1.25.0"
     }
 
     // Zwei Fassungen: „github“ (Releases auf GitHub, Update direkt in der App) und „fdroid“

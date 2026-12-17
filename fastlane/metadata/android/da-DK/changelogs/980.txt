@@ -1,0 +1,3 @@
+• Ruteoptagelse: justerbar nøjagtighed – Nøjagtig, Afbalanceret (standard, som før) eller Sparsom
+• Valgfrit altid nøjagtig ved opladning, skifter automatisk ved til- og frakobling
+• Under "Avanceret" indstilles punktafstand og pause mellem placeringer frit

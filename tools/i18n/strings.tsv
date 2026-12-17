@@ -1017,16 +1017,16 @@ trip_gps_title	Recording accuracy	Genauigkeit der Aufzeichnung	Optagelsens nøja
 trip_gps_exact	Accurate	Genau	Nøjagtig
 trip_gps_balanced	Balanced	Ausgewogen	Afbalanceret
 trip_gps_save	Economical	Sparsam	Sparsom
-trip_gps_exact_info	A point every %1$d m, location continuously. Most accurate route, highest battery use.	Ein Punkt alle %1$d m, Ortung laufend. Genaueste Strecke, höchster Akkuverbrauch.	Et punkt hver %1$d m, løbende placering. Mest nøjagtig rute, højeste batteriforbrug.
-trip_gps_balanced_info	A point every %1$d m, location every %2$d s. Standard setting.	Ein Punkt alle %1$d m, Ortung alle %2$d s. Standardeinstellung.	Et punkt hver %1$d m, placering hver %2$d s. Standardindstilling.
-trip_gps_save_info	A point every %1$d m, location only every %2$d s. Saves battery; on winding roads the route is drawn more roughly.	Ein Punkt alle %1$d m, Ortung nur alle %2$d s. Schont den Akku; auf kurvigen Strecken wird der Verlauf gröber gezeichnet.	Et punkt hver %1$d m, placering kun hver %2$d s. Skåner batteriet; på snoede veje tegnes ruten grovere.
-trip_gps_custom_info	Custom: a point every %1$d m, location every %2$d s.	Eigene Einstellung: ein Punkt alle %1$d m, Ortung alle %2$d s.	Egen indstilling: et punkt hver %1$d m, placering hver %2$d s.
+trip_gps_exact_info	A point every %1$d m, location continuously. Most accurate route.	Ein Punkt alle %1$d m, Ortung laufend. Genaueste Strecke.	Et punkt hver %1$d m, løbende placering. Mest nøjagtig rute.
+trip_gps_balanced_info	A point every %1$d m, location continuously. Standard setting.	Ein Punkt alle %1$d m, Ortung laufend. Standardeinstellung.	Et punkt hver %1$d m, løbende placering. Standardindstilling.
+trip_gps_save_info	Location only every %2$d s. Saves battery; the route is drawn more roughly.	Ortung nur alle %2$d s. Spart Akku, die Strecke wird gröber.	Placering kun hver %2$d s. Sparer batteri, ruten bliver grovere.
+trip_gps_custom_info	Custom: a point every %1$d m, at most every %2$d s.	Eigene Einstellung: ein Punkt alle %1$d m, frühestens alle %2$d s.	Egen indstilling: et punkt hver %1$d m, tidligst hver %2$d s.
 trip_gps_charge	Always accurate when charging	Am Ladekabel immer genau	Altid nøjagtig ved opladning
 trip_gps_charge_info	While the phone is charging, a point is recorded every %1$d m regardless of the level above. Switches automatically when the cable is plugged in or removed.	Solange das Telefon geladen wird, wird unabhängig von der Stufe oben alle %1$d m ein Punkt aufgezeichnet. Wechselt automatisch beim Ein- und Ausstecken.	Mens telefonen oplades, optages et punkt hver %1$d m uanset niveauet ovenfor. Skifter automatisk, når kablet sættes i eller tages ud.
 trip_gps_advanced	Advanced	Erweitert	Avanceret
 trip_gps_dist	Point distance: %1$d m	Punktabstand: %1$d m	Punktafstand: %1$d m
-trip_gps_sec	Location interval: %1$d s	Ortungsintervall: %1$d s	Placeringsinterval: %1$d s
-trip_gps_advanced_info	A point is saved only when both the distance and the interval have been reached. Longer intervals save the most battery. Changes apply from the next drive.	Ein Punkt wird erst gespeichert, wenn Abstand und Intervall beide erreicht sind. Längere Intervalle sparen am meisten Akku. Änderungen gelten ab der nächsten Fahrt.	Et punkt gemmes først, når både afstand og interval er nået. Længere intervaller sparer mest batteri. Ændringer gælder fra næste tur.
+trip_gps_sec	Pause between fixes: %1$d s	Pause zwischen Ortungen: %1$d s	Pause mellem placeringer: %1$d s
+trip_gps_advanced_info	Below about 10 s the GPS stays on permanently. You only save battery with longer pauses. A point is saved only when both distance and pause have been reached. Changes apply from the next drive.	Unter etwa 10 s bleibt das GPS dauerhaft an. Akku sparen Sie erst mit längeren Pausen. Ein Punkt wird erst gespeichert, wenn Abstand und Pause beide erreicht sind. Änderungen gelten ab der nächsten Fahrt.	Under ca. 10 s forbliver GPS tændt hele tiden. Batteri sparer du først med længere pauser. Et punkt gemmes først, når både afstand og pause er nået. Ændringer gælder fra næste tur.
 trip_drive	%1$s driving	%1$s Fahrt	%1$s kørsel
 trip_pause	%1$s break	%1$s Pause	%1$s pause
 trip_merge_prev	Merge with previous trip	Mit vorheriger Fahrt vereinen	Sammenlæg med forrige tur

@@ -1,0 +1,3 @@
+• Streckenaufzeichnung: Genauigkeit einstellbar – Genau, Ausgewogen (Standard, wie bisher) oder Sparsam
+• Optional am Ladekabel immer genau, wechselt beim Ein- und Ausstecken automatisch
+• Unter „Erweitert“ Punktabstand und Pause zwischen Ortungen frei einstellbar
