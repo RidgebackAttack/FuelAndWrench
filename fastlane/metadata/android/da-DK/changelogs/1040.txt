@@ -1,0 +1,3 @@
+• Kørebog: importér en manglende tur fra GPX, f.eks. fra Dawarich
+• Kilometertal foreslås ud fra turene før og efter
+• Flere ture i én fil tilbydes hver for sig

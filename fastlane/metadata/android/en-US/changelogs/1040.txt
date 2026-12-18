@@ -1,0 +1,3 @@
+• Trip log: import a missing drive from GPX, e.g. from Dawarich
+• Odometer readings are suggested from the drives before and after
+• Several drives in one file are offered separately

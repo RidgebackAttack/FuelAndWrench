@@ -1,0 +1,3 @@
+• Fahrtenbuch: fehlende Fahrt aus GPX übernehmen, z. B. aus Dawarich
+• Kilometerstände werden aus den Fahrten davor und danach vorgeschlagen
+• Mehrere Fahrten in einer Datei werden getrennt angeboten
