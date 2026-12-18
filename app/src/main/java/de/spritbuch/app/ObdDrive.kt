@@ -250,6 +250,27 @@ class ObdDriveService : Service() {
         return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace)
     }
 
+    /**
+     * Festeinbau: bisherige Fahrt speichern und abgleichen, dann eine neue beginnen (ohne den Dienst zu beenden).
+     * Pausen bis zur eingestellten Zeit führt das Zusammenführen wieder zu einer Fahrt mit Pause zusammen.
+     */
+    private suspend fun split(reason: String) {
+        DebugLog.info("Festeinbau: $reason – Fahrt endet")
+        val snap = synchronized(tripLock) { snapshot() }
+        withContext(NonCancellable) {
+            saveTrip(snap)
+            runCatching { SyncManager.sync(this@ObdDriveService) }
+        }
+        synchronized(tripLock) {
+            started = System.currentTimeMillis()
+            firstKm = null; lastKm = null; lastAt = 0L
+            track.clear()
+            endPlace = null
+            startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
+            if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this).takeIf { it.start() }
+        }
+    }
+
     private fun onKm(km: Int) = synchronized(tripLock) {
         if (firstKm == null) firstKm = km
         lastKm = km
@@ -273,6 +294,13 @@ class ObdDriveService : Service() {
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         var fails = 0
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
+        // Festeinbau (Headunit): Viele Geräte schlafen beim Abstellen ein, ohne „Bildschirm aus“ zu melden.
+        // Deshalb erkennt die Schleife selbst Schlaf und Motor aus und meldet den Stand schon beim Anhalten.
+        val fixed = FixedInstall.vehicle(this) == vehicleId
+        var pushedKm = -1
+        var prevKm: Int? = null
+        var lastOk = android.os.SystemClock.elapsedRealtime()
+        var hadOk = false
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
             val km = lock.withLock {
                 runCatching {
@@ -288,7 +316,33 @@ class ObdDriveService : Service() {
             }
             if (km != null && fails > 0) { DebugLog.info("OBD: Lesen klappt wieder"); fails = 0 }
             if (km != null) onRead(km)
-            delay(if (km != null) INTERVAL_MS else RETRY_MS)
+            if (fixed) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (km != null) {
+                    if (pushedKm < 0) pushedKm = km
+                    // Steht das Auto (GPS ruhig bzw. Stand unverändert), Stand gleich hinaus – getankt wird mit dem Handy
+                    val standing = recorder?.standing() ?: (km == prevKm)
+                    if (km > pushedKm && (standing || km - pushedKm >= PUSH_EVERY_KM)) {
+                        runCatching { repo.takeObdOdometer(vehicleId) }
+                        DebugLog.info("Festeinbau: Stand ${km} km gemeldet" + if (standing) " (steht)" else "")
+                        pushedKm = km
+                    }
+                    prevKm = km; lastOk = now; hadOk = true
+                } else if (hadOk && now - lastOk > ENGINE_OFF_MS) {
+                    split("Fahrzeug antwortet nicht mehr (Motor aus)")
+                    hadOk = false; prevKm = null; pushedKm = -1
+                }
+            }
+            val wait = if (fixed) FIXED_MS else if (km != null) INTERVAL_MS else RETRY_MS
+            val before = android.os.SystemClock.elapsedRealtime()
+            delay(wait)
+            // Uhr seit dem Warten weit vorgelaufen: das Gerät hat geschlafen (Zündung aus) – Fahrt bis zur letzten Lesung speichern
+            if (fixed && android.os.SystemClock.elapsedRealtime() - before > wait + SLEPT_MS) {
+                lock.withLock { session?.close(); session = null }
+                split("Gerät hat geschlafen")
+                hadOk = false; prevKm = null; pushedKm = -1
+                lastOk = android.os.SystemClock.elapsedRealtime()
+            }
         }
         // Höchstdauer erreicht
         val snap = synchronized(tripLock) { snapshot() }
@@ -389,6 +443,12 @@ class ObdDriveService : Service() {
         private const val CHANNEL = "obd"
         private const val NOTIF_ID = 4812
         private const val INTERVAL_MS = 90_000L
+        // Festeinbau: am Bordnetz, also öfter lesen; Schlaf und Motor aus selbst erkennen
+        private const val FIXED_MS = 30_000L
+        private const val SLEPT_MS = 120_000L
+        private const val ENGINE_OFF_MS = 3 * 60_000L
+        /** Spätestens alle so viele km den Stand melden (lange Autobahnfahrten), sonst beim Anhalten. */
+        private const val PUSH_EVERY_KM = 25
         private const val RETRY_MS = 30_000L
         private const val MAX_MS = 8 * 3_600_000L
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */

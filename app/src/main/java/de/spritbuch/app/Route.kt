@@ -227,6 +227,17 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     private var provider = LocationManager.GPS_PROVIDER
     private var current: Pair<Int, Int>? = null
     private var powerReceiver: android.content.BroadcastReceiver? = null
+    @Volatile private var lastFixAt = 0L
+    @Volatile private var lastSpeed = -1f
+
+    /**
+     * Steht das Fahrzeug? true = GPS meldet kaum Tempo, false = fährt, null = keine frische Ortung
+     * (beim Stehen kommen wegen des Punktabstands keine Ortungen – dann entscheidet der Kilometerstand).
+     */
+    fun standing(): Boolean? {
+        if (android.os.SystemClock.elapsedRealtime() - lastFixAt > 20_000L || lastSpeed < 0f) return null
+        return lastSpeed < 1.5f
+    }
 
     private fun charging(): Boolean = runCatching {
         ctx.getSystemService(android.os.BatteryManager::class.java).isCharging
@@ -264,6 +275,8 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     override fun onLocationChanged(l: Location) {
         // Ungenaue Ortungen (z. B. nur Funkzelle) verwerfen
         if (l.hasAccuracy() && l.accuracy > 60f) return
+        lastFixAt = android.os.SystemClock.elapsedRealtime()
+        lastSpeed = if (l.hasSpeed()) l.speed else -1f
         synchronized(points) { points += GeoPt(l.latitude, l.longitude, l.time) }
         // Dawarich: jeden Punkt in die Warteschlange (nur dieses, das aufzeichnende Gerät sendet)
         Dawarich.onFix(ctx, l)
