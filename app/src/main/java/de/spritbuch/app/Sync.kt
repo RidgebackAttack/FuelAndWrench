@@ -155,6 +155,12 @@ object SyncManager {
             return@withLock SyncResult(true, str(R.string.sync_not_configured))
         }
         running.value = true
+        // Eigenen OBD-Stand (bleibt sonst auf dem Gerät) vor dem Abgleich ins Fahrzeug übernehmen, wenn er höher ist –
+        // so bekommt z. B. das Handy den Stand vom Headunit mit jedem Abgleich, nicht erst am Fahrtende
+        runCatching {
+            app.repo.db.vehicles().getAll().filter { ObdPrefs.lastAt(app, it.id) > 0 }
+                .forEach { app.repo.takeObdOdometer(it.id) }
+        }
         val result = try {
             SyncResult(true, withContext(Dispatchers.IO) { doSync(app, prefs) })
         } catch (e: CancellationException) {
