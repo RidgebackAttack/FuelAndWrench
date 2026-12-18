@@ -1,0 +1,2 @@
+• Trips: select drives (long press or icon at the top) – single drives, whole months, years or all – and delete them together
+• GPX import: odometer at arrival follows the start value, suggestion uses the current odometer, dialog can be scrolled

@@ -1087,3 +1087,13 @@ trip_import_none	No drive with times found in the file.	Keine Fahrt mit Uhrzeite
 trip_import_done	%1$s added	%1$s übernommen	%1$s tilføjet
 obd_bike_search	Search motorcycle control units	Motorrad-Steuergeräte durchsuchen	Gennemsøg motorcyklens styreenheder
 obd_bike_search_info	Experimental, e.g. for Triumph: looks for all control units and searches them for the odometer, read-only. Enter the exact odometer from the instrument above. Takes several minutes – keep the ignition on, engine off is fine.	Versuch, z. B. für Triumph: sucht alle Steuergeräte und durchsucht sie nach dem Kilometerstand, nur lesend. Tragen Sie oben den genauen Stand vom Tacho ein. Dauert einige Minuten – Zündung so lange anlassen, der Motor darf aus sein.	Forsøg, f.eks. til Triumph: finder alle styreenheder og gennemsøger dem efter kilometertallet, kun læsning. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Tager flere minutter – lad tændingen være slået til, motoren må være slukket.
+trips_select_start	Select drives	Fahrten auswählen	Vælg ture
+trips_select_end	End selection	Auswahl beenden	Afslut valg
+trips_selected	%1$d selected	%1$d ausgewählt	%1$d valgt
+trips_select_all	Select all	Alle auswählen	Vælg alle
+trips_select_none	Clear selection	Auswahl aufheben	Fjern valg
+trips_select_empty	No drive selected.	Keine Fahrt ausgewählt.	Ingen tur valgt.
+trips_delete_selected	Delete selected	Ausgewählte löschen	Slet valgte
+trips_delete_title	Delete %1$s?	%1$s löschen?	Slet %1$s?
+trips_delete_text	%1$s in total, including their routes. The drives will also be removed on your other devices.	Zusammen %1$s mit ihren Strecken. Die Fahrten werden auch auf Ihren anderen Geräten entfernt.	I alt %1$s inklusive ruter. Turene fjernes også på dine andre enheder.
+trips_deleted	%1$s deleted	%1$s gelöscht	%1$s slettet

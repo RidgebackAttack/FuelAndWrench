@@ -24,6 +24,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.material3.CardDefaults
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Column
@@ -92,16 +99,39 @@ fun dayKey(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let
 private fun Long.monthLong(): String =
     SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "LLLLyyyy"), appLocale()).format(Date(this))
 
-/** Reiter „Fahrten“: nach Monat und Tag, neueste zuerst; Antippen öffnet Fahrer/Orte zum Bearbeiten. */
-fun Rows.tripItems(v: Vehicle, trips: List<Trip>, dayView: Boolean = false, onOpenDay: (Int) -> Unit = {}, onOpenMap: (String) -> Unit) {
+/**
+ * Reiter „Fahrten“: nach Monat und Tag, neueste zuerst; Antippen öffnet Fahrer/Orte zum Bearbeiten. [sel] = ausgewählte Fahrten im Auswahlmodus (null = kein Auswahlmodus); [onSel] setzt die Auswahl,
+ * langes Drücken außerhalb des Auswahlmodus startet ihn mit dieser Fahrt.
+ */
+fun Rows.tripItems(
+    v: Vehicle, trips: List<Trip>, dayView: Boolean = false, sel: Set<String>? = null, onSel: (Set<String>) -> Unit = {},
+    onOpenDay: (Int) -> Unit = {}, onOpenMap: (String) -> Unit,
+) {
     if (trips.isEmpty()) {
         item(key = "trips-empty") { EmptyState(Icons.Default.Route, str(R.string.trips_empty_title), str(R.string.trips_empty_text)) }
         return
     }
     val du = Units.dist(v)
+    // Im Auswahlmodus Jahre als eigene Überschrift (zum Auswählen ganzer Jahre)
+    val byYear = if (sel != null) trips.groupBy { monthKey(it.startTime) / 100 } else emptyMap()
+    var lastYear = -1
     trips.groupBy { monthKey(it.startTime) }.forEach { (month, list) ->
+        val year = month / 100
+        if (sel != null && year != lastYear) {
+            lastYear = year
+            val yt = byYear[year].orEmpty()
+            item(key = "ty-$year") {
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SelectBox(yt, sel, onSel)
+                    Text(year.toString(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Text(str(R.string.trips_month_sum, plural(R.plurals.pl_trips, yt.size), yt.sumOf { it.distance }.dist(du)),
+                        style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        }
         item(key = "tm-$month") {
-            Row(Modifier.padding(start = 4.dp, top = 8.dp)) {
+            Row(Modifier.padding(start = if (sel != null) 0.dp else 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (sel != null) SelectBox(list, sel, onSel)
                 Text(
                     list.first().startTime.monthLong(), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f),
@@ -110,13 +140,13 @@ fun Rows.tripItems(v: Vehicle, trips: List<Trip>, dayView: Boolean = false, onOp
                     style = MaterialTheme.typography.titleSmall)
             }
         }
-        if (dayView) {
+        if (dayView && sel == null) {
             list.groupBy { dayKey(it.startTime) }.forEach { (day, dayTrips) ->
                 item(key = "tdv-$day") {
                     Text(dayTrips.first().startTime.dayDate(), style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 }
-                item(key = "day-$day", cell = true) { DayCard(v, dayTrips) { onOpenDay(day) } }
+                item(key = "day-$day", cell = true) { DayCard(v, dayTrips, onLong = { onSel(dayTrips.map { it.id }.toSet()) }) { onOpenDay(day) } }
             }
             return@forEach
         }
@@ -126,9 +156,27 @@ fun Rows.tripItems(v: Vehicle, trips: List<Trip>, dayView: Boolean = false, onOp
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             }
             // Vorige Fahrt = nächste in der (neueste zuerst sortierten) Liste
-            dayTrips.forEach { t -> item(key = "t-" + t.id, cell = true) { TripCard(v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap) } }
+            dayTrips.forEach { t ->
+                item(key = "t-" + t.id, cell = true) {
+                    TripCard(
+                        v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap,
+                        selected = sel?.let { t.id in it },
+                        onToggle = { sel?.let { s -> onSel(if (t.id in s) s - t.id else s + t.id) } },
+                        onLong = { onSel(setOf(t.id)) },
+                    )
+                }
+            }
         }
     }
+}
+
+/** Häkchen für Jahr bzw. Monat: alle, keine oder ein Teil der Fahrten ausgewählt. */
+@Composable
+private fun SelectBox(list: List<Trip>, sel: Set<String>, onSel: (Set<String>) -> Unit) {
+    val ids = list.map { it.id }
+    val n = ids.count { it in sel }
+    val state = when (n) { 0 -> ToggleableState.Off; ids.size -> ToggleableState.On; else -> ToggleableState.Indeterminate }
+    TriStateCheckbox(state, onClick = { onSel(if (n == ids.size) sel - ids.toSet() else sel + ids) })
 }
 
 /** „41 min · Ø 56 km/h“ – Dauer der Fahrt und Durchschnitt über die Strecke. */
@@ -155,12 +203,23 @@ fun rememberRoute(t: Trip): List<GeoPt>? {
 }
 
 @Composable
-private fun TripCard(v: Vehicle, t: Trip, prev: Trip?, onOpenMap: (String) -> Unit) {
+private fun TripCard(
+    v: Vehicle, t: Trip, prev: Trip?, onOpenMap: (String) -> Unit,
+    selected: Boolean? = null, onToggle: () -> Unit = {}, onLong: () -> Unit = {},
+) {
     var edit by remember { mutableStateOf(false) }
     val du = Units.dist(v)
     val pts = rememberRoute(t)
-    Card(onClick = { edit = true }, modifier = Modifier.fillMaxWidth()) {
+    val haptic = LocalHapticFeedback.current
+    Card(
+        modifier = Modifier.fillMaxWidth().clip(CardDefaults.shape).combinedClickable(
+            onClick = { if (selected != null) onToggle() else edit = true },
+            onLongClick = { if (selected != null) onToggle() else { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLong() } },
+        ),
+        colors = if (selected == true) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer) else CardDefaults.cardColors(),
+    ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (selected != null) Checkbox(selected, onCheckedChange = { onToggle() }, modifier = Modifier.align(Alignment.CenterVertically))
             // Mini-Karte: einmal je Fahrt geladen und zwischengespeichert; bis dahin bzw. offline nur die Streckenform
             Box(
                 Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface),
@@ -546,7 +605,7 @@ private fun DaySummary(v: Vehicle?, g: TripGroup) {
 
 /** Tageskarte in der Liste (Einstellung „Ganzen Tag als eine Fahrt“). */
 @Composable
-private fun DayCard(v: Vehicle, dayTrips: List<Trip>, onOpen: () -> Unit) {
+private fun DayCard(v: Vehicle, dayTrips: List<Trip>, onLong: () -> Unit = {}, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val du = Units.dist(v)
     val key = remember(dayTrips) { "day-" + dayTrips.joinToString("") { it.id.take(6) + it.updatedAt }.hashCode().toUInt().toString(16) }
@@ -555,7 +614,11 @@ private fun DayCard(v: Vehicle, dayTrips: List<Trip>, onOpen: () -> Unit) {
             TripGroup(dayTrips, dayTrips.filter { it.route }.mapNotNull { t -> Route.load(ctx, t.id)?.let { t.id to it } }.toMap())
         }
     }
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+    val haptic = LocalHapticFeedback.current
+    Card(modifier = Modifier.fillMaxWidth().clip(CardDefaults.shape).combinedClickable(
+        onClick = onOpen,
+        onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLong() },
+    )) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface),

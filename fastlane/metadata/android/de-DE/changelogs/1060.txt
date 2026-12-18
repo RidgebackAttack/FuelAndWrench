@@ -1,0 +1,2 @@
+• Fahrtenbuch: Fahrten auswählen (lange drücken oder Symbol oben) – einzeln, ganze Monate, Jahre oder alle – und gemeinsam löschen
+• GPX-Import: Kilometerstand bei Ankunft rechnet mit, Vorschlag nutzt den aktuellen Kilometerstand, Fenster lässt sich scrollen

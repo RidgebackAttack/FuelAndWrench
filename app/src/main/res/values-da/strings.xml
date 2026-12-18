@@ -1048,6 +1048,16 @@
     <string name="trip_import_done">%1$s tilføjet</string>
     <string name="obd_bike_search">Gennemsøg motorcyklens styreenheder</string>
     <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: finder alle styreenheder og gennemsøger dem efter kilometertallet, kun læsning. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Tager flere minutter – lad tændingen være slået til, motoren må være slukket.</string>
+    <string name="trips_select_start">Vælg ture</string>
+    <string name="trips_select_end">Afslut valg</string>
+    <string name="trips_selected">%1$d valgt</string>
+    <string name="trips_select_all">Vælg alle</string>
+    <string name="trips_select_none">Fjern valg</string>
+    <string name="trips_select_empty">Ingen tur valgt.</string>
+    <string name="trips_delete_selected">Slet valgte</string>
+    <string name="trips_delete_title">Slet %1$s?</string>
+    <string name="trips_delete_text">I alt %1$s inklusive ruter. Turene fjernes også på dine andre enheder.</string>
+    <string name="trips_deleted">%1$s slettet</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

@@ -5,6 +5,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -110,7 +112,7 @@ object GpxImport {
 
 /** Startet den GPX-Import für das Fahrtenbuch und zeigt je Fahrt einen Bestätigungsdialog. */
 @Composable
-fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, snackbar: SnackbarHostState): () -> Unit {
+fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, currentOdo: Int, snackbar: SnackbarHostState): () -> Unit {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var drafts by remember { mutableStateOf<List<GpxImport.Draft>>(emptyList()) }
@@ -143,7 +145,7 @@ fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, snackbar: Snackbar
                 if (n > 0) scope.launch { snackbar.showSnackbar(str(R.string.trip_import_done, plural(R.plurals.pl_trips, n))) }
             }
         }
-        GpxTripDialog(v, trips, d, index, drafts.size, onSkip = { next() }, onCancel = { drafts = emptyList() }) { t ->
+        GpxTripDialog(v, trips, currentOdo, d, index, drafts.size, onSkip = { next() }, onCancel = { drafts = emptyList() }) { t ->
             scope.launch {
                 withContext(Dispatchers.IO) {
                     Route.save(ctx, t.id, d.points)
@@ -159,14 +161,16 @@ fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, snackbar: Snackbar
 
 @Composable
 private fun GpxTripDialog(
-    v: Vehicle, trips: List<Trip>, d: GpxImport.Draft, index: Int, count: Int,
+    v: Vehicle, trips: List<Trip>, currentOdo: Int, d: GpxImport.Draft, index: Int, count: Int,
     onSkip: () -> Unit, onCancel: () -> Unit, onSave: (Trip) -> Unit,
 ) {
     val ctx = LocalContext.current
     val dist = remember(d) { d.km.roundToInt().toUnitOf(v) }
-    val (sa, sb) = remember(d, trips) { GpxImport.suggestKm(trips, d.start, d.end, dist, v.manualOdometer) }
+    val (sa, sb) = remember(d, trips) { GpxImport.suggestKm(trips, d.start, d.end, dist, maxOf(currentOdo, v.manualOdometer)) }
     var startKm by remember(d) { mutableStateOf(sa.toString()) }
     var endKm by remember(d) { mutableStateOf(sb.toString()) }
+    // Ankunft rechnet mit, solange sie nicht von Hand geändert wurde
+    var endTouched by remember(d) { mutableStateOf(false) }
     var from by remember(d) { mutableStateOf("") }
     var to by remember(d) { mutableStateOf("") }
     var driver by remember(d) { mutableStateOf(Prefs(ctx).tripDriver) }
@@ -184,12 +188,16 @@ private fun GpxTripDialog(
         onDismissRequest = onCancel,
         title = { Text(if (count > 1) str(R.string.trip_import_n, index + 1, count) else str(R.string.trip_import)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // scrollbar, damit bei offener Tastatur (Tablet quer) nichts unerreichbar wird
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("${d.start.dayDate()}, ${d.start.time()} – ${d.end.time()}", style = MaterialTheme.typography.titleSmall)
                 Text(str(R.string.trip_import_gpx, dist.dist(Units.dist(v))), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                NumberField(str(R.string.trip_import_start_km), startKm, { startKm = it }, suffix = Units.dist(v), decimal = false)
-                NumberField(str(R.string.trip_import_end_km), endKm, { endKm = it }, suffix = Units.dist(v), decimal = false)
+                NumberField(str(R.string.trip_import_start_km), startKm, {
+                    startKm = it
+                    if (!endTouched) it.toIntOrNull()?.let { s -> endKm = (s + maxOf(dist, 1)).toString() }
+                }, suffix = Units.dist(v), decimal = false)
+                NumberField(str(R.string.trip_import_end_km), endKm, { endKm = it; endTouched = true }, suffix = Units.dist(v), decimal = false)
                 if (a != null && b != null && b <= a) Text(str(R.string.trip_import_km_order), color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(from, { from = it }, label = { Text(str(R.string.trip_from)) }, singleLine = true, modifier = Modifier.fillMaxWidth())

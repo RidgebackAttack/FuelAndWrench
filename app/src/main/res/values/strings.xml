@@ -1048,6 +1048,16 @@
     <string name="trip_import_done">%1$s added</string>
     <string name="obd_bike_search">Search motorcycle control units</string>
     <string name="obd_bike_search_info">Experimental, e.g. for Triumph: looks for all control units and searches them for the odometer, read-only. Enter the exact odometer from the instrument above. Takes several minutes – keep the ignition on, engine off is fine.</string>
+    <string name="trips_select_start">Select drives</string>
+    <string name="trips_select_end">End selection</string>
+    <string name="trips_selected">%1$d selected</string>
+    <string name="trips_select_all">Select all</string>
+    <string name="trips_select_none">Clear selection</string>
+    <string name="trips_select_empty">No drive selected.</string>
+    <string name="trips_delete_selected">Delete selected</string>
+    <string name="trips_delete_title">Delete %1$s?</string>
+    <string name="trips_delete_text">%1$s in total, including their routes. The drives will also be removed on your other devices.</string>
+    <string name="trips_deleted">%1$s deleted</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

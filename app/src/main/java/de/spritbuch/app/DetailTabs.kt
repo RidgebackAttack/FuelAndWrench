@@ -33,6 +33,10 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.RemoveDone
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.LocalGasStation
@@ -305,7 +309,7 @@ fun VehicleDetailContent(
     fun open(key: String) { keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { pager.animateScrollToPage(it) } } }
     val importServices = rememberServiceImporter(vehicleId, vehicle, snackbar)
     val importCosts = rememberCostImporter(vehicleId, vehicle, snackbar)
-    val importTrips = rememberGpxImporter(vehicle, trips, snackbar)
+    val importTrips = rememberGpxImporter(vehicle, trips, currentOdo, snackbar)
     val tireSets by repo.tireSets(vehicleId).collectAsStateWithLifecycle(emptyList())
     val v = vehicle
     val fuel = v?.defaultFuelType ?: ""
@@ -327,6 +331,32 @@ fun VehicleDetailContent(
     fun closeSearch() { searchOpen = false; serviceQuery = ""; expenseQuery = "" }
     LaunchedEffect(pager.currentPage) { if (!searchable) closeSearch() }
     androidx.activity.compose.BackHandler(enabled = searchOpen) { closeSearch() }
+    // Auswahlmodus im Fahrtenbuch (null = aus); endet beim Wechsel des Reiters und mit „Zurück“
+    var tripSel by remember(vehicleId) { mutableStateOf<Set<String>?>(null) }
+    var confirmTripDelete by remember(vehicleId) { mutableStateOf(false) }
+    LaunchedEffect(tab) { if (tab != Tabs.TRIPS) tripSel = null }
+    androidx.activity.compose.BackHandler(enabled = tripSel != null && !searchOpen) { tripSel = null }
+    if (confirmTripDelete) {
+        val ids = tripSel.orEmpty()
+        val chosen = trips.filter { it.id in ids }
+        AlertDialog(
+            onDismissRequest = { confirmTripDelete = false },
+            title = { Text(str(R.string.trips_delete_title, plural(R.plurals.pl_trips, chosen.size))) },
+            text = { Text(str(R.string.trips_delete_text, chosen.sumOf { it.distance }.dist(du))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmTripDelete = false
+                    val n = chosen.size
+                    scope.launch {
+                        repo.deleteTrips(chosen.map { it.id })
+                        tripSel = null
+                        snackbar.showSnackbar(str(R.string.trips_deleted, plural(R.plurals.pl_trips, n)))
+                    }
+                }) { Text(str(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmTripDelete = false }) { Text(str(R.string.cancel)) } },
+        )
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -347,7 +377,32 @@ fun VehicleDetailContent(
                         Icon(Icons.Default.Close, contentDescription = str(R.string.search_clear))
                     }
                 },
-            ) else TopAppBar(
+            ) else if (tripSel != null && tab == Tabs.TRIPS) {
+                val sel = tripSel.orEmpty()
+                val all = trips.isNotEmpty() && trips.all { it.id in sel }
+                TopAppBar(
+                    title = { Text(str(R.string.trips_selected, sel.count { id -> trips.any { it.id == id } })) },
+                    navigationIcon = {
+                        IconButton(onClick = { tripSel = null }) {
+                            Icon(Icons.Default.Close, contentDescription = str(R.string.trips_select_end))
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = { tripSel = if (all) emptySet() else trips.map { it.id }.toSet() }) {
+                            Icon(
+                                if (all) Icons.Default.RemoveDone else Icons.Default.DoneAll,
+                                contentDescription = str(if (all) R.string.trips_select_none else R.string.trips_select_all),
+                            )
+                        }
+                        IconButton(onClick = {
+                            if (trips.none { it.id in sel }) scope.launch { snackbar.showSnackbar(str(R.string.trips_select_empty)) }
+                            else confirmTripDelete = true
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = str(R.string.trips_delete_selected), tint = MaterialTheme.colorScheme.error)
+                        }
+                    },
+                )
+            } else TopAppBar(
                 title = { Text(v?.name ?: "") },
                 navigationIcon = { BackButton(nav) },
                 actions = {
@@ -383,6 +438,9 @@ fun VehicleDetailContent(
                             // Fehlende Fahrt z. B. aus Dawarich als GPX nachtragen
                             IconButton(onClick = importTrips) {
                                 Icon(Icons.Default.FileUpload, contentDescription = str(R.string.trip_import))
+                            }
+                            if (trips.isNotEmpty()) IconButton(onClick = { tripSel = emptySet() }) {
+                                Icon(Icons.Default.Checklist, contentDescription = str(R.string.trips_select_start))
                             }
                             if (trips.isNotEmpty()) IconButton(onClick = { scope.launch { CsvShare.trips(ctx, v ?: return@launch) } }) {
                                 Icon(Icons.Default.FileDownload, contentDescription = str(R.string.trip_export))
@@ -488,7 +546,7 @@ fun VehicleDetailContent(
                             }
                         }
                         Tabs.COSTS -> expenseItems(nav, v, expenses, expenseQuery)
-                        Tabs.TRIPS -> tripItems(v, trips, Prefs(ctx).tripDayView, onOpenDay = { nav.navigate("tripDay/$vehicleId/$it") }) { nav.navigate("tripMap/$it") }
+                        Tabs.TRIPS -> tripItems(v, trips, Prefs(ctx).tripDayView, sel = tripSel, onSel = { tripSel = it }, onOpenDay = { nav.navigate("tripDay/$vehicleId/$it") }) { nav.navigate("tripMap/$it") }
                     }
                 }
                 val pagePad = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp)

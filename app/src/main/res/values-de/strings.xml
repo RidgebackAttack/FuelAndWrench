@@ -1048,6 +1048,16 @@
     <string name="trip_import_done">%1$s übernommen</string>
     <string name="obd_bike_search">Motorrad-Steuergeräte durchsuchen</string>
     <string name="obd_bike_search_info">Versuch, z. B. für Triumph: sucht alle Steuergeräte und durchsucht sie nach dem Kilometerstand, nur lesend. Tragen Sie oben den genauen Stand vom Tacho ein. Dauert einige Minuten – Zündung so lange anlassen, der Motor darf aus sein.</string>
+    <string name="trips_select_start">Fahrten auswählen</string>
+    <string name="trips_select_end">Auswahl beenden</string>
+    <string name="trips_selected">%1$d ausgewählt</string>
+    <string name="trips_select_all">Alle auswählen</string>
+    <string name="trips_select_none">Auswahl aufheben</string>
+    <string name="trips_select_empty">Keine Fahrt ausgewählt.</string>
+    <string name="trips_delete_selected">Ausgewählte löschen</string>
+    <string name="trips_delete_title">%1$s löschen?</string>
+    <string name="trips_delete_text">Zusammen %1$s mit ihren Strecken. Die Fahrten werden auch auf Ihren anderen Geräten entfernt.</string>
+    <string name="trips_deleted">%1$s gelöscht</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

@@ -1,0 +1,2 @@
+• Ture: vælg ture (langt tryk eller ikon øverst) – enkeltvis, hele måneder, år eller alle – og slet dem samlet
+• GPX-import: kilometerstand ved ankomst følger med, forslag bruger den aktuelle kilometerstand, vinduet kan rulles

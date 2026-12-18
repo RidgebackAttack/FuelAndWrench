@@ -83,6 +83,16 @@ class Repository(
         RouteThumbs.delete(ctx, id)
         changed()
     }
+    /** Mehrere Fahrten auf einmal löschen (Auswahl im Fahrtenbuch). */
+    suspend fun deleteTrips(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val t = now()
+        db.withTransaction {
+            ids.forEach { id -> db.trips().get(id)?.let { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) } }
+        }
+        kotlinx.coroutines.withContext(Dispatchers.IO) { ids.forEach { Route.delete(ctx, it); RouteThumbs.delete(ctx, it) } }
+        changed()
+    }
     suspend fun getExpense(id: String) = db.expenses().get(id)
 
     suspend fun saveExpense(e: Expense) {
