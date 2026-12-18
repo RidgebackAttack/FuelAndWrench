@@ -355,9 +355,17 @@ class ObdDriveService : Service() {
         if (km != null) onRead(km)
     }
 
-    /** Festeinbau: Fahrt sofort beenden – Endpunkt, Stand ans Fahrzeug, speichern, gleich abgleichen. */
+    /**
+     * Festeinbau: Fahrt sofort beenden. Zuerst der Kilometerstand zum Server (getankt wird mit dem Handy),
+     * danach Endpunkt und Fahrt mit einem zweiten Abgleich – falls das Headunit die App vorher beendet,
+     * ist der Stand schon draußen und die Fahrt wird beim nächsten Start nachgetragen.
+     */
     private suspend fun endFixedTrip() {
         val ctx = this
+        withContext(NonCancellable) {
+            runCatching { repo.takeObdOdometer(vehicleId) }
+            runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: Kilometerstand abgeglichen") }
+        }
         val fix = if (recorder != null || TripLog.placesOn(ctx)) withTimeoutOrNull(15_000) { runCatching { LocationHelper.current(ctx) }.getOrNull() } else null
         synchronized(tripLock) {
             recorder?.let { r ->
@@ -373,9 +381,8 @@ class ObdDriveService : Service() {
         Dawarich.tripEnded(ctx)
         val snap = synchronized(tripLock) { snapshot() }
         withContext(NonCancellable) {
-            runCatching { repo.takeObdOdometer(vehicleId) }
             saveTrip(snap)
-            runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: abgeglichen") }
+            runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: Fahrt abgeglichen") }
         }
     }
 
@@ -518,8 +525,8 @@ class ObdDriveService : Service() {
         private const val CHANNEL = "obd"
         private const val NOTIF_ID = 4812
         private const val INTERVAL_MS = 90_000L
-        // Festeinbau: Drehzahl alle 5 s (Fahrtbeginn und -ende), Kilometerstand alle 30 s
-        private const val RPM_MS = 5_000L
+        // Festeinbau: Drehzahl jede Sekunde (Fahrtbeginn und -ende), Kilometerstand alle 30 s
+        private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
         private const val RETRY_MS = 30_000L
         private const val MAX_MS = 8 * 3_600_000L

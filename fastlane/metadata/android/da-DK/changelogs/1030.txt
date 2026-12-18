@@ -1,0 +1,2 @@
+• Headunit: motor slukket registreres inden for et sekund
+• Kilometertal sendes først til serveren, derefter turen

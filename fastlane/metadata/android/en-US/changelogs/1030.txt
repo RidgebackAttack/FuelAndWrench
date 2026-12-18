@@ -1,0 +1,2 @@
+• Head unit: engine off detected within a second
+• Odometer goes to the server first, then the drive

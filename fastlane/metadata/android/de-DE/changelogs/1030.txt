@@ -1,0 +1,2 @@
+• Headunit: Motor aus wird binnen einer Sekunde erkannt
+• Kilometerstand geht als Erstes zum Server, danach die Fahrt
