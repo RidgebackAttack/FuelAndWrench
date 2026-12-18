@@ -278,15 +278,16 @@ class GpxImportTest {
 <trkpt lat="54.02" lon="9.0"><time>2026-12-18T11:01:00+01:00</time></trkpt>
 <trkpt lat="54.5" lon="9.5"></trkpt>
 <trkpt lat="54.20" lon="9.0"><time>2026-12-18T12:00:00Z</time></trkpt>
-<trkpt lat="54.30" lon="9.0"><time>2026-12-18T12:10:00Z</time></trkpt>
+<trkpt lat="54.30" lon="9.0"><time>2026-12-18T12:05:00Z</time></trkpt>
 </trkseg></trk></gpx>"""
 
     @Test fun parseSkipsPointsWithoutTime() {
         val pts = GpxImport.parse(gpx)
         assertEquals(5, pts.size)
         assertEquals(GpxImport.parseTime("2026-12-18T10:00:00Z"), pts.first().t)
-        // Versatz +01:00 = 10:01 UTC
-        assertEquals(GpxImport.parseTime("2026-12-18T10:01:00Z"), pts[2].t)
+        // Versatz +01:00 = 10:01 UTC, sortiert vor 10:01:00,5
+        assertEquals(GpxImport.parseTime("2026-12-18T10:01:00Z"), pts[1].t)
+        assertEquals(54.02, pts[1].lat, 1e-9)
     }
 
     @Test fun splitAtGaps() {
