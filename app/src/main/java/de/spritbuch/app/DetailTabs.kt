@@ -305,6 +305,7 @@ fun VehicleDetailContent(
     fun open(key: String) { keys.indexOf(key).takeIf { it >= 0 }?.let { scope.launch { pager.animateScrollToPage(it) } } }
     val importServices = rememberServiceImporter(vehicleId, vehicle, snackbar)
     val importCosts = rememberCostImporter(vehicleId, vehicle, snackbar)
+    val importTrips = rememberGpxImporter(vehicle, trips, snackbar)
     val tireSets by repo.tireSets(vehicleId).collectAsStateWithLifecycle(emptyList())
     val v = vehicle
     val fuel = v?.defaultFuelType ?: ""
@@ -378,8 +379,14 @@ fun VehicleDetailContent(
                         Tabs.COSTS -> IconButton(onClick = importCosts) {
                             Icon(Icons.Default.FileUpload, contentDescription = str(R.string.cd_cost_import))
                         }
-                        Tabs.TRIPS -> if (trips.isNotEmpty()) IconButton(onClick = { scope.launch { CsvShare.trips(ctx, v ?: return@launch) } }) {
-                            Icon(Icons.Default.FileDownload, contentDescription = str(R.string.trip_export))
+                        Tabs.TRIPS -> {
+                            // Fehlende Fahrt z. B. aus Dawarich als GPX nachtragen
+                            IconButton(onClick = importTrips) {
+                                Icon(Icons.Default.FileUpload, contentDescription = str(R.string.trip_import))
+                            }
+                            if (trips.isNotEmpty()) IconButton(onClick = { scope.launch { CsvShare.trips(ctx, v ?: return@launch) } }) {
+                                Icon(Icons.Default.FileDownload, contentDescription = str(R.string.trip_export))
+                            }
                         }
                     }
                     IconButton(onClick = { nav.navigate("vehicleEdit/$vehicleId") }) {

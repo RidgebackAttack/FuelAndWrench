@@ -218,6 +218,39 @@ class ManualScreenshots {
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
 
+        step("24e-gpx-import", idle = false) {
+            Prefs(ctx).tripDayView = false
+            // Beispiel-GPX (wie ein Dawarich-Export) an einem Tag ohne andere Fahrten
+            val base = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -3); set(Calendar.HOUR_OF_DAY, 10); set(Calendar.MINUTE, 5) }.timeInMillis
+            val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+            val pts = (0..60).joinToString("\n") { k ->
+                val f = k / 60.0
+                "<trkpt lat=\"${50.0 + 0.12 * f + 0.004 * kotlin.math.sin(f * 8)}\" lon=\"${8.0 + 0.15 * f}\"><time>${iso.format(java.util.Date(base + k * 38_000L))}</time></trkpt>"
+            }
+            val gpx = File(ctx.cacheDir, "dawarich-export.gpx")
+            gpx.writeText("<?xml version=\"1.0\"?><gpx version=\"1.1\" creator=\"Dawarich\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>\n$pts\n</trkseg></trk></gpx>")
+            go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips))
+            rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+            rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(s(R.string.trip_import)))).onFirst()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            rule.waitForIdle()
+            // Dateiauswahl beantworten
+            scenario?.onActivity { a ->
+                val sa = org.robolectric.Shadows.shadowOf(a)
+                sa.nextStartedActivityForResult?.let { req ->
+                    sa.receiveResult(req.intent, android.app.Activity.RESULT_OK, Intent().setData(android.net.Uri.fromFile(gpx)))
+                }
+            }
+            val deadline = System.currentTimeMillis() + 10_000
+            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
+                rule.mainClock.advanceTimeBy(100)
+                looper.idleFor(java.time.Duration.ofMillis(100))
+            }
+            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
+            dialogShot = true
+        }
+
         // Beispiel der Fahrzeugakte mit den Testdaten
         runCatching {
             val car = kotlinx.coroutines.runBlocking { db.vehicles().get(DemoData.CAR) }!!

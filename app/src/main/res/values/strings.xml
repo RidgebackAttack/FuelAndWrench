@@ -1035,6 +1035,17 @@
     <string name="fixed_info">For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.</string>
     <string name="fixed_channel">Ready in the vehicle</string>
     <string name="fixed_notif">Ready – drives are recorded automatically</string>
+    <string name="trip_import">Import drive from GPX</string>
+    <string name="trip_import_n">Drive %1$d of %2$d from GPX</string>
+    <string name="trip_import_gpx">%1$s according to the GPX file</string>
+    <string name="trip_import_start_km">Odometer at start</string>
+    <string name="trip_import_end_km">Odometer at arrival</string>
+    <string name="trip_import_km_order">Arrival must be higher than start.</string>
+    <string name="trip_import_info">Suggested from the drives before and after. The route is saved with times and is not sent to Dawarich.</string>
+    <string name="trip_import_take">Add</string>
+    <string name="trip_import_skip">Skip</string>
+    <string name="trip_import_none">No drive with times found in the file.</string>
+    <string name="trip_import_done">%1$s added</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

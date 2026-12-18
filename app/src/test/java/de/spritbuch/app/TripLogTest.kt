@@ -266,3 +266,45 @@ class TripStoreTest {
         assertNull(TripStore.load(ctx))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class GpxImportTest {
+    private val gpx = """<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Dawarich" xmlns="http://www.topografix.com/GPX/1/1">
+<trk><trkseg>
+<trkpt lat="54.0" lon="9.0"><ele>10</ele><time>2026-12-18T10:00:00Z</time></trkpt>
+<trkpt lat="54.01" lon="9.0"><time>2026-12-18T10:01:00.500Z</time></trkpt>
+<trkpt lat="54.02" lon="9.0"><time>2026-12-18T11:01:00+01:00</time></trkpt>
+<trkpt lat="54.5" lon="9.5"></trkpt>
+<trkpt lat="54.20" lon="9.0"><time>2026-12-18T12:00:00Z</time></trkpt>
+<trkpt lat="54.30" lon="9.0"><time>2026-12-18T12:10:00Z</time></trkpt>
+</trkseg></trk></gpx>"""
+
+    @Test fun parseSkipsPointsWithoutTime() {
+        val pts = GpxImport.parse(gpx)
+        assertEquals(5, pts.size)
+        assertEquals(GpxImport.parseTime("2026-12-18T10:00:00Z"), pts.first().t)
+        // Versatz +01:00 = 10:01 UTC
+        assertEquals(GpxImport.parseTime("2026-12-18T10:01:00Z"), pts[2].t)
+    }
+
+    @Test fun splitAtGaps() {
+        val drafts = GpxImport.split(GpxImport.parse(gpx), gapMs = 10 * 60_000L, minKm = 1.0)
+        assertEquals(2, drafts.size)
+        assertEquals(GpxImport.parseTime("2026-12-18T12:00:00Z"), drafts[1].start)
+        assertTrue(drafts[1].km > 10)
+    }
+
+    @Test fun suggestKmFromNeighbours() {
+        val t0 = 1_800_000_000_000L
+        val prev = Trip(id = "p", vehicleId = "v", startTime = t0, endTime = t0 + 1_000, startKm = 100, endKm = 120)
+        val next = Trip(id = "n", vehicleId = "v", startTime = t0 + 10_000, endTime = t0 + 11_000, startKm = 151, endKm = 160)
+        // Lücke 120 → 151 passt zur GPX-Länge 30 km: Ende = Beginn der nächsten Fahrt
+        assertEquals(120 to 151, GpxImport.suggestKm(listOf(prev, next), t0 + 2_000, t0 + 9_000, 30, 0))
+        // Passt nicht (z. B. weitere fehlende Fahrten): Start + Länge
+        assertEquals(120 to 130, GpxImport.suggestKm(listOf(prev, next), t0 + 2_000, t0 + 9_000, 10, 0))
+        // Keine Nachbarn: vom Kilometerstand des Fahrzeugs rückwärts
+        assertEquals(990 to 1000, GpxImport.suggestKm(emptyList(), t0, t0 + 1, 10, 1000))
+    }
+}

@@ -1035,6 +1035,17 @@
     <string name="fixed_info">Für ein Headunit im Fahrzeug: Die App liest die Drehzahl. Motor an = Fahrt beginnt; Motor aus = Fahrt endet sofort, wird gespeichert und gleich abgeglichen – so hat das Handy beim Tanken den Kilometerstand. Ein Auslöser-Gerät ist nicht nötig. Display, Türen oder Ausschalten des Geräts spielen keine Rolle; verliert es den Strom, wird die Fahrt beim nächsten Start nachgetragen. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.</string>
     <string name="fixed_channel">Bereit im Fahrzeug</string>
     <string name="fixed_notif">Bereit – Fahrten werden automatisch erfasst</string>
+    <string name="trip_import">Fahrt aus GPX übernehmen</string>
+    <string name="trip_import_n">Fahrt %1$d von %2$d aus GPX</string>
+    <string name="trip_import_gpx">%1$s laut GPX-Datei</string>
+    <string name="trip_import_start_km">Kilometerstand bei Abfahrt</string>
+    <string name="trip_import_end_km">Kilometerstand bei Ankunft</string>
+    <string name="trip_import_km_order">Ankunft muss höher sein als Abfahrt.</string>
+    <string name="trip_import_info">Vorgeschlagen aus den Fahrten davor und danach. Die Strecke wird mit Uhrzeiten gespeichert und nicht an Dawarich gesendet.</string>
+    <string name="trip_import_take">Übernehmen</string>
+    <string name="trip_import_skip">Überspringen</string>
+    <string name="trip_import_none">Keine Fahrt mit Uhrzeiten in der Datei gefunden.</string>
+    <string name="trip_import_done">%1$s übernommen</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

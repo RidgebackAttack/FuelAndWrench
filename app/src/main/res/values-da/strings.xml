@@ -1035,6 +1035,17 @@
     <string name="fixed_info">Til en headunit i køretøjet: Appen læser motorens omdrejningstal. Motor tændt = turen starter; motor slukket = turen slutter straks, gemmes og synkroniseres med det samme – så har telefonen kilometertallet, når du tanker. Ingen udløserenhed nødvendig. Display, døre eller at enheden slukkes betyder intet; mister den strømmen, tilføjes turen ved næste start. Slå batterioptimering fra for appen på enheden.</string>
     <string name="fixed_channel">Klar i køretøjet</string>
     <string name="fixed_notif">Klar – ture registreres automatisk</string>
+    <string name="trip_import">Importér tur fra GPX</string>
+    <string name="trip_import_n">Tur %1$d af %2$d fra GPX</string>
+    <string name="trip_import_gpx">%1$s ifølge GPX-filen</string>
+    <string name="trip_import_start_km">Kilometertal ved afgang</string>
+    <string name="trip_import_end_km">Kilometertal ved ankomst</string>
+    <string name="trip_import_km_order">Ankomst skal være højere end afgang.</string>
+    <string name="trip_import_info">Foreslået ud fra turene før og efter. Ruten gemmes med tidspunkter og sendes ikke til Dawarich.</string>
+    <string name="trip_import_take">Tilføj</string>
+    <string name="trip_import_skip">Spring over</string>
+    <string name="trip_import_none">Ingen tur med tidspunkter fundet i filen.</string>
+    <string name="trip_import_done">%1$s tilføjet</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

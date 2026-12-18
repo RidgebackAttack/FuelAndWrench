@@ -1074,3 +1074,14 @@ fixed_switch	This device is permanently installed in this vehicle	Dieses Gerät 
 fixed_info	For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.	Für ein Headunit im Fahrzeug: Die App liest die Drehzahl. Motor an = Fahrt beginnt; Motor aus = Fahrt endet sofort, wird gespeichert und gleich abgeglichen – so hat das Handy beim Tanken den Kilometerstand. Ein Auslöser-Gerät ist nicht nötig. Display, Türen oder Ausschalten des Geräts spielen keine Rolle; verliert es den Strom, wird die Fahrt beim nächsten Start nachgetragen. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.	Til en headunit i køretøjet: Appen læser motorens omdrejningstal. Motor tændt = turen starter; motor slukket = turen slutter straks, gemmes og synkroniseres med det samme – så har telefonen kilometertallet, når du tanker. Ingen udløserenhed nødvendig. Display, døre eller at enheden slukkes betyder intet; mister den strømmen, tilføjes turen ved næste start. Slå batterioptimering fra for appen på enheden.
 fixed_channel	Ready in the vehicle	Bereit im Fahrzeug	Klar i køretøjet
 fixed_notif	Ready – drives are recorded automatically	Bereit – Fahrten werden automatisch erfasst	Klar – ture registreres automatisk
+trip_import	Import drive from GPX	Fahrt aus GPX übernehmen	Importér tur fra GPX
+trip_import_n	Drive %1$d of %2$d from GPX	Fahrt %1$d von %2$d aus GPX	Tur %1$d af %2$d fra GPX
+trip_import_gpx	%1$s according to the GPX file	%1$s laut GPX-Datei	%1$s ifølge GPX-filen
+trip_import_start_km	Odometer at start	Kilometerstand bei Abfahrt	Kilometertal ved afgang
+trip_import_end_km	Odometer at arrival	Kilometerstand bei Ankunft	Kilometertal ved ankomst
+trip_import_km_order	Arrival must be higher than start.	Ankunft muss höher sein als Abfahrt.	Ankomst skal være højere end afgang.
+trip_import_info	Suggested from the drives before and after. The route is saved with times and is not sent to Dawarich.	Vorgeschlagen aus den Fahrten davor und danach. Die Strecke wird mit Uhrzeiten gespeichert und nicht an Dawarich gesendet.	Foreslået ud fra turene før og efter. Ruten gemmes med tidspunkter og sendes ikke til Dawarich.
+trip_import_take	Add	Übernehmen	Tilføj
+trip_import_skip	Skip	Überspringen	Spring over
+trip_import_none	No drive with times found in the file.	Keine Fahrt mit Uhrzeiten in der Datei gefunden.	Ingen tur med tidspunkter fundet i filen.
+trip_import_done	%1$s added	%1$s übernommen	%1$s tilføjet
