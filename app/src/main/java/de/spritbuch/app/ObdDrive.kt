@@ -135,7 +135,14 @@ class ObdDriveService : Service() {
                 DebugLog.info("OBD: Verbindung getrennt")
                 val myGen = gen
                 synchronized(tripLock) { inGrace = true }
+                // Festeinbau: wach bleiben, bis Stand und Fahrt gespeichert und abgeglichen sind
+                val wake = if (now) runCatching {
+                    getSystemService(android.os.PowerManager::class.java)
+                        .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "fuelwrench:tripend")
+                        .apply { setReferenceCounted(false); acquire(120_000L) }
+                }.getOrNull() else null
                 pendingStop = scope.launch {
+                  try {
                     loop?.cancel(); loop = null
                     // Letzte Position beim Abstellen – gleichzeitig mit der letzten Lesung, das GPS ist noch warm.
                     // Sonst fehlt bei der Strecke das Stück seit dem letzten Punkt (Punktabstand) bis zum Ziel.
@@ -165,9 +172,16 @@ class ObdDriveService : Service() {
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
                     if (!now) delay(GRACE_MS)
                     val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
-                    withContext(NonCancellable) { saveTrip(snap) }
+                    withContext(NonCancellable) {
+                        saveTrip(snap)
+                        // Festeinbau: Kilometerstand und Fahrt sofort zum Server – getankt wird mit dem Handy
+                        if (now) runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: abgeglichen") }
+                    }
                     // Nur beenden, wenn inzwischen keine neue Fahrt begonnen hat
                     if (gen == myGen) stopService()
+                  } finally {
+                    wake?.let { w -> runCatching { if (w.isHeld) w.release() } }
+                  }
                 }
             }
             else -> {

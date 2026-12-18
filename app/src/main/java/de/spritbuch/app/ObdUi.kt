@@ -408,18 +408,21 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
         if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false, current) else readNow(false)
     }
 
-    // Kein eigener Adapter (z. B. Motorrad: das Navi liest per OBD, getankt wird mit dem Handy):
-    // frischen, per Sync angekommenen Stand vom anderen Gerät eintragen. Nach dem Öffnen kurz auf den Sync warten.
+    // Stand vom anderen Gerät (Navi am Motorrad, Headunit im Auto – getankt wird mit dem Handy):
+    // frischen, per Sync angekommenen Stand eintragen. Auch wenn dieses Gerät selbst einen Adapter kennt – den
+    // hält dann meist das Headunit belegt. Nach dem Öffnen kurz auf den Sync warten.
     var syncedValue by rememberSaveable(id) { mutableStateOf("") }
     var syncedAt by rememberSaveable(id) { mutableLongStateOf(0L) }
     LaunchedEffect(id, ready, loaded) {
-        if (!isNew || ready || !loaded || id.isEmpty() || syncedValue.isNotEmpty()) return@LaunchedEffect
+        if (!isNew || !loaded || id.isEmpty() || syncedValue.isNotEmpty()) return@LaunchedEffect
         repeat(4) { i ->
             if (i > 0) kotlinx.coroutines.delay(5_000)
             if (touched || current.isNotBlank()) return@LaunchedEffect
             val fresh = ctx.repo.db.vehicles().get(id) ?: return@LaunchedEffect
             val maxRefuel = ctx.repo.db.refuels().maxOdometer(id) ?: 0
-            if (fresh.manualOdometer > maxRefuel && System.currentTimeMillis() - fresh.updatedAt < SYNCED_FRESH_MS) {
+            // Eigene Lesung ist frischer: die gilt
+            val ownNewer = ready && ObdPrefs.lastAt(ctx, id) >= fresh.updatedAt
+            if (!ownNewer && fresh.manualOdometer > maxRefuel && System.currentTimeMillis() - fresh.updatedAt < SYNCED_FRESH_MS) {
                 val text = fresh.manualOdometer.toString()
                 syncedValue = text; syncedAt = fresh.updatedAt; onChange(text)
                 return@LaunchedEffect
@@ -430,8 +433,9 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
     NumberField(
         str(R.string.odometer), value, { touched = true; onChange(it) }, suffix = Units.dist(v), decimal = false,
     )
-    if (!ready) {
-        if (syncedValue.isNotEmpty() && syncedValue == value) Text(
+    val fromSync = syncedValue.isNotEmpty() && syncedValue == value
+    if (!ready || fromSync) {
+        if (fromSync) Text(
             str(R.string.obd_synced_ago, ago(syncedAt)), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
