@@ -1,0 +1,3 @@
+• Fast montering: en headunit i bilen registrerer ture selv – enhed tændt = tur, slukket = slut
+• Kilometertal og tur synkroniseres straks ved slukning
+• Tankning med telefonen bruger den friske værdi fra headunit, også med egen adapter

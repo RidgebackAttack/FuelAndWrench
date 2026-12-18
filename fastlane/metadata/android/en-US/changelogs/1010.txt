@@ -1,0 +1,3 @@
+• Permanent install: a head unit in the car records drives by itself – device on = drive, off = end
+• Odometer and drive are synced right away on switching off
+• Refuelling with the phone takes the fresh reading from the head unit, even with its own adapter

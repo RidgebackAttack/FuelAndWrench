@@ -1,0 +1,3 @@
+• Festeinbau: Headunit im Auto erfasst Fahrten selbst – Gerät an = Fahrt, Gerät aus = Ende
+• Beim Ausschalten sofort Kilometerstand und Fahrt abgleichen
+• Tanken mit dem Handy übernimmt den frischen Stand vom Headunit, auch mit eigenem Adapter
