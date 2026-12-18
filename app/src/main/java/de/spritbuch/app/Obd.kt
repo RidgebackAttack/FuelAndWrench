@@ -412,7 +412,14 @@ fun ObdTestSection() {
                     log += "Fuel & Wrench ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE}"
                     log += "Fahrzeug: ${vehicle?.vehicleType ?: "?"} · Adapter: ${runCatching { dev.name }.getOrNull()} · Typ ${dev.type}"
                     var elm: Elm327? = null
+                    var paused = false
                     try {
+                        // Der Adapter erlaubt nur eine Verbindung: laufende Fahrterkennung (z. B. Festeinbau) für den Test anhalten
+                        paused = ObdDriveService.pause()
+                        if (paused) {
+                            log += "Fahrterkennung für den Test angehalten."
+                            delay(1500)
+                        }
                         elm = Elm327.connect(dev)
                         log += "Verbunden."
                         val p = ObdProbe(elm, { log += it }, { prog = it })
@@ -426,6 +433,7 @@ fun ObdTestSection() {
                         summary += str(R.string.obd_connect_failed)
                     } finally {
                         elm?.close()
+                        if (paused) ObdDriveService.resume()
                     }
                 }
             }) { Text(str(R.string.obd_run)) }
