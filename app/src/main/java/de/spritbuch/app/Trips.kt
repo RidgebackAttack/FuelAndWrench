@@ -580,7 +580,7 @@ fun TripDayScreen(nav: androidx.navigation.NavController, vehicleId: String, day
                 item { DaySummary(v, g) }
                 val vv = v
                 if (vv != null) g.ordered.reversed().forEach { t ->
-                    item(key = t.id) { TripCard(vv, t, all.getOrNull(all.indexOf(t) + 1)) { nav.navigate("tripMap/$it") } }
+                    item(key = t.id) { TripCard(vv, t, all.getOrNull(all.indexOf(t) + 1), onOpenMap = { nav.navigate("tripMap/$it") }) }
                 }
             }
         }
