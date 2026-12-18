@@ -1085,3 +1085,5 @@ trip_import_take	Add	Übernehmen	Tilføj
 trip_import_skip	Skip	Überspringen	Spring over
 trip_import_none	No drive with times found in the file.	Keine Fahrt mit Uhrzeiten in der Datei gefunden.	Ingen tur med tidspunkter fundet i filen.
 trip_import_done	%1$s added	%1$s übernommen	%1$s tilføjet
+obd_bike_search	Search motorcycle control units	Motorrad-Steuergeräte durchsuchen	Gennemsøg motorcyklens styreenheder
+obd_bike_search_info	Experimental, e.g. for Triumph: looks for all control units and searches them for the odometer, read-only. Enter the exact odometer from the instrument above. Takes several minutes – keep the ignition on, engine off is fine.	Versuch, z. B. für Triumph: sucht alle Steuergeräte und durchsucht sie nach dem Kilometerstand, nur lesend. Tragen Sie oben den genauen Stand vom Tacho ein. Dauert einige Minuten – Zündung so lange anlassen, der Motor darf aus sein.	Forsøg, f.eks. til Triumph: finder alle styreenheder og gennemsøger dem efter kilometertallet, kun læsning. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Tager flere minutter – lad tændingen være slået til, motoren må være slukket.

@@ -1046,6 +1046,8 @@
     <string name="trip_import_skip">Spring over</string>
     <string name="trip_import_none">Ingen tur med tidspunkter fundet i filen.</string>
     <string name="trip_import_done">%1$s tilføjet</string>
+    <string name="obd_bike_search">Gennemsøg motorcyklens styreenheder</string>
+    <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: finder alle styreenheder og gennemsøger dem efter kilometertallet, kun læsning. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Tager flere minutter – lad tændingen være slået til, motoren må være slukket.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

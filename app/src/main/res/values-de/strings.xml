@@ -1046,6 +1046,8 @@
     <string name="trip_import_skip">Überspringen</string>
     <string name="trip_import_none">Keine Fahrt mit Uhrzeiten in der Datei gefunden.</string>
     <string name="trip_import_done">%1$s übernommen</string>
+    <string name="obd_bike_search">Motorrad-Steuergeräte durchsuchen</string>
+    <string name="obd_bike_search_info">Versuch, z. B. für Triumph: sucht alle Steuergeräte und durchsucht sie nach dem Kilometerstand, nur lesend. Tragen Sie oben den genauen Stand vom Tacho ein. Dauert einige Minuten – Zündung so lange anlassen, der Motor darf aus sein.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

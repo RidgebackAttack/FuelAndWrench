@@ -138,8 +138,26 @@ object ObdParse {
      * Rahmen wie „660 F1 06 62 D1 07 01 23 45“: Absender, Ziel F1, PCI, dann die UDS-Antwort.
      * Einzel-Rahmen oder Erst-Rahmen samt Folge-Rahmen werden zur Antwort zusammengesetzt.
      */
-    fun uds(resp: String, ecu: Int, did: Int): Uds? {
-        val fs = frames(resp, ecu)
+    fun uds(resp: String, ecu: Int, did: Int): Uds? = udsFrom(frames(resp, ecu), did)
+
+    /**
+     * CAN mit 29-Bit-Kennung (z. B. Motorräder, Protokoll 7), Kopfzeilen an: „18DAF1xx“ + PCI + Daten.
+     * Für die gemeinsame Auswertung wie die BMW-Rahmen aufbereitet (vorne ein F1).
+     */
+    private fun frames29(resp: String, ecu: Int): List<IntArray> =
+        lines(resp).filter { it.length >= 10 && it.substring(0, 8).equals("18DAF1%02X".format(ecu), ignoreCase = true) }
+            .map { intArrayOf(0xF1) + bytes(it.substring(8)) }.filter { it.size >= 3 }
+
+    fun uds29(resp: String, ecu: Int, did: Int): Uds? = udsFrom(frames29(resp, ecu), did)
+
+    fun needsFlowControl29(resp: String, ecu: Int): Boolean = frames29(resp, ecu).any { it[1] shr 4 == 1 }
+
+    /** Absender aller Antworten an den Tester (18DAF1xx) – welche Steuergeräte gibt es? */
+    fun responders29(resp: String): Set<Int> =
+        lines(resp).filter { it.length >= 10 && it.substring(0, 6).equals("18DAF1", ignoreCase = true) }
+            .mapNotNull { it.substring(6, 8).toIntOrNull(16) }.toSet()
+
+    private fun udsFrom(fs: List<IntArray>, did: Int): Uds? {
         var payload: List<Int>? = null
         var i = 0
         while (i < fs.size && payload == null) {
@@ -317,6 +335,59 @@ class ObdProbe(
         at("ATCAF1"); at("ATH0"); at("ATSP0")
     }
 
+    /**
+     * Motorrad (z. B. Triumph, CAN 29 Bit): alle Steuergeräte suchen und per UDS „Daten lesen“ nach dem
+     * Kilometerstand absuchen. Nur lesende Anfragen („Tester da“, „Daten lesen“).
+     */
+    suspend fun bike(km: Int) {
+        log("— Motorrad-Suche (nur Lesen, UDS 0x22, CAN 29 Bit) —")
+        at("ATSP7"); at("ATH1"); at("ATCAF0"); at("ATAL"); at("ATST19")
+        val ecus = sortedSetOf<Int>()
+        // 1. Funktional an alle: „Tester da“ und „FIN lesen“
+        at("ATSH18DB33F1")
+        for (q in listOf("023E00", "0322F190")) ecus += ObdParse.responders29(elm.cmd(q.padEnd(16, '0'), 1500))
+        // 2. Jede Adresse einzeln (manche Steuergeräte hören nicht auf die Sammeladresse)
+        for (a in 0x00..0xFF) {
+            if (a == 0xF1 || a in ecus) continue
+            elm.cmd("ATSH18DA%02XF1".format(a), 300)
+            ecus += ObdParse.responders29(elm.cmd("023E000000000000", 150))
+            if (a % 16 == 0) progress(0.15f + 0.15f * a / 255f)
+        }
+        log("Steuergeräte: " + ecus.joinToString(" ") { "%02X".format(it) }.ifEmpty { "keine Antwort" })
+        if (ecus.isEmpty()) {
+            summary += "Motorrad: keine Steuergeräte gefunden (Zündung an?)"
+            at("ATCAF1"); at("ATH0"); at("ATSP0")
+            return
+        }
+        val ranges = listOf(0xF100..0xF1FF, 0x0100..0x02FF, 0xD000..0xD0FF, 0x1000..0x10FF, 0x2000..0x20FF)
+        val total = ecus.size * ranges.sumOf { it.count() }
+        var done = 0
+        var found = 0
+        for (ecu in ecus) {
+            at("ATSH18DA%02XF1".format(ecu))
+            log("Steuergerät %02X:".format(ecu))
+            for (r in ranges) for (did in r) {
+                val res = ObdParse.uds29(read29(ecu, did), ecu, did)
+                // FIN nicht ins Protokoll
+                if (res?.ok == true && did != 0xF190) {
+                    val m = ObdParse.kmMatches(res.data, km)
+                    log("%02X %04X: %s".format(ecu, did, ObdParse.hex(res.data)) + if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else "")
+                    if (m.isNotEmpty()) { found++; summary += "Motorrad %02X DID %04X: %s".format(ecu, did, m.first()) }
+                }
+                done++
+                if (done % 16 == 0) progress(0.3f + 0.7f * done / total)
+            }
+        }
+        if (found == 0) summary += "Motorrad: kein passender Wert gefunden"
+        at("ATCAF1"); at("ATH0"); at("ATSP0")
+    }
+
+    private suspend fun read29(ecu: Int, did: Int): String {
+        val r = elm.cmd("0322%04X00000000".format(did), 400)
+        if (!ObdParse.needsFlowControl29(r, ecu)) return r
+        return r + "\r" + elm.cmd("3000000000000000", 800)
+    }
+
     private suspend fun read(ecu: Int, did: Int): String {
         val r = elm.cmd("%02X0322%04X000000".format(ecu, did), 400)
         if (!ObdParse.needsFlowControl(r, ecu)) return r
@@ -400,10 +471,9 @@ fun ObdTestSection() {
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
-    if (vehicle?.vehicleType != "Motorrad") {
-        LabeledSwitch(str(R.string.obd_bmw), bmw) { bmw = it }
-        Text(str(R.string.obd_bmw_info), style = MaterialTheme.typography.bodySmall)
-    }
+    val isBike = vehicle?.vehicleType == "Motorrad"
+    LabeledSwitch(str(if (isBike) R.string.obd_bike_search else R.string.obd_bmw), bmw) { bmw = it }
+    Text(str(if (isBike) R.string.obd_bike_search_info else R.string.obd_bmw_info), style = MaterialTheme.typography.bodySmall)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (job?.isActive == true) {
             OutlinedButton(onClick = { job?.cancel() }) { Text(str(R.string.cancel)) }
@@ -420,7 +490,9 @@ fun ObdTestSection() {
                         log += "Verbunden."
                         val p = ObdProbe(elm, { log += it }, { prog = it })
                         p.standard()
-                        if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) p.bmw(km.toIntOrNull() ?: 0)
+                        if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) {
+                            if (isBike) p.bike(km.toIntOrNull() ?: 0) else p.bmw(km.toIntOrNull() ?: 0)
+                        }
                         summary += p.summary
                         prog = 1f
                     } catch (e: Exception) {

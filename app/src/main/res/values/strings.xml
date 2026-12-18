@@ -1046,6 +1046,8 @@
     <string name="trip_import_skip">Skip</string>
     <string name="trip_import_none">No drive with times found in the file.</string>
     <string name="trip_import_done">%1$s added</string>
+    <string name="obd_bike_search">Search motorcycle control units</string>
+    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: looks for all control units and searches them for the odometer, read-only. Enter the exact odometer from the instrument above. Takes several minutes – keep the ignition on, engine off is fine.</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

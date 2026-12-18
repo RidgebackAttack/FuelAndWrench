@@ -68,4 +68,25 @@ class ObdParseTest {
         assertNull(ObdParse.bmwKm("672F1037F2231", 0x72))
         assertNull(ObdParse.bmwKm("NO DATA", 0x72))
     }
+
+    @Test fun can29SingleFrame() {
+        // Instrument 17 antwortet auf 22 0123 mit 3 Bytes: 00 E2 24 = 57892
+        val r = "18DAF1170662012300E22400"
+        val u = ObdParse.uds29(r, 0x17, 0x0123)!!
+        assertTrue(u.ok)
+        assertEquals(listOf(0x00, 0xE2, 0x24), u.data.toList())
+        assertTrue(ObdParse.kmMatches(u.data, 57892).isNotEmpty())
+        assertNull(ObdParse.uds29(r, 0x18, 0x0123))
+    }
+
+    @Test fun can29NegativeAndMultiFrame() {
+        assertFalse(ObdParse.uds29("18DAF110037F223100000000", 0x10, 0xF100)!!.ok)
+        val r = "18DAF117100862F1A0010203\r18DAF1172104050600000000"
+        assertTrue(ObdParse.needsFlowControl29("18DAF117100862F1A0010203", 0x17))
+        assertEquals(listOf(1, 2, 3, 4, 5), ObdParse.uds29(r, 0x17, 0xF1A0)!!.data.toList())
+    }
+
+    @Test fun can29Responders() {
+        assertEquals(setOf(0x10, 0x17), ObdParse.responders29("18DAF110027E000000000000\r18DAF117027E000000000000\rNO DATA"))
+    }
 }
