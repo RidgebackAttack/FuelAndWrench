@@ -1031,6 +1031,10 @@
     <string name="dw_never_sent">Nothing sent yet</string>
     <string name="dw_waiting">%1$d points waiting</string>
     <string name="dw_send_now">Send now</string>
+    <string name="fixed_switch">This device is permanently installed in this vehicle</string>
+    <string name="fixed_info">For a head unit that is only on with the ignition and connects to nothing but the adapter: a drive starts when the device switches on or wakes up, and ends – saved right away – when it switches off or goes to sleep. No trigger device needed. Drives without distance (ignition on, radio only) are not saved. Turn off battery optimisation for the app on the device.</string>
+    <string name="fixed_channel">Ready in the vehicle</string>
+    <string name="fixed_notif">Ready – drives are recorded automatically</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d refuel</item>
         <item quantity="other">%d refuels</item>

@@ -1031,6 +1031,10 @@
     <string name="dw_never_sent">Noch nichts gesendet</string>
     <string name="dw_waiting">%1$d Punkte warten</string>
     <string name="dw_send_now">Jetzt senden</string>
+    <string name="fixed_switch">Dieses Gerät ist fest in diesem Fahrzeug verbaut</string>
+    <string name="fixed_info">Für ein Headunit, das nur mit der Zündung an ist und sich mit nichts außer dem Adapter verbindet: Eine Fahrt beginnt, wenn das Gerät angeht oder aufwacht, und endet – sofort gespeichert –, wenn es ausgeht oder einschläft. Ein Auslöser-Gerät ist nicht nötig. Fahrten ohne Strecke (Zündung an, nur Radio) werden nicht gespeichert. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.</string>
+    <string name="fixed_channel">Bereit im Fahrzeug</string>
+    <string name="fixed_notif">Bereit – Fahrten werden automatisch erfasst</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d Betankung</item>
         <item quantity="other">%d Betankungen</item>

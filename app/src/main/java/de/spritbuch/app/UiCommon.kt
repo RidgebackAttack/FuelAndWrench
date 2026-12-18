@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
         ThemeSettings.load(this)
         enableEdgeToEdge()
         if (savedInstanceState == null) readShortcut(intent)
+        // Festeinbau (Headunit): Bereitschaftsdienst sicherstellen, falls er nach einem Neustart fehlt
+        FixedInstall.ensure(this)
         setContent { AppTheme { AppNav(shortcut) } }
     }
 

@@ -128,6 +128,8 @@ class ObdDriveService : Service() {
         val id = intent?.getStringExtra(EXTRA_VEHICLE) ?: vehicleId
         when (intent?.action) {
             ACTION_STOP -> {
+                // Festeinbau: Gerät geht gleich schlafen – sofort speichern, ohne Wartezeit (Pausen führt das Zusammenführen zusammen)
+                val now = intent?.getBooleanExtra(EXTRA_NOW, false) == true
                 if (loop == null && pendingStop?.isActive != true) { stopSelf(); return START_NOT_STICKY }
                 if (pendingStop?.isActive == true) return START_NOT_STICKY
                 DebugLog.info("OBD: Verbindung getrennt")
@@ -146,7 +148,7 @@ class ObdDriveService : Service() {
                     }
                     // Stand gleich übernehmen und abgleichen – nicht erst nach der Wartezeit (z. B. Tanken mit dem Handy)
                     runCatching { repo.takeObdOdometer(vehicleId) }
-                    val fix = withTimeoutOrNull(30_000) { endFix?.await() }
+                    val fix = withTimeoutOrNull(if (now) 10_000 else 30_000) { endFix?.await() }
                     synchronized(tripLock) {
                         recorder?.let { r ->
                             track += r.stop()
@@ -161,7 +163,7 @@ class ObdDriveService : Service() {
                     Dawarich.tripEnded(ctx)
                     endPlace = if (TripLog.placesOn(ctx)) scope.async { TripLog.place(ctx, fix) } else null
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
-                    delay(GRACE_MS)
+                    if (!now) delay(GRACE_MS)
                     val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
                     withContext(NonCancellable) { saveTrip(snap) }
                     // Nur beenden, wenn inzwischen keine neue Fahrt begonnen hat
@@ -369,6 +371,7 @@ class ObdDriveService : Service() {
         const val ACTION_START = "de.spritbuch.app.OBD_START"
         const val ACTION_STOP = "de.spritbuch.app.OBD_STOP"
         const val EXTRA_VEHICLE = "vehicle"
+        const val EXTRA_NOW = "now"
         private const val CHANNEL = "obd"
         private const val NOTIF_ID = 4812
         private const val INTERVAL_MS = 90_000L
@@ -388,9 +391,9 @@ class ObdDriveService : Service() {
             )
         }.onFailure { DebugLog.info("OBD: Dienst nicht gestartet: ${it.javaClass.simpleName}") }
 
-        fun stop(ctx: Context) {
+        fun stop(ctx: Context, now: Boolean = false) {
             if (running == null) return
-            runCatching { ctx.startService(Intent(ctx, ObdDriveService::class.java).setAction(ACTION_STOP)) }
+            runCatching { ctx.startService(Intent(ctx, ObdDriveService::class.java).setAction(ACTION_STOP).putExtra(EXTRA_NOW, now)) }
         }
     }
 }

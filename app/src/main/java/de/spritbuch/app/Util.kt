@@ -466,6 +466,10 @@ class Prefs(ctx: Context) {
     var tripDayView: Boolean
         get() = sp.getBoolean("tripDayView", false)
         set(v) = sp.edit().putBoolean("tripDayView", v).apply()
+    /** Festeinbau (z. B. Headunit im Auto): Fahrzeug, in dem dieses Gerät fest verbaut ist; leer = aus. */
+    var fixedVehicle: String
+        get() = sp.getString("fixedVehicle", "") ?: ""
+        set(v) = sp.edit().putString("fixedVehicle", v).apply()
     var tripMergeMin: Int
         get() = sp.getInt("tripMergeMin", 30)
         set(v) = sp.edit().putInt("tripMergeMin", v.coerceIn(0, 24 * 60)).apply()

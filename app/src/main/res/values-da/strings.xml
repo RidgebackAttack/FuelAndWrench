@@ -1031,6 +1031,10 @@
     <string name="dw_never_sent">Intet sendt endnu</string>
     <string name="dw_waiting">%1$d punkter venter</string>
     <string name="dw_send_now">Send nu</string>
+    <string name="fixed_switch">Denne enhed er fast monteret i dette køretøj</string>
+    <string name="fixed_info">Til en headunit, der kun er tændt med tændingen og kun forbinder til adapteren: En tur starter, når enheden tændes eller vågner, og slutter – gemt med det samme –, når den slukkes eller går i dvale. Ingen udløserenhed nødvendig. Ture uden strækning (tænding til, kun radio) gemmes ikke. Slå batterioptimering fra for appen på enheden.</string>
+    <string name="fixed_channel">Klar i køretøjet</string>
+    <string name="fixed_notif">Klar – ture registreres automatisk</string>
     <plurals name="pl_refuels">
         <item quantity="one">%d tankning</item>
         <item quantity="other">%d tankninger</item>

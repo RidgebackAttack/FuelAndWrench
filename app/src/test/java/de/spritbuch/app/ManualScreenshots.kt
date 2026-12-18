@@ -168,6 +168,12 @@ class ManualScreenshots {
             go("settings"); waitText(s(R.string.set_maintenance))
             go("settings/obd"); waitText(s(R.string.dw_title)); scrollTo(s(R.string.dw_test))
         }
+        step("21e-fixed") {
+            Prefs(ctx).fixedVehicle = DemoData.CAR
+            go("settings"); waitText(s(R.string.set_maintenance))
+            go("settings/obd"); waitText(s(R.string.fixed_switch)); scrollTo(s(R.string.fixed_switch))
+        }
+        Prefs(ctx).fixedVehicle = ""
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }

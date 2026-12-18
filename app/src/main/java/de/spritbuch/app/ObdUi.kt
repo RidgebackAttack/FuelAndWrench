@@ -72,7 +72,15 @@ fun ObdSection(nav: NavController) {
         return
     }
     if (devices.isEmpty()) Text(str(R.string.obd_no_devices), style = MaterialTheme.typography.bodySmall)
-    vehicles.filter { !it.archived }.forEach { v -> ObdVehicleCard(v, devices) }
+    // Festeinbau: höchstens ein Fahrzeug je Gerät
+    var fixed by remember { mutableStateOf(Prefs(ctx).fixedVehicle) }
+    vehicles.filter { !it.archived }.forEach { v ->
+        ObdVehicleCard(v, devices, fixed == v.id) { on ->
+            fixed = if (on) v.id else ""
+            Prefs(ctx).fixedVehicle = fixed
+            FixedInstall.ensure(ctx)
+        }
+    }
     TripLogCard()
     Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
     TextButton(onClick = { nav.navigate("settings/obdtest") }) {
@@ -83,7 +91,7 @@ fun ObdSection(nav: NavController) {
 }
 
 @Composable
-private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>) {
+private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Boolean, onFixed: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     var adapter by remember(v.id) { mutableStateOf(ObdPrefs.adapter(ctx, v.id)) }
     var trigger by remember(v.id) { mutableStateOf(ObdPrefs.trigger(ctx, v.id)) }
@@ -106,9 +114,14 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>) {
                 adapter = devices.getOrNull(labels.indexOf(l))?.address ?: ""
                 ObdPrefs.setAdapter(ctx, v.id, adapter)
             }
-            ChoiceField(str(if (bike) R.string.obd_trigger_bike else R.string.obd_trigger), labelOf(trigger), listOf(none) + labels) { l ->
+            // Festeinbau braucht keinen Auslöser: Gerät an = Fahrt, Gerät aus = Ende
+            if (!fixed) ChoiceField(str(if (bike) R.string.obd_trigger_bike else R.string.obd_trigger), labelOf(trigger), listOf(none) + labels) { l ->
                 trigger = devices.getOrNull(labels.indexOf(l))?.address ?: ""
                 ObdPrefs.setTrigger(ctx, v.id, trigger)
+            }
+            if (adapter.isNotEmpty()) {
+                LabeledSwitch(str(R.string.fixed_switch), fixed) { onFixed(it) }
+                if (fixed) Text(str(R.string.fixed_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LabeledSwitch(str(R.string.obd_auto), auto) { auto = it; ObdPrefs.setAuto(ctx, v.id, it) }
             val at = ObdPrefs.lastAt(ctx, v.id)
