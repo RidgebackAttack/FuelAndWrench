@@ -1,0 +1,3 @@
+• Headunit: Fahrt nach Drehzahl – Motor an = Beginn, Motor aus = sofort Ende mit Abgleich
+• Laufende Fahrt wird gesichert und nach Abschalten oder Beenden nachgetragen
+• Kilometerstand vom OBD geht mit jedem Abgleich ans Fahrzeug

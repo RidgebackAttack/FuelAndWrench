@@ -1,0 +1,3 @@
+• Head unit: drives by engine speed – engine on = start, engine off = end right away with sync
+• Running drive is saved and added after power loss or closing the app
+• OBD odometer goes to the vehicle with every sync

@@ -1032,7 +1032,7 @@
     <string name="dw_waiting">%1$d punkter venter</string>
     <string name="dw_send_now">Send nu</string>
     <string name="fixed_switch">Denne enhed er fast monteret i dette køretøj</string>
-    <string name="fixed_info">Til en headunit, der kun er tændt med tændingen og kun forbinder til adapteren: En tur starter, når enheden tændes eller vågner, og slutter – gemt med det samme –, når den slukkes eller går i dvale. Ingen udløserenhed nødvendig. Ture uden strækning (tænding til, kun radio) gemmes ikke. Slå batterioptimering fra for appen på enheden.</string>
+    <string name="fixed_info">Til en headunit i køretøjet: Appen læser motorens omdrejningstal. Motor tændt = turen starter; motor slukket = turen slutter straks, gemmes og synkroniseres med det samme – så har telefonen kilometertallet, når du tanker. Ingen udløserenhed nødvendig. Display, døre eller at enheden slukkes betyder intet; mister den strømmen, tilføjes turen ved næste start. Slå batterioptimering fra for appen på enheden.</string>
     <string name="fixed_channel">Klar i køretøjet</string>
     <string name="fixed_notif">Klar – ture registreres automatisk</string>
     <plurals name="pl_refuels">

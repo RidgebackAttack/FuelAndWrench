@@ -1,0 +1,3 @@
+• Headunit: ture efter omdrejningstal – motor tændt = start, motor slukket = slut straks med synkronisering
+• Igangværende tur gemmes og tilføjes efter strømtab eller lukning af appen
+• OBD-kilometertal sendes til køretøjet ved hver synkronisering

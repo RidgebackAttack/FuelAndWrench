@@ -1032,7 +1032,7 @@
     <string name="dw_waiting">%1$d points waiting</string>
     <string name="dw_send_now">Send now</string>
     <string name="fixed_switch">This device is permanently installed in this vehicle</string>
-    <string name="fixed_info">For a head unit that is only on with the ignition and connects to nothing but the adapter: a drive starts when the device switches on or wakes up, and ends – saved right away – when it switches off or goes to sleep. No trigger device needed. Drives without distance (ignition on, radio only) are not saved. Turn off battery optimisation for the app on the device.</string>
+    <string name="fixed_info">For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.</string>
     <string name="fixed_channel">Ready in the vehicle</string>
     <string name="fixed_notif">Ready – drives are recorded automatically</string>
     <plurals name="pl_refuels">
