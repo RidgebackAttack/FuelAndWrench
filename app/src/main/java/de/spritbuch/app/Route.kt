@@ -275,6 +275,9 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     override fun onProviderDisabled(provider: String) {}
 
     /** Aufzeichnung beenden; liefert die gesammelten Punkte. */
+    /** Bisherige Punkte, ohne die Aufzeichnung zu beenden (zum Sichern der laufenden Fahrt). */
+    fun peek(): List<GeoPt> = synchronized(points) { points.toList() }
+
     fun stop(): List<GeoPt> {
         runCatching { lm.removeUpdates(this) }
         powerReceiver?.let { r -> runCatching { ctx.unregisterReceiver(r) } }

@@ -238,3 +238,31 @@ class RouteTimesTest {
         assertEquals(4.0, p.getDouble("horizontal_accuracy"), 1e-9)
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TripStoreTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Test fun rpmParse() {
+        // 41 0C 1A F8 = 0x1AF8 / 4 = 1726 1/min
+        assertEquals(1726, ObdParse.mode01("410C1AF8", 0x0C)?.let { ObdParse.rpm(it) })
+        assertEquals(0, ObdParse.mode01("410C0000", 0x0C)?.let { ObdParse.rpm(it) })
+        assertNull(ObdParse.mode01("NO DATA", 0x0C))
+    }
+
+    @Test fun saveLoadClear() {
+        val t0 = 1_800_000_000_000L
+        val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.01, t0 + 30_000))
+        TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 112, t0 + 600_000, pts, "Zuhause"))
+        val s = TripStore.load(ctx)!!
+        assertEquals("v1", s.vehicleId)
+        assertEquals(100, s.firstKm)
+        assertEquals(112, s.lastKm)
+        assertEquals(t0 + 600_000, s.lastAt)
+        assertEquals("Zuhause", s.startPlace)
+        assertEquals(pts, s.track)
+        TripStore.clear(ctx)
+        assertNull(TripStore.load(ctx))
+    }
+}

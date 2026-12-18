@@ -109,6 +109,9 @@ object ObdParse {
 
     fun bytes(hex: String): IntArray = IntArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16) }
 
+    /** PID 0C: Drehzahl in 1/min. */
+    fun rpm(b: IntArray): Int? = if (b.size < 2) null else ((b[0] shl 8) or b[1]) / 4
+
     /** PID A6: Kilometerstand in 0,1 km. */
     fun odometer(b: IntArray): Double? =
         if (b.size < 4) null else ((b[0].toLong() shl 24) or (b[1].toLong() shl 16) or (b[2].toLong() shl 8) or b[3].toLong()) / 10.0
