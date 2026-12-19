@@ -100,11 +100,15 @@ object GpxImport {
      * Kilometerstände vorschlagen: Start = Ende der Fahrt davor, Ende = Beginn der Fahrt danach (wenn das zur
      * GPX-Länge passt), sonst Start + Länge. [dist] in der Einheit des Fahrzeugs.
      */
-    fun suggestKm(trips: List<Trip>, start: Long, end: Long, dist: Int, odometer: Int): Pair<Int, Int> {
+    /**
+     * Vorschlag für Abfahrt/Ankunft. Ohne vorherige Fahrt wird vom nächsten bekannten km-Stand (nächste Fahrt oder
+     * aktueller Stand) zurückgerechnet – um [rest] = diese und alle noch folgenden Fahrten der Datei bis dorthin.
+     */
+    fun suggestKm(trips: List<Trip>, start: Long, end: Long, dist: Int, odometer: Int, rest: Int = dist): Pair<Int, Int> {
         val live = trips.filter { !it.deleted }
         val prev = live.filter { it.endTime <= start }.maxByOrNull { it.endTime }
         val next = live.filter { it.startTime >= end }.minByOrNull { it.startTime }
-        val a = prev?.endKm ?: next?.let { it.startKm - dist } ?: (odometer - dist)
+        val a = prev?.endKm ?: ((next?.startKm ?: odometer) - maxOf(rest, dist))
         val fromNext = next?.startKm?.takeIf { it > a && abs(it - (a + dist)) <= maxOf(3, (dist * 0.15).roundToInt()) }
         return a to (fromNext ?: (a + dist))
     }
@@ -118,6 +122,8 @@ fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, currentOdo: Int, s
     var drafts by remember { mutableStateOf<List<GpxImport.Draft>>(emptyList()) }
     var index by remember { mutableIntStateOf(0) }
     var saved by remember { mutableIntStateOf(0) }
+    // in diesem Import schon gespeicherte Fahrten – die Datenbank-Liste kommt erst verzögert an
+    var done by remember { mutableStateOf<List<Trip>>(emptyList()) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null || vehicle == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -145,7 +151,14 @@ fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, currentOdo: Int, s
                 if (n > 0) scope.launch { snackbar.showSnackbar(str(R.string.trip_import_done, plural(R.plurals.pl_trips, n))) }
             }
         }
-        GpxTripDialog(v, trips, currentOdo, d, index, drafts.size, onSkip = { next() }, onCancel = { drafts = emptyList() }) { t ->
+        val known = remember(trips, done) { trips + done.filter { t -> trips.none { it.id == t.id } } }
+        // Strecke dieser und aller folgenden Fahrten der Datei bis zur nächsten bekannten Fahrt
+        val rest = remember(known, index, drafts) {
+            val nextStart = known.filter { !it.deleted && it.startTime >= d.end }.minOfOrNull { it.startTime } ?: Long.MAX_VALUE
+            drafts.drop(index).filter { it.start < nextStart }.sumOf { it.km.roundToInt().toUnitOf(v) }
+        }
+        GpxTripDialog(v, known, currentOdo, rest, d, index, drafts.size, onSkip = { next() }, onCancel = { drafts = emptyList(); done = emptyList() }) { t ->
+            done = done + t
             scope.launch {
                 withContext(Dispatchers.IO) {
                     Route.save(ctx, t.id, d.points)
@@ -161,16 +174,22 @@ fun rememberGpxImporter(vehicle: Vehicle?, trips: List<Trip>, currentOdo: Int, s
 
 @Composable
 private fun GpxTripDialog(
-    v: Vehicle, trips: List<Trip>, currentOdo: Int, d: GpxImport.Draft, index: Int, count: Int,
+    v: Vehicle, trips: List<Trip>, currentOdo: Int, rest: Int, d: GpxImport.Draft, index: Int, count: Int,
     onSkip: () -> Unit, onCancel: () -> Unit, onSave: (Trip) -> Unit,
 ) {
     val ctx = LocalContext.current
     val dist = remember(d) { d.km.roundToInt().toUnitOf(v) }
-    val (sa, sb) = remember(d, trips) { GpxImport.suggestKm(trips, d.start, d.end, dist, maxOf(currentOdo, v.manualOdometer)) }
+    val (sa, sb) = remember(d, trips, rest) { GpxImport.suggestKm(trips, d.start, d.end, dist, maxOf(currentOdo, v.manualOdometer), rest) }
     var startKm by remember(d) { mutableStateOf(sa.toString()) }
     var endKm by remember(d) { mutableStateOf(sb.toString()) }
     // Ankunft rechnet mit, solange sie nicht von Hand geändert wurde
+    var startTouched by remember(d) { mutableStateOf(false) }
     var endTouched by remember(d) { mutableStateOf(false) }
+    // Vorschlag ändert sich (z. B. vorige Fahrt gerade gespeichert) → nicht von Hand geänderte Felder nachziehen
+    LaunchedEffect(sa, sb) {
+        if (!startTouched) startKm = sa.toString()
+        if (!endTouched) endKm = if (startTouched) ((startKm.toIntOrNull() ?: sa) + maxOf(dist, 1)).toString() else sb.toString()
+    }
     var from by remember(d) { mutableStateOf("") }
     var to by remember(d) { mutableStateOf("") }
     var driver by remember(d) { mutableStateOf(Prefs(ctx).tripDriver) }
@@ -195,6 +214,7 @@ private fun GpxTripDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 NumberField(str(R.string.trip_import_start_km), startKm, {
                     startKm = it
+                    startTouched = true
                     if (!endTouched) it.toIntOrNull()?.let { s -> endKm = (s + maxOf(dist, 1)).toString() }
                 }, suffix = Units.dist(v), decimal = false)
                 NumberField(str(R.string.trip_import_end_km), endKm, { endKm = it; endTouched = true }, suffix = Units.dist(v), decimal = false)

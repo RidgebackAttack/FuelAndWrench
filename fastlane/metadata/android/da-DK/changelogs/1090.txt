@@ -1,0 +1,2 @@
+• GPX-import: følgende ture overtager kilometerstanden fra den netop importerede tur
+• Uden en tidligere tur regnes der tilbage fra den aktuelle kilometerstand over alle ture i filen

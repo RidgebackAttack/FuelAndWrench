@@ -307,5 +307,7 @@ class GpxImportTest {
         assertEquals(120 to 130, GpxImport.suggestKm(listOf(prev, next), t0 + 2_000, t0 + 9_000, 10, 0))
         // Keine Nachbarn: vom Kilometerstand des Fahrzeugs rückwärts
         assertEquals(990 to 1000, GpxImport.suggestKm(emptyList(), t0, t0 + 1, 10, 1000))
+        // mehrere Fahrten in der Datei: erste Fahrt rechnet um alle folgenden zurück
+        assertEquals(940 to 950, GpxImport.suggestKm(emptyList(), t0, t0 + 1, 10, 1000, rest = 60))
     }
 }

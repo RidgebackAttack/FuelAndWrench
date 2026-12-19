@@ -1,0 +1,2 @@
+• GPX-Import: Folgefahrten übernehmen den Kilometerstand der gerade übernommenen Fahrt
+• Ohne vorherige Fahrt wird vom aktuellen Kilometerstand über alle Fahrten der Datei zurückgerechnet

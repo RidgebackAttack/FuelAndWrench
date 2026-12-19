@@ -1,0 +1,2 @@
+• GPX import: following drives take over the odometer of the drive just imported
+• Without an earlier drive, the odometer is calculated back from the current reading across all drives in the file
