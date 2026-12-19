@@ -90,9 +90,24 @@ object Route {
      * Pausen innerhalb einer Strecke: Zeitlücken ab [minMs] zwischen zwei Punkten (nur mit echten Zeiten).
      * 5 min, damit Ampeln und Stau nicht als Pause zählen.
      */
-    fun pauses(points: List<GeoPt>, minMs: Long = 5 * 60_000L): List<Pair<GeoPt, Long>> =
+    fun pauses(points: List<GeoPt>, minMs: Long = PAUSE_MS): List<Pair<GeoPt, Long>> =
         if (!timed(points)) emptyList()
         else points.zipWithNext().mapNotNull { (a, b) -> (b.t - a.t).takeIf { it >= minMs }?.let { a to it } }
+
+    const val PAUSE_MS = 5 * 60_000L
+
+    /** Strecke an Pausen teilen (für Abschnittsfarben); der nächste Abschnitt beginnt am letzten Punkt vor der Pause. */
+    fun splitAtPauses(points: List<GeoPt>, minMs: Long = PAUSE_MS): List<List<GeoPt>> {
+        if (!timed(points) || points.size < 2) return listOf(points)
+        val out = mutableListOf<List<GeoPt>>()
+        var cur = mutableListOf(points[0])
+        for ((a, b) in points.zipWithNext()) {
+            if (b.t - a.t >= minMs && cur.size >= 2) { out += cur; cur = mutableListOf(a) }
+            cur += b
+        }
+        out += cur
+        return out
+    }
 
     // Uhrzeiten: Sekunden, als Differenzen im selben Zeichenformat wie die Polyline
     fun encodeTimes(times: List<Long>): String {
@@ -292,7 +307,7 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
  */
 object RouteThumbs {
     private fun dir(ctx: Context) = File(ctx.cacheDir, "routethumbs").apply { mkdirs() }
-    private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), Route.name(tripId) + "_$px.png")
+    private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), Route.name(tripId) + "_${px}_c2.png")
 
     fun cached(ctx: Context, tripId: String, px: Int): android.graphics.Bitmap? =
         file(ctx, tripId, px).takeIf { it.isFile }?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path) }.getOrNull() }
@@ -336,11 +351,14 @@ object RouteThumbs {
             style = android.graphics.Paint.Style.STROKE; strokeWidth = 3f * d; color = lineColor
             strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
         }
+        // Weißer Rand unter der Linie, damit sie sich vom Kartenhintergrund abhebt
+        val casing = android.graphics.Paint(paint).apply { color = android.graphics.Color.WHITE; strokeWidth = 5f * d }
         val path = android.graphics.Path()
         pts.forEachIndexed { i, p ->
             val x = (wx(p.lon, z) - ox).toFloat(); val y = (wy(p.lat, z) - oy).toFloat()
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        c.drawPath(path, casing)
         c.drawPath(path, paint)
         val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
         fun mark(p: GeoPt, color: Int) {

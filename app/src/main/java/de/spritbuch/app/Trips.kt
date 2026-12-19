@@ -250,7 +250,7 @@ private fun TripCard(
 private fun MiniMap(tripId: String, pts: List<GeoPt>) {
     val ctx = LocalContext.current
     val px = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
-    val color = MaterialTheme.colorScheme.primary.toArgb()
+    val color = ROUTE_COLORS[0].toArgb()
     val img by produceState<androidx.compose.ui.graphics.ImageBitmap?>(RouteThumbs.cached(ctx, tripId, px)?.asImageBitmap(), tripId, pts) {
         if (value == null) value = withContext(Dispatchers.IO) { RouteThumbs.build(ctx, tripId, pts, px, color) }?.asImageBitmap()
     }
@@ -262,7 +262,7 @@ private fun MiniMap(tripId: String, pts: List<GeoPt>) {
 /** Form der Strecke, eingepasst; Start grün, Ziel rot. */
 @Composable
 fun RouteThumb(pts: List<GeoPt>, modifier: Modifier = Modifier) {
-    val line = MaterialTheme.colorScheme.primary
+    val line = ROUTE_COLORS[0]
     Canvas(modifier) {
         val k = cos(pts.first().lat * Math.PI / 180)
         val xs = pts.map { it.lon * k }
@@ -274,6 +274,7 @@ fun RouteThumb(pts: List<GeoPt>, modifier: Modifier = Modifier) {
         val oy = (size.height - h * scale) / 2
         fun p(i: Int) = Offset((ox + (xs[i] - xs.min()) * scale).toFloat(), (oy + (ys.max() - ys[i]) * scale).toFloat())
         val path = Path().apply { moveTo(p(0).x, p(0).y); for (i in 1 until pts.size) lineTo(p(i).x, p(i).y) }
+        drawPath(path, androidx.compose.ui.graphics.Color.White, style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawPath(path, line, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(ROUTE_START, 3.dp.toPx(), p(0))
         drawCircle(ROUTE_END, 3.dp.toPx(), p(pts.lastIndex))
@@ -283,6 +284,9 @@ fun RouteThumb(pts: List<GeoPt>, modifier: Modifier = Modifier) {
 val ROUTE_START = androidx.compose.ui.graphics.Color(0xFF1D9E75)
 val ROUTE_END = androidx.compose.ui.graphics.Color(0xFFD85A30)
 val ROUTE_PAUSE = androidx.compose.ui.graphics.Color(0xFFBA7517)
+
+/** Streckenfarben je Abschnitt (nach jeder Pause die nächste): kräftig, nicht Grün/Gelb/Orange (Pins) und nicht Hellblau (Wasser). */
+val ROUTE_COLORS = listOf(0xFF1A3FB8, 0xFF8E24AA, 0xFFC2185B, 0xFF00838F, 0xFF455A64).map { androidx.compose.ui.graphics.Color(it) }
 
 /** Beschriftete Markierung: Schild mit Text über einem Punkt in der Farbe der Art. */
 private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Float, below: Boolean = false): android.graphics.Bitmap {
@@ -412,7 +416,6 @@ fun RouteMap(
     val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
     val density = androidx.compose.ui.platform.LocalDensity.current.density
     val ctx = LocalContext.current
-    val line = MaterialTheme.colorScheme.primary.toArgb()
     remember {
         org.osmdroid.config.Configuration.getInstance().apply {
             userAgentValue = ctx.packageName
@@ -448,12 +451,17 @@ fun RouteMap(
         update = { mv ->
             if (mv.overlays.isNotEmpty()) return@AndroidView
             val geo = pts.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
-            for (seg in segments.filter { it.size >= 2 }) mv.overlays.add(org.osmdroid.views.overlay.Polyline(mv).apply {
+            // Jede Fahrt und jeder Abschnitt nach einer Pause in der nächsten Farbe, mit weißem Rand darunter
+            val parts = segments.flatMap { Route.splitAtPauses(it) }.filter { it.size >= 2 }
+            fun line(seg: List<GeoPt>, color: Int, width: Float) = org.osmdroid.views.overlay.Polyline(mv).apply {
                 setPoints(seg.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) })
-                outlinePaint.color = line
-                outlinePaint.strokeWidth = 10f
+                outlinePaint.color = color
+                outlinePaint.strokeWidth = width * density
                 outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-            })
+                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+            }
+            for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
+            for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
             fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = org.osmdroid.views.overlay.Marker(mv).apply {
                 position = p
                 icon = android.graphics.drawable.GradientDrawable().apply {

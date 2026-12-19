@@ -311,3 +311,21 @@ class GpxImportTest {
         assertEquals(940 to 950, GpxImport.suggestKm(emptyList(), t0, t0 + 1, 10, 1000, rest = 60))
     }
 }
+
+class RouteSplitTest {
+    private fun p(t: Long, lat: Double = 54.0) = GeoPt(lat, 9.0, t)
+
+    @Test fun splitsAtPauses() {
+        val m = 60_000L
+        val pts = listOf(p(1 * m), p(2 * m, 54.01), p(10 * m, 54.01), p(11 * m, 54.02), p(30 * m, 54.03), p(31 * m, 54.04))
+        val parts = Route.splitAtPauses(pts)
+        org.junit.Assert.assertEquals(3, parts.size)
+        // nächster Abschnitt beginnt am letzten Punkt vor der Pause – keine Lücke
+        org.junit.Assert.assertEquals(parts[0].last(), parts[1].first())
+    }
+
+    @Test fun noTimesNoSplit() {
+        val pts = listOf(GeoPt(54.0, 9.0), GeoPt(54.1, 9.0), GeoPt(54.2, 9.0))
+        org.junit.Assert.assertEquals(listOf(pts), Route.splitAtPauses(pts))
+    }
+}
