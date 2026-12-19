@@ -157,14 +157,15 @@ object ObdParse {
         lines(resp).filter { it.length >= 10 && it.substring(0, 6).equals("18DAF1", ignoreCase = true) }
             .mapNotNull { it.substring(6, 8).toIntOrNull(16) }.toSet()
 
-    private fun udsFrom(fs: List<IntArray>, did: Int): Uds? {
+    /** Nutzdaten einer ISO-TP-Antwort (Einzel- oder Erst- plus Folge-Rahmen); „Antwort folgt“ (7F xx 78) wird übersprungen. */
+    private fun payload(fs: List<IntArray>): IntArray? {
         var payload: List<Int>? = null
         var i = 0
         while (i < fs.size && payload == null) {
             val d = fs[i]
             when (d[1] shr 4) {
                 0 -> payload = d.drop(2).take(d[1] and 0x0F).takeIf { it.isNotEmpty() }
-                1 -> {
+                1 -> if (d.size >= 3) {
                     val len = ((d[1] and 0x0F) shl 8) or d[2]
                     val p = d.drop(3).toMutableList()
                     var j = i + 1
@@ -172,19 +173,79 @@ object ObdParse {
                     payload = p.take(len)
                 }
             }
-            // „Antwort folgt“ (7F 22 78) überspringen
             if (payload != null && payload.size >= 3 && payload[0] == 0x7F && payload[2] == 0x78) payload = null
             i++
         }
-        val p = payload ?: return null
-        if (p.isEmpty()) return null
+        return payload?.takeIf { it.isNotEmpty() }?.toIntArray()
+    }
+
+    private fun udsFrom(fs: List<IntArray>, did: Int): Uds? {
+        val p = payload(fs) ?: return null
         if (p[0] == 0x7F) return Uds(false, p.getOrNull(2), IntArray(0))
         if (p[0] == 0x62 && p.size >= 3 && p[1] == did shr 8 && p[2] == did and 0xFF) return Uds(true, null, p.drop(3).toIntArray())
         return null
     }
 
+    /** Antwort eines Steuergeräts mit 29-Bit-Kennung 18DAF1xx (normale Adressierung). */
+    fun reply29(resp: String, ecu: Int): IntArray? = payload(frames29(resp, ecu))
+
+    /** Rahmen mit 11-Bit-Kennung [id] (Kopfzeilen an, normale Adressierung), wie BMW aufbereitet (vorne ein F1). */
+    private fun frames11(resp: String, id: Int): List<IntArray> =
+        lines(resp).filter { it.length >= 5 && it.substring(0, 3).equals("%03X".format(id), ignoreCase = true) }
+            .map { intArrayOf(0xF1) + bytes(it.substring(3)) }.filter { it.size >= 3 }
+
+    fun reply11(resp: String, id: Int): IntArray? = payload(frames11(resp, id))
+
+    /** Absender von Antworten mit 11-Bit-Kennung 700–7FF. */
+    fun responders11(resp: String): Set<Int> =
+        lines(resp).filter { it.length in 5..19 }.mapNotNull { it.substring(0, 3).toIntOrNull(16) }.filter { it in 0x700..0x7FF }.toSet()
+
+    /** K-Line (ISO 14230, Kopfzeilen an): Format, Ziel, Absender, [Länge], Daten, Prüfsumme → (Absender, Daten). */
+    fun kwp(resp: String): List<Pair<Int, IntArray>> = lines(resp).mapNotNull { l ->
+        val b = bytes(l)
+        if (b.size < 4 || b[0] and 0x80 == 0) return@mapNotNull null
+        var len = b[0] and 0x3F
+        var start = 3
+        if (len == 0) { len = b[3]; start = 4 }
+        if (len == 0 || b.size < start + len) null else b[2] to b.copyOfRange(start, start + len)
+    }
+
+    fun kwpReply(resp: String, ecu: Int): IntArray? =
+        kwp(resp).filter { it.first == ecu }.map { it.second }
+            .firstOrNull { !(it.size >= 3 && it[0] == 0x7F && it[2] == 0x78) }
+
+    /** Ergebnis einer beliebigen Leseanfrage. */
+    data class Ans(val ok: Boolean, val nrc: Int?, val data: IntArray)
+
+    /** Positive Antwort = Dienst + 0x40 und Wiederholung der Anfrage-Bytes; danach folgen die Daten. */
+    fun answer(p: IntArray?, req: IntArray): Ans? {
+        if (p == null || p.isEmpty() || req.isEmpty()) return null
+        if (p[0] == 0x7F) return Ans(false, p.getOrNull(2), IntArray(0))
+        if (p[0] == req[0] + 0x40 && p.size >= req.size && (1 until req.size).all { p[it] == req[it] })
+            return Ans(true, null, p.copyOfRange(req.size, p.size))
+        return null
+    }
+
+    /** Enthält die Antwort eine Fahrgestellnummer (17 Zeichen)? Die wird nie protokolliert. */
+    fun hasVin(b: IntArray): Boolean {
+        var run = 0
+        for (x in b) {
+            val c = x.toChar()
+            if (c in '0'..'9' || (c in 'A'..'Z' && c !in "IOQ")) { if (++run >= 17) return true } else run = 0
+        }
+        return false
+    }
+
+    /** Bytes fürs Protokoll: Hex (gekürzt), bei lesbarem Text zusätzlich als Text; FIN ausgeblendet. */
+    fun show(b: IntArray): String {
+        if (hasVin(b)) return "(enthält FIN – ausgeblendet)"
+        val h = hex(b.take(48).toIntArray()) + if (b.size > 48) " …(${b.size} Bytes)" else ""
+        val text = b.count { it in 0x20..0x7E } >= maxOf(4, b.size * 3 / 4)
+        return if (text) "$h  „" + b.filter { it in 0x20..0x7E }.joinToString("") { it.toChar().toString() } + "“" else h
+    }
+
     /** Deutungen der Bytes, die zum Kilometerstand passen (±tol km), z. B. „Bytes 0–2 · km“. */
-    fun kmMatches(b: IntArray, km: Int, tol: Int = 150): List<String> {
+    fun kmMatches(b: IntArray, km: Int, tol: Int = 150, tol2: Int = tol): List<String> {
         if (km <= 0) return emptyList()
         val out = mutableListOf<String>()
         for (len in 2..4) for (off in 0..b.size - len) {
@@ -194,9 +255,13 @@ object ObdParse {
                 be = (be shl 8) or b[off + i].toLong()
                 le = le or (b[off + i].toLong() shl (8 * i))
             }
+            val t = if (len == 2) tol2 else tol
             for ((v, order) in listOf(be to "BE", le to "LE")) {
-                if (abs(v - km) <= tol) out += "Bytes $off–${off + len - 1} $order = $v km"
-                else if (abs(v / 10.0 - km) <= tol) out += "Bytes $off–${off + len - 1} $order = ${v / 10.0} km (×0,1)"
+                val at = "Bytes $off–${off + len - 1} $order"
+                if (abs(v - km) <= t) out += "$at = $v km"
+                else if (abs(v / 10.0 - km) <= t) out += "$at = ${v / 10.0} km (×0,1)"
+                else if (abs(v * MILE - km) <= t) out += "$at = $v Meilen"
+                else if (abs(v * MILE / 10 - km) <= t) out += "$at = ${v / 10.0} Meilen (×0,1)"
             }
         }
         return out.distinct()
@@ -204,12 +269,25 @@ object ObdParse {
 
     fun hex(b: IntArray) = b.joinToString(" ") { "%02X".format(it) }
 
+    private const val MILE = 1.609344
+
     /** BMW: Kilometerstand aus der Kennung 1700 (drei Bytes, km). */
     fun bmwKm(resp: String, ecu: Int): Int? {
         val r = uds(resp, ecu, 0x1700) ?: return null
         if (!r.ok || r.data.size < 3) return null
         return ((r.data[0] shl 16) or (r.data[1] shl 8) or r.data[2]).takeIf { it in 1..2_000_000 }
     }
+}
+
+/**
+ * Sicherheitsnetz für die Steuergeräte-Suche: Nur lesende Dienste dürfen das Fahrzeug erreichen –
+ * OBD (01, 09), Kennungen lesen (1A, 21, 22) und „Tester da“ (3E). Nie eine Werkstattsitzung (10), nie
+ * Schreiben, Löschen, Zurücksetzen oder Freischalten.
+ */
+object ObdSafe {
+    private val allowed = setOf(0x01, 0x09, 0x1A, 0x21, 0x22, 0x3E)
+    fun ok(req: String): Boolean =
+        req.length >= 2 && req.length % 2 == 0 && req.all { it in "0123456789ABCDEF" } && req.substring(0, 2).toInt(16) in allowed
 }
 
 /** Verbindung zu einem ELM327 über klassisches Bluetooth (SPP). */
@@ -368,51 +446,196 @@ class ObdProbe(
         at("ATCAF1"); at("ATH0"); at("ATSP0")
     }
 
+    /** Steuergerät der Motorrad-Suche: wie es eingestellt und gefragt wird. */
+    private class Ecu(val name: String, val setup: suspend () -> Unit, val ask: suspend (String) -> IntArray?)
+
+    /** Anfrage ans Fahrzeug – nur, wenn der Dienst lesend ist (siehe [ObdSafe]). */
+    private suspend fun ask(req: String, t: Long = 2000): String {
+        check(ObdSafe.ok(req)) { "Anfrage $req ist nicht erlaubt" }
+        return elm.cmd(req, t)
+    }
+
+    /** Adapter-Befehl ohne Protokollzeile (für die vielen Kopfzeilen-Wechsel beim Durchsuchen). */
+    private suspend fun quiet(c: String) = elm.cmd(c, 1500)
+
+    private var t0 = 0L
+    private fun since() = "(+%d s)".format((System.currentTimeMillis() - t0) / 1000)
+    private var hits = 0
+
     /**
-     * Motorrad (z. B. Triumph): Die Steuergeräte beantworten keine Werkstatt-Abfragen. Deshalb nur mithören –
-     * der Adapter bleibt stumm (ATCSM1) – und jede Nachricht auf einen Wert prüfen, der zum Tachostand passt.
-     * Nur mit 500 kbit/s, der Geschwindigkeit, mit der das Motorrad auf OBD antwortet.
+     * Motorrad (z. B. Triumph): Steuergeräte suchen und ihre Kennungen lesen – streng nur lesend.
+     * Ablauf: Test bei ausgeschalteter Zündung starten, die App wartet auf „Zündung an“ (manche Triumph-Steuergeräte
+     * sind nur kurz danach ansprechbar). Dann alle Adressen mit 29-Bit- und 11-Bit-Kennung abfragen, gefundene
+     * Steuergeräte per UDS (22) und KWP2000 (21, 1A) auslesen, zuletzt die K-Line. Es wird nie eine Werkstattsitzung
+     * geöffnet – das würde laut Triumph die ABS-Botschaften unterbrechen und Fehler speichern.
      */
     suspend fun bike(km: Int) {
-        log("— Mithören (nur Empfang, der Adapter sendet nichts) —")
-        var found = 0
-        // Nur 11-Bit-Kennungen (29 Bit war stumm). Die schnellen 2xx-Nachrichten (Motor) ausblenden, sonst läuft
-        // der Puffer einfacher Adapter über und seltene Nachrichten – etwa vom Instrument – gehen unter:
-        // Filter/Maske 400 lässt nur 400–7FF durch.
-        val protos = listOf("6" to 3)
-        val rounds = 20
-        for ((pi, pr) in protos.withIndex()) {
-            val (proto, idLen) = pr
-            at("ATSP$proto"); at("ATCSM1"); at("ATH1"); at("ATS0"); at("ATCAF0"); at("ATAL"); at("ATCRA")
-            at("ATCF400"); at("ATCM400")
-            val seen = linkedMapOf<String, LinkedHashSet<String>>()
-            var count = 0
-            var full = 0
-            // In Abschnitten, weil einfache Adapter bei viel Verkehr „BUFFER FULL“ melden
-            repeat(rounds) { k ->
-                for (line in elm.monitor(6000)) {
-                    val t = line.replace(" ", "").uppercase()
-                    if (t.contains("BUFFER")) { full++; continue }
-                    if (t.length < idLen + 2 || !t.all { it in "0123456789ABCDEF" }) continue
-                    val id = t.substring(0, idLen)
-                    val data = t.substring(idLen)
-                    count++
-                    seen.getOrPut(id) { linkedSetOf() }.let { if (it.size < 200) it += data }
-                }
-                progress(0.15f + 0.85f * (pi * rounds + k + 1) / (protos.size * rounds))
-            }
-            at("ATCF000"); at("ATCM000")
-            log("Protokoll $proto: $count Nachrichten, ${seen.size} Kennungen" + if (full > 0) " ($full× Puffer voll)" else "")
-            for ((id, datas) in seen.toSortedMap()) {
-                // Alle Varianten einer Kennung auf einen passenden Wert prüfen (enge Toleranz – viele Daten)
-                val hits = datas.flatMap { d -> ObdParse.kmMatches(ObdParse.bytes(d), km, tol = 3).map { d to it } }
-                log("$id: ${datas.size} Varianten, z. B. ${datas.take(6).joinToString(" / ")}" +
-                    if (hits.isNotEmpty()) "   ◀ passt: ${hits.first().first} → ${hits.first().second}" else "")
-                if (hits.isNotEmpty()) { found++; summary += "Motorrad (mithören) $id: ${hits.first().second}" }
-            }
+        log("— Motorrad-Suche (nur lesend, ohne Werkstattsitzung) —")
+        at("ATZ", 3000); at("ATE0"); at("ATL0"); at("ATS0"); at("ATH1"); at("ATI"); at("ATRV")
+        at("ATSP7"); at("ATAT0"); at("ATST32")
+
+        // 1. Auf „Zündung an“ warten: die Motorsteuerung beantwortet dann OBD und verrät ihre Adresse
+        log("▶ Jetzt die Zündung einschalten – Motor nicht starten.")
+        var ecms = emptySet<Int>()
+        val until = System.currentTimeMillis() + 180_000
+        var tries = 0
+        while (ecms.isEmpty() && System.currentTimeMillis() < until) {
+            val r = ask("0100", 3000)
+            ecms = ObdParse.responders29(r)
+            if (tries++ == 0) log("Erste Abfrage: ${r.replace("\r", " | ")}" + if (ecms.isNotEmpty()) " (Zündung war schon an)" else "")
+            if (ecms.isEmpty()) delay(250)
         }
-        if (found == 0) summary += "Motorrad: beim Mithören kein passender Wert gefunden"
-        at("ATCAF1"); at("ATH0"); at("ATSP0")
+        if (ecms.isEmpty()) {
+            log("! Drei Minuten keine Antwort – Zündung an? Adapter richtig gesteckt?")
+            summary += "Motorrad: keine Antwort (Zündung an?)"
+            at("ATSP0"); at("ATH0")
+            return
+        }
+        t0 = System.currentTimeMillis()
+        log("Zündung an erkannt. Motorsteuerung antwortet als " + ecms.joinToString { "%02X".format(it) } + " (29 Bit)")
+        progress(0.05f)
+        val found = mutableListOf<Ecu>()
+
+        // 2. 29 Bit: physische Adressierung prüfen (an der Motorsteuerung) und alle Adressen abfragen
+        at("ATCAF1"); at("ATST20"); at("ATCF18DAF100"); at("ATCM1FFFFF00")
+        val ecm = ecms.first()
+        val modes: List<(Int) -> List<String>> = listOf(
+            { a -> listOf("ATCP18", "ATSHDA%02XF1".format(a)) },
+            { a -> listOf("ATSH18DA%02XF1".format(a)) },
+        )
+        var hdr: ((Int) -> List<String>)? = null
+        for ((i, m) in modes.withIndex()) {
+            m(ecm).forEach { at(it) }
+            val r = ask("0100")
+            log("Physische Abfrage an %02X (Art %d): %s".format(ecm, i + 1, r.replace("\r", " | ")))
+            if (ecm in ObdParse.responders29(r)) { hdr = m; break }
+        }
+        if (hdr == null) {
+            log("! Der Adapter kann die Motorsteuerung nicht gezielt ansprechen – 29-Bit-Suche entfällt")
+        } else {
+            val h = hdr
+            log("— 29-Bit-Adressen abfragen (Tester da, 3E) ${since()} —")
+            // Wahrscheinliche Adressen zuerst: Motor, Instrumente (60–6F), ABS (28–2F), Motor/Getriebe, Karosserie
+            val order = (ecms.toList() + (0x60..0x6F) + (0x28..0x2F) + (0x10..0x1F) + (0x40..0x47) + (0x00..0xFD))
+                .filter { it != 0xF1 }.distinct()
+            val seen = linkedSetOf<Int>()
+            for ((i, a) in order.withIndex()) {
+                h(a).forEach { quiet(it) }
+                val r = ask("3E00", 1500)
+                for (w in ObdParse.responders29(r)) if (seen.add(w)) {
+                    log("29 Bit %02X antwortet: %s %s".format(w, ObdParse.show(ObdParse.reply29(r, w) ?: IntArray(0)), since()))
+                }
+                if (i % 8 == 0) progress(0.05f + 0.25f * i / order.size)
+            }
+            // Gerät ohne Antwort auf 3E, das aber OBD spricht: trotzdem auslesen
+            seen += ecms
+            log("29 Bit: Steuergeräte " + seen.joinToString { "%02X".format(it) } + " ${since()}")
+            // Nicht-Motor-Steuergeräte zuerst lesen (falls sie nur kurz nach Zündung an antworten)
+            for (a in seen.sortedBy { if (it in ecms) 1 else 0 }) {
+                found += Ecu("29 Bit %02X".format(a), { h(a).forEach { quiet(it) } }, { ObdParse.reply29(ask(it), a) })
+            }
+            for ((i, e) in found.withIndex()) { readAll(e, km); progress(0.3f + 0.3f * (i + 1) / found.size) }
+        }
+
+        // 3. 11 Bit: Anfragen an 700–7FF (auf dem Bus sonst unbenutzt), Antworten aus 700–7FF
+        log("— 11-Bit-Adressen abfragen ${since()} —")
+        at("ATSP6"); at("ATCAF1"); at("ATH1"); at("ATAT0"); at("ATST20"); at("ATCF700"); at("ATCM700")
+        val pairs = linkedMapOf<Int, Int>() // Antwort-Kennung → Anfrage-Kennung
+        for (id in 0x700..0x7FF) {
+            if (id == 0x7DF) continue
+            quiet("ATSH%03X".format(id))
+            val r = ask("3E00", 1500)
+            for (w in ObdParse.responders11(r)) if (w !in pairs) {
+                pairs[w] = id
+                log("11 Bit %03X → %03X antwortet: %s %s".format(id, w, ObdParse.show(ObdParse.reply11(r, w) ?: IntArray(0)), since()))
+            }
+            if (id % 16 == 0) progress(0.6f + 0.1f * (id - 0x700) / 0x100)
+        }
+        val e11 = pairs.map { (resp, req) ->
+            Ecu("11 Bit %03X".format(req), {
+                quiet("ATSH%03X".format(req)); quiet("ATCRA%03X".format(resp))
+                quiet("ATFCSH%03X".format(req)); quiet("ATFCSD300000"); quiet("ATFCSM1")
+            }, { ObdParse.reply11(ask(it), resp) })
+        }
+        for ((i, e) in e11.withIndex()) { readAll(e, km); progress(0.7f + 0.1f * (i + 1) / e11.size) }
+        found += e11
+        at("ATFCSM0"); at("ATCRA"); at("ATCF000"); at("ATCM000")
+
+        // 4. K-Line (ISO 14230, schnelle Initialisierung) – Triumph nutzt sie für eigene Werkstatt-Abfragen
+        log("— K-Line ${since()} —")
+        at("ATSP5"); at("ATH1"); at("ATAT1"); at("ATST32")
+        for ((i, a) in listOf(0x12, 0x11, 0x10, 0x13, 0x17, 0x18, 0x28, 0x29, 0x60, 0x61).withIndex()) {
+            quiet("ATPC"); quiet("ATSH81%02XF1".format(a)); quiet("ATWM81%02XF13E".format(a))
+            val r = ask("3E01", 8000)
+            val p = ObdParse.kwpReply(r, a)
+            log("K-Line %02X: %s".format(a, if (p != null) "antwortet: " + ObdParse.show(p) else r.replace("\r", " | ")))
+            if (p != null) {
+                val e = Ecu("K-Line %02X".format(a), {}, { ObdParse.kwpReply(ask(it, 3000), a) })
+                found += e
+                readAll(e, km)
+            }
+            progress(0.8f + 0.2f * (i + 1) / 10)
+        }
+        at("ATPC")
+
+        log("Fertig ${since()}. Steuergeräte: " + found.joinToString { it.name }.ifEmpty { "keine" })
+        summary += "Motorrad: Steuergeräte gefunden: " + found.joinToString { it.name }.ifEmpty { "keine" }
+        if (hits == 0) summary += "Motorrad: kein passender Wert gefunden"
+        at("ATSP0"); at("ATH0"); at("ATAT1")
+    }
+
+    /** Alle lesbaren Kennungen eines Steuergeräts abfragen und auf den Kilometerstand prüfen. */
+    private suspend fun readAll(e: Ecu, km: Int) {
+        log("— ${e.name} auslesen ${since()} —")
+        e.setup()
+        val nrcs = sortedMapOf<String, Int>()
+        var asked = 0
+        var positive = 0
+        suspend fun one(req: String): ObdParse.Ans? {
+            asked++
+            val a = ObdParse.answer(e.ask(req), ObdParse.bytes(req))
+            when {
+                a == null -> nrcs.merge("${req.take(2)}: keine Antwort", 1, Int::plus)
+                !a.ok -> nrcs.merge("${req.take(2)}: NRC %02X".format(a.nrc ?: 0), 1, Int::plus)
+                else -> {
+                    positive++
+                    // Enge Toleranz für 2-Byte-Werte (sonst Zufallstreffer), weiter für 3–4 Bytes (Stand evtl. älter)
+                    val m = ObdParse.kmMatches(a.data, km, tol = 300, tol2 = 3)
+                    log("${e.name} $req: ${ObdParse.show(a.data)}" + if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else "")
+                    if (m.isNotEmpty() && !ObdParse.hasVin(a.data)) { hits++; summary += "${e.name} $req: ${m.first()}" }
+                }
+            }
+            return a
+        }
+        /** Dienst vorhanden? „Nicht unterstützt“ (NRC 11) oder keine Antwort = nein. */
+        fun usable(a: ObdParse.Ans?) = a != null && a.nrc != 0x11
+        fun needsSession(a: ObdParse.Ans?) = a?.nrc == 0x7F || a?.nrc == 0x80
+
+        // KWP2000: Steuergeräte-Kennung (1A 80–9F, ohne 90 = FIN)
+        val k1 = one("1A80")
+        if (usable(k1)) for (id in 0x81..0x9F) if (id != 0x90) one("1A%02X".format(id))
+        if (needsSession(k1)) log("${e.name}: 1A verlangt eine Werkstattsitzung – wird bewusst nicht geöffnet")
+
+        // KWP2000: lokale Kennungen (21 00–FF)
+        val k2 = one("2101")
+        if (usable(k2)) for (id in 0x00..0xFF) if (id != 0x01) one("21%02X".format(id))
+        if (needsSession(k2)) log("${e.name}: 21 verlangt eine Werkstattsitzung – wird bewusst nicht geöffnet")
+
+        // UDS 22: Identifikation, dann Stichproben je Bereich und volle Bereiche, wo etwas antwortet
+        val u = one("22F187")
+        if (needsSession(u)) log("${e.name}: 22 verlangt eine Werkstattsitzung – wird bewusst nicht geöffnet")
+        if (usable(u)) {
+            for (did in 0xF180..0xF19F) if (did != 0xF187 && did != 0xF190) one("22%04X".format(did))
+            val live = mutableListOf<Int>()
+            for (hi in 0x00..0xFF) {
+                if (hi == 0xF1) continue
+                val before = positive
+                for (lo in listOf(0x00, 0x01, 0x10, 0x80)) one("22%02X%02X".format(hi, lo))
+                if (positive > before) live += hi
+            }
+            for (hi in live) for (lo in 0x00..0xFF) if (lo !in listOf(0x00, 0x01, 0x10, 0x80)) one("22%02X%02X".format(hi, lo))
+        }
+        log("${e.name}: $asked Anfragen, $positive Antworten mit Daten; " + nrcs.entries.joinToString { "${it.key} ×${it.value}" } + " ${since()}")
     }
 
     private suspend fun read(ecu: Int, did: Int): String {
@@ -516,9 +739,12 @@ fun ObdTestSection() {
                         elm = Elm327.connect(dev)
                         log += "Verbunden."
                         val p = ObdProbe(elm, { log += it }, { prog = it })
-                        p.standard()
-                        if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) {
-                            if (isBike) p.bike(km.toIntOrNull() ?: 0) else p.bmw(km.toIntOrNull() ?: 0)
+                        if (bmw && isBike) {
+                            // Wartet selbst auf „Zündung an“ – Test bei ausgeschalteter Zündung starten
+                            p.bike(km.toIntOrNull() ?: 0)
+                        } else {
+                            p.standard()
+                            if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) p.bmw(km.toIntOrNull() ?: 0)
                         }
                         summary += p.summary
                         prog = 1f

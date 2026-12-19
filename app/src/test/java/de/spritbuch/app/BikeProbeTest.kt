@@ -1,0 +1,67 @@
+package de.spritbuch.app
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Motorrad-Suche: nur lesende Dienste, Auswertung der Antworten (synthetische Daten). */
+class BikeProbeTest {
+    @Test fun onlyReadServicesAllowed() {
+        for (ok in listOf("0100", "0900", "1A80", "2101", "22F187", "3E00", "3E01")) assertTrue(ok, ObdSafe.ok(ok))
+        // Sitzung, Zurücksetzen, Fehler löschen, Freischalten, Schreiben, Routinen, Kommunikation, Laden
+        for (bad in listOf("1003", "1081", "1101", "14FFFFFF", "2701", "2E010203", "3101FF00", "2800", "8502", "3400", "3B01", "04", "ATZ", "22F1G7", "221"))
+            assertFalse(bad, ObdSafe.ok(bad))
+    }
+
+    @Test fun reply29SingleAndMulti() {
+        assertArrayEquals(intArrayOf(0x7E, 0x00), ObdParse.reply29("18DAF128027E00", 0x28))
+        assertNull(ObdParse.reply29("18DAF128027E00", 0x60))
+        val multi = "18DAF1601009620123414243\r18DAF16021444546"
+        assertArrayEquals(intArrayOf(0x62, 0x01, 0x23, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46), ObdParse.reply29(multi, 0x60))
+    }
+
+    @Test fun reply11AndResponders() {
+        val r = "7E8037F3E11\r768027E00"
+        assertEquals(setOf(0x7E8, 0x768), ObdParse.responders11(r))
+        assertArrayEquals(intArrayOf(0x7E, 0x00), ObdParse.reply11(r, 0x768))
+        assertEquals(emptySet<Int>(), ObdParse.responders11("NO DATA"))
+    }
+
+    @Test fun kwpLines() {
+        // 83 F1 12 7F 3E 11 + Prüfsumme; mit Längenbyte: 80 F1 12 02 7E 01 + Prüfsumme
+        assertArrayEquals(intArrayOf(0x7F, 0x3E, 0x11), ObdParse.kwpReply("BUS INIT: ...OK\r83F1127F3E1177", 0x12))
+        assertArrayEquals(intArrayOf(0x7E, 0x01), ObdParse.kwpReply("80F112027E0100", 0x12))
+        assertNull(ObdParse.kwpReply("83F1117F3E1177", 0x12))
+        assertNull(ObdParse.kwpReply("BUS INIT: ...ERROR", 0x12))
+        // „Antwort folgt“ wird übersprungen
+        assertArrayEquals(intArrayOf(0x61, 0x05, 0xAA), ObdParse.kwpReply("83F1127F2178CC\r83F11261 05AACC", 0x12))
+    }
+
+    @Test fun answers() {
+        val ok = ObdParse.answer(intArrayOf(0x62, 0xF1, 0x87, 0x31, 0x32), ObdParse.bytes("22F187"))!!
+        assertTrue(ok.ok); assertArrayEquals(intArrayOf(0x31, 0x32), ok.data)
+        val neg = ObdParse.answer(intArrayOf(0x7F, 0x22, 0x31), ObdParse.bytes("22F187"))!!
+        assertFalse(neg.ok); assertEquals(0x31, neg.nrc)
+        assertNull(ObdParse.answer(intArrayOf(0x62, 0xF1, 0x88, 0x00), ObdParse.bytes("22F187")))
+        assertTrue(ObdParse.answer(intArrayOf(0x7E, 0x00), ObdParse.bytes("3E00"))!!.ok)
+        assertTrue(ObdParse.answer(intArrayOf(0x61, 0x07, 0x01), ObdParse.bytes("2107"))!!.ok)
+    }
+
+    @Test fun vinNeverShown() {
+        val vin = "XYZ0000TEST1234567".map { it.code }.toIntArray()
+        assertTrue(ObdParse.hasVin(vin))
+        assertTrue(ObdParse.show(vin).contains("ausgeblendet"))
+        assertFalse(ObdParse.hasVin("SW 1.02.03".map { it.code }.toIntArray()))
+    }
+
+    @Test fun milesAndTightTwoByteTolerance() {
+        // 12 345 Meilen ≈ 19 867 km (synthetisch), drei Bytes
+        assertTrue(ObdParse.kmMatches(intArrayOf(0x00, 0x30, 0x39), 19_867, tol = 300, tol2 = 3).any { it.contains("Meilen") })
+        // Zwei Bytes knapp daneben: mit enger Toleranz kein Treffer
+        assertTrue(ObdParse.kmMatches(intArrayOf(0x4E, 0x20), 20_010, tol = 300, tol2 = 3).isEmpty())
+        assertTrue(ObdParse.kmMatches(intArrayOf(0x4E, 0x20), 20_002, tol = 300, tol2 = 3).isNotEmpty())
+    }
+}

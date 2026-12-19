@@ -1,0 +1,1 @@
+• Ny motorcykelsøgning: venter på tænding, finder alle styreenheder (CAN 29/11 bit, K-Line) og læser deres identifikatorer – kun læsning

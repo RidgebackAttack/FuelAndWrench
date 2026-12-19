@@ -1,0 +1,1 @@
+• New motorcycle search: waits for ignition on, finds all control units (CAN 29/11-bit, K-Line) and reads their identifiers – strictly read-only

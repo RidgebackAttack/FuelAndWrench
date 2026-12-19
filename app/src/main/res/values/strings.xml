@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">No drive with times found in the file.</string>
     <string name="trip_import_done">%1$s added</string>
     <string name="obd_bike_search">Search motorcycle control units</string>
-    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: listens to the traffic between the control units for about two minutes (frequent engine messages filtered out) and checks every message for a value matching the odometer. Listen only – the adapter sends nothing to the motorcycle. Enter the exact odometer from the instrument above; ignition on, ideally once more with the engine running.</string>
+    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: searches all control units and reads their data, strictly read-only – no workshop session is opened, nothing is changed. Enter the exact odometer from the instrument above. Start the test with the ignition OFF and switch it on when the log asks you to (do not start the engine). Takes about 10–15 minutes; keep a battery charger connected if possible.</string>
     <string name="trips_select_start">Select drives</string>
     <string name="trips_select_end">End selection</string>
     <string name="trips_selected">%1$d selected</string>

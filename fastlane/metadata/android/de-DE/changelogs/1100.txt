@@ -1,0 +1,1 @@
+• Motorrad-Suche neu: wartet auf „Zündung an“, sucht alle Steuergeräte (CAN 29/11 Bit, K-Line) und liest ihre Kennungen – streng nur lesend
