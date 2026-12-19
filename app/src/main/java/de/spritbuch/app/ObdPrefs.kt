@@ -1,0 +1,51 @@
+package de.spritbuch.app
+
+import android.content.Context
+
+/*
+ * OBD2 über einen ELM327-kompatiblen Bluetooth-Adapter – Übersicht der Dateien:
+ *  ObdPrefs   Einstellungen je Fahrzeug (bleiben auf dem Gerät, Bluetooth-Kopplungen sind gerätebezogen)
+ *  Elm327     Verbindung zum Adapter
+ *  ObdParse   Auswertung der Antworten; ObdSafe lässt nur lesende Anfragen durch
+ *  ObdDrive   Fahrten aufzeichnen (Handy/Navi und Festeinbau)
+ *  ObdProbe   Adapter-Test: Standard-OBD, BMW-Kilometerstand
+ *  EcuSearch  Steuergeräte-Suche (Motorrad)
+ *  ObdTest    Testseite mit Protokoll
+ * Ins Fahrzeug wird nie geschrieben.
+ */
+
+/** Gerätebezogene OBD-Einstellungen je Fahrzeug. */
+object ObdPrefs {
+    private fun sp(ctx: Context) = ctx.applicationContext.getSharedPreferences("obd", Context.MODE_PRIVATE)
+
+    /** Bluetooth-Adresse des OBD-Adapters dieses Fahrzeugs. */
+    fun adapter(ctx: Context, vehicleId: String): String = sp(ctx).getString("adapter.$vehicleId", "") ?: ""
+    fun setAdapter(ctx: Context, vehicleId: String, address: String) = sp(ctx).edit().putString("adapter.$vehicleId", address).apply()
+
+    /** Bluetooth-Gerät, dessen Verbindung eine Fahrt anzeigt (Freisprecheinrichtung, Helm-Headset). */
+    fun trigger(ctx: Context, vehicleId: String): String = sp(ctx).getString("trigger.$vehicleId", "") ?: ""
+    fun setTrigger(ctx: Context, vehicleId: String, address: String) = sp(ctx).edit().putString("trigger.$vehicleId", address).apply()
+
+    /** Kilometerstand automatisch lesen (während der Fahrt und beim Anlegen von Einträgen). */
+    fun auto(ctx: Context, vehicleId: String): Boolean = sp(ctx).getBoolean("auto.$vehicleId", false)
+    fun setAuto(ctx: Context, vehicleId: String, on: Boolean) = sp(ctx).edit().putBoolean("auto.$vehicleId", on).apply()
+
+    /** Weg, der zuletzt funktioniert hat: „a6“ (Standard) oder „bmw“ (Fußraummodul). */
+    fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""
+    fun setMethod(ctx: Context, vehicleId: String, m: String) = sp(ctx).edit().putString("method.$vehicleId", m).apply()
+
+    /** Zuletzt gelesener Kilometerstand (in km) und Zeitpunkt. */
+    fun lastKm(ctx: Context, vehicleId: String): Int = sp(ctx).getInt("km.$vehicleId", 0)
+    fun lastAt(ctx: Context, vehicleId: String): Long = sp(ctx).getLong("at.$vehicleId", 0L)
+    fun setLast(ctx: Context, vehicleId: String, km: Int, at: Long) =
+        sp(ctx).edit().putInt("km.$vehicleId", km).putLong("at.$vehicleId", at).apply()
+
+    /** Fahrzeuge, deren Fahrt an diesem Gerät erkannt wird. */
+    fun vehiclesForTrigger(ctx: Context, address: String): List<String> =
+        sp(ctx).all.keys.filter { it.startsWith("trigger.") && sp(ctx).getString(it, "") == address }
+            .map { it.removePrefix("trigger.") }
+            .filter { auto(ctx, it) && adapter(ctx, it).isNotEmpty() }
+
+    /** Bereit zum automatischen Lesen? */
+    fun ready(ctx: Context, vehicleId: String) = auto(ctx, vehicleId) && adapter(ctx, vehicleId).isNotEmpty()
+}
