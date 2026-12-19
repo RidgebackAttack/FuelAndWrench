@@ -1,0 +1,1 @@
+• Motorrad-Suche 2: fragt jede Adresse mit mehreren Anfragen ab, sucht 11-Bit-Steuergeräte direkt nach erneutem Einschalten, liest Fehlerspeicher und hört den ganzen Bus mit – weiterhin nur lesend

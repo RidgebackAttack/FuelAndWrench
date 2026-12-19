@@ -10,7 +10,7 @@ import org.junit.Test
 /** Motorrad-Suche: nur lesende Dienste, Auswertung der Antworten (synthetische Daten). */
 class BikeProbeTest {
     @Test fun onlyReadServicesAllowed() {
-        for (ok in listOf("0100", "0900", "1A80", "2101", "22F187", "3E00", "3E01")) assertTrue(ok, ObdSafe.ok(ok))
+        for (ok in listOf("0100", "0900", "1A80", "2101", "22F187", "3E00", "3E01", "1902FF", "1904C10000FF")) assertTrue(ok, ObdSafe.ok(ok))
         // Sitzung, Zurücksetzen, Fehler löschen, Freischalten, Schreiben, Routinen, Kommunikation, Laden
         for (bad in listOf("1003", "1081", "1101", "14FFFFFF", "2701", "2E010203", "3101FF00", "2800", "8502", "3400", "3B01", "04", "ATZ", "22F1G7", "221"))
             assertFalse(bad, ObdSafe.ok(bad))
@@ -63,5 +63,41 @@ class BikeProbeTest {
         // Zwei Bytes knapp daneben: mit enger Toleranz kein Treffer
         assertTrue(ObdParse.kmMatches(intArrayOf(0x4E, 0x20), 20_010, tol = 300, tol2 = 3).isEmpty())
         assertTrue(ObdParse.kmMatches(intArrayOf(0x4E, 0x20), 20_002, tol = 300, tol2 = 3).isNotEmpty())
+    }
+
+    @Test fun rawFramesGuarded() {
+        assertEquals("0322F19000000000", ObdParse.isoFrame("22F190"))
+        assertEquals("023E000000000000", ObdParse.isoFrame("3E00"))
+        assertTrue(ObdSafe.okFrame(ObdParse.isoFrame("22F18C")))
+        assertFalse(ObdSafe.okFrame(ObdParse.isoFrame("1003")))
+        assertFalse(ObdSafe.okFrame("0211010000000000"))
+        assertFalse(ObdSafe.okFrame("1014620000000000"))
+        assertFalse(ObdSafe.okFrame("0322F190"))
+    }
+
+    @Test fun anyPriority29() {
+        assertEquals(setOf(0x60), ObdParse.responders29("1CDAF160037F2231"))
+        assertArrayEquals(intArrayOf(0x7F, 0x22, 0x31), ObdParse.reply29("1CDAF160037F2231", 0x60))
+    }
+
+    @Test fun raw11Replies() {
+        val r = "540 5C 2C 01 00 00 00 00\r6A8037F223100000000\rSTOPPED"
+        val f = ObdParse.raw11(r)
+        assertEquals(listOf(0x540, 0x6A8), f.map { it.first })
+        assertFalse(ObdParse.isoReply(f[0].second))
+        assertTrue(ObdParse.isoReply(f[1].second))
+        assertTrue(ObdParse.isoReply(ObdParse.bytes("101462F190414243")))
+        assertEquals("STOPPED", ObdParse.kind(r))
+        assertEquals("CAN ERROR", ObdParse.kind("CAN ERROR"))
+    }
+
+    @Test fun dtcList() {
+        val a = ObdParse.answer(ObdParse.bytes("5902FFC1000008012300 2F".replace(" ", "")), ObdParse.bytes("1902FF"))!!
+        assertTrue(a.ok)
+        val d = ObdParse.dtcs(a.data)
+        assertEquals(listOf(0xC10000 to 0x08, 0x012300 to 0x2F), d)
+        assertEquals("U0100-00", ObdParse.dtcName(0xC10000))
+        assertEquals("P0123-00", ObdParse.dtcName(0x012300))
+        assertTrue(ObdParse.dtcs(intArrayOf(0xFF)).isEmpty())
     }
 }

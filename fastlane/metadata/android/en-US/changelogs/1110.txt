@@ -1,0 +1,1 @@
+• Motorcycle search 2: probes each address with several requests, looks for 11-bit units right after switching on again, reads fault memories and listens to the whole bus – still read-only

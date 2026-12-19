@@ -1,0 +1,1 @@
+• Motorcykelsøgning 2: spørger hver adresse med flere forespørgsler, søger 11-bit-enheder lige efter fornyet tænding, læser fejlhukommelser og lytter til hele bussen – stadig kun læsning

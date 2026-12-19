@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">Ingen tur med tidspunkter fundet i filen.</string>
     <string name="trip_import_done">%1$s tilføjet</string>
     <string name="obd_bike_search">Gennemsøg motorcyklens styreenheder</string>
-    <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: søger alle styreenheder og læser deres data, udelukkende læsning – der åbnes ingen værkstedssession, og intet ændres. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Start testen med tændingen SLÅET FRA, og slå den til, når loggen beder om det (start ikke motoren). Tager cirka 10–15 minutter; helst med tilsluttet batterilader.</string>
+    <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: søger alle styreenheder og læser deres data, udelukkende læsning – der åbnes ingen værkstedssession, og intet ændres. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Start testen med tændingen SLÅET FRA, og følg anvisningerne i loggen: tænding til, senere én gang fra og til igen (start ikke motoren). Tager cirka 20–30 minutter; helst med tilsluttet batterilader. Dybdesøgningen i motorstyringen kommer sidst og må afbrydes.</string>
     <string name="trips_select_start">Vælg ture</string>
     <string name="trips_select_end">Afslut valg</string>
     <string name="trips_selected">%1$d valgt</string>
