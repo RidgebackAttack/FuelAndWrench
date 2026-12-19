@@ -376,31 +376,37 @@ class ObdProbe(
     suspend fun bike(km: Int) {
         log("— Mithören (nur Empfang, der Adapter sendet nichts) —")
         var found = 0
-        val protos = listOf("6" to 3, "7" to 8)   // 11- und 29-Bit-Kennungen, Länge der Kennung in Hex-Zeichen
+        // Nur 11-Bit-Kennungen (29 Bit war stumm). Die schnellen 2xx-Nachrichten (Motor) ausblenden, sonst läuft
+        // der Puffer einfacher Adapter über und seltene Nachrichten – etwa vom Instrument – gehen unter:
+        // Filter/Maske 400 lässt nur 400–7FF durch.
+        val protos = listOf("6" to 3)
+        val rounds = 20
         for ((pi, pr) in protos.withIndex()) {
             val (proto, idLen) = pr
             at("ATSP$proto"); at("ATCSM1"); at("ATH1"); at("ATS0"); at("ATCAF0"); at("ATAL"); at("ATCRA")
+            at("ATCF400"); at("ATCM400")
             val seen = linkedMapOf<String, LinkedHashSet<String>>()
             var count = 0
             var full = 0
             // In Abschnitten, weil einfache Adapter bei viel Verkehr „BUFFER FULL“ melden
-            repeat(10) { k ->
-                for (line in elm.monitor(3000)) {
+            repeat(rounds) { k ->
+                for (line in elm.monitor(6000)) {
                     val t = line.replace(" ", "").uppercase()
                     if (t.contains("BUFFER")) { full++; continue }
                     if (t.length < idLen + 2 || !t.all { it in "0123456789ABCDEF" }) continue
                     val id = t.substring(0, idLen)
                     val data = t.substring(idLen)
                     count++
-                    seen.getOrPut(id) { linkedSetOf() }.let { if (it.size < 50) it += data }
+                    seen.getOrPut(id) { linkedSetOf() }.let { if (it.size < 200) it += data }
                 }
-                progress(0.15f + 0.85f * (pi * 10 + k + 1) / (protos.size * 10))
+                progress(0.15f + 0.85f * (pi * rounds + k + 1) / (protos.size * rounds))
             }
+            at("ATCF000"); at("ATCM000")
             log("Protokoll $proto: $count Nachrichten, ${seen.size} Kennungen" + if (full > 0) " ($full× Puffer voll)" else "")
             for ((id, datas) in seen.toSortedMap()) {
                 // Alle Varianten einer Kennung auf einen passenden Wert prüfen (enge Toleranz – viele Daten)
                 val hits = datas.flatMap { d -> ObdParse.kmMatches(ObdParse.bytes(d), km, tol = 3).map { d to it } }
-                log("$id: ${datas.size} Varianten, z. B. ${datas.take(3).joinToString(" / ")}" +
+                log("$id: ${datas.size} Varianten, z. B. ${datas.take(6).joinToString(" / ")}" +
                     if (hits.isNotEmpty()) "   ◀ passt: ${hits.first().first} → ${hits.first().second}" else "")
                 if (hits.isNotEmpty()) { found++; summary += "Motorrad (mithören) $id: ${hits.first().second}" }
             }

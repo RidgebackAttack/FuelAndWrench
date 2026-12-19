@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">No drive with times found in the file.</string>
     <string name="trip_import_done">%1$s added</string>
     <string name="obd_bike_search">Search motorcycle control units</string>
-    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: listens to the traffic between the control units for about a minute and checks every message for a value matching the odometer. Listen only – the adapter sends nothing to the motorcycle. Enter the exact odometer from the instrument above; ignition on, engine may be off.</string>
+    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: listens to the traffic between the control units for about two minutes (frequent engine messages filtered out) and checks every message for a value matching the odometer. Listen only – the adapter sends nothing to the motorcycle. Enter the exact odometer from the instrument above; ignition on, ideally once more with the engine running.</string>
     <string name="trips_select_start">Select drives</string>
     <string name="trips_select_end">End selection</string>
     <string name="trips_selected">%1$d selected</string>

@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">Keine Fahrt mit Uhrzeiten in der Datei gefunden.</string>
     <string name="trip_import_done">%1$s übernommen</string>
     <string name="obd_bike_search">Motorrad-Steuergeräte durchsuchen</string>
-    <string name="obd_bike_search_info">Versuch, z. B. für Triumph: hört etwa eine Minute den Datenverkehr zwischen den Steuergeräten mit und prüft jede Nachricht auf einen Wert, der zum Kilometerstand passt. Nur mithören – der Adapter sendet nichts an das Motorrad. Tragen Sie oben den genauen Stand vom Tacho ein; Zündung an, der Motor darf aus sein.</string>
+    <string name="obd_bike_search_info">Versuch, z. B. für Triumph: hört etwa zwei Minuten den Datenverkehr zwischen den Steuergeräten mit (häufige Motor-Nachrichten ausgeblendet) und prüft jede Nachricht auf einen Wert, der zum Kilometerstand passt. Nur mithören – der Adapter sendet nichts an das Motorrad. Tragen Sie oben den genauen Stand vom Tacho ein; Zündung an, am besten ein zweites Mal mit laufendem Motor.</string>
     <string name="trips_select_start">Fahrten auswählen</string>
     <string name="trips_select_end">Auswahl beenden</string>
     <string name="trips_selected">%1$d ausgewählt</string>

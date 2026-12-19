@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">Ingen tur med tidspunkter fundet i filen.</string>
     <string name="trip_import_done">%1$s tilføjet</string>
     <string name="obd_bike_search">Gennemsøg motorcyklens styreenheder</string>
-    <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: lytter i cirka et minut til trafikken mellem styreenhederne og kontrollerer hver meddelelse for en værdi, der passer til kilometertallet. Kun lytning – adapteren sender intet til motorcyklen. Indtast det nøjagtige kilometertal fra instrumentet ovenfor; tænding til, motoren må være slukket.</string>
+    <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: lytter i cirka to minutter til trafikken mellem styreenhederne (hyppige motormeddelelser filtreret fra) og kontrollerer hver meddelelse for en værdi, der passer til kilometertallet. Kun lytning – adapteren sender intet til motorcyklen. Indtast det nøjagtige kilometertal fra instrumentet ovenfor; tænding til, helst en gang til med motoren i gang.</string>
     <string name="trips_select_start">Vælg ture</string>
     <string name="trips_select_end">Afslut valg</string>
     <string name="trips_selected">%1$d valgt</string>

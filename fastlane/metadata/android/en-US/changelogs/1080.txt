@@ -1,0 +1,1 @@
+• Motorcycle adapter test: listens for two minutes, frequent engine messages filtered out
