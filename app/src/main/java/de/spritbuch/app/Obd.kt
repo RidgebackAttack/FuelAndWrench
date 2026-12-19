@@ -236,6 +236,39 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
         sb.toString().trim() + " [timeout]"
     }
 
+    /**
+     * Mithören (ATMA): [ms] lang alle Rahmen auf dem Bus mitschreiben, dann mit einem Zeichen beenden.
+     * Liefert die empfangenen Zeilen (ohne „>“).
+     */
+    suspend fun monitor(ms: Long): List<String> = withContext(Dispatchers.IO) {
+        while (input.available() > 0) input.read()
+        output.write("ATMA\r".toByteArray())
+        output.flush()
+        val sb = StringBuilder()
+        val end = System.currentTimeMillis() + ms
+        while (System.currentTimeMillis() < end) {
+            ensureActive()
+            if (input.available() > 0) {
+                val ch = input.read()
+                if (ch < 0) throw IOException("closed")
+                if (ch.toChar() == '>') break
+                sb.append(ch.toChar())
+            } else delay(2)
+        }
+        // Beliebiges Zeichen beendet das Mithören; Rest bis zur Eingabeaufforderung lesen
+        output.write("\r".toByteArray())
+        output.flush()
+        val stop = System.currentTimeMillis() + 1500
+        while (System.currentTimeMillis() < stop) {
+            if (input.available() > 0) {
+                val ch = input.read()
+                if (ch < 0 || ch.toChar() == '>') break
+                sb.append(ch.toChar())
+            } else delay(5)
+        }
+        sb.split('\r', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+
     fun close() = runCatching { socket.close() }
 
     companion object {
@@ -336,56 +369,44 @@ class ObdProbe(
     }
 
     /**
-     * Motorrad (z. B. Triumph, CAN 29 Bit): alle Steuergeräte suchen und per UDS „Daten lesen“ nach dem
-     * Kilometerstand absuchen. Nur lesende Anfragen („Tester da“, „Daten lesen“).
+     * Motorrad (z. B. Triumph): Die Steuergeräte beantworten keine Werkstatt-Abfragen. Deshalb nur mithören –
+     * der Adapter bleibt stumm (ATCSM1) – und jede Nachricht auf einen Wert prüfen, der zum Tachostand passt.
+     * Nur mit 500 kbit/s, der Geschwindigkeit, mit der das Motorrad auf OBD antwortet.
      */
     suspend fun bike(km: Int) {
-        log("— Motorrad-Suche (nur Lesen, UDS 0x22, CAN 29 Bit) —")
-        at("ATSP7"); at("ATH1"); at("ATCAF0"); at("ATAL"); at("ATST19")
-        val ecus = sortedSetOf<Int>()
-        // 1. Funktional an alle: „Tester da“ und „FIN lesen“
-        at("ATSH18DB33F1")
-        for (q in listOf("023E00", "0322F190")) ecus += ObdParse.responders29(elm.cmd(q.padEnd(16, '0'), 1500))
-        // 2. Jede Adresse einzeln (manche Steuergeräte hören nicht auf die Sammeladresse)
-        for (a in 0x00..0xFF) {
-            if (a == 0xF1 || a in ecus) continue
-            elm.cmd("ATSH18DA%02XF1".format(a), 300)
-            ecus += ObdParse.responders29(elm.cmd("023E000000000000", 150))
-            if (a % 16 == 0) progress(0.15f + 0.15f * a / 255f)
-        }
-        log("Steuergeräte: " + ecus.joinToString(" ") { "%02X".format(it) }.ifEmpty { "keine Antwort" })
-        if (ecus.isEmpty()) {
-            summary += "Motorrad: keine Steuergeräte gefunden (Zündung an?)"
-            at("ATCAF1"); at("ATH0"); at("ATSP0")
-            return
-        }
-        val ranges = listOf(0xF100..0xF1FF, 0x0100..0x02FF, 0xD000..0xD0FF, 0x1000..0x10FF, 0x2000..0x20FF)
-        val total = ecus.size * ranges.sumOf { it.count() }
-        var done = 0
+        log("— Mithören (nur Empfang, der Adapter sendet nichts) —")
         var found = 0
-        for (ecu in ecus) {
-            at("ATSH18DA%02XF1".format(ecu))
-            log("Steuergerät %02X:".format(ecu))
-            for (r in ranges) for (did in r) {
-                val res = ObdParse.uds29(read29(ecu, did), ecu, did)
-                // FIN nicht ins Protokoll
-                if (res?.ok == true && did != 0xF190) {
-                    val m = ObdParse.kmMatches(res.data, km)
-                    log("%02X %04X: %s".format(ecu, did, ObdParse.hex(res.data)) + if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else "")
-                    if (m.isNotEmpty()) { found++; summary += "Motorrad %02X DID %04X: %s".format(ecu, did, m.first()) }
+        val protos = listOf("6" to 3, "7" to 8)   // 11- und 29-Bit-Kennungen, Länge der Kennung in Hex-Zeichen
+        for ((pi, pr) in protos.withIndex()) {
+            val (proto, idLen) = pr
+            at("ATSP$proto"); at("ATCSM1"); at("ATH1"); at("ATS0"); at("ATCAF0"); at("ATAL"); at("ATCRA")
+            val seen = linkedMapOf<String, LinkedHashSet<String>>()
+            var count = 0
+            var full = 0
+            // In Abschnitten, weil einfache Adapter bei viel Verkehr „BUFFER FULL“ melden
+            repeat(10) { k ->
+                for (line in elm.monitor(3000)) {
+                    val t = line.replace(" ", "").uppercase()
+                    if (t.contains("BUFFER")) { full++; continue }
+                    if (t.length < idLen + 2 || !t.all { it in "0123456789ABCDEF" }) continue
+                    val id = t.substring(0, idLen)
+                    val data = t.substring(idLen)
+                    count++
+                    seen.getOrPut(id) { linkedSetOf() }.let { if (it.size < 50) it += data }
                 }
-                done++
-                if (done % 16 == 0) progress(0.3f + 0.7f * done / total)
+                progress(0.15f + 0.85f * (pi * 10 + k + 1) / (protos.size * 10))
+            }
+            log("Protokoll $proto: $count Nachrichten, ${seen.size} Kennungen" + if (full > 0) " ($full× Puffer voll)" else "")
+            for ((id, datas) in seen.toSortedMap()) {
+                // Alle Varianten einer Kennung auf einen passenden Wert prüfen (enge Toleranz – viele Daten)
+                val hits = datas.flatMap { d -> ObdParse.kmMatches(ObdParse.bytes(d), km, tol = 3).map { d to it } }
+                log("$id: ${datas.size} Varianten, z. B. ${datas.take(3).joinToString(" / ")}" +
+                    if (hits.isNotEmpty()) "   ◀ passt: ${hits.first().first} → ${hits.first().second}" else "")
+                if (hits.isNotEmpty()) { found++; summary += "Motorrad (mithören) $id: ${hits.first().second}" }
             }
         }
-        if (found == 0) summary += "Motorrad: kein passender Wert gefunden"
+        if (found == 0) summary += "Motorrad: beim Mithören kein passender Wert gefunden"
         at("ATCAF1"); at("ATH0"); at("ATSP0")
-    }
-
-    private suspend fun read29(ecu: Int, did: Int): String {
-        val r = elm.cmd("0322%04X00000000".format(did), 400)
-        if (!ObdParse.needsFlowControl29(r, ecu)) return r
-        return r + "\r" + elm.cmd("3000000000000000", 800)
     }
 
     private suspend fun read(ecu: Int, did: Int): String {
