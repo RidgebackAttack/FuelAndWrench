@@ -1,0 +1,1 @@
+• Motorcycle adapter test: listens to the bus traffic (receive only) and looks for the odometer in it

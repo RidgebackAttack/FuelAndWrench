@@ -1,0 +1,1 @@
+• Adaptertest Motorrad: hört den Datenverkehr mit (nur Empfang) und sucht darin den Kilometerstand
