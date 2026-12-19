@@ -1,0 +1,2 @@
+• OBD-Test: Das Protokoll wird laufend gespeichert und ist nach Minimieren oder Neustart samt „Teilen“ wieder da
+• Motorrad-Suche: strengere Prüfung, ob eine Antwort wirklich zur Anfrage gehört

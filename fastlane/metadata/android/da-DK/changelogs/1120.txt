@@ -1,0 +1,2 @@
+• OBD-test: Loggen gemmes løbende og er tilbage, klar til deling, efter minimering eller genstart
+• Motorcykelsøgning: strengere kontrol af, at et svar hører til forespørgslen

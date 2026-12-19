@@ -1,0 +1,2 @@
+• OBD test: the log is saved continuously and is back, ready to share, after minimising or restarting
+• Motorcycle search: stricter check that a reply really belongs to the request

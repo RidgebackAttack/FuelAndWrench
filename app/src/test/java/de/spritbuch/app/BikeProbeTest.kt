@@ -100,4 +100,9 @@ class BikeProbeTest {
         assertEquals("P0123-00", ObdParse.dtcName(0x012300))
         assertTrue(ObdParse.dtcs(intArrayOf(0xFF)).isEmpty())
     }
+
+    @Test fun rawPayload() {
+        assertArrayEquals(intArrayOf(0x7F, 0x22, 0x31), ObdParse.framePayload(ObdParse.bytes("037F223100000000")))
+        assertArrayEquals(intArrayOf(0x62, 0xF1, 0x90, 0x41, 0x42, 0x43), ObdParse.framePayload(ObdParse.bytes("101462F190414243")))
+    }
 }
