@@ -1,0 +1,2 @@
+• Count the odometer: for vehicles that do not reveal it, the app adds up the distance from the speed and calibrates itself at every refuel (OBD card → Odometer)
+• Control unit search: “ignition off” is detected reliably even when units keep running

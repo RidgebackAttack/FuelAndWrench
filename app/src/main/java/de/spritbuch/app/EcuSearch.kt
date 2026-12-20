@@ -227,19 +227,23 @@ class EcuSearch(
 
     /**
      * Zündung aus: mithören statt abfragen. Manche Geräte verschicken beim Abschalten noch Werte (etwa den Stand für
-     * andere Steuergeräte). „Aus“ ist erkannt, wenn der Bus zweimal 3 Sekunden still bleibt.
+     * andere Steuergeräte). „Aus“ ist erkannt, wenn die Motorsteuerung zweimal nicht mehr antwortet – manche Geräte
+     * (etwa das Instrument) senden nach dem Abschalten noch minutenlang weiter, der Bus wird also nicht still.
      */
     private suspend fun offCapture(km: Int): BusCapture {
         listenMode()
         log("▶ Jetzt die Zündung AUSSCHALTEN.")
         val cap = BusCapture()
         val until = System.currentTimeMillis() + 120_000
-        var quietRounds = 0
-        while (quietRounds < 2 && System.currentTimeMillis() < until) {
-            if (cap.add(elm.monitor(3000)) == 0) quietRounds++ else quietRounds = 0
+        var misses = 0
+        while (misses < 2 && System.currentTimeMillis() < until) {
+            cap.add(elm.monitor(3000))
+            quiet("ATCSM0")
+            functional29()
+            if (ObdParse.responders29(ask("0100", 3000)).isEmpty()) misses++ else misses = 0
+            if (misses < 2) listenMode()
         }
-        quiet("ATCSM0")
-        log(if (quietRounds >= 2) "Zündung aus erkannt. ▶ Jetzt die Zündung wieder EINSCHALTEN." else "! „Zündung aus“ nicht erkannt – weiter")
+        log(if (misses >= 2) "Zündung aus erkannt. ▶ Jetzt die Zündung wieder EINSCHALTEN." else "! „Zündung aus“ nicht erkannt – weiter")
         log("Mitgehört bis zum Abschalten (400–7FF):")
         cap.report(km) { log(it) }.forEach { hits++; summary += "Motorrad (beim Abschalten) $it" }
         return cap

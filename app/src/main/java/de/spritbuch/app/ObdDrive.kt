@@ -58,6 +58,13 @@ class ObdSession(private val elm: Elm327, private val bike: Boolean, var method:
         return rpm
     }
 
+    /** Geschwindigkeit in km/h (PID 0D); null = keine Antwort. */
+    suspend fun speed(): Int? {
+        init()
+        standard()
+        return ObdParse.mode01(elm.cmd("010D", 1500), 0x0D)?.firstOrNull()
+    }
+
     suspend fun km(): Int? {
         init()
         if (method != "bmw") {
@@ -103,6 +110,8 @@ object ObdReader {
     /** Liest und merkt sich den Stand; null, wenn Adapter oder Fahrzeug nicht antworten. */
     suspend fun read(ctx: Context, vehicleId: String, timeoutMs: Long = 20_000): Int? {
         // Läuft gerade die Fahrt-Erkennung, deren Verbindung nutzen (der Adapter erlaubt nur eine)
+        // Mitzählen: kein Lesen am Fahrzeug, der Zählstand ist der Stand
+        if (ObdPrefs.counting(ctx, vehicleId)) return KmCounter.estimate(ctx, vehicleId)
         if (ObdDriveService.runningFor(vehicleId)) return ObdDriveService.readNow(vehicleId)
         val dev = device(ctx, vehicleId) ?: return null
         val bike = ctx.repo.db.vehicles().get(vehicleId)?.vehicleType == "Motorrad"
@@ -305,6 +314,7 @@ class ObdDriveService : Service() {
         name = v?.name ?: ""
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
+        val counting = ObdPrefs.counting(this, vehicleId)
         var engine = false
         var lastKmAt = 0L
         var fails = 0
@@ -324,16 +334,18 @@ class ObdDriveService : Service() {
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
                 resetTrip()
                 synchronized(tripLock) { if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this).takeIf { it.start() } }
+                if (counting) countStart()
                 lastKmAt = 0L
             }
+            if (engine && on && counting) countStep(bike)
             if (engine && on && android.os.SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) {
-                readKm(bike)
+                if (counting) countDeliver() else readKm(bike)
                 lastKmAt = android.os.SystemClock.elapsedRealtime()
             }
             if (engine && !on) {
                 engine = false
                 DebugLog.info("Festeinbau: Motor aus – Fahrt endet")
-                readKm(bike)
+                if (counting) countEnd() else readKm(bike)
                 endFixedTrip()
             }
             delay(RPM_MS)
@@ -406,7 +418,17 @@ class ObdDriveService : Service() {
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         var fails = 0
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
+        val counting = ObdPrefs.counting(this, vehicleId)
+        if (counting) countStart()
+        var lastKmAt = 0L
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
+            // Mitzählen: jede Sekunde die Geschwindigkeit, alle 30 s den Stand weitergeben
+            if (counting) {
+                countStep(bike)
+                if (android.os.SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) { countDeliver(); lastKmAt = android.os.SystemClock.elapsedRealtime() }
+                delay(RPM_MS)
+                continue
+            }
             val km = lock.withLock {
                 runCatching {
                     val s = session ?: ObdReader.device(this, vehicleId)?.let {
@@ -431,6 +453,46 @@ class ObdDriveService : Service() {
     }
 
     private var name = ""
+
+    // Kilometer mitzählen (Fahrzeuge ohne lesbaren Stand)
+    private var count = KmCount()
+    private var countMetersAtStart = 0.0
+    private var lastSpeedAt = 0L
+
+    /** Fahrtbeginn: neuesten echten Stand übernehmen, Zählung fortsetzen. */
+    private suspend fun countStart() {
+        KmCounter.rebase(this, vehicleId)
+        count = KmCounter.get(this, vehicleId)
+        countMetersAtStart = count.meters
+        lastSpeedAt = 0L
+    }
+
+    /** Eine Geschwindigkeit lesen und die Strecke seit der letzten Messung aufsummieren. */
+    private suspend fun countStep(bike: Boolean) {
+        val kmh = lock.withLock { runCatching { connect(bike)?.speed() }.getOrNull() }
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (kmh != null && lastSpeedAt > 0) count = count.add(kmh, minOf(now - lastSpeedAt, KmCount.MAX_STEP_MS), System.currentTimeMillis())
+        lastSpeedAt = if (kmh != null) now else 0L
+    }
+
+    /** Zählstand sichern und wie einen gelesenen Stand weitergeben (Fahrtenbuch, Fahrzeug, Abgleich). */
+    private suspend fun countDeliver() {
+        KmCounter.put(this, vehicleId, count)
+        if (count.baseAt == 0L) return
+        ObdReader.remember(this, vehicleId, count.estimate, "")
+        onRead(count.estimate)
+    }
+
+    /** Fahrtende: Fehlte die Geschwindigkeit großteils, zählt die GPS-Strecke der Fahrt. */
+    private suspend fun countEnd() {
+        val counted = count.meters - countMetersAtStart
+        val gps = synchronized(tripLock) { (track + recorder?.peek().orEmpty()).zipWithNext().sumOf { (a, b) -> Route.meters(a, b) } }
+        if (gps > 1000 && counted < gps / 2) {
+            DebugLog.info("Kilometer mitzählen: Geschwindigkeit lückenhaft – GPS-Strecke übernommen")
+            count = count.copy(meters = countMetersAtStart + gps, countedAt = System.currentTimeMillis())
+        }
+        countDeliver()
+    }
 
     /** Neuer Stand: Mitteilung zeigt ihn, fällige Erinnerungen (z. B. Radschrauben) melden sich gleich. */
     private suspend fun onRead(km: Int) {

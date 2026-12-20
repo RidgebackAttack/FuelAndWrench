@@ -26,9 +26,17 @@ object ObdPrefs {
     fun trigger(ctx: Context, vehicleId: String): String = sp(ctx).getString("trigger.$vehicleId", "") ?: ""
     fun setTrigger(ctx: Context, vehicleId: String, address: String) = sp(ctx).edit().putString("trigger.$vehicleId", address).apply()
 
-    /** Kilometerstand automatisch lesen (während der Fahrt und beim Anlegen von Einträgen). */
-    fun auto(ctx: Context, vehicleId: String): Boolean = sp(ctx).getBoolean("auto.$vehicleId", false)
-    fun setAuto(ctx: Context, vehicleId: String, on: Boolean) = sp(ctx).edit().putBoolean("auto.$vehicleId", on).apply()
+    /** Kilometerstand: nicht ermitteln, aus dem Fahrzeug lesen oder über die Geschwindigkeit mitzählen. */
+    const val KM_OFF = "off"
+    const val KM_READ = "read"
+    const val KM_COUNT = "count"
+    fun kmMode(ctx: Context, vehicleId: String): String =
+        sp(ctx).getString("kmMode.$vehicleId", null) ?: if (sp(ctx).getBoolean("auto.$vehicleId", false)) KM_READ else KM_OFF
+    fun setKmMode(ctx: Context, vehicleId: String, mode: String) = sp(ctx).edit().putString("kmMode.$vehicleId", mode).apply()
+
+    /** Kilometerstand automatisch ermitteln (lesen oder mitzählen) – während der Fahrt und beim Anlegen von Einträgen. */
+    fun auto(ctx: Context, vehicleId: String): Boolean = kmMode(ctx, vehicleId) != KM_OFF
+    fun counting(ctx: Context, vehicleId: String): Boolean = kmMode(ctx, vehicleId) == KM_COUNT
 
     /** Weg, der zuletzt funktioniert hat: „a6“ (Standard) oder „bmw“ (Fußraummodul). */
     fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""

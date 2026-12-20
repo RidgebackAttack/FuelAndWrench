@@ -1,0 +1,2 @@
+• Kilometerstand mitzählen: Für Fahrzeuge, die ihren Stand nicht herausgeben, summiert die App die Strecke aus der Geschwindigkeit und gleicht sich bei jedem Tanken ab (OBD-Karte → Kilometerstand)
+• Steuergeräte-Suche: „Zündung aus“ wird zuverlässig erkannt, auch wenn Geräte nachlaufen

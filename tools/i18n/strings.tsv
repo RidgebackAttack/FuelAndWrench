@@ -836,7 +836,12 @@ obd_auto_info	While your phone is connected to the car's hands-free kit or your 
 obd_trigger	Detect drive by	Fahrt erkennen an	Genkend kørsel ved
 obd_trigger_bike	Detect ride by (e.g. helmet headset)	Fahrt erkennen an (z. B. Helm-Headset)	Genkend kørsel ved (f.eks. hjelmheadset)
 obd_none	not selected	nicht gewählt	ikke valgt
-obd_auto	Read odometer automatically	Kilometerstand automatisch lesen	Læs kilometertal automatisk
+obd_km_mode	Odometer	Kilometerstand	Kilometertal
+obd_km_off	Do not determine	Nicht ermitteln	Bestem ikke
+obd_km_read	Read from the vehicle	Aus dem Fahrzeug lesen	Læs fra køretøjet
+obd_km_count	Count via speed	Mitzählen über die Geschwindigkeit	Tæl via hastigheden
+obd_km_count_info	For vehicles that do not reveal their odometer: the app adds up the distance from the speed and calibrates itself with every odometer you enter when refuelling.	Für Fahrzeuge, die ihren Stand nicht herausgeben: Die App summiert die gefahrene Strecke aus der Geschwindigkeit und gleicht sich bei jedem Stand ab, den Sie beim Tanken eingeben.	For køretøjer, der ikke oplyser kilometertallet: Appen lægger strækningen sammen ud fra hastigheden og justerer sig ved hvert kilometertal, du indtaster ved tankning.
+obd_km_counted	Counted: %1$s · since entry on %2$s: +%3$s · calibration %4$s	Gezählt: %1$s · seit Eingabe am %2$s: +%3$s · Abgleich %4$s	Talt: %1$s · siden indtastning %2$s: +%3$s · justering %4$s
 obd_last	Last read: %1$s · %2$s	Zuletzt gelesen: %1$s · %2$s	Sidst læst: %1$s · %2$s
 obd_test_link	Test adapter	Adapter testen	Test adapter
 obd_reading	Reading odometer from the vehicle …	Lese Kilometerstand vom Fahrzeug …	Læser kilometertal fra køretøjet …
@@ -1085,7 +1090,7 @@ trip_import_take	Add	Übernehmen	Tilføj
 trip_import_skip	Skip	Überspringen	Spring over
 trip_import_none	No drive with times found in the file.	Keine Fahrt mit Uhrzeiten in der Datei gefunden.	Ingen tur med tidspunkter fundet i filen.
 trip_import_done	%1$s added	%1$s übernommen	%1$s tilføjet
-obd_bike_search	Search motorcycle control units	Motorrad-Steuergeräte durchsuchen	Gennemsøg motorcyklens styreenheder
+obd_bike_search	Search control units	Steuergeräte durchsuchen	Gennemsøg styreenheder
 obd_bike_search_info	Experimental, e.g. for Triumph: searches all control units and reads their data, strictly read-only – no workshop session is opened, nothing is changed. Enter the exact odometer from the instrument above. Start the test with the ignition OFF and follow the prompts in the log: ignition on, later off and on once more (do not start the engine). Takes about 30–40 minutes; keep a battery charger connected if possible. The deep search of the engine control unit comes last and may be cancelled.	Versuch, z. B. für Triumph: sucht alle Steuergeräte und liest ihre Daten aus, streng nur lesend – es wird keine Werkstattsitzung geöffnet und nichts verändert. Tragen Sie oben den genauen Stand vom Tacho ein. Starten Sie den Test bei AUSGESCHALTETER Zündung und folgen Sie den Aufforderungen im Protokoll: Zündung ein, später einmal aus und wieder ein (Motor nicht starten). Dauert etwa 30–40 Minuten; am besten mit angeschlossenem Ladegerät. Die Tiefensuche in der Motorsteuerung kommt zuletzt und darf abgebrochen werden.	Forsøg, f.eks. til Triumph: søger alle styreenheder og læser deres data, udelukkende læsning – der åbnes ingen værkstedssession, og intet ændres. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Start testen med tændingen SLÅET FRA, og følg anvisningerne i loggen: tænding til, senere én gang fra og til igen (start ikke motoren). Tager cirka 30–40 minutter; helst med tilsluttet batterilader. Dybdesøgningen i motorstyringen kommer sidst og må afbrydes.
 trips_select_start	Select drives	Fahrten auswählen	Vælg ture
 trips_select_end	End selection	Auswahl beenden	Afslut valg

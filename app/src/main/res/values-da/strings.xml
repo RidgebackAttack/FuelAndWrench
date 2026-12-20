@@ -799,7 +799,12 @@
     <string name="obd_trigger">Genkend kørsel ved</string>
     <string name="obd_trigger_bike">Genkend kørsel ved (f.eks. hjelmheadset)</string>
     <string name="obd_none">ikke valgt</string>
-    <string name="obd_auto">Læs kilometertal automatisk</string>
+    <string name="obd_km_mode">Kilometertal</string>
+    <string name="obd_km_off">Bestem ikke</string>
+    <string name="obd_km_read">Læs fra køretøjet</string>
+    <string name="obd_km_count">Tæl via hastigheden</string>
+    <string name="obd_km_count_info">For køretøjer, der ikke oplyser kilometertallet: Appen lægger strækningen sammen ud fra hastigheden og justerer sig ved hvert kilometertal, du indtaster ved tankning.</string>
+    <string name="obd_km_counted">Talt: %1$s · siden indtastning %2$s: +%3$s · justering %4$s</string>
     <string name="obd_last">Sidst læst: %1$s · %2$s</string>
     <string name="obd_test_link">Test adapter</string>
     <string name="obd_reading">Læser kilometertal fra køretøjet …</string>
@@ -1046,7 +1051,7 @@
     <string name="trip_import_skip">Spring over</string>
     <string name="trip_import_none">Ingen tur med tidspunkter fundet i filen.</string>
     <string name="trip_import_done">%1$s tilføjet</string>
-    <string name="obd_bike_search">Gennemsøg motorcyklens styreenheder</string>
+    <string name="obd_bike_search">Gennemsøg styreenheder</string>
     <string name="obd_bike_search_info">Forsøg, f.eks. til Triumph: søger alle styreenheder og læser deres data, udelukkende læsning – der åbnes ingen værkstedssession, og intet ændres. Indtast det nøjagtige kilometertal fra instrumentet ovenfor. Start testen med tændingen SLÅET FRA, og følg anvisningerne i loggen: tænding til, senere én gang fra og til igen (start ikke motoren). Tager cirka 30–40 minutter; helst med tilsluttet batterilader. Dybdesøgningen i motorstyringen kommer sidst og må afbrydes.</string>
     <string name="trips_select_start">Vælg ture</string>
     <string name="trips_select_end">Afslut valg</string>

@@ -95,7 +95,7 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
     val ctx = LocalContext.current
     var adapter by remember(v.id) { mutableStateOf(ObdPrefs.adapter(ctx, v.id)) }
     var trigger by remember(v.id) { mutableStateOf(ObdPrefs.trigger(ctx, v.id)) }
-    var auto by remember(v.id) { mutableStateOf(ObdPrefs.auto(ctx, v.id)) }
+    var kmMode by remember(v.id) { mutableStateOf(ObdPrefs.kmMode(ctx, v.id)) }
     val none = str(R.string.obd_none)
     val labels = devices.map { it.label() }
     fun labelOf(addr: String) = devices.firstOrNull { it.address == addr }?.label() ?: if (addr.isEmpty()) none else "…" + addr.takeLast(5)
@@ -123,14 +123,33 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
                 LabeledSwitch(str(R.string.fixed_switch), fixed) { onFixed(it) }
                 if (fixed) Text(str(R.string.fixed_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            LabeledSwitch(str(R.string.obd_auto), auto) { auto = it; ObdPrefs.setAuto(ctx, v.id, it) }
+            KmModeField(v, kmMode) { kmMode = it; ObdPrefs.setKmMode(ctx, v.id, it) }
             val at = ObdPrefs.lastAt(ctx, v.id)
-            if (at > 0) Text(
+            if (kmMode == ObdPrefs.KM_READ && at > 0) Text(
                 str(R.string.obd_last, ObdPrefs.lastKm(ctx, v.id).toKmOf(v), at.dateTime()),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+/** Kilometerstand: nicht ermitteln, lesen oder mitzählen – beim Mitzählen mit Zählstand, Strecke seit Eingabe, Abgleich. */
+@Composable
+private fun KmModeField(v: Vehicle, mode: String, onMode: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val modes = listOf(ObdPrefs.KM_OFF to R.string.obd_km_off, ObdPrefs.KM_READ to R.string.obd_km_read, ObdPrefs.KM_COUNT to R.string.obd_km_count)
+        .map { (k, r) -> k to str(r) }
+    ChoiceField(str(R.string.obd_km_mode), modes.first { it.first == mode }.second, modes.map { it.second }) { l ->
+        modes.firstOrNull { it.second == l }?.let { onMode(it.first) }
+    }
+    if (mode != ObdPrefs.KM_COUNT) return
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(str(R.string.obd_km_count_info), style = MaterialTheme.typography.bodySmall, color = muted)
+    val c = remember(v.id) { KmCounter.get(ctx, v.id) }
+    if (c.baseAt > 0) Text(
+        str(R.string.obd_km_counted, c.estimate.toKmOf(v), c.baseAt.date(), (c.estimate - c.baseKm).toKmOf(v), "%.2f".format(c.factor)),
+        style = MaterialTheme.typography.bodySmall, color = muted,
+    )
 }
 
 /** Fahrtenbuch: an/aus, Standardfahrer dieses Geräts, Start- und Zielort (Standort „Immer zulassen“). */

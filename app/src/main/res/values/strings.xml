@@ -799,7 +799,12 @@
     <string name="obd_trigger">Detect drive by</string>
     <string name="obd_trigger_bike">Detect ride by (e.g. helmet headset)</string>
     <string name="obd_none">not selected</string>
-    <string name="obd_auto">Read odometer automatically</string>
+    <string name="obd_km_mode">Odometer</string>
+    <string name="obd_km_off">Do not determine</string>
+    <string name="obd_km_read">Read from the vehicle</string>
+    <string name="obd_km_count">Count via speed</string>
+    <string name="obd_km_count_info">For vehicles that do not reveal their odometer: the app adds up the distance from the speed and calibrates itself with every odometer you enter when refuelling.</string>
+    <string name="obd_km_counted">Counted: %1$s · since entry on %2$s: +%3$s · calibration %4$s</string>
     <string name="obd_last">Last read: %1$s · %2$s</string>
     <string name="obd_test_link">Test adapter</string>
     <string name="obd_reading">Reading odometer from the vehicle …</string>
@@ -1046,7 +1051,7 @@
     <string name="trip_import_skip">Skip</string>
     <string name="trip_import_none">No drive with times found in the file.</string>
     <string name="trip_import_done">%1$s added</string>
-    <string name="obd_bike_search">Search motorcycle control units</string>
+    <string name="obd_bike_search">Search control units</string>
     <string name="obd_bike_search_info">Experimental, e.g. for Triumph: searches all control units and reads their data, strictly read-only – no workshop session is opened, nothing is changed. Enter the exact odometer from the instrument above. Start the test with the ignition OFF and follow the prompts in the log: ignition on, later off and on once more (do not start the engine). Takes about 30–40 minutes; keep a battery charger connected if possible. The deep search of the engine control unit comes last and may be cancelled.</string>
     <string name="trips_select_start">Select drives</string>
     <string name="trips_select_end">End selection</string>

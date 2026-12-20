@@ -1,0 +1,2 @@
+• Tæl kilometertallet: For køretøjer, der ikke oplyser det, lægger appen strækningen sammen ud fra hastigheden og justerer sig ved hver tankning (OBD-kort → Kilometertal)
+• Søgning efter styreenheder: „tænding fra“ registreres pålideligt, også når enheder kører videre

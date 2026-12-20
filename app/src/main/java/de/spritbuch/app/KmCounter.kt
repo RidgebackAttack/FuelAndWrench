@@ -1,0 +1,75 @@
+package de.spritbuch.app
+
+import android.content.Context
+import kotlin.math.roundToInt
+
+/**
+ * Zählstand für Fahrzeuge, die ihren Kilometerstand nicht herausgeben: echter Ausgangswert (letzte Eingabe beim
+ * Tanken) plus aus der Geschwindigkeit summierte Strecke mal gelerntem Abgleich. Reine Rechnung, gut testbar.
+ */
+data class KmCount(
+    /** Letzter echter Stand (km) und wann er galt. */
+    val baseKm: Int = 0,
+    val baseAt: Long = 0L,
+    /** Seitdem gezählte Strecke in Metern (roh, ohne Abgleich). */
+    val meters: Double = 0.0,
+    /** Zuletzt gezählt (für die Frage, ob eine neue Eingabe nach der letzten Fahrt lag). */
+    val countedAt: Long = 0L,
+    /** Gelernter Abgleich: echte Strecke ÷ gezählte Strecke. */
+    val factor: Double = 1.0,
+) {
+    val estimate: Int get() = baseKm + (meters / 1000.0 * factor).roundToInt()
+
+    /** Geschwindigkeit [kmh] über [ms] Millisekunden aufsummieren. */
+    fun add(kmh: Int, ms: Long, now: Long): KmCount = copy(meters = meters + kmh / 3.6 * ms / 1000.0, countedAt = now)
+
+    /**
+     * Neuer echter Stand [km] von [at]. Lag er nach der letzten Zählung, ist die gezählte Strecke genau die Strecke
+     * seit dem alten Ausgangswert – daraus wird der Abgleich gelernt (behutsam, in Grenzen). Sonst nur neu ansetzen.
+     */
+    fun rebase(km: Int, at: Long): KmCount {
+        if (at <= baseAt) return this
+        val real = km - baseKm
+        val counted = meters / 1000.0
+        val learn = baseAt > 0 && at >= countedAt && real >= MIN_LEARN_KM && counted >= MIN_LEARN_KM / 2
+        val f = if (learn) ((factor + real / counted) / 2).coerceIn(0.8, 1.2) else factor
+        return KmCount(km, at, 0.0, at, f)
+    }
+
+    companion object {
+        /** Erst ab dieser Strecke wird der Abgleich gelernt – kurze Strecken sind zu ungenau. */
+        const val MIN_LEARN_KM = 50
+        /** Längere Lücken zwischen zwei Messungen nicht überbrücken (Verbindung weg). */
+        const val MAX_STEP_MS = 3_000L
+    }
+}
+
+/** Zählstand je Fahrzeug auf dem Gerät (nicht synchronisiert – synchronisiert wird der daraus übernommene Stand). */
+object KmCounter {
+    private fun sp(ctx: Context) = ctx.applicationContext.getSharedPreferences("kmcount", Context.MODE_PRIVATE)
+
+    fun get(ctx: Context, vehicleId: String): KmCount = sp(ctx).run {
+        KmCount(getInt("base.$vehicleId", 0), getLong("baseAt.$vehicleId", 0L), getFloat("m.$vehicleId", 0f).toDouble(),
+            getLong("at.$vehicleId", 0L), getFloat("f.$vehicleId", 1f).toDouble())
+    }
+
+    fun put(ctx: Context, vehicleId: String, c: KmCount) = sp(ctx).edit()
+        .putInt("base.$vehicleId", c.baseKm).putLong("baseAt.$vehicleId", c.baseAt).putFloat("m.$vehicleId", c.meters.toFloat())
+        .putLong("at.$vehicleId", c.countedAt).putFloat("f.$vehicleId", c.factor.toFloat()).apply()
+
+    /** Zählstand, sofern es einen Ausgangswert gibt. */
+    fun estimate(ctx: Context, vehicleId: String): Int? = get(ctx, vehicleId).takeIf { it.baseAt > 0 }?.estimate
+
+    /** Vor jeder Fahrt: neuester echter Stand (Tanken) als Ausgangswert übernehmen. */
+    suspend fun rebase(ctx: Context, vehicleId: String) {
+        val v = ctx.repo.db.vehicles().get(vehicleId) ?: return
+        val r = ctx.repo.db.refuels().last(vehicleId)?.takeIf { it.odometer > 0 } ?: return
+        val km = (r.odometer * Units.distFactorToKm(v.distanceUnit)).roundToInt()
+        val old = get(ctx, vehicleId)
+        val new = old.rebase(km, r.timestamp)
+        if (new != old) {
+            put(ctx, vehicleId, new)
+            DebugLog.info("Kilometer mitzählen: Ausgangswert $km km, Abgleich %.3f".format(new.factor))
+        }
+    }
+}

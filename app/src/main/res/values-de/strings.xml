@@ -799,7 +799,12 @@
     <string name="obd_trigger">Fahrt erkennen an</string>
     <string name="obd_trigger_bike">Fahrt erkennen an (z. B. Helm-Headset)</string>
     <string name="obd_none">nicht gewählt</string>
-    <string name="obd_auto">Kilometerstand automatisch lesen</string>
+    <string name="obd_km_mode">Kilometerstand</string>
+    <string name="obd_km_off">Nicht ermitteln</string>
+    <string name="obd_km_read">Aus dem Fahrzeug lesen</string>
+    <string name="obd_km_count">Mitzählen über die Geschwindigkeit</string>
+    <string name="obd_km_count_info">Für Fahrzeuge, die ihren Stand nicht herausgeben: Die App summiert die gefahrene Strecke aus der Geschwindigkeit und gleicht sich bei jedem Stand ab, den Sie beim Tanken eingeben.</string>
+    <string name="obd_km_counted">Gezählt: %1$s · seit Eingabe am %2$s: +%3$s · Abgleich %4$s</string>
     <string name="obd_last">Zuletzt gelesen: %1$s · %2$s</string>
     <string name="obd_test_link">Adapter testen</string>
     <string name="obd_reading">Lese Kilometerstand vom Fahrzeug …</string>
@@ -1046,7 +1051,7 @@
     <string name="trip_import_skip">Überspringen</string>
     <string name="trip_import_none">Keine Fahrt mit Uhrzeiten in der Datei gefunden.</string>
     <string name="trip_import_done">%1$s übernommen</string>
-    <string name="obd_bike_search">Motorrad-Steuergeräte durchsuchen</string>
+    <string name="obd_bike_search">Steuergeräte durchsuchen</string>
     <string name="obd_bike_search_info">Versuch, z. B. für Triumph: sucht alle Steuergeräte und liest ihre Daten aus, streng nur lesend – es wird keine Werkstattsitzung geöffnet und nichts verändert. Tragen Sie oben den genauen Stand vom Tacho ein. Starten Sie den Test bei AUSGESCHALTETER Zündung und folgen Sie den Aufforderungen im Protokoll: Zündung ein, später einmal aus und wieder ein (Motor nicht starten). Dauert etwa 30–40 Minuten; am besten mit angeschlossenem Ladegerät. Die Tiefensuche in der Motorsteuerung kommt zuletzt und darf abgebrochen werden.</string>
     <string name="trips_select_start">Fahrten auswählen</string>
     <string name="trips_select_end">Auswahl beenden</string>
