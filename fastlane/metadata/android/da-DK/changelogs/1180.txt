@@ -1,0 +1,1 @@
+• Motorcykelsøgning: kontrol på 720/728, 740/748, 760/768 og 7E0/7E8 på klassisk vis; fundne enheder læses fuldt i 0100–02FF, 1000–1FFF og D000–DFFF

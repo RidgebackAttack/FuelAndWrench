@@ -308,6 +308,8 @@ class EcuSearch(
             }
         }
         val probes = listOf("22F190", "1001", "3E00")
+        classic11(found11, probes)
+        listenMode(); quiet("ATCSM0"); for (c in listOf("ATR1", "ATAT0", "ATSTFF")) quiet(c)
         probe(0x7DF, probes) // an alle
         val ids7 = (0x700..0x7FF).filter { it != 0x7DF && it !in busy }
         for ((i, id) in ids7.withIndex()) { probe(id, probes); if (i % 16 == 0) progress(0.36f + 0.06f * i / ids7.size) }
@@ -321,6 +323,27 @@ class EcuSearch(
         log("11 Bit, Anfragen ohne Antwort: " + kinds.entries.joinToString { "${it.key} ×${it.value}" })
         for (c in listOf("ATCAF1", "ATCRA", "ATST32", "ATCEA")) quiet(c)
         found += found11.values
+    }
+
+    /**
+     * Gegenprobe auf die klassische Art (Adapter formatiert, fester Empfangsfilter) an den Paaren, die für
+     * Triumph-Instrumente genannt werden – unabhängig davon, ob der Adapter rohe Rahmen richtig sendet.
+     */
+    private suspend fun classic11(found11: MutableMap<Int, Ecu>, probes: List<String>) {
+        log("— 11 Bit klassisch: 720/728, 740/748, 760/768, 7E0/7E8 ${since()} —")
+        for ((q, rid) in listOf(0x720 to 0x728, 0x740 to 0x748, 0x760 to 0x768, 0x7E0 to 0x7E8)) {
+            if (rid in found11) continue
+            val e = Ecu("11 Bit %03X".format(q), 0x1000 + q, {
+                for (c in listOf("ATSP6", "ATCAF1", "ATH1", "ATR1", "ATAT0", "ATST32", "ATCSM0", "ATSH%03X".format(q), "ATCRA%03X".format(rid),
+                    "ATFCSH%03X".format(q), "ATFCSD300000", "ATFCSM1")) quiet(c)
+            }, { ObdParse.reply11(ask(it), rid) })
+            e.setup()
+            val answers = probes.map { req -> req to ObdParse.answer(e.ask(req), ObdParse.bytes(req)) }
+            val hit = answers.firstOrNull { it.second != null }
+            log("%03X/%03X: %s".format(q, rid, hit?.let { (req, a) -> "antwortet auf $req: " + if (a!!.ok) shown(req, ObdParse.bytes(req).let { r -> intArrayOf(r[0] + 0x40) + r.drop(1) + a.data }) else "NRC %02X".format(a.nrc ?: 0) } ?: "keine Antwort"))
+            if (hit != null) found11[rid] = e
+        }
+        for (c in listOf("ATFCSM0", "ATCRA")) quiet(c)
     }
 
     /** J1939 (Nutzfahrzeug-Standard): Gesamtstrecke einmal an alle anfordern – nur lesend, zwei Anfragen. */
@@ -438,17 +461,24 @@ class EcuSearch(
         val u = one(e, "22F187", km, s)
         sessionNote(e, "22", u)
         if (usable(u)) {
-            for (did in 0xF100..0xF1FF) if (did !in 0xF180..0xF19F) one(e, "22%04X".format(did), km, s)
+            val asked = HashSet<Int>()
+            suspend fun read22(did: Int) { if (asked.add(did)) one(e, "22%04X".format(did), km, s) }
+            for (did in 0xF100..0xF1FF) if (did !in 0xF180..0xF19F) read22(did)
             val lows = listOf(0x00, 0x01, 0x02, 0x10, 0x20, 0x40, 0x80, 0xC0)
             val live = mutableListOf<Int>()
             for (hi in 0x00..0xFF) {
                 if (hi == 0xF1) continue
                 val before = s.positive
-                for (lo in lows) one(e, "22%02X%02X".format(hi, lo), km, s)
+                for (lo in lows) read22((hi shl 8) or lo)
                 if (s.positive > before) live += hi
                 if (hi % 16 == 0) progress(0.65f + 0.35f * (idx + hi / 512f) / n)
             }
-            for (hi in live) for (lo in 0x00..0xFF) if (lo !in lows) one(e, "22%02X%02X".format(hi, lo), km, s)
+            for (hi in live) for (lo in 0x00..0xFF) read22((hi shl 8) or lo)
+            // Bereiche, in denen Hersteller Kilometer- und Servicewerte meist ablegen: vollständig (nicht bei der Motorsteuerung)
+            if (!e.obd) {
+                log("${e.name}: vollständige Bereiche 0100–02FF, 1000–1FFF, D000–DFFF ${since()}")
+                for (did in (0x0100..0x02FF) + (0x1000..0x1FFF) + (0xD000..0xDFFF)) read22(did)
+            }
         }
         log("${e.name}: ${s.asked} Anfragen, ${s.positive} mit Daten; ${s.text()} ${since()}")
         memory.markDeep(e.key)
