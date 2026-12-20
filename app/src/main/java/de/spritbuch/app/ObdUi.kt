@@ -145,7 +145,9 @@ private fun KmModeField(v: Vehicle, mode: String, onMode: (String) -> Unit) {
     if (mode != ObdPrefs.KM_COUNT) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Text(str(R.string.obd_km_count_info), style = MaterialTheme.typography.bodySmall, color = muted)
-    val c = remember(v.id) { KmCounter.get(ctx, v.id) }
+    // Beim Einschalten gleich den aktuellen Fahrzeugstand als Ausgangswert übernehmen
+    var c by remember(v.id) { mutableStateOf(KmCounter.get(ctx, v.id)) }
+    LaunchedEffect(v.id) { KmCounter.rebase(ctx, v.id); c = KmCounter.get(ctx, v.id) }
     if (c.baseAt > 0) Text(
         str(R.string.obd_km_counted, c.estimate.toKmOf(v), c.baseAt.date(), (c.estimate - c.baseKm).toKmOf(v), "%.2f".format(c.factor)),
         style = MaterialTheme.typography.bodySmall, color = muted,

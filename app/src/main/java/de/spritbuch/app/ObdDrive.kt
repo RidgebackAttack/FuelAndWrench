@@ -477,6 +477,7 @@ class ObdDriveService : Service() {
 
     /** Zählstand sichern und wie einen gelesenen Stand weitergeben (Fahrtenbuch, Fahrzeug, Abgleich). */
     private suspend fun countDeliver() {
+        if (count.baseAt > 0) count = count.copy(delivered = count.estimate)
         KmCounter.put(this, vehicleId, count)
         if (count.baseAt == 0L) return
         ObdReader.remember(this, vehicleId, count.estimate, "")

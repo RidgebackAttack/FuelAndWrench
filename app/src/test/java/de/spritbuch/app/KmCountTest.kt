@@ -35,4 +35,9 @@ class KmCountTest {
         val wild = KmCount(10_000, 1).add(100, h, 5).rebase(10_400, 9) // 100 gezählt, 400 echt
         assertEquals(1.2, wild.factor, 0.0)
     }
+
+    @Test fun keepsDeliveredAcrossRebase() {
+        val c = KmCount(10_000, 1, delivered = 10_050).rebase(10_100, 9)
+        assertEquals(10_050, c.delivered)
+    }
 }

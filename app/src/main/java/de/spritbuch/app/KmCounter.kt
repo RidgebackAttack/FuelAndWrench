@@ -17,6 +17,8 @@ data class KmCount(
     val countedAt: Long = 0L,
     /** Gelernter Abgleich: echte Strecke ÷ gezählte Strecke. */
     val factor: Double = 1.0,
+    /** Zuletzt weitergegebener Zählstand – taucht er als Fahrzeugstand wieder auf, ist das keine neue Eingabe. */
+    val delivered: Int = 0,
 ) {
     val estimate: Int get() = baseKm + (meters / 1000.0 * factor).roundToInt()
 
@@ -33,7 +35,7 @@ data class KmCount(
         val counted = meters / 1000.0
         val learn = baseAt > 0 && at >= countedAt && real >= MIN_LEARN_KM && counted >= MIN_LEARN_KM / 2
         val f = if (learn) ((factor + real / counted) / 2).coerceIn(0.8, 1.2) else factor
-        return KmCount(km, at, 0.0, at, f)
+        return KmCount(km, at, 0.0, at, f, delivered)
     }
 
     companion object {
@@ -50,26 +52,32 @@ object KmCounter {
 
     fun get(ctx: Context, vehicleId: String): KmCount = sp(ctx).run {
         KmCount(getInt("base.$vehicleId", 0), getLong("baseAt.$vehicleId", 0L), getFloat("m.$vehicleId", 0f).toDouble(),
-            getLong("at.$vehicleId", 0L), getFloat("f.$vehicleId", 1f).toDouble())
+            getLong("at.$vehicleId", 0L), getFloat("f.$vehicleId", 1f).toDouble(), getInt("d.$vehicleId", 0))
     }
 
     fun put(ctx: Context, vehicleId: String, c: KmCount) = sp(ctx).edit()
         .putInt("base.$vehicleId", c.baseKm).putLong("baseAt.$vehicleId", c.baseAt).putFloat("m.$vehicleId", c.meters.toFloat())
-        .putLong("at.$vehicleId", c.countedAt).putFloat("f.$vehicleId", c.factor.toFloat()).apply()
+        .putLong("at.$vehicleId", c.countedAt).putFloat("f.$vehicleId", c.factor.toFloat()).putInt("d.$vehicleId", c.delivered).apply()
 
     /** Zählstand, sofern es einen Ausgangswert gibt. */
     fun estimate(ctx: Context, vehicleId: String): Int? = get(ctx, vehicleId).takeIf { it.baseAt > 0 }?.estimate
 
-    /** Vor jeder Fahrt: neuester echter Stand (Tanken) als Ausgangswert übernehmen. */
+    /**
+     * Neueste echte Eingabe als Ausgangswert übernehmen: Betankung oder von Hand eingetragener Fahrzeugstand (der
+     * eigene weitergegebene Zählstand zählt nicht). Gibt es noch keinen Ausgangswert, gilt der aktuelle Fahrzeugstand.
+     * Beim Einschalten des Mitzählens und vor jeder Fahrt.
+     */
     suspend fun rebase(ctx: Context, vehicleId: String) {
         val v = ctx.repo.db.vehicles().get(vehicleId) ?: return
-        val r = ctx.repo.db.refuels().last(vehicleId)?.takeIf { it.odometer > 0 } ?: return
-        val km = (r.odometer * Units.distFactorToKm(v.distanceUnit)).roundToInt()
+        fun km(unit: Int) = (unit * Units.distFactorToKm(v.distanceUnit)).roundToInt()
         val old = get(ctx, vehicleId)
-        val new = old.rebase(km, r.timestamp)
+        val refuel = ctx.repo.db.refuels().last(vehicleId)?.takeIf { it.odometer > 0 }?.let { km(it.odometer) to it.timestamp }
+        val manual = v.manualOdometer.takeIf { it > 0 && km(it) != old.delivered }?.let { km(it) to v.odoUpdatedAt }
+        var new = listOfNotNull(refuel, manual).sortedBy { it.second }.fold(old) { c, (k, at) -> c.rebase(k, at) }
+        if (new.baseAt == 0L) ctx.repo.currentOdometer(vehicleId).takeIf { it > 0 }?.let { new = new.rebase(km(it), System.currentTimeMillis()) }
         if (new != old) {
             put(ctx, vehicleId, new)
-            DebugLog.info("Kilometer mitzählen: Ausgangswert $km km, Abgleich %.3f".format(new.factor))
+            DebugLog.info("Kilometer mitzählen: Ausgangswert ${new.baseKm} km, Abgleich %.3f".format(new.factor))
         }
     }
 }
