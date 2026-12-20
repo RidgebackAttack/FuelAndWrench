@@ -1,0 +1,1 @@
+• Only one vehicle visible: the app also opens it when returning from the background

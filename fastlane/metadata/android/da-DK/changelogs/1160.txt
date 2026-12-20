@@ -1,0 +1,1 @@
+• Kun ét køretøj synligt: appen åbner det også, når den vender tilbage fra baggrunden

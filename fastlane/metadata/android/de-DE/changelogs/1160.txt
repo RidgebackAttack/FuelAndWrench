@@ -1,0 +1,1 @@
+• Nur ein Fahrzeug sichtbar: Die App öffnet es auch, wenn sie aus dem Hintergrund zurückkehrt

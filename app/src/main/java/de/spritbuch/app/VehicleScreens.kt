@@ -70,6 +70,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -88,6 +89,34 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
+/**
+ * Ist auf diesem Gerät nur ein Fahrzeug sichtbar, öffnet die App gleich dessen Seite: beim Start und jedes Mal,
+ * wenn sie bei angezeigter Liste wieder in den Vordergrund kommt. „Zurück“ zur Liste und Drehen lösen nichts aus.
+ */
+@Composable
+private fun OpenSingleVehicle(nav: NavController, loaded: Boolean, single: String?) {
+    var startDecided by rememberSaveable { mutableStateOf(false) }
+    var reopened by remember { mutableStateOf(false) }
+    val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
+    DisposableEffect(activity) {
+        val lifecycle = activity?.lifecycle ?: return@DisposableEffect onDispose { }
+        // Beim Anmelden meldet der Lebenszyklus den aktuellen Zustand nach – das ist keine Rückkehr in die App
+        var registering = true
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_START && !registering) reopened = true
+        }
+        lifecycle.addObserver(observer)
+        registering = false
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(loaded, reopened) {
+        if (!loaded || (startDecided && !reopened)) return@LaunchedEffect
+        startDecided = true
+        reopened = false
+        single?.let { nav.navigate("vehicle/$it") }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleListScreen(nav: NavController) {
@@ -97,14 +126,7 @@ fun VehicleListScreen(nav: NavController) {
     // Auf diesem Gerät ausgeblendete Fahrzeuge (z. B. Navi) nicht zeigen
     val visiblePrefs = remember { Prefs(ctx) }
     val vehicles = allVehicles.filter { visiblePrefs.shows(it.id) }
-    // Beim Öffnen der App einmal: Ist auf diesem Gerät nur ein Fahrzeug sichtbar, gleich dessen Seite öffnen.
-    // Gespeichert im Zustand der Liste – „Zurück“ und Drehen öffnen es nicht erneut.
-    var startDecided by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(allVehicles) {
-        if (startDecided || allVehicles.isEmpty()) return@LaunchedEffect
-        startDecided = true
-        vehicles.filter { !it.archived }.singleOrNull()?.let { nav.navigate("vehicle/${it.id}") }
-    }
+    OpenSingleVehicle(nav, loaded = allVehicles.isNotEmpty(), single = vehicles.filter { !it.archived }.singleOrNull()?.id)
     // Jede (Rückkehr zur) Liste: Fahrzeuge mit „bei Rückkehr zur Liste“ bekommen ein neues Bild
     remember(allVehicles.isNotEmpty()) { if (allVehicles.isNotEmpty()) PhotoRotation.listShown(allVehicles); 0 }
     val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())
