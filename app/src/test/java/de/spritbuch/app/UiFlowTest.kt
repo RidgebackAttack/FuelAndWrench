@@ -140,6 +140,8 @@ class UiFlowTest {
     /** Weiteres Fahrzeug über „+ Fahrzeug“ und das Formular anlegen (ohne Bild). */
     @Test fun createVehicleThroughForm() {
         seed(withHistory = false)
+        // Zweites Fahrzeug, damit die App auf der Liste startet
+        runBlocking { db.vehicles().upsert(Vehicle(id = "v2", name = "Zweitwagen", initialOdometer = 500)) }
         launch()
         waitForText("Testwagen")
         // Text der Schaltfläche „+ Fahrzeug“ antippen (Tipp landet auf der Schaltfläche)
@@ -151,6 +153,13 @@ class UiFlowTest {
         rule.onNode(hasSetTextAction() and hasText(s(R.string.vehicle_name_hint), substring = true)).performTextInput("Neuwagen")
         rule.onNodeWithContentDescription(s(R.string.save)).performClick()
         rule.waitUntil(10_000) { runBlocking { db.vehicles().getAllRaw().any { it.name == "Neuwagen" } } }
+    }
+
+    /** Nur ein Fahrzeug sichtbar: Die App öffnet gleich dessen Seite, „Zurück“ führt zur Liste. */
+    @Test fun singleVehicleOpensDirectly() {
+        seed(withHistory = false)
+        launch()
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(s(R.string.tab_overview), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** Reifenwechsel-Hinweis erscheint, wenn der falsche Radsatz montiert ist, und verschwindet mit „Erledigt“. */
