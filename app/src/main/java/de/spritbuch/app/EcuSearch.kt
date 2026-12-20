@@ -53,11 +53,15 @@ class EcuSearch(
     private var t0 = 0L
     private fun since() = "(+%d s)".format((System.currentTimeMillis() - t0) / 1000)
     private var hits = 0
-    private var hdr: ((Int) -> List<String>)? = null
+    /** Kopfzeilen für eine gezielte 29-Bit-Anfrage (Steuergerät, Tester) – je nach Adapter eine von zwei Schreibweisen. */
+    private var hdr: ((Int, Int) -> List<String>)? = null
+
+    /** Empfangsfilter: nur Antworten an den Tester (18DA[tester]xx, jede Priorität). */
+    private fun filter29(tester: Int) = listOf("ATCRA", "ATCF00DA%02X00".format(tester), "ATCM00FFFF00")
 
     /** 29 Bit, an alle gerichtet – zum Erkennen von „Zündung an/aus“. */
     private suspend fun functional29() {
-        for (c in listOf("ATSP7", "ATCAF1", "ATH1", "ATAT0", "ATST32", "ATFCSM0", "ATCRA", "ATCF00DAF100", "ATCM00FFFF00", "ATCP18", "ATSHDB33F1")) quiet(c)
+        for (c in listOf("ATSP7", "ATCAF1", "ATH1", "ATAT0", "ATST32", "ATFCSM0") + filter29(0xF1) + listOf("ATCP18", "ATSHDB33F1")) quiet(c)
     }
 
     private suspend fun waitOn(ms: Long): Set<Int> {
@@ -91,6 +95,7 @@ class EcuSearch(
      * Motorrad (z. B. Triumph): Steuergeräte suchen und auslesen – streng nur lesend, nie eine Werkstattsitzung.
      * 1. Zündung an abwarten, 29-Bit-Adressen mit mehreren Anfragen abfragen (manche Geräte schweigen auf „Tester da“,
      *    antworten aber auf „Normalbetrieb“ 10 01).
+     * 1b. Dieselben Adressen mit anderen Absenderadressen (manche Geräte antworten nur dem Werkstattgerät).
      * 2. Zündung aus und wieder an (manche Geräte sind nur kurz danach ansprechbar), dann 11-Bit-Kennungen 700–7FF;
      *    Antworten werden von jeder freien Kennung angenommen.
      * 3. Gefundene Geräte: Kennung, Fehlerspeicher samt Umgebungsdaten, bekannte km-Kennungen.
@@ -114,6 +119,7 @@ class EcuSearch(
         val found = mutableListOf<Ecu>()
 
         scan29(ecms, found)
+        scanTesters(ecms, found)
         alive("nach der 29-Bit-Suche")
 
         log("▶ Jetzt die Zündung AUSSCHALTEN.")
@@ -144,7 +150,6 @@ class EcuSearch(
     private suspend fun scan29(ecms: Set<Int>, found: MutableList<Ecu>) {
         log("— Phase 1: 29-Bit-Steuergeräte ${since()} —")
         quiet("ATST19")
-        // FIN, Seriennummer, Fehlerspeicher, „Tester da“: worauf ein Gerät reagiert, ist unterschiedlich
         // FIN, „Normalbetrieb“, Seriennummer, „Tester da“: worauf ein Gerät reagiert, ist unterschiedlich
         val probes = listOf("22F190", "1001", "22F18C", "3E00")
         for (req in probes) {
@@ -153,24 +158,22 @@ class EcuSearch(
             log("An alle $req: " + if (who.isEmpty()) ObdParse.kind(r) else who.joinToString { "%02X %s".format(it, shown(req, ObdParse.reply29(r, it))) })
         }
         val ecm = ecms.first()
-        val modes: List<(Int) -> List<String>> = listOf(
-            { a -> listOf("ATCP18", "ATSHDA%02XF1".format(a)) },
-            { a -> listOf("ATSH18DA%02XF1".format(a)) },
+        val modes: List<(Int, Int) -> List<String>> = listOf(
+            { a, t -> listOf("ATCP18", "ATSHDA%02X%02X".format(a, t)) },
+            { a, t -> listOf("ATSH18DA%02X%02X".format(a, t)) },
         )
         for ((i, m) in modes.withIndex()) {
-            m(ecm).forEach { at(it) }
+            m(ecm, 0xF1).forEach { at(it) }
             val r = ask("0100")
             log("Gezielte Abfrage an %02X (Art %d): %s".format(ecm, i + 1, r.replace("\r", " | ")))
             if (ecm in ObdParse.responders29(r)) { hdr = m; break }
         }
         val h = hdr ?: run { log("! Der Adapter kann Steuergeräte nicht gezielt ansprechen – 29-Bit-Suche entfällt"); return }
-        // Herstellertypische Bereiche zuerst (die Motorsteuerung liegt z. B. bei D5/D6), dann Instrumente, ABS, Rest
-        val order = (ecms.toList() + (0xD0..0xDF) + (0xE0..0xEF) + (0xC0..0xCF) + (0x60..0x6F) + listOf(0x17) +
-            (0x28..0x2F) + (0x10..0x1F) + (0x40..0x47) + (0x00..0xFD)).filter { it != 0xF1 }.distinct()
+        val order = order29(ecms, 0xF1)
         val seen = linkedMapOf<Int, String>()
         val kinds = sortedMapOf<String, Int>()
         for ((i, a) in order.withIndex()) {
-            h(a).forEach { quiet(it) }
+            h(a, 0xF1).forEach { quiet(it) }
             for (req in probes) {
                 val r = ask(req, 1500)
                 val who = ObdParse.responders29(r)
@@ -181,15 +184,50 @@ class EcuSearch(
                 }
                 break
             }
-            if (i % 8 == 0) progress(0.25f * i / order.size)
+            if (i % 8 == 0) progress(0.15f * i / order.size)
         }
         log("29 Bit, Anfragen ohne Antwort: " + kinds.entries.joinToString { "${it.key} ×${it.value}" })
         for (a in ecms) seen.putIfAbsent(a, "0100")
-        for (a in seen.keys) {
-            found += Ecu("29 Bit %02X".format(a), a, {
-                for (c in listOf("ATSP7", "ATCAF1", "ATH1", "ATAT0", "ATST32", "ATFCSM0", "ATCRA", "ATCF00DAF100", "ATCM00FFFF00")) quiet(c)
-                h(a).forEach { quiet(it) }
-            }, { ObdParse.reply29(ask(it), a) }).also { it.obd = a in ecms }
+        for (a in seen.keys) found += ecu29(a, 0xF1).also { it.obd = a in ecms }
+    }
+
+    /** Herstellertypische Bereiche zuerst (die Motorsteuerung liegt z. B. bei D5/D6), dann Instrumente, ABS, Rest. */
+    private fun order29(ecms: Set<Int>, tester: Int) = (ecms.toList() + (0xD0..0xDF) + (0xE0..0xEF) + (0xC0..0xCF) +
+        (0x60..0x6F) + listOf(0x17) + (0x28..0x2F) + (0x10..0x1F) + (0x40..0x47) + (0x00..0xFD)).filter { it != tester }.distinct()
+
+    /** Steuergerät mit 29-Bit-Adresse [a], angesprochen als Tester [tester]. */
+    private fun ecu29(a: Int, tester: Int): Ecu {
+        val h = hdr ?: error("Kopfzeilen unbekannt")
+        val name = if (tester == 0xF1) "29 Bit %02X".format(a) else "29 Bit %02X (Absender %02X)".format(a, tester)
+        return Ecu(name, a, {
+            for (c in listOf("ATSP7", "ATCAF1", "ATH1", "ATAT0", "ATST32", "ATFCSM0") + filter29(tester)) quiet(c)
+            h(a, tester).forEach { quiet(it) }
+        }, { ObdParse.reply29(ask(it), a, tester) })
+    }
+
+    /**
+     * Phase 1b: Manche Steuergeräte antworten nur einem bestimmten Tester (z. B. dem Werkstattgerät). Alle Adressen
+     * noch einmal mit anderen üblichen Absenderadressen abfragen – mit „Normalbetrieb“ (10 01), das ändert nichts.
+     */
+    private suspend fun scanTesters(ecms: Set<Int>, found: MutableList<Ecu>) {
+        val h = hdr ?: return
+        log("— Phase 1b: andere Absenderadressen ${since()} —")
+        val known = found.map { it.addr }.toMutableSet()
+        for ((k, t) in TESTERS.withIndex()) {
+            filter29(t).forEach { quiet(it) }
+            quiet("ATCP18"); quiet("ATSHDB33%02X".format(t))
+            val all = ObdParse.responders29(ask("1001", 1500), t)
+            if (all.isNotEmpty()) log("Absender %02X, an alle: antworten %s".format(t, all.joinToString { "%02X".format(it) }))
+            val hits = all.toMutableSet()
+            for (a in order29(ecms, t)) {
+                h(a, t).forEach { quiet(it) }
+                val r = ask("1001", 1500)
+                for (w in ObdParse.responders29(r, t)) if (hits.add(w) || w == a)
+                    log("Absender %02X: %02X antwortet: %s %s".format(t, w, shown("1001", ObdParse.reply29(r, w, t)), since()))
+            }
+            for (w in hits) if (known.add(w)) found += ecu29(w, t)
+            log("Absender %02X: %s %s".format(t, if (hits.isEmpty()) "keine Antwort" else hits.joinToString { "%02X".format(it) }, since()))
+            progress(0.15f + 0.15f * (k + 1) / TESTERS.size)
         }
     }
 
@@ -222,7 +260,7 @@ class EcuSearch(
         probe(0x7DF, probes) // an alle
         val ids7 = (0x700..0x7FF).filter { it != 0x7DF && it !in busy }
         // Nur 700–7FF: dort senden Steuergeräte üblicherweise keine eigenen Botschaften
-        for ((i, id) in ids7.withIndex()) { probe(id, probes); if (i % 16 == 0) progress(0.25f + 0.25f * i / ids7.size) }
+        for ((i, id) in ids7.withIndex()) { probe(id, probes); if (i % 16 == 0) progress(0.3f + 0.2f * i / ids7.size) }
         log("11 Bit, Anfragen ohne Antwort: " + kinds.entries.joinToString { "${it.key} ×${it.value}" })
         at("ATCAF1"); at("ATCRA"); at("ATST32")
         for ((rid, req) in pairs) {
@@ -368,6 +406,9 @@ class EcuSearch(
 
     private companion object {
         /** Kennungen, unter denen manche Hersteller den km-Stand führen (UDS 22). */
+        /** Übliche Absenderadressen von Testgeräten außer F1 (ISO 15765 / J1939). */
+        val TESTERS = listOf(0xF0, 0xF2, 0xF3, 0xF4, 0xF8, 0xF9, 0xFA, 0xFB)
+
         val ODO_DIDS = listOf(0xDD01, 0xDD00, 0xF4A6, 0x1700, 0xD107, 0x2203, 0xE101, 0x0295, 0xF15B, 0x200D)
     }
 }

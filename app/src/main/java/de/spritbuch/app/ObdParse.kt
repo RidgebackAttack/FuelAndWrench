@@ -52,16 +52,16 @@ object ObdParse {
     fun uds(resp: String, ecu: Int, did: Int): Uds? = udsFrom(frames(resp, ecu), did)
 
     /**
-     * CAN mit 29-Bit-Kennung (z. B. Motorräder, Protokoll 7), Kopfzeilen an: „18DAF1xx“ + PCI + Daten.
-     * Für die gemeinsame Auswertung wie die BMW-Rahmen aufbereitet (vorne ein F1).
+     * CAN mit 29-Bit-Kennung (z. B. Motorräder, Protokoll 7), Kopfzeilen an: „18DA“ + Tester + Steuergerät + PCI + Daten
+     * (Tester meist F1). Für die gemeinsame Auswertung wie die BMW-Rahmen aufbereitet (vorne ein F1).
      */
-    private fun frames29(resp: String, ecu: Int): List<IntArray> =
-        lines(resp).filter { it.length >= 10 && it.substring(2, 8).equals("DAF1%02X".format(ecu), ignoreCase = true) }
+    private fun frames29(resp: String, ecu: Int, tester: Int): List<IntArray> =
+        lines(resp).filter { it.length >= 10 && it.substring(2, 8).equals("DA%02X%02X".format(tester, ecu), ignoreCase = true) }
             .map { intArrayOf(0xF1) + bytes(it.substring(8)) }.filter { it.size >= 3 }
 
-    /** Absender aller Antworten an den Tester (18DAF1xx) – welche Steuergeräte gibt es? */
-    fun responders29(resp: String): Set<Int> =
-        lines(resp).filter { it.length >= 10 && it.substring(2, 6).equals("DAF1", ignoreCase = true) }
+    /** Absender aller Antworten an den Tester (18DA[tester]xx) – welche Steuergeräte gibt es? */
+    fun responders29(resp: String, tester: Int = 0xF1): Set<Int> =
+        lines(resp).filter { it.length >= 10 && it.substring(2, 6).equals("DA%02X".format(tester), ignoreCase = true) }
             .mapNotNull { it.substring(6, 8).toIntOrNull(16) }.toSet()
 
     /** Nutzdaten einer ISO-TP-Antwort (Einzel- oder Erst- plus Folge-Rahmen); „Antwort folgt“ (7F xx 78) wird übersprungen. */
@@ -94,7 +94,7 @@ object ObdParse {
     }
 
     /** Antwort eines Steuergeräts mit 29-Bit-Kennung 18DAF1xx (normale Adressierung). */
-    fun reply29(resp: String, ecu: Int): IntArray? = payload(frames29(resp, ecu))
+    fun reply29(resp: String, ecu: Int, tester: Int = 0xF1): IntArray? = payload(frames29(resp, ecu, tester))
 
     /** Rahmen mit 11-Bit-Kennung [id] (Kopfzeilen an, normale Adressierung), wie BMW aufbereitet (vorne ein F1). */
     private fun frames11(resp: String, id: Int): List<IntArray> =

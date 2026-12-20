@@ -1,0 +1,1 @@
+• Motorcykelsøgning: spørger desuden alle adresser med andre almindelige tester-afsenderadresser (kun „normal drift“, ændrer intet)

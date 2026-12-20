@@ -116,4 +116,12 @@ class BikeProbeTest {
         assertArrayEquals(intArrayOf(0x00, 0x32, 0x01, 0xF4), a.data)
         assertTrue(ObdParse.isoReply(ObdParse.bytes("0650010032 01F400".replace(" ", ""))))
     }
+
+    @Test fun otherTester29() {
+        val r = "18DAFAD6065001003201F4"
+        assertEquals(setOf(0xD6), ObdParse.responders29(r, 0xFA))
+        assertTrue(ObdParse.responders29(r).isEmpty())
+        assertArrayEquals(intArrayOf(0x50, 0x01, 0x00, 0x32, 0x01, 0xF4), ObdParse.reply29(r, 0xD6, 0xFA))
+        assertNull(ObdParse.reply29(r, 0xD6))
+    }
 }
