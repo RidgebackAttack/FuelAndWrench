@@ -181,6 +181,31 @@ object ObdParse {
         }
     }
 
+    /** Anfrage als roher Rahmen mit erweiterter Adressierung: Zieladresse, Länge, Daten, aufgefüllt mit 00. */
+    fun isoFrameExt(target: Int, req: String): String =
+        "%02X%02X".format(target, req.length / 2) + req + "00".repeat(6 - req.length / 2)
+
+    /** Antwort mit erweiterter Adressierung (erstes Byte = Tester F1), Kopfzeilen an, Adapter formatiert. */
+    fun replyExt(resp: String, id: Int): IntArray? = payload(
+        lines(resp).filter { it.length >= 7 && it.substring(0, 3).equals("%03X".format(id), ignoreCase = true) }
+            .map { bytes(it.substring(3)) }.filter { it.size >= 3 && it[0] == 0xF1 })
+
+    /** Rohe 29-Bit-Rahmen (Kopfzeilen an): „18FEE0F9…“ → (Kennung, Bytes). */
+    fun raw29(resp: String): List<Pair<Int, IntArray>> =
+        lines(resp).filter { it.length in 10..24 }.mapNotNull { l -> l.substring(0, 8).toIntOrNull(16)?.let { it to bytes(l.substring(8)) } }
+
+    /** J1939-Gesamtstrecke in km aus einer Antwort mit PGN FEE0 (1/8 km) oder FEC1 (5 m), sonst null. */
+    fun j1939Km(id: Int, b: IntArray): Double? {
+        if (b.size < 8) return null
+        val total = (b[4].toLong() or (b[5].toLong() shl 8) or (b[6].toLong() shl 16) or (b[7].toLong() shl 24))
+        if (total == 0xFFFFFFFFL) return null
+        return when ((id shr 8) and 0xFFFF) {
+            0xFEE0 -> total * 0.125
+            0xFEC1 -> total * 0.005
+            else -> null
+        }
+    }
+
     /** Nutzdaten eines rohen Einzel- oder Erst-Rahmens (ohne Längenangabe). */
     fun framePayload(b: IntArray): IntArray =
         if (b[0] shr 4 == 1) b.copyOfRange(2, b.size) else b.copyOfRange(1, minOf(b.size, 1 + (b[0] and 0x0F)))
@@ -255,6 +280,16 @@ object ObdSafe {
     fun ok(req: String): Boolean =
         req.length >= 2 && req.length % 2 == 0 && req.all { it in "0123456789ABCDEF" } &&
             (req.substring(0, 2).toInt(16) in allowed || req in exact)
+
+    /** Roher Rahmen mit erweiterter Adressierung: Zieladresse, Einzel-Rahmen (Länge 1–6), Inhalt wie bei [ok]. */
+    fun okFrameExt(f: String): Boolean {
+        if (f.length != 16 || !f.all { it in "0123456789ABCDEF" }) return false
+        val n = f.substring(2, 4).toInt(16)
+        return n in 1..6 && ok(f.substring(4, 4 + n * 2))
+    }
+
+    /** J1939-Anforderung (an alle) – nur „Gesamtstrecke“ (PGN FEE0) und „Gesamtstrecke fein“ (PGN FEC1). */
+    fun okJ1939(f: String): Boolean = f in setOf("E0FE00", "C1FE00")
 
     /** Roher Rahmen: 8 Bytes, Einzel-Rahmen (Länge 1–7), Inhalt wie bei [ok]. */
     fun okFrame(f: String): Boolean {

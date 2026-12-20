@@ -52,5 +52,17 @@ object ObdPrefs {
     fun addDeepDone(ctx: Context, vehicleId: String, key: String) =
         sp(ctx).edit().putStringSet("deep.$vehicleId", deepDone(ctx, vehicleId) + key).apply()
 
+    /** 11-Bit-Kennungen, die das Fahrzeug selbst sendet – die Suche benutzt sie nie. */
+    fun busyIds(ctx: Context, vehicleId: String): Set<Int> =
+        sp(ctx).getStringSet("busy.$vehicleId", null)?.mapNotNull { it.toIntOrNull(16) }?.toSet() ?: emptySet()
+    fun addBusyIds(ctx: Context, vehicleId: String, ids: Set<Int>) =
+        sp(ctx).edit().putStringSet("busy.$vehicleId", (busyIds(ctx, vehicleId) + ids).map { "%03X".format(it) }.toSet()).apply()
+
+    /** Gedächtnis der Steuergeräte-Suche für dieses Fahrzeug. */
+    fun searchMemory(ctx: Context, vehicleId: String) = SearchMemory(
+        deepDone(ctx, vehicleId), busyIds(ctx, vehicleId),
+        { addDeepDone(ctx, vehicleId, it) }, { addBusyIds(ctx, vehicleId, it) },
+    )
+
     fun ready(ctx: Context, vehicleId: String) = auto(ctx, vehicleId) && adapter(ctx, vehicleId).isNotEmpty()
 }

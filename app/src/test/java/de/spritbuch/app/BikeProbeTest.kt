@@ -124,4 +124,36 @@ class BikeProbeTest {
         assertArrayEquals(intArrayOf(0x50, 0x01, 0x00, 0x32, 0x01, 0xF4), ObdParse.reply29(r, 0xD6, 0xFA))
         assertNull(ObdParse.reply29(r, 0xD6))
     }
+
+    @Test fun extendedAddressing() {
+        assertEquals("1203" + "22F190" + "000000", ObdParse.isoFrameExt(0x12, "22F190"))
+        assertTrue(ObdSafe.okFrameExt(ObdParse.isoFrameExt(0x12, "1001")))
+        assertFalse(ObdSafe.okFrameExt(ObdParse.isoFrameExt(0x12, "1003")))
+        assertFalse(ObdSafe.okFrameExt("1207222233445566"))
+        // Antwort von 612: F1, Einzel-Rahmen, 62 F1 8C …
+        assertArrayEquals(intArrayOf(0x62, 0xF1, 0x8C, 0x41), ObdParse.replyExt("612F10462F18C41", 0x612))
+        assertNull(ObdParse.replyExt("612120462F18C41", 0x612))
+    }
+
+    @Test fun j1939Distance() {
+        assertTrue(ObdSafe.okJ1939("E0FE00"))
+        assertFalse(ObdSafe.okJ1939("00EE00"))
+        // Gesamtstrecke 400 000 × 1/8 km = 50 000 km (synthetisch), Bytes 4–7 little-endian
+        val f = ObdParse.raw29("18FEE01700000000801A0600")
+        assertEquals(0x18FEE017, f[0].first)
+        assertEquals(50_000.0, ObdParse.j1939Km(f[0].first, f[0].second)!!, 0.01)
+        assertNull(ObdParse.j1939Km(0x18FEE017, ObdParse.bytes("00000000FFFFFFFF")))
+        assertNull(ObdParse.j1939Km(0x18FEF117, ObdParse.bytes("00000000801A0600")))
+    }
+
+    @Test fun busCapture() {
+        val c = BusCapture()
+        assertEquals(2, c.add(listOf("540 01 02", "5400102", "BUFFER FULL", "NO DATA")))
+        assertEquals(setOf(0x540), c.ids)
+        assertEquals(1, c.overflows)
+        // Synthetisch: 00 C3 50 = 50 000 km in einer Botschaft
+        c.add(listOf("4AA00C350000000"))
+        val hits = c.report(50_000) { }
+        assertTrue(hits.any { it.startsWith("4AA") })
+    }
 }

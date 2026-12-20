@@ -1,0 +1,1 @@
+• Motorcykelsøgning 4: lytter ved sluk og tænd, søger 11-bit-ID'er 400–6FF og udvidet adressering, forespørger J1939-totaldistance; køretøjets egne ID'er huskes og bruges aldrig

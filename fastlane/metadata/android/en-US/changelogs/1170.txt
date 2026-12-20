@@ -1,0 +1,1 @@
+• Motorcycle search 4: listens while switching off and on, searches 11-bit IDs 400–6FF and extended addressing, requests the J1939 total distance; the vehicle's own IDs are remembered and never used

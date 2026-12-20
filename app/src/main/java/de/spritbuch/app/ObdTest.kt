@@ -149,7 +149,7 @@ fun ObdTestSection() {
                         val p = ObdProbe(elm, { addLog(it) }, { prog = it }).also { probe = it }
                         if (bmw && isBike) {
                             // Wartet selbst auf „Zündung an“ – Test bei ausgeschalteter Zündung starten
-                            p.bike(km.toIntOrNull() ?: 0, ObdPrefs.deepDone(ctx, vehicleId)) { ObdPrefs.addDeepDone(ctx, vehicleId, it) }
+                            p.bike(km.toIntOrNull() ?: 0, ObdPrefs.searchMemory(ctx, vehicleId))
                         } else {
                             p.standard()
                             if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) p.bmw(km.toIntOrNull() ?: 0)

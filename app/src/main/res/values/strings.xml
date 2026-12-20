@@ -1047,7 +1047,7 @@
     <string name="trip_import_none">No drive with times found in the file.</string>
     <string name="trip_import_done">%1$s added</string>
     <string name="obd_bike_search">Search motorcycle control units</string>
-    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: searches all control units and reads their data, strictly read-only – no workshop session is opened, nothing is changed. Enter the exact odometer from the instrument above. Start the test with the ignition OFF and follow the prompts in the log: ignition on, later off and on once more (do not start the engine). Takes about 20–30 minutes; keep a battery charger connected if possible. The deep search of the engine control unit comes last and may be cancelled.</string>
+    <string name="obd_bike_search_info">Experimental, e.g. for Triumph: searches all control units and reads their data, strictly read-only – no workshop session is opened, nothing is changed. Enter the exact odometer from the instrument above. Start the test with the ignition OFF and follow the prompts in the log: ignition on, later off and on once more (do not start the engine). Takes about 30–40 minutes; keep a battery charger connected if possible. The deep search of the engine control unit comes last and may be cancelled.</string>
     <string name="trips_select_start">Select drives</string>
     <string name="trips_select_end">End selection</string>
     <string name="trips_selected">%1$d selected</string>

@@ -1,0 +1,1 @@
+• Motorrad-Suche 4: hört beim Aus- und Einschalten mit, sucht 11-Bit-Kennungen 400–6FF und mit erweiterter Adressierung, fragt die J1939-Gesamtstrecke ab; selbst gesendete Kennungen werden gemerkt und nie benutzt
