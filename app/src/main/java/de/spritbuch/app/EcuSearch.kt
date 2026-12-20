@@ -12,12 +12,18 @@ class EcuSearch(
     private val log: (String) -> Unit,
     private val progress: (Float) -> Unit,
     private val summary: MutableList<String>,
+    /** Schon früher vollständig ausgelesene Steuergeräte – ihre Tiefensuche entfällt. */
+    private val doneBefore: Set<String> = emptySet(),
+    private val markDone: (String) -> Unit = {},
 ) {
     private suspend fun at(c: String, t: Long = 1500): String = elm.cmd(c, t).also { log("> $c  →  ${it.replace("\r", " | ")}") }
 
     /** Steuergerät der Motorrad-Suche. [addr] nur für die Reihenfolge; [obd] = beantwortet OBD (Motorsteuerung). */
     private class Ecu(val name: String, val addr: Int, val setup: suspend () -> Unit, val ask: suspend (String) -> IntArray?) {
         var obd = false
+        /** Seriennummer (22 F18C), falls bekannt – unterscheidet gleiche Adressen verschiedener Fahrzeuge. */
+        var serial = ""
+        val key get() = if (serial.isEmpty()) name else "$name:${serial.hashCode()}"
     }
 
     /** Zähler einer Leserunde. */
@@ -83,15 +89,16 @@ class EcuSearch(
 
     /**
      * Motorrad (z. B. Triumph): Steuergeräte suchen und auslesen – streng nur lesend, nie eine Werkstattsitzung.
-     * 1. Zündung an abwarten, 29-Bit-Adressen mit mehreren Anfragen abfragen (manche Geräte schweigen auf „Tester da“).
-     * 2. Zündung aus und wieder an (manche Geräte sind nur kurz danach ansprechbar), dann 11-Bit-Kennungen abfragen;
+     * 1. Zündung an abwarten, 29-Bit-Adressen mit mehreren Anfragen abfragen (manche Geräte schweigen auf „Tester da“,
+     *    antworten aber auf „Normalbetrieb“ 10 01).
+     * 2. Zündung aus und wieder an (manche Geräte sind nur kurz danach ansprechbar), dann 11-Bit-Kennungen 700–7FF;
      *    Antworten werden von jeder freien Kennung angenommen.
      * 3. Gefundene Geräte: Kennung, Fehlerspeicher samt Umgebungsdaten, bekannte km-Kennungen.
      * 4. Den ganzen Bus 000–3FF mithören (lückenlos, in Abschnitten), K-Line.
-     * 5. Tiefensuche je Gerät, die Motorsteuerung zuletzt.
+     * 5. Tiefensuche je Gerät, die Motorsteuerung zuletzt; schon früher vollständig gelesene Geräte entfallen.
      */
     suspend fun run(km: Int) {
-        log("— Motorrad-Suche 2 (nur lesend, ohne Werkstattsitzung) —")
+        log("— Motorrad-Suche 3 (nur lesend, ohne Werkstattsitzung) —")
         at("ATZ", 3000); at("ATE0"); at("ATL0"); at("ATS0"); at("ATH1"); at("ATI"); at("ATRV")
         functional29()
         log("▶ Jetzt die Zündung einschalten – Motor nicht starten.")
@@ -138,7 +145,8 @@ class EcuSearch(
         log("— Phase 1: 29-Bit-Steuergeräte ${since()} —")
         quiet("ATST19")
         // FIN, Seriennummer, Fehlerspeicher, „Tester da“: worauf ein Gerät reagiert, ist unterschiedlich
-        val probes = listOf("22F190", "22F18C", "1902FF", "3E00")
+        // FIN, „Normalbetrieb“, Seriennummer, „Tester da“: worauf ein Gerät reagiert, ist unterschiedlich
+        val probes = listOf("22F190", "1001", "22F18C", "3E00")
         for (req in probes) {
             val r = ask(req, 1500)
             val who = ObdParse.responders29(r)
@@ -189,9 +197,10 @@ class EcuSearch(
     private suspend fun scan11(found: MutableList<Ecu>) {
         log("— Phase 2: 11-Bit-Steuergeräte ${since()} —")
         at("ATSP6"); at("ATH1"); at("ATS0"); at("ATCAF0"); at("ATR1"); at("ATAT0"); at("ATSTFF"); at("ATAL"); at("ATCF400"); at("ATCM400")
-        val busy = ObdParse.raw11(elm.monitor(5000).joinToString("\r")).map { it.first }.toSortedSet()
+        // Lange genug mithören, damit auch seltene Botschaften auffallen – ihre Kennungen werden nie benutzt
+        val busy = ObdParse.raw11(elm.monitor(15_000).joinToString("\r")).map { it.first }.toSortedSet()
         log("11 Bit belegt (400–7FF, werden nicht benutzt): " + busy.joinToString(" ") { "%03X".format(it) })
-        val probes = listOf("22F190", "22F18C", "3E00")
+        val probes = listOf("22F190", "1001", "3E00")
         val pairs = linkedMapOf<Int, Int>() // Antwort-Kennung → Anfrage-Kennung
         val kinds = sortedMapOf<String, Int>()
         suspend fun probe(id: Int, reqs: List<String>) {
@@ -212,9 +221,8 @@ class EcuSearch(
         }
         probe(0x7DF, probes) // an alle
         val ids7 = (0x700..0x7FF).filter { it != 0x7DF && it !in busy }
-        for ((i, id) in ids7.withIndex()) { probe(id, probes); if (i % 16 == 0) progress(0.25f + 0.15f * i / ids7.size) }
-        val ids6 = (0x600..0x6FF).filter { it !in busy }
-        for ((i, id) in ids6.withIndex()) { probe(id, probes.take(1)); if (i % 16 == 0) progress(0.4f + 0.1f * i / ids6.size) }
+        // Nur 700–7FF: dort senden Steuergeräte üblicherweise keine eigenen Botschaften
+        for ((i, id) in ids7.withIndex()) { probe(id, probes); if (i % 16 == 0) progress(0.25f + 0.25f * i / ids7.size) }
         log("11 Bit, Anfragen ohne Antwort: " + kinds.entries.joinToString { "${it.key} ×${it.value}" })
         at("ATCAF1"); at("ATCRA"); at("ATST32")
         for ((rid, req) in pairs) {
@@ -266,7 +274,7 @@ class EcuSearch(
         e.setup()
         val s = Stats()
         if (ObdParse.answer(e.ask("0100"), ObdParse.bytes("0100"))?.ok == true) { e.obd = true; log("${e.name}: beantwortet OBD") }
-        for (did in 0xF180..0xF19F) if (did != 0xF190) one(e, "22%04X".format(did), km, s)
+        for (did in 0xF180..0xF19F) if (did != 0xF190) one(e, "22%04X".format(did), km, s)?.let { if (did == 0xF18C && it.ok) e.serial = ObdParse.hex(it.data) }
         for (did in ODO_DIDS) one(e, "22%04X".format(did), km, s)
         val d = one(e, "1902FF", km, s)
         sessionNote(e, "19", d)
@@ -328,6 +336,7 @@ class EcuSearch(
 
     /** Phase 5: alle lesbaren Kennungen (KWP 1A/21, UDS 22 in Stichproben, volle Blöcke, wo etwas antwortet). */
     private suspend fun deep(e: Ecu, km: Int, idx: Int, n: Int) {
+        if (e.key in doneBefore) { log("— ${e.name}: Tiefensuche übersprungen – schon früher vollständig ausgelesen —"); return }
         log("— ${e.name}: Tiefensuche${if (e.obd) " (Motorsteuerung)" else ""} ${since()} —")
         e.setup()
         val s = Stats()
@@ -353,6 +362,7 @@ class EcuSearch(
             for (hi in live) for (lo in 0x00..0xFF) if (lo !in lows) one(e, "22%02X%02X".format(hi, lo), km, s)
         }
         log("${e.name}: ${s.asked} Anfragen, ${s.positive} mit Daten; ${s.text()} ${since()}")
+        markDone(e.key)
         progress(0.65f + 0.35f * (idx + 1) / n)
     }
 

@@ -1,0 +1,1 @@
+• Motorcykelsøgning: finder også styreenheder, der kun svarer på „normal drift“; 11-bit-søgning kun i 700–7FF; allerede fuldt læste enheder gennemsøges ikke igen

@@ -105,4 +105,15 @@ class BikeProbeTest {
         assertArrayEquals(intArrayOf(0x7F, 0x22, 0x31), ObdParse.framePayload(ObdParse.bytes("037F223100000000")))
         assertArrayEquals(intArrayOf(0x62, 0xF1, 0x90, 0x41, 0x42, 0x43), ObdParse.framePayload(ObdParse.bytes("101462F190414243")))
     }
+
+    @Test fun defaultSessionOnly() {
+        assertTrue(ObdSafe.ok("1001"))
+        for (bad in listOf("1002", "1003", "1081", "1085", "100101")) assertFalse(bad, ObdSafe.ok(bad))
+        assertTrue(ObdSafe.okFrame(ObdParse.isoFrame("1001")))
+        assertFalse(ObdSafe.okFrame(ObdParse.isoFrame("1003")))
+        val a = ObdParse.answer(intArrayOf(0x50, 0x01, 0x00, 0x32, 0x01, 0xF4), ObdParse.bytes("1001"))!!
+        assertTrue(a.ok)
+        assertArrayEquals(intArrayOf(0x00, 0x32, 0x01, 0xF4), a.data)
+        assertTrue(ObdParse.isoReply(ObdParse.bytes("0650010032 01F400".replace(" ", ""))))
+    }
 }

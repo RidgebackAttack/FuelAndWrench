@@ -137,7 +137,7 @@ object ObdParse {
     /** Wie viele Anfrage-Bytes die positive Antwort wiederholt (Dienst + Kennung). */
     private fun echoLen(service: Int) = when (service) {
         0x22 -> 3
-        0x01, 0x09, 0x19, 0x1A, 0x21, 0x3E -> 2
+        0x01, 0x09, 0x10, 0x19, 0x1A, 0x21, 0x3E -> 2
         else -> 1
     }
 
@@ -172,7 +172,7 @@ object ObdParse {
 
     /** Sieht ein roher Rahmen wie eine Diagnose-Antwort aus (Einzel- oder Erst-Rahmen mit Antwort-Dienst)? */
     fun isoReply(b: IntArray): Boolean {
-        val answers = setOf(0x41, 0x59, 0x5A, 0x61, 0x62, 0x7E, 0x7F)
+        val answers = setOf(0x41, 0x50, 0x59, 0x5A, 0x61, 0x62, 0x7E, 0x7F)
         if (b.size < 2) return false
         return when (b[0] shr 4) {
             0 -> (b[0] and 0x0F) in 1..7 && b[1] in answers
@@ -243,13 +243,18 @@ object ObdParse {
 
 /**
  * Sicherheitsnetz für die Steuergeräte-Suche: Nur lesende Dienste dürfen das Fahrzeug erreichen –
- * OBD (01, 09), Kennungen lesen (1A, 21, 22), Fehlerspeicher lesen (19) und „Tester da“ (3E). Nie eine Werkstattsitzung (10), nie
+ * OBD (01, 09), Kennungen lesen (1A, 21, 22), Fehlerspeicher lesen (19), „Tester da“ (3E) und „Normalbetrieb“ (10 01). Nie eine Werkstattsitzung (10), nie
  * Schreiben, Löschen, Zurücksetzen oder Freischalten.
  */
 object ObdSafe {
     private val allowed = setOf(0x01, 0x09, 0x19, 0x1A, 0x21, 0x22, 0x3E)
+
+    /** Einzeln erlaubte Anfragen: 10 01 = „in den Normalbetrieb wechseln“ – ändert nichts, öffnet keine Sitzung. */
+    private val exact = setOf("1001")
+
     fun ok(req: String): Boolean =
-        req.length >= 2 && req.length % 2 == 0 && req.all { it in "0123456789ABCDEF" } && req.substring(0, 2).toInt(16) in allowed
+        req.length >= 2 && req.length % 2 == 0 && req.all { it in "0123456789ABCDEF" } &&
+            (req.substring(0, 2).toInt(16) in allowed || req in exact)
 
     /** Roher Rahmen: 8 Bytes, Einzel-Rahmen (Länge 1–7), Inhalt wie bei [ok]. */
     fun okFrame(f: String): Boolean {

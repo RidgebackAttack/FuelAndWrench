@@ -47,5 +47,10 @@ object ObdPrefs {
             .filter { auto(ctx, it) && adapter(ctx, it).isNotEmpty() }
 
     /** Bereit zum automatischen Lesen? */
+    /** Steuergeräte, die die Suche schon vollständig ausgelesen hat (Tiefensuche wird dann übersprungen). */
+    fun deepDone(ctx: Context, vehicleId: String): Set<String> = sp(ctx).getStringSet("deep.$vehicleId", null)?.toSet() ?: emptySet()
+    fun addDeepDone(ctx: Context, vehicleId: String, key: String) =
+        sp(ctx).edit().putStringSet("deep.$vehicleId", deepDone(ctx, vehicleId) + key).apply()
+
     fun ready(ctx: Context, vehicleId: String) = auto(ctx, vehicleId) && adapter(ctx, vehicleId).isNotEmpty()
 }

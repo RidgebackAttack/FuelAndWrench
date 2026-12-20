@@ -82,7 +82,8 @@ class ObdProbe(
     }
 
     /** Motorrad bzw. allgemein: alle Steuergeräte suchen und auslesen (siehe [EcuSearch]). */
-    suspend fun bike(km: Int) = EcuSearch(elm, log, progress, summary).run(km)
+    suspend fun bike(km: Int, doneBefore: Set<String> = emptySet(), markDone: (String) -> Unit = {}) =
+        EcuSearch(elm, log, progress, summary, doneBefore, markDone).run(km)
 
     private suspend fun read(ecu: Int, did: Int): String {
         val r = elm.cmd("%02X0322%04X000000".format(ecu, did), 400)

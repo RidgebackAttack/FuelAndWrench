@@ -1,0 +1,1 @@
+• Motorcycle search: also finds control units that only answer a “default session” request; 11-bit search limited to 700–7FF; units already read completely are not searched again
