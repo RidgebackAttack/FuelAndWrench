@@ -145,6 +145,11 @@ object SyncManager {
     private val mutex = Mutex()
     val running = MutableStateFlow(false)
     val status = MutableStateFlow("")
+    /** Was der laufende Abgleich gerade tut (leer = nichts) – für die Statuszeile. */
+    val phase = MutableStateFlow("")
+    /** Ergebnis des letzten Abgleichs in diesem Lauf der App (null = noch keiner, dann gilt der gespeicherte). */
+    val last = MutableStateFlow<SyncResult?>(null)
+    private fun phase(id: Int) { phase.value = str(id) }
     /** Verbindung zum Server; Tests setzen hier einen Speicher-Server ein. */
     internal var connect: (Prefs) -> Dav = { WebDavClient(it.url, it.user, it.password) }
 
@@ -179,8 +184,12 @@ object SyncManager {
             else SyncResult(false, str(R.string.error_prefix, e.message ?: e.javaClass.simpleName))
         } finally {
             running.value = false
+            phase.value = ""
         }
         val stamped = "${now().dateTime()} – ${result.message}"
+        prefs.lastSyncOk = result.ok
+        prefs.lastSyncError = if (result.ok) "" else result.message
+        last.value = result
         prefs.lastSync = stamped
         status.value = stamped
         SyncLog.add(app, if (result.ok) "$stamped · $details" else stamped)
@@ -199,6 +208,7 @@ object SyncManager {
         details = ""
         unreadable.clear()
         lastCrypt = null
+        phase(R.string.sync_phase_connect)
         val dav = connect(prefs)
         dav.ensureDir("")
         dav.ensureDir("photos")
@@ -212,6 +222,7 @@ object SyncManager {
         var previousEtag: String? = null
         var etagUnreliable = false
         repeat(5) {
+            phase(R.string.sync_phase_load)
             val remote = dav.get(FILE)
             val remoteEncrypted = remote.body?.let { SyncCrypto.isEncrypted(it) } == true
             var repair = false
@@ -247,6 +258,7 @@ object SyncManager {
             val tplTs = prefs.templatesUpdatedAt
 
             var purged = 0
+            phase(R.string.sync_phase_merge)
             val merged = db.withTransaction {
                 purged = Purge.local(db, cutoff)
                 SyncData(
@@ -299,13 +311,16 @@ object SyncManager {
                     (merged.trips.toSet() - r.trips.toSet()).size
 
             val reupload = prefs.reuploadFiles
+            phase(R.string.sync_phase_photos)
             val photos = syncPhotos(ctx, dav, prefs, crypt, reupload, merged.vehicles)
+            phase(R.string.sync_phase_files)
             val files = syncAttachments(
                 ctx, dav, prefs, crypt, reupload,
                 merged.services.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
                     merged.expenses.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
                     merged.vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.documentList().flatMap { it.files } },
             )
+            phase(R.string.sync_phase_routes)
             val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
             if (reupload) prefs.reuploadFiles = false
             details = str(R.string.sync_log_details, down, up, photos.second + files.second + routes.second, photos.first + files.first + routes.first) +

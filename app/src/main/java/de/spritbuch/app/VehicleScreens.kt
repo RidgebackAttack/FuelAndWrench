@@ -131,7 +131,6 @@ fun VehicleListScreen(nav: NavController) {
     remember(allVehicles.isNotEmpty()) { if (allVehicles.isNotEmpty()) PhotoRotation.listShown(allVehicles); 0 }
     val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())
     val allReminders by repo.allReminders.collectAsStateWithLifecycle(emptyList())
-    val syncing by SyncManager.running.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var showArchived by remember { mutableStateOf(false) }
@@ -142,18 +141,18 @@ fun VehicleListScreen(nav: NavController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Fuel & Wrench") },
-                actions = {
-                    IconButton(
-                        onClick = { scope.launch { snackbar.showSnackbar(SyncManager.sync(ctx).message) } },
-                        enabled = !syncing,
-                    ) { Icon(Icons.Default.Sync, contentDescription = str(R.string.sync_now)) }
-                    IconButton(onClick = { nav.navigate("settings") }) {
-                        Icon(Icons.Default.Settings, contentDescription = str(R.string.settings))
-                    }
-                },
-            )
+            Column {
+                TopAppBar(
+                    title = { Text("Fuel & Wrench") },
+                    actions = {
+                        SyncAction(snackbar)
+                        IconButton(onClick = { nav.navigate("settings") }) {
+                            Icon(Icons.Default.Settings, contentDescription = str(R.string.settings))
+                        }
+                    },
+                )
+                SyncStatusLine()
+            }
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(

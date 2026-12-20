@@ -1,0 +1,1 @@
+• Synlig synkronisering: pilene drejer, og en linje viser, hvad der sker; grønt flueben efter vellykket, rød trekant efter mislykket synkronisering (tryk viser årsagen) – i køretøjslisten og på køretøjssiden

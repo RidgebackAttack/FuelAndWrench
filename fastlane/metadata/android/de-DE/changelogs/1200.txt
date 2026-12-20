@@ -1,0 +1,1 @@
+• Abgleich sichtbar: Pfeile drehen sich und eine Zeile sagt, was gerade passiert; grüner Haken nach erfolgreichem, rotes Dreieck nach fehlgeschlagenem Abgleich (Antippen zeigt den Grund) – in der Fahrzeugliste und auf der Fahrzeugseite

@@ -1,0 +1,1 @@
+• Visible sync: arrows spin and a line shows what is happening; green tick after a successful, red triangle after a failed sync (tap shows the reason) – in the vehicle list and on the vehicle page

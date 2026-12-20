@@ -361,6 +361,7 @@ fun VehicleDetailContent(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
+            Column {
             if (searchOpen && searchable) TopAppBar(
                 title = {
                     val q = if (tab == Tabs.SERVICE) serviceQuery else expenseQuery
@@ -406,6 +407,7 @@ fun VehicleDetailContent(
                 title = { Text(v?.name ?: "") },
                 navigationIcon = { BackButton(nav) },
                 actions = {
+                    SyncAction(snackbar)
                     if (searchable) IconButton(onClick = { searchOpen = true }) {
                         Icon(Icons.Default.Search, contentDescription = str(R.string.search_hint))
                     }
@@ -452,6 +454,8 @@ fun VehicleDetailContent(
                     }
                 },
             )
+            SyncStatusLine()
+            }
         },
         floatingActionButton = {
             if (tab == Tabs.TRIPS) {

@@ -332,6 +332,14 @@ class Prefs(ctx: Context) {
     var lastSync: String
         get() = sp.getString("lastSync", "") ?: ""
         set(v) = sp.edit().putString("lastSync", v).apply()
+
+    /** Ergebnis des letzten Abgleichs (für die Anzeige an der Titelleiste); null = noch keiner. */
+    var lastSyncOk: Boolean?
+        get() = if (sp.contains("lastSyncOk")) sp.getBoolean("lastSyncOk", false) else null
+        set(v) = sp.edit().apply { if (v == null) remove("lastSyncOk") else putBoolean("lastSyncOk", v) }.apply()
+    var lastSyncError: String
+        get() = sp.getString("lastSyncError", "") ?: ""
+        set(v) = sp.edit().putString("lastSyncError", v).apply()
     var uploadedPhotos: Set<String>
         get() = sp.getStringSet("uploadedPhotos", emptySet())?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedPhotos", v).apply()
