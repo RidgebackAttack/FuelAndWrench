@@ -88,6 +88,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 
+/** Merkt sich je App-Start, ob schon entschieden wurde, direkt ein Fahrzeug zu öffnen (Zurück führt dann zur Liste). */
+private object StartVehicle { var decided = false }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleListScreen(nav: NavController) {
@@ -97,6 +100,12 @@ fun VehicleListScreen(nav: NavController) {
     // Auf diesem Gerät ausgeblendete Fahrzeuge (z. B. Navi) nicht zeigen
     val visiblePrefs = remember { Prefs(ctx) }
     val vehicles = allVehicles.filter { visiblePrefs.shows(it.id) }
+    // Beim App-Start einmal: Ist auf diesem Gerät nur ein Fahrzeug sichtbar, gleich dessen Seite öffnen
+    LaunchedEffect(allVehicles) {
+        if (StartVehicle.decided || allVehicles.isEmpty()) return@LaunchedEffect
+        StartVehicle.decided = true
+        vehicles.filter { !it.archived }.singleOrNull()?.let { nav.navigate("vehicle/${it.id}") }
+    }
     // Jede (Rückkehr zur) Liste: Fahrzeuge mit „bei Rückkehr zur Liste“ bekommen ein neues Bild
     remember(allVehicles.isNotEmpty()) { if (allVehicles.isNotEmpty()) PhotoRotation.listShown(allVehicles); 0 }
     val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())

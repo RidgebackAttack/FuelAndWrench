@@ -1,1 +1,2 @@
 • Motorrad-Suche: findet auch Steuergeräte, die nur auf „Normalbetrieb“ antworten; 11-Bit-Suche nur noch in 700–7FF; schon vollständig ausgelesene Steuergeräte werden nicht erneut durchsucht
+• Ist auf einem Gerät nur ein Fahrzeug sichtbar, öffnet die App gleich dessen Seite
