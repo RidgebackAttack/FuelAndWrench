@@ -44,8 +44,10 @@ class UiFlowTest {
 
     private fun ts(year: Int, month: Int) = Calendar.getInstance().apply { set(year, month - 1, 15, 12, 0) }.timeInMillis
 
-    private fun seed(withHistory: Boolean) = runBlocking {
+    /** [second]: zweites Fahrzeug, damit die App auf der Liste startet (bei nur einem öffnet sie gleich dessen Seite). */
+    private fun seed(withHistory: Boolean, second: Boolean = true) = runBlocking {
         db.vehicles().upsert(Vehicle(id = "v1", name = "Testwagen", initialOdometer = 1000))
+        if (second) db.vehicles().upsert(Vehicle(id = "v2", name = "Zweitwagen", initialOdometer = 500))
         if (withHistory) {
             db.refuels().upsert(Refuel(id = "r1", vehicleId = "v1", timestamp = ts(2025, 3), odometer = 1500, amount = 40.0, totalPrice = 70.0))
             db.refuels().upsert(Refuel(id = "r2", vehicleId = "v1", timestamp = ts(2025, 9), odometer = 2100, amount = 38.0, totalPrice = 66.0))
@@ -140,8 +142,6 @@ class UiFlowTest {
     /** Weiteres Fahrzeug über „+ Fahrzeug“ und das Formular anlegen (ohne Bild). */
     @Test fun createVehicleThroughForm() {
         seed(withHistory = false)
-        // Zweites Fahrzeug, damit die App auf der Liste startet
-        runBlocking { db.vehicles().upsert(Vehicle(id = "v2", name = "Zweitwagen", initialOdometer = 500)) }
         launch()
         waitForText("Testwagen")
         // Text der Schaltfläche „+ Fahrzeug“ antippen (Tipp landet auf der Schaltfläche)
@@ -157,7 +157,7 @@ class UiFlowTest {
 
     /** Nur ein Fahrzeug sichtbar: Die App öffnet gleich dessen Seite, „Zurück“ führt zur Liste. */
     @Test fun singleVehicleOpensDirectly() {
-        seed(withHistory = false)
+        seed(withHistory = false, second = false)
         launch()
         rule.waitUntil(10_000) { rule.onAllNodesWithText(s(R.string.tab_overview), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
