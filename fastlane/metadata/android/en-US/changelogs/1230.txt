@@ -1,0 +1,3 @@
+• Fixed install: a single lost answer no longer ends the drive – only three in a row or engine speed 0
+• Fixed install: hint with a button while battery optimisation is active for the app
+• Fixed install: Bluetooth off or adapter not paired is shown in the notification; reconnects right away once possible

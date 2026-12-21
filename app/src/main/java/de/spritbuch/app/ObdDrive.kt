@@ -335,12 +335,16 @@ class ObdDriveService : Service() {
         var fails = 0
         var silentSince = android.os.SystemClock.elapsedRealtime()
         var renewals = 0
+        var missing = 0
+        DebugLog.info("Festeinbau: Akku-Optimierung " + if (PowerHelp.exempt(this)) "ausgenommen" else "AKTIV – Android kann die App beenden")
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
         // Lesepunkt: richtet den Adapter auf bewährtem Weg ein (wie „jetzt lesen“) und liefert gleich einen Stand
         if (!counting) readKm(bike)
         while (scope.isActive) {
             // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
             if (paused) { delay(PAUSE_POLL_MS); continue }
+            // Bluetooth aus oder Adapter nicht gekoppelt: melden statt still weiterzuversuchen; läuft eine Fahrt, bleibt sie offen
+            if (!bluetoothOk()) { lock.withLock { session?.close(); session = null }; delay(RPM_MS); continue }
             val rpm = lock.withLock {
                 runCatching { connect(bike)?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
@@ -349,6 +353,7 @@ class ObdDriveService : Service() {
                 }.getOrNull()
             }
             if (rpm != null) fails = 0
+            missing = if (rpm == null) missing + 1 else 0
             // Lange keine Drehzahl, obwohl verbunden: Adapter neu einrichten (verhakter Zustand, falsches Verfahren)
             val nowMs = android.os.SystemClock.elapsedRealtime()
             if (rpm != null || engine) { silentSince = nowMs; renewals = 0 }
@@ -361,7 +366,8 @@ class ObdDriveService : Service() {
                 if (!counting) readKm(bike)
                 silentSince = android.os.SystemClock.elapsedRealtime()
             }
-            val on = (rpm ?: 0) > 0
+            // Drehzahl 0 = Motor aus (sofort); fehlt nur die Antwort, erst nach drei Abfragen hintereinander
+            val on = if (rpm == null && engine) missing < MISSING_END else (rpm ?: 0) > 0
             if (on && !engine) {
                 engine = true
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
@@ -607,6 +613,30 @@ class ObdDriveService : Service() {
         ServiceCompat.startForeground(this, NOTIF_ID, notification("", null), type)
     }
 
+    /** Bluetooth-Problem, das die Benachrichtigung anzeigt (null = alles in Ordnung). */
+    @Volatile private var btProblem: String? = null
+
+    /** Warum der Adapter gerade nicht erreichbar ist – oder null. */
+    @SuppressLint("MissingPermission")
+    private fun bluetoothProblem(): String? {
+        val bt = getSystemService(BluetoothManager::class.java)?.adapter ?: return getString(R.string.obd_bt_none)
+        if (!bt.isEnabled) return getString(R.string.obd_bt_off)
+        val dev = ObdReader.device(this, vehicleId) ?: return getString(R.string.obd_bt_unassigned)
+        if (runCatching { dev.bondState }.getOrNull() != BluetoothDevice.BOND_BONDED) return getString(R.string.obd_bt_unpaired)
+        return null
+    }
+
+    /** Bluetooth prüfen; ändert sich der Zustand, ins Protokoll und in die Benachrichtigung. true = Adapter erreichbar. */
+    private fun bluetoothOk(): Boolean {
+        val p = bluetoothProblem()
+        if (p != btProblem) {
+            DebugLog.info(if (p != null) "OBD: $p" else "OBD: Bluetooth wieder bereit – verbinde neu")
+            btProblem = p
+            runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
+        }
+        return p == null
+    }
+
     private fun notification(name: String, km: String?): android.app.Notification {
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             android.app.PendingIntent.getActivity(this, 7, it, android.app.PendingIntent.FLAG_IMMUTABLE)
@@ -616,6 +646,7 @@ class ObdDriveService : Service() {
             .setContentTitle("Fuel & Wrench")
             .setContentText(
                 when {
+                    btProblem != null -> getString(R.string.obd_notif_problem, btProblem)
                     km != null -> listOf(name, km).filter { it.isNotBlank() }.joinToString(" · ")
                     name.isEmpty() -> getString(R.string.obd_notif_plain)
                     else -> getString(R.string.obd_notif_text, name)
@@ -643,6 +674,8 @@ class ObdDriveService : Service() {
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
         private const val PAUSE_POLL_MS = 2_000L
+        /** So viele Abfragen ohne Antwort hintereinander gelten als „Motor aus“ (eine einzelne kann verloren gehen). */
+        private const val MISSING_END = 3
         /**
          * So lange ohne Drehzahl, dann wird die Verbindung zum Adapter neu eingerichtet: erst nach 15 s (eine
          * Verfahrenssuche des Adapters braucht bis zu 8 s), dann nach 30 s, danach jede Minute.

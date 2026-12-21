@@ -1050,6 +1050,13 @@
     <string name="dw_send_now">Jetzt senden</string>
     <string name="fixed_switch">Dieses Gerät ist fest in diesem Fahrzeug verbaut</string>
     <string name="fixed_info">Für ein Headunit im Fahrzeug: Die App liest die Drehzahl. Motor an = Fahrt beginnt; Motor aus = Fahrt endet sofort, wird gespeichert und gleich abgeglichen – so hat das Handy beim Tanken den Kilometerstand. Ein Auslöser-Gerät ist nicht nötig. Display, Türen oder Ausschalten des Geräts spielen keine Rolle; verliert es den Strom, wird die Fahrt beim nächsten Start nachgetragen. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.</string>
+    <string name="obd_notif_problem">Wartet: %1$s</string>
+    <string name="obd_bt_none">kein Bluetooth auf diesem Gerät</string>
+    <string name="obd_bt_off">Bluetooth aus</string>
+    <string name="obd_bt_unassigned">kein Adapter zugeordnet</string>
+    <string name="obd_bt_unpaired">Adapter nicht gekoppelt</string>
+    <string name="fixed_battery_hint">Die Akku-Optimierung ist für die App aktiv. Das Gerät kann sie im Standby beenden, dann fehlen Fahrten.</string>
+    <string name="fixed_battery_button">Akku-Optimierung ausschalten</string>
     <string name="fixed_channel">Bereit im Fahrzeug</string>
     <string name="fixed_notif">Bereit – Fahrten werden automatisch erfasst</string>
     <string name="trip_import">Fahrt aus GPX übernehmen</string>

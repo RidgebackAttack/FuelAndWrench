@@ -1,0 +1,3 @@
+• Fast monteret: Ét tabt svar afslutter ikke længere turen – først tre i træk eller omdrejningstal 0
+• Fast monteret: Henvisning med knap, så længe batterioptimering er aktiv for appen
+• Fast monteret: Bluetooth slukket eller adapter ikke parret vises i notifikationen; forbinder straks igen, når det er muligt

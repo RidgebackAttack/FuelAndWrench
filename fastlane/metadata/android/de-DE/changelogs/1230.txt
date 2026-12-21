@@ -1,0 +1,3 @@
+• Festeinbau: Eine einzelne verlorene Antwort beendet die Fahrt nicht mehr – erst drei hintereinander oder Drehzahl 0
+• Festeinbau: Hinweis mit Knopf, solange die Akku-Optimierung für die App aktiv ist
+• Festeinbau: Bluetooth aus oder Adapter nicht gekoppelt wird in der Benachrichtigung angezeigt; sofortige Neuverbindung, sobald es wieder geht

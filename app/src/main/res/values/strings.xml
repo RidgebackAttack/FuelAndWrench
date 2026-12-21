@@ -1050,6 +1050,13 @@
     <string name="dw_send_now">Send now</string>
     <string name="fixed_switch">This device is permanently installed in this vehicle</string>
     <string name="fixed_info">For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.</string>
+    <string name="obd_notif_problem">Waiting: %1$s</string>
+    <string name="obd_bt_none">no Bluetooth on this device</string>
+    <string name="obd_bt_off">Bluetooth off</string>
+    <string name="obd_bt_unassigned">no adapter assigned</string>
+    <string name="obd_bt_unpaired">adapter not paired</string>
+    <string name="fixed_battery_hint">Battery optimisation is active for the app. The device may stop it in standby, and drives will be missing.</string>
+    <string name="fixed_battery_button">Turn off battery optimisation</string>
     <string name="fixed_channel">Ready in the vehicle</string>
     <string name="fixed_notif">Ready – drives are recorded automatically</string>
     <string name="trip_import">Import drive from GPX</string>

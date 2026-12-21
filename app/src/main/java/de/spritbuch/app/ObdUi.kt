@@ -122,6 +122,7 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
             if (adapter.isNotEmpty()) {
                 LabeledSwitch(str(R.string.fixed_switch), fixed) { onFixed(it) }
                 if (fixed) Text(str(R.string.fixed_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (fixed) BatteryHint()
             }
             KmModeField(v, kmMode) { kmMode = it; ObdPrefs.setKmMode(ctx, v.id, it) }
             val at = ObdPrefs.lastAt(ctx, v.id)
@@ -131,6 +132,17 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
             )
         }
     }
+}
+
+/** Festeinbau: Hinweis mit Knopf, solange die App nicht von der Akku-Optimierung ausgenommen ist. */
+@Composable
+private fun BatteryHint() {
+    val ctx = LocalContext.current
+    var exempt by remember { mutableStateOf(PowerHelp.exempt(ctx)) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { exempt = PowerHelp.exempt(ctx) }
+    if (exempt) return
+    Text(str(R.string.fixed_battery_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+    TextButton(onClick = { runCatching { ask.launch(PowerHelp.requestIntent(ctx)) } }) { Text(str(R.string.fixed_battery_button)) }
 }
 
 /** Kilometerstand: nicht ermitteln, lesen oder mitzählen – beim Mitzählen mit Zählstand, Strecke seit Eingabe, Abgleich. */
