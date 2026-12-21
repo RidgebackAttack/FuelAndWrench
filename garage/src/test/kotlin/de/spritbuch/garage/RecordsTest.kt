@@ -87,4 +87,11 @@ class RecordsTest {
         assertEquals(local.id, users.fromOidc("sub-1", "anders", autoCreate = false)?.id)
         assertNull(users.fromOidc("sub-2", "fremd", autoCreate = false))
     }
+
+    @Test
+    fun longIdsFromTheAppAreKept() {
+        val id = "import-" + "x".repeat(200)
+        records.sync(uid, SyncRequest(0, SyncData(refuels = listOf(Refuel(id = id, updatedAt = 1)))))
+        assertEquals(id, records.all(uid).refuels.single().id)
+    }
 }

@@ -90,6 +90,10 @@ class Db(val source: DataSource) {
                     last_message TEXT NOT NULL DEFAULT ''
                 )""",
             ),
+            listOf(
+                // Kennungen aus der App können länger sein (z. B. aus Importen) – wie in der App ohne feste Grenze
+                "ALTER TABLE records ALTER COLUMN id SET DATA TYPE VARCHAR(1000)",
+            ),
         )
     }
 }
