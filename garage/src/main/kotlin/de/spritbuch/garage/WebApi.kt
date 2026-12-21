@@ -79,6 +79,34 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respond(withContext(Dispatchers.IO) { state(g, u) })
     }
 
+    // Bearbeiten im Browser: ein oder mehrere Einträge (auch Löschvermerke), Zeitstempel setzt der Server
+    post("/save") {
+        val u = call.webUser(g)
+        val d = call.receive<SyncData>()
+        require(d.vehicles.isEmpty() && d.templatesUpdatedAt == 0L) { "Fahrzeuge lassen sich hier noch nicht bearbeiten." }
+        val now = System.currentTimeMillis()
+        val msg = withContext(Dispatchers.IO) {
+            val own = g.records.all(u.id).vehicles.filter { !it.deleted }.map { it.id }.toSet()
+            val ids = d.refuels.map { it.vehicleId } + d.services.map { it.vehicleId } + d.expenses.map { it.vehicleId } +
+                d.trips.map { it.vehicleId } + d.tireSets.map { it.vehicleId } + d.reminders.map { it.vehicleId }
+            require(ids.all { it in own }) { "Unbekanntes Fahrzeug." }
+            g.records.save(
+                u.id,
+                d.copy(
+                    refuels = d.refuels.map { it.copy(updatedAt = now) },
+                    services = d.services.map { it.copy(updatedAt = now) },
+                    expenses = d.expenses.map { it.copy(updatedAt = now) },
+                    trips = d.trips.map { it.copy(updatedAt = now) },
+                    tireSets = d.tireSets.map { it.copy(updatedAt = now) },
+                    reminders = d.reminders.map { it.copy(updatedAt = now) },
+                ),
+            )
+            g.nextcloud.changed(u.id)
+            "Gespeichert."
+        }
+        call.respond(Message(true, msg))
+    }
+
     post("/nextcloud") {
         val u = call.webUser(g)
         val f = call.receive<NextcloudForm>()

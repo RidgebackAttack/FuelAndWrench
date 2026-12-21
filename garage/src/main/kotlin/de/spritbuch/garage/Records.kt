@@ -49,6 +49,9 @@ class Records(private val db: Db) {
         changesSince(c, userId, 0)
     }
 
+    /** Änderungen aus der Weboberfläche übernehmen (gleiche Regeln wie ein Gerät). */
+    fun save(userId: String, changes: SyncData): Long = db.tx { c -> apply(c, userId, changes) }
+
     /** Löschvermerke entfernen, die älter als [cutoff] sind (wie in der App nach einem Jahr). */
     fun purge(userId: String, cutoff: Long): Int = db.tx { c -> purge(c, userId, cutoff) }
 

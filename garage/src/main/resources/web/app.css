@@ -89,6 +89,22 @@ label input { margin-top: 4px; }
 code { word-break: break-all; font-size: 13px; }
 .empty { padding: 30px; text-align: center; color: var(--muted); }
 
+/* Bearbeiten */
+h1 .new { margin-left: auto; font-size: 14px; font-weight: 500; }
+tr.editable { cursor: pointer; }
+tr.editable:hover td, tr.editable:focus td { background: var(--hover); }
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); display: grid; place-items: center; z-index: 1000; padding: 12px; }
+.dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: min(560px, 100%); max-height: 92vh; overflow-y: auto; }
+.dialog h2 { margin: 0 0 6px; font-size: 18px; }
+.dialog .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.dialog .wide { grid-column: 1 / -1; }
+.dialog .check { display: flex; align-items: center; gap: 8px; }
+.dialog .check input { width: auto; margin: 0; }
+.field-err { display: block; color: var(--danger); font-size: 13px; min-height: 0; }
+.foot { display: flex; gap: 8px; margin-top: 10px; }
+.foot .right { margin-left: auto; display: flex; gap: 8px; }
+@media (max-width: 560px) { .dialog .grid { grid-template-columns: 1fr; } }
+
 /* Anmeldeseite */
 body.login { display: grid; place-items: center; min-height: 100vh; }
 .login-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 28px; width: min(380px, 92vw); }

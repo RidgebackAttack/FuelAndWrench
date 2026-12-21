@@ -109,8 +109,8 @@ function renderSidebar() {
 }
 
 // ---------------- Tabellen ----------------
-/** cols: [Titel, Wert(x) für Sortierung, Anzeige(x) als HTML, 'num'?] */
-function table(key, rows, cols, defaultSort) {
+/** cols: [Titel, Wert(x) für Sortierung, Anzeige(x) als HTML, 'num'?]; edit: Art der Einträge (Zeile anklickbar) */
+function table(key, rows, cols, defaultSort, edit) {
   if (!rows.length) return '<div class="table-wrap"><div class="empty">Keine Einträge.</div></div>';
   const s = sorts[key] || defaultSort || { i: 0, dir: -1 };
   const sorted = [...rows].sort((a, b) => {
@@ -118,7 +118,8 @@ function table(key, rows, cols, defaultSort) {
     return (x > y ? 1 : x < y ? -1 : 0) * s.dir;
   });
   const head = cols.map((c, i) => `<th data-t="${key}" data-i="${i}" class="${c[3] || ''}" ${i === s.i ? `aria-sort="${s.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c[0]}${i === s.i ? ` <span class="arrow">${s.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('');
-  const body = sorted.map(r => '<tr>' + cols.map(c => `<td class="${c[3] || ''}">${c[2](r)}</td>`).join('') + '</tr>').join('');
+  const body = sorted.map(r => (edit ? `<tr class="editable" data-edit="${edit}" data-id="${esc(r.id)}" tabindex="0">` : '<tr>') +
+    cols.map(c => `<td class="${c[3] || ''}">${c[2](r)}</td>`).join('') + '</tr>').join('');
   return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function bindSort() {
@@ -175,7 +176,7 @@ function viewRefuels(v) {
       ['Verbrauch', r => per[r.id] ?? -1, r => consumption(v, r.fuelType, per[r.id]), 'num'],
       ['Kraftstoff', r => r.fuelType, r => esc(r.fuelType)],
       ['Tankstelle', r => r.stationBrand, r => esc(r.stationBrand) + (r.stationAddress ? `<br><span class="muted">${esc(r.stationAddress)}</span>` : '')],
-    ]);
+    ], null, 'refuel');
 }
 
 function viewServices(v) {
@@ -186,7 +187,7 @@ function viewServices(v) {
     ['Kategorie', s => s.category, s => esc(s.category)],
     ['Werkstatt', s => s.workshop, s => esc(s.workshop)],
     ['Kosten', s => s.cost, s => money(s.cost, v) + (attachmentLinks(s.attachments) ? '<br>' + attachmentLinks(s.attachments) : ''), 'num'],
-  ]);
+  ], null, 'service');
 }
 
 function viewTires(v) {
@@ -220,7 +221,7 @@ function viewTrips(v) {
       [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
       ['Dauer', t => t.endTime - t.startTime, t => dur(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)))],
       ['Fahrer', t => t.driver, t => esc(t.driver)],
-    ]);
+    ], null, 'trip');
 }
 
 let mapObj = null;
@@ -256,7 +257,7 @@ function viewCosts(v) {
     ['Kategorie', e => e.category, e => esc(e.category)],
     ['Bezeichnung', e => e.title, e => esc(e.title) + (e.note ? `<br><span class="muted">${esc(e.note)}</span>` : '')],
     ['Betrag', e => e.amount, e => money(e.amount, v) + (attachmentLinks(e.attachments) ? '<br>' + attachmentLinks(e.attachments) : ''), 'num'],
-  ]);
+  ], null, 'expense');
 }
 
 function viewDocs(v) {
@@ -375,6 +376,108 @@ function bindSettings() {
 }
 const alertInline = t => { document.getElementById('devToken').innerHTML = `<p class="err">${esc(t)}</p>`; };
 
+// ---------------- Bearbeiten ----------------
+const FUELS = ['Super E5', 'Super E10', 'Super Plus', 'Premium', 'Diesel', 'Premium-Diesel', 'HVO100', 'LPG', 'CNG', 'Strom'];
+const SERVICE_CATS = ['Wartung', 'Reparatur', 'Reifen', 'HU/AU', 'Öl', 'Pflege', 'Zubehör', 'Sonstiges'];
+const EXPENSE_CATS = ['Versicherung', 'Steuer', 'Parken', 'Maut', 'Wäsche', 'Finanzierung', 'Gebühren', 'Sonstiges'];
+/** Felder je Art: [Schlüssel, Bezeichnung, Typ, Pflicht?, Auswahl] */
+const FORMS = {
+  refuel: { list: 'refuels', view: 'betankungen', title: 'Betankung', newLabel: 'Neue Betankung', fields: v => [
+    ['timestamp', 'Datum', 'datetime', true], ['odometer', 'Kilometerstand', 'int', true],
+    ['amount', `Menge (${amountUnit(v, v.defaultFuelType)})`, 'dec', true], ['totalPrice', `Betrag (${v.currency || '€'})`, 'dec', true],
+    ['fuelType', 'Kraftstoff', 'select', true, FUELS], ['stationBrand', 'Tankstelle', 'text'],
+    ['stationAddress', 'Adresse', 'text', false, null, true],
+    ['fullTank', 'Vollgetankt', 'bool'], ['missedPrevious', 'Vorherige Betankung fehlt', 'bool'],
+    ['note', 'Notiz', 'text', false, null, true],
+  ], fresh: v => ({ fuelType: v.defaultFuelType, fullTank: true, timestamp: Date.now(), odometer: S.summaries[v.id]?.odometer || 0 }) },
+  service: { list: 'services', view: 'service', title: 'Service-Eintrag', newLabel: 'Neuer Eintrag', fields: () => [
+    ['timestamp', 'Datum', 'date', true], ['odometer', 'Kilometerstand', 'int', true],
+    ['title', 'Arbeit', 'text', true], ['category', 'Kategorie', 'select', true, SERVICE_CATS],
+    ['cost', 'Kosten', 'dec'], ['workshop', 'Werkstatt', 'text'], ['note', 'Notiz', 'text', false, null, true],
+  ], fresh: v => ({ category: 'Wartung', timestamp: Date.now(), odometer: S.summaries[v.id]?.odometer || 0 }) },
+  expense: { list: 'expenses', view: 'kosten', title: 'Kosten', newLabel: 'Neue Kosten', fields: () => [
+    ['timestamp', 'Datum', 'date', true], ['category', 'Kategorie', 'select', true, EXPENSE_CATS],
+    ['title', 'Bezeichnung', 'text'], ['amount', 'Betrag', 'dec', true], ['note', 'Notiz', 'text', false, null, true],
+  ], fresh: () => ({ category: 'Sonstiges', timestamp: Date.now() }) },
+  trip: { list: 'trips', view: 'fahrtenbuch', title: 'Fahrt', newLabel: 'Neue Fahrt', fields: () => [
+    ['startTime', 'Beginn', 'datetime', true], ['endTime', 'Ende', 'datetime', true],
+    ['startKm', 'km am Beginn', 'int', true], ['endKm', 'km am Ende', 'int', true],
+    ['startPlace', 'Von', 'text'], ['endPlace', 'Nach', 'text'], ['driver', 'Fahrer', 'text', false, null, true],
+  ], fresh: v => { const t = Date.now(); const km = S.summaries[v.id]?.odometer || 0; return { startTime: t - 3600000, endTime: t, startKm: km, endKm: km }; } },
+};
+
+/** Neue Kennung wie in der App (UUID v4); getRandomValues geht auch ohne HTTPS. */
+const uuid = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, '0')).join(''); return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`; };
+const pad = n => String(n).padStart(2, '0');
+const toLocal = (ms, withTime) => { const d = new Date(ms || Date.now()); const s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; return withTime ? `${s}T${pad(d.getHours())}:${pad(d.getMinutes())}` : s; };
+const parseNum = s => { const t = String(s).trim().replace(/\s/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isNaN(n) ? NaN : n; };
+
+function openForm(kind, id) {
+  const f = FORMS[kind];
+  const v = vehicle(route.v);
+  const rec = id ? S.data[f.list].find(x => x.id === id) : { id: uuid(), vehicleId: v.id, ...f.fresh(v) };
+  const fields = f.fields(v);
+  const input = ([k, label, type, req, opts, wide]) => {
+    const val = rec[k];
+    const ctl = type === 'bool' ? `<input type="checkbox" name="${k}" ${val ? 'checked' : ''}>`
+      : type === 'select' ? `<select name="${k}">${[...new Set([...(opts || []), val].filter(Boolean))].map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+      : type === 'datetime' ? `<input type="datetime-local" name="${k}" value="${toLocal(val, true)}">`
+      : type === 'date' ? `<input type="date" name="${k}" value="${toLocal(val, false)}">`
+      : `<input name="${k}" ${type === 'int' || type === 'dec' ? 'inputmode="decimal"' : ''} value="${val == null ? '' : esc(type === 'dec' ? nf(val, 2).replace(/\./g, '') : type === 'int' ? val : val)}">`;
+    return type === 'bool' ? `<label class="check wide">${ctl} ${label}</label>`
+      : `<label class="${wide ? 'wide' : ''}">${label}${req ? '' : ' <span class="muted">(optional)</span>'}${ctl}<span class="field-err" data-err="${k}"></span></label>`;
+  };
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<form class="dialog" novalidate><h2>${f.title} ${id ? 'bearbeiten' : 'anlegen'}</h2>
+      <div class="grid">${fields.map(input).join('')}</div>
+      <p class="err" id="formErr" aria-live="polite"></p>
+      <div class="foot">${id ? '<button type="button" class="btn danger" id="del">Löschen</button>' : ''}
+        <div class="right"><button type="button" class="btn" id="cancel">Abbrechen</button><button class="btn primary">Speichern</button></div></div></form>`;
+  document.body.appendChild(ov);
+  const form = ov.querySelector('form');
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('#cancel').addEventListener('click', close);
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  form.querySelector('input,select')?.focus();
+  const send = async r => {
+    try { await api('/api/web/save', { method: 'POST', body: JSON.stringify({ [f.list]: [r] }) }); close(); await reload(); }
+    catch (err) { ov.querySelector('#formErr').textContent = err.message; }
+  };
+  ov.querySelector('#del')?.addEventListener('click', e => {
+    if (e.currentTarget.dataset.sure) return send({ ...rec, deleted: true });
+    e.currentTarget.dataset.sure = '1';
+    e.currentTarget.textContent = 'Wirklich löschen?';
+  });
+  form.addEventListener('input', e => { const m = form.querySelector(`[data-err="${e.target.name}"]`); if (m) m.textContent = ''; });
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const out = { ...rec };
+    let ok = true;
+    for (const [k, , type, req] of fields) {
+      const el = form.elements[k];
+      const err = msg => { ok = false; form.querySelector(`[data-err="${k}"]`).textContent = msg; };
+      if (type === 'bool') { out[k] = el.checked; continue; }
+      const raw = el.value.trim();
+      if (req && !raw) { err('Bitte ausfüllen'); continue; }
+      if (type === 'int' || type === 'dec') {
+        const n = parseNum(raw);
+        if (raw && (isNaN(n) || n < 0)) { err('Keine gültige Zahl'); continue; }
+        out[k] = n == null ? 0 : (type === 'int' ? Math.round(n) : n);
+      } else if (type === 'date' || type === 'datetime') {
+        const t = new Date(type === 'date' ? raw + 'T12:00' : raw).getTime();
+        if (isNaN(t)) { err('Kein gültiges Datum'); continue; }
+        out[k] = t;
+      } else out[k] = raw;
+    }
+    if (kind === 'trip' && ok && out.endKm < out.startKm) { ok = false; form.querySelector('[data-err="endKm"]').textContent = 'Kleiner als am Beginn'; }
+    if (kind === 'trip' && ok && out.endTime < out.startTime) { ok = false; form.querySelector('[data-err="endTime"]').textContent = 'Vor dem Beginn'; }
+    if (ok) send(out);
+  });
+}
+
 // ---------------- Ablauf ----------------
 const VIEWS = { uebersicht: viewOverview, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
 const GVIEWS = { auswertung: viewStats, import: viewImport, einstellungen: viewSettings };
@@ -385,13 +488,21 @@ function render() {
   const v = route.v && vehicle(route.v);
   if (v && !v.deleted) {
     const title = CATS.find(x => x[0] === route.view)?.[1] || 'Übersicht';
-    c.innerHTML = `<h1>${esc(v.name)} · ${title}</h1>` + (VIEWS[route.view] || viewOverview)(v);
+    const kind = Object.keys(FORMS).find(k => FORMS[k].view === route.view);
+    c.innerHTML = `<h1>${esc(v.name)} · ${title}${kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].newLabel}</button>` : ''}</h1>` +
+      (VIEWS[route.view] || viewOverview)(v);
   } else {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
     c.innerHTML = `<h1>${g[1]}</h1>` + GVIEWS[g[0]]();
     if (g[0] === 'einstellungen') bindSettings();
   }
   bindSort();
+  document.querySelector('[data-new]')?.addEventListener('click', e => openForm(e.currentTarget.dataset.new, null));
+  document.querySelectorAll('tr[data-edit]').forEach(tr => {
+    const open = e => { if (e.target.closest('a')) return; openForm(tr.dataset.edit, tr.dataset.id); };
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter') open(e); });
+  });
   if (mapObj && !document.getElementById('map')?.contains(mapObj.getContainer())) { mapObj.remove(); mapObj = null; }
   document.querySelectorAll('[data-trip]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); tripSel = x.dataset.trip; render(); }));
   if (route.view === 'fahrtenbuch') showRoute();

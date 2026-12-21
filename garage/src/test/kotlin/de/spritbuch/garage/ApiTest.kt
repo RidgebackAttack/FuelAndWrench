@@ -67,4 +67,28 @@ class ApiTest {
         assertTrue("\"user\":\"martin\"" in st.bodyAsText())
         assertTrue("<script src=\"/static/app.js\">" in web.get("/").bodyAsText())
     }
+
+    @Test
+    fun editInBrowser() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("inga")
+        g.records.save(c.user.id, SyncData(vehicles = listOf(de.spritbuch.app.Vehicle(id = "v1", updatedAt = 1))))
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        web.submitForm("/auth/local", parameters { append("name", "inga"); append("password", c.password); append("code", code) })
+        fun body(d: SyncData) = Records.json.encodeToString(SyncData.serializer(), d)
+        val ok = web.post("/api/web/save") {
+            contentType(ContentType.Application.Json)
+            setBody(body(SyncData(refuels = listOf(Refuel(id = "neu", vehicleId = "v1", odometer = 100, updatedAt = 1)))))
+        }
+        assertEquals(HttpStatusCode.OK, ok.status)
+        val saved = g.records.all(c.user.id).refuels.single()
+        assertTrue(saved.updatedAt > 1, "Zeitstempel setzt der Server")
+        // Fremdes Fahrzeug wird abgelehnt
+        val bad = web.post("/api/web/save") {
+            contentType(ContentType.Application.Json)
+            setBody(body(SyncData(refuels = listOf(Refuel(id = "x", vehicleId = "fremd")))))
+        }
+        assertEquals(HttpStatusCode.BadRequest, bad.status)
+    }
 }
