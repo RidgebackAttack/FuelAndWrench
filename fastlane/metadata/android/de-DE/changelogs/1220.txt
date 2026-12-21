@@ -1,1 +1,2 @@
-• Festeinbau: Motorstart wird zuverlässig erkannt – der Adapter wird immer ausdrücklich eingestellt und nach einer Minute ohne Drehzahl neu eingerichtet
+• Festeinbau: Motorstart wird zuverlässig erkannt – Lesepunkt beim Start der Fahrterkennung, Adapter wird ausdrücklich eingestellt und ohne Drehzahl nach 15 s, 30 s, dann jede Minute neu eingerichtet
+• Festeinbau: Klappt der Abgleich beim Abstellen nicht (kein Netz), wird er nachgeholt, sobald wieder Netz da ist

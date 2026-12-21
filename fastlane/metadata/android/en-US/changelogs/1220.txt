@@ -1,1 +1,2 @@
-• Fixed installation: engine start is detected reliably – the adapter is always set explicitly and re-initialised after a minute without RPM
+• Fixed installation: engine start is detected reliably – a reading when trip detection starts, the adapter is set explicitly and re-initialised without RPM after 15 s, 30 s, then every minute
+• Fixed installation: if syncing fails when parking (no network), it is retried as soon as there is a network again

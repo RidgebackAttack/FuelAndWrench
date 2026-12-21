@@ -206,7 +206,7 @@ class ObdDriveService : Service() {
                     withContext(NonCancellable) {
                         saveTrip(snap)
                         // Festeinbau: Kilometerstand und Fahrt sofort zum Server – getankt wird mit dem Handy
-                        if (now) runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: abgeglichen") }
+                        if (now) syncOrLater("Fahrt")
                     }
                     // Nur beenden, wenn inzwischen keine neue Fahrt begonnen hat
                     if (gen == myGen) stopService()
@@ -336,6 +336,8 @@ class ObdDriveService : Service() {
         var silentSince = android.os.SystemClock.elapsedRealtime()
         var renewals = 0
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
+        // Lesepunkt: richtet den Adapter auf bewährtem Weg ein (wie „jetzt lesen“) und liefert gleich einen Stand
+        if (!counting) readKm(bike)
         while (scope.isActive) {
             // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
             if (paused) { delay(PAUSE_POLL_MS); continue }
@@ -349,13 +351,15 @@ class ObdDriveService : Service() {
             if (rpm != null) fails = 0
             // Lange keine Drehzahl, obwohl verbunden: Adapter neu einrichten (verhakter Zustand, falsches Verfahren)
             val nowMs = android.os.SystemClock.elapsedRealtime()
-            if (rpm != null || engine) silentSince = nowMs
-            else if (nowMs - silentSince >= RENEW_MS) {
+            if (rpm != null || engine) { silentSince = nowMs; renewals = 0 }
+            else if (nowMs - silentSince >= renewAfter(renewals)) {
                 lock.withLock {
-                    if (renewals++ < 3) DebugLog.info("Festeinbau: keine Drehzahl seit ${RENEW_MS / 1000} s (${session?.lastRaw ?: "keine Verbindung"}) – Adapter neu eingerichtet")
+                    if (renewals < 3) DebugLog.info("Festeinbau: keine Drehzahl seit ${renewAfter(renewals) / 1000} s (${session?.lastRaw ?: "keine Verbindung"}) – Adapter neu eingerichtet")
                     session?.close(); session = null
                 }
-                silentSince = nowMs
+                renewals++
+                if (!counting) readKm(bike)
+                silentSince = android.os.SystemClock.elapsedRealtime()
             }
             val on = (rpm ?: 0) > 0
             if (on && !engine) {
@@ -405,7 +409,7 @@ class ObdDriveService : Service() {
         val ctx = this
         withContext(NonCancellable) {
             runCatching { repo.takeObdOdometer(vehicleId) }
-            runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: Kilometerstand abgeglichen") }
+            syncOrLater("Kilometerstand")
         }
         val fix = if (recorder != null || TripLog.placesOn(ctx)) withTimeoutOrNull(15_000) { runCatching { LocationHelper.current(ctx) }.getOrNull() } else null
         synchronized(tripLock) {
@@ -423,7 +427,7 @@ class ObdDriveService : Service() {
         val snap = synchronized(tripLock) { snapshot() }
         withContext(NonCancellable) {
             saveTrip(snap)
-            runCatching { SyncManager.sync(ctx) }.onSuccess { DebugLog.info("Festeinbau: Fahrt abgeglichen") }
+            syncOrLater("Fahrt")
         }
     }
 
@@ -542,6 +546,19 @@ class ObdDriveService : Service() {
             ?.also { ObdReader.remember(this, vehicleId, it, s.method) }
     }
 
+    /**
+     * Sofort abgleichen; klappt es nicht (beim Abstellen ist das Netz oft schon weg), wird es nachgeholt,
+     * sobald wieder Netz da ist – auch wenn die App bis dahin beendet wurde.
+     */
+    private suspend fun syncOrLater(what: String) {
+        val r = runCatching { SyncManager.sync(this) }.getOrNull()
+        if (r?.ok == true) DebugLog.info("Festeinbau: $what abgeglichen")
+        else {
+            DebugLog.info("Festeinbau: $what nicht abgeglichen (${r?.message ?: "Fehler"}) – wird nachgeholt, sobald Netz da ist")
+            SyncScheduler.syncSoon(this, 30)
+        }
+    }
+
     /** Fahrt ins Fahrtenbuch und Kilometerstand übernehmen. */
     private suspend fun saveTrip(st: TripSnap) {
         // Diese Fahrt ist jetzt erledigt – Sicherung verwerfen
@@ -626,8 +643,11 @@ class ObdDriveService : Service() {
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
         private const val PAUSE_POLL_MS = 2_000L
-        /** So lange ohne Drehzahl, dann wird die Verbindung zum Adapter neu eingerichtet. */
-        private const val RENEW_MS = 60_000L
+        /**
+         * So lange ohne Drehzahl, dann wird die Verbindung zum Adapter neu eingerichtet: erst nach 15 s (eine
+         * Verfahrenssuche des Adapters braucht bis zu 8 s), dann nach 30 s, danach jede Minute.
+         */
+        private fun renewAfter(done: Int) = when (done) { 0 -> 15_000L; 1 -> 30_000L; else -> 60_000L }
 
         @Volatile private var running: ObdDriveService? = null
 

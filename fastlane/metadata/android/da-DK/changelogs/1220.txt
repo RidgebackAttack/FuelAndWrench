@@ -1,1 +1,2 @@
-• Fast montering: motorstart registreres pålideligt – adapteren indstilles altid eksplicit og genopsættes efter et minut uden omdrejningstal
+• Fast montering: motorstart registreres pålideligt – en aflæsning ved start af turregistreringen, adapteren indstilles eksplicit og genopsættes uden omdrejningstal efter 15 s, 30 s og derefter hvert minut
+• Fast montering: Mislykkes synkroniseringen ved parkering (intet net), gentages den, så snart der er net igen
