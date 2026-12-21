@@ -17,6 +17,16 @@ GARAGE_DB_PASSWORD=…
 GARAGE_OIDC_CLIENT_SECRET=…
 ```
 
+Datenordner anlegen (Garage läuft im Container als Benutzer 1000):
+
+```
+mkdir -p /opt/Garage/data
+```
+
+```
+chown 1000:1000 /opt/Garage/data
+```
+
 Starten:
 
 ```
@@ -44,6 +54,7 @@ docker compose up -d
 | `GARAGE_OIDC_BUTTON` | Beschriftung des Anmeldeknopfs (Standard „Mit Authelia anmelden“) |
 | `GARAGE_LOCAL_LOGIN` | Eigene Konten mit Passwort und TOTP (Standard `true`) |
 | `GARAGE_PORT` | Port im Container (Standard 8080) |
+| `GARAGE_DATA_DIR` | Ordner für Fotos, Belege und Strecken (Standard `/data`) |
 
 Jede Variable kann statt direkt auch als Datei kommen: `GARAGE_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`.
 
@@ -96,13 +107,28 @@ location / {
 }
 ```
 
+## App mit Garage verbinden
+
+Die App braucht dafür keine eigene Funktion: Garage verhält sich wie ihr Nextcloud-Ordner.
+
+1. In der Weboberfläche unter „Einstellungen → Geräte“ ein Gerät anlegen und den Schlüssel notieren
+   (20 Zeichen, z. B. `ABCDE-FGHJK-LMNPQ-RSTUV`; Groß-/Kleinschreibung und Bindestriche sind egal).
+2. In der App unter „Synchronisation“ eintragen:
+   - Server: `https://garage.example.org/dav`
+   - Benutzer: der eigene Name
+   - App-Passwort: der Geräteschlüssel
+   - Ordner: egal (Garage hat je Konto genau einen)
+   - Verschlüsselung: aus (Garage muss die Daten lesen können und lehnt verschlüsselte Dateien ab)
+
+Daten, Fotos, Belege und Strecken laufen dann über Garage. Ist der Nextcloud-Abgleich in Garage eingerichtet,
+kommt alles auch in Nextcloud an – Geräte, die weiter direkt mit Nextcloud abgleichen, bekommen es von dort.
+
 ## Nextcloud-Abgleich
 
 Unter „Einstellungen“ in der Weboberfläche tragen Sie dieselben Angaben ein wie in der App unter „Synchronisation“
 (WebDAV-Adresse des Ordners, Benutzername, App-Passwort, bei eingeschalteter Verschlüsselung auch deren Passwort).
-Garage gleicht dann wie ein weiteres Gerät mit der Datei `spritbuch.json` ab: nach Änderungen über Garage nach etwa
-zehn Sekunden, sonst alle fünf Minuten. Die App kann parallel weiter direkt mit Nextcloud abgleichen.
-Fotos, Belege und Strecken bleiben vorerst nur in Nextcloud.
+Garage gleicht dann wie ein weiteres Gerät ab: nach Änderungen über Garage nach etwa zehn Sekunden, sonst alle
+fünf Minuten. Fotos, Belege und Strecken werden in beide Richtungen ergänzt (nur, was der Bestand braucht).
 
 Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt) – deshalb ein eigenes App-Passwort
 aus Nextcloud verwenden, das sich dort jederzeit widerrufen lässt.

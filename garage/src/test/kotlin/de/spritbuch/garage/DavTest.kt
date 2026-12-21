@@ -88,4 +88,12 @@ class DavTest {
         val enc = SyncCrypto.encrypt(k, json(SyncData()))
         assertEquals(HttpStatusCode.Forbidden, c.put("/dav/spritbuch.json") { basicAuth("martin", key); setBody(enc) }.status)
     }
+
+    @Test
+    fun folderFromNextcloudIsIgnored() = testApplication {
+        val c = dav()
+        c.put("/dav/photos/a.jpg") { basicAuth("martin", key); setBody(byteArrayOf(5)) }
+        assertEquals("1", c.head("/dav/FuelAndWrench/photos/a.jpg") { basicAuth("martin", key) }.headers[HttpHeaders.ContentLength])
+        assertEquals(HttpStatusCode.MethodNotAllowed, c.request("/dav/FuelAndWrench") { method = HttpMethod("MKCOL"); basicAuth("martin", key) }.status)
+    }
 }

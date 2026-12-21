@@ -18,6 +18,8 @@ services:
       GARAGE_OIDC_CLIENT_SECRET: ${GARAGE_OIDC_CLIENT_SECRET}
       # Eigene Konten mit Passwort und TOTP (Notzugang); false = nur OIDC
       GARAGE_LOCAL_LOGIN: "true"
+    volumes:
+      - ./data:/data            # Fotos, Belege, Strecken
   db:
     image: postgres:18
     restart: unless-stopped

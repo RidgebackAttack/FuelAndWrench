@@ -213,7 +213,9 @@ function viewTrips(v) {
   return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>
     <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div>` +
     table('trip', trips, [
-      ['Beginn', t => t.startTime, t => `<a href="#" data-trip="${esc(t.id)}" class="${t.id === tripSel ? 'sel' : ''}">${dateTime(t.startTime)}</a>${S.routeOf[t.id] ? '' : ' <span class="muted">· ohne Strecke</span>'}`],
+      ['Beginn', t => t.startTime, t => S.routeOf[t.id]
+        ? `<a href="#" data-trip="${esc(t.id)}" class="${t.id === tripSel ? 'sel' : ''}">${dateTime(t.startTime)}</a>`
+        : `${dateTime(t.startTime)} <span class="muted">· ohne Strecke</span>`],
       ['Strecke', t => t.startPlace + t.endPlace, t => esc(t.startPlace || '–') + ' → ' + esc(t.endPlace || '–')],
       [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
       ['Dauer', t => t.endTime - t.startTime, t => dur(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)))],
@@ -232,6 +234,7 @@ async function showRoute() {
     if (pts.length < 2) throw new Error();
     if (mapObj) mapObj.remove();
     mapObj = L.map(el, { scrollWheelZoom: false });
+    mapObj.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
     const line = L.polyline(pts, { color: '#2f6b3a', weight: 5 }).addTo(mapObj);
     L.circleMarker(pts[0], { radius: 6, color: '#2f6b3a', fillOpacity: 1 }).addTo(mapObj);

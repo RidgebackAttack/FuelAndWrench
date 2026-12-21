@@ -88,13 +88,16 @@ class DavStore(private val g: Garage) {
 }
 
 private val PROPFIND = HttpMethod("PROPFIND")
+private val KNOWN = FileStore.DIRS + listOf(DavStore.DATA, SyncCrypto.KEY_FILE, "spritbuch.check")
 private val MKCOL = HttpMethod("MKCOL")
 
 fun Route.dav(g: Garage) = route("/dav") {
     route("{path...}") {
         handle {
             val userId = call.principal<DevicePrincipal>()!!.device.userId
-            val parts = call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() }
+            val raw = call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() }
+            // Ein Ordnername aus der App (z. B. „FuelAndWrench“ von Nextcloud) wird übergangen: Garage hat je Konto nur einen Ordner
+            val parts = if (raw.isNotEmpty() && raw[0] !in KNOWN) raw.drop(1) else raw
             withContext(Dispatchers.IO) { call.davRequest(g, userId, parts) }
         }
     }
