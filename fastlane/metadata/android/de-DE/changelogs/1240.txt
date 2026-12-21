@@ -1,0 +1,1 @@
+• Intern umgebaut: Datenmodell und Abgleich liegen jetzt in einem eigenen Modul (Vorbereitung für den Garage-Server). Für Sie ändert sich nichts.

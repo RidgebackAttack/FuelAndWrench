@@ -1,0 +1,1 @@
+• Internal restructuring: data model and sync now live in their own module (groundwork for the Garage server). Nothing changes for you.

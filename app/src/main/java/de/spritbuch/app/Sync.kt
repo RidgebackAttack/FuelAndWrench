@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Credentials
@@ -111,23 +110,6 @@ class WebDavClient(baseUrl: String, user: String, password: String) : Dav {
         if (code != 405 && code !in 200..299) throw IOException(httpMessage(code))
     }
 }
-
-@Serializable
-data class SyncData(
-    val format: Int = 1,
-    val vehicles: List<Vehicle> = emptyList(),
-    val refuels: List<Refuel> = emptyList(),
-    val reminders: List<Reminder> = emptyList(),
-    val services: List<ServiceEntry> = emptyList(),
-    val tireSets: List<TireSet> = emptyList(),
-    val expenses: List<Expense> = emptyList(),
-    val trips: List<Trip> = emptyList(),
-    val reminderTemplates: List<TemplateItem> = emptyList(),
-    val templatesUpdatedAt: Long = 0,
-)
-
-@Serializable
-data class TemplateItem(val title: String, val km: Int, val months: Int = 0)
 
 data class SyncResult(val ok: Boolean, val message: String)
 
@@ -678,40 +660,4 @@ object SyncScheduler {
             .build()
         WorkManager.getInstance(ctx).enqueueUniqueWork("sync-now", ExistingWorkPolicy.REPLACE, req)
     }
-}
-
-/**
- * Fahrzeuge zusammenführen: das Fahrzeug selbst nach updatedAt (Gleichstand: Server), Steckbrief und
- * Dokumente getrennt nach ihren eigenen Zeitstempeln. Liefert den zusammengeführten Stand; geänderte
- * lokale Datensätze werden über [write] gespeichert.
- */
-suspend fun mergeVehicles(local: List<Vehicle>, remote: List<Vehicle>, write: suspend (Vehicle) -> Unit): List<Vehicle> {
-    val result = local.associateBy { it.id }.toMutableMap()
-    for (r in remote) {
-        val l = result[r.id]
-        val m = if (l == null) r else if (l.updatedAt > r.updatedAt) mergeVehicleParts(l, r) else mergeVehicleParts(r, l)
-        if (m != l) {
-            result[r.id] = m
-            write(m)
-        }
-    }
-    return result.values.toList()
-}
-
-/**
- * Führt zwei Datenstände zusammen: je Datensatz gewinnt die neuere Änderung (updatedAt).
- * Gelöschte Einträge sind nur markiert und setzen sich so ebenfalls durch.
- * Liefert den zusammengeführten Stand und die Einträge, die lokal übernommen werden müssen.
- */
-fun <T> mergeRecords(local: List<T>, remote: List<T>, id: (T) -> String, ts: (T) -> Long): Pair<List<T>, List<T>> {
-    val result = local.associateBy(id).toMutableMap()
-    val changed = mutableListOf<T>()
-    for (item in remote) {
-        val l = result[id(item)]
-        if (l == null || ts(item) > ts(l)) {
-            result[id(item)] = item
-            changed += item
-        }
-    }
-    return result.values.toList() to changed
 }

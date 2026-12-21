@@ -49,7 +49,7 @@ jobs:
         run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/release.jks.enc -out app/release.jks -pass env:SIGNING_PASSWORD
 
       - name: Build
-        run: gradle testGithubReleaseUnitTest assembleGithubRelease compileFdroidReleaseKotlin --no-daemon --stacktrace
+        run: gradle :shared:test testGithubReleaseUnitTest assembleGithubRelease compileFdroidReleaseKotlin --no-daemon --stacktrace
 
       # Android Lint: Warnungen stehen im Log, Fehler (z. B. Aufrufe, die es auf älteren Android-Versionen
       # nicht gibt) verhindern das Release

@@ -1,0 +1,1 @@
+• Intern ombygning: datamodel og synkronisering ligger nu i et eget modul (forberedelse til Garage-serveren). For dig ændres intet.

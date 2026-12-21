@@ -1,0 +1,124 @@
+package de.spritbuch.app
+
+import kotlinx.serialization.Serializable
+
+// Abgleich: Datenformat der gemeinsamen Datei und die Regeln zum Zusammenführen.
+// App (Nextcloud-Abgleich) und Garage-Server nutzen genau diesen Code.
+
+@Serializable
+data class SyncData(
+    val format: Int = 1,
+    val vehicles: List<Vehicle> = emptyList(),
+    val refuels: List<Refuel> = emptyList(),
+    val reminders: List<Reminder> = emptyList(),
+    val services: List<ServiceEntry> = emptyList(),
+    val tireSets: List<TireSet> = emptyList(),
+    val expenses: List<Expense> = emptyList(),
+    val trips: List<Trip> = emptyList(),
+    val reminderTemplates: List<TemplateItem> = emptyList(),
+    val templatesUpdatedAt: Long = 0,
+)
+
+@Serializable
+data class TemplateItem(val title: String, val km: Int, val months: Int = 0)
+
+// ---------------------------------------------------------------------------------------------
+// Fahrzeug in Teilen zusammenführen
+// ---------------------------------------------------------------------------------------------
+
+/** Ein Teil des Fahrzeugs mit eigenem Zeitstempel (Steckbrief, Dokumente, Fotos …). */
+private class VehiclePart(
+    val ts: (Vehicle) -> Long,
+    val content: (Vehicle) -> Any,
+    /** Inhalt samt Zeitstempel aus `from` übernehmen. */
+    val take: (Vehicle, Vehicle) -> Vehicle,
+    val stamp: (Vehicle, Long) -> Vehicle,
+)
+
+private val vehicleParts = listOf(
+    VehiclePart(
+        { it.specsUpdatedAt }, { it.specs },
+        { v, f -> v.copy(specs = f.specs, specsUpdatedAt = f.specsUpdatedAt) }, { v, t -> v.copy(specsUpdatedAt = t) },
+    ),
+    VehiclePart(
+        { it.docsUpdatedAt }, { it.documents },
+        { v, f -> v.copy(documents = f.documents, docsUpdatedAt = f.docsUpdatedAt) }, { v, t -> v.copy(docsUpdatedAt = t) },
+    ),
+    VehiclePart(
+        { it.photosUpdatedAt }, { listOf(it.photoVersion, it.photoThumbPos, it.photoLargePos, it.extraPhotos, it.photoOrder) },
+        { v, f ->
+            v.copy(
+                photoVersion = f.photoVersion, photoThumbPos = f.photoThumbPos, photoLargePos = f.photoLargePos,
+                extraPhotos = f.extraPhotos, photoOrder = f.photoOrder, photosUpdatedAt = f.photosUpdatedAt,
+            )
+        },
+        { v, t -> v.copy(photosUpdatedAt = t) },
+    ),
+    VehiclePart(
+        { it.odoUpdatedAt }, { it.manualOdometer },
+        { v, f -> v.copy(manualOdometer = f.manualOdometer, odoUpdatedAt = f.odoUpdatedAt) }, { v, t -> v.copy(odoUpdatedAt = t) },
+    ),
+    VehiclePart(
+        { it.tireDoneUpdatedAt }, { it.tireSeasonDone },
+        { v, f -> v.copy(tireSeasonDone = f.tireSeasonDone, tireDoneUpdatedAt = f.tireDoneUpdatedAt) }, { v, t -> v.copy(tireDoneUpdatedAt = t) },
+    ),
+)
+
+/**
+ * Teile (Steckbrief, Dokumente, Fotos, Kilometerstand, Reifen erledigt) aus der Fassung mit dem jeweils
+ * neueren eigenen Zeitstempel übernehmen, alles andere aus [base]. Bei Gleichstand bleibt [base].
+ */
+fun mergeVehicleParts(base: Vehicle, other: Vehicle): Vehicle =
+    vehicleParts.fold(base) { v, p -> if (p.ts(other) > p.ts(v)) p.take(v, other) else v }
+
+/**
+ * Beim Speichern: geänderte Teile bekommen den Zeitstempel [t]. Kommt [v] aus einem Formular mit
+ * veraltetem Stand (der Sync hat den Teil inzwischen geändert), bleibt der neuere Stand aus [old].
+ */
+fun stampVehicleParts(v: Vehicle, old: Vehicle?, t: Long): Vehicle {
+    val empty = Vehicle(id = v.id)
+    return vehicleParts.fold(v) { x, p ->
+        when {
+            old == null -> if (p.content(x) != p.content(empty)) p.stamp(x, t) else x
+            p.ts(x) < p.ts(old) -> p.take(x, old)
+            p.content(x) != p.content(old) -> p.stamp(x, t)
+            else -> x
+        }
+    }
+}
+
+/**
+ * Fahrzeuge zusammenführen: das Fahrzeug selbst nach updatedAt (Gleichstand: Server), Steckbrief und
+ * Dokumente getrennt nach ihren eigenen Zeitstempeln. Liefert den zusammengeführten Stand; geänderte
+ * lokale Datensätze werden über [write] gespeichert.
+ */
+suspend fun mergeVehicles(local: List<Vehicle>, remote: List<Vehicle>, write: suspend (Vehicle) -> Unit): List<Vehicle> {
+    val result = local.associateBy { it.id }.toMutableMap()
+    for (r in remote) {
+        val l = result[r.id]
+        val m = if (l == null) r else if (l.updatedAt > r.updatedAt) mergeVehicleParts(l, r) else mergeVehicleParts(r, l)
+        if (m != l) {
+            result[r.id] = m
+            write(m)
+        }
+    }
+    return result.values.toList()
+}
+
+/**
+ * Führt zwei Datenstände zusammen: je Datensatz gewinnt die neuere Änderung (updatedAt).
+ * Gelöschte Einträge sind nur markiert und setzen sich so ebenfalls durch.
+ * Liefert den zusammengeführten Stand und die Einträge, die lokal übernommen werden müssen.
+ */
+fun <T> mergeRecords(local: List<T>, remote: List<T>, id: (T) -> String, ts: (T) -> Long): Pair<List<T>, List<T>> {
+    val result = local.associateBy(id).toMutableMap()
+    val changed = mutableListOf<T>()
+    for (item in remote) {
+        val l = result[id(item)]
+        if (l == null || ts(item) > ts(l)) {
+            result[id(item)] = item
+            changed += item
+        }
+    }
+    return result.values.toList() to changed
+}

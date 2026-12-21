@@ -21,8 +21,8 @@ android {
         // Feste Version (F-Droid liest sie von hier). Für jedes Release um 10 erhöhen
         // und eine Änderungsnotiz unter fastlane/metadata/android/*/changelogs/<versionCode>.txt anlegen.
         // Die APKs je Prozessortyp bekommen +1 (armeabi-v7a) bzw. +2 (arm64-v8a), die Universal-APK +0.
-        versionCode = 1230
-        versionName = "1.29.4"
+        versionCode = 1240
+        versionName = "1.29.5"
     }
 
     // Zwei Fassungen: „github“ (Releases auf GitHub, Update direkt in der App) und „fdroid“
@@ -122,6 +122,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
 
+    implementation(project(":shared"))
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
