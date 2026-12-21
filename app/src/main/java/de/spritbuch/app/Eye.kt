@@ -182,12 +182,12 @@ fun VehicleHeroCard(
                 val st = next.state(odo)
                 val warn = st.overdue || st.warn
                 // Was zuerst eintritt: km oder Tage
-                val kmFirst = st.remainingDays == null || (st.remainingKm != null && st.remainingKm * 1.0 <= st.remainingDays * 50.0)
+                val kmFirst = st.kmFirst
                 StatChip(
                     if (warn) Icons.Default.WarningAmber else Icons.Default.Build,
                     when {
                         st.overdue -> str(R.string.chip_due, next.title)
-                        kmFirst && st.remainingKm != null -> str(R.string.chip_due_in, next.title, st.remainingKm.dist(v.distanceUnit))
+                        kmFirst != null -> str(R.string.chip_due_in, next.title, kmFirst.dist(v.distanceUnit))
                         else -> str(R.string.chip_due_in, next.title, plural(R.plurals.pl_days_in, st.remainingDays ?: 0))
                     },
                     tone = when {

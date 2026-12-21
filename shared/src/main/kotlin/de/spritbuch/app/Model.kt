@@ -193,6 +193,9 @@ data class Reminder(
 data class ReminderState(val remainingKm: Int?, val remainingDays: Int?, val overdue: Boolean, val warn: Boolean) {
     /** Sortierwert: je kleiner, desto dringender (km und Tage grob vergleichbar gemacht). */
     val urgency: Double get() = minOf(remainingKm?.toDouble() ?: Double.MAX_VALUE, remainingDays?.let { it * 50.0 } ?: Double.MAX_VALUE)
+    /** Restkilometer, wenn die km-Grenze zuerst erreicht wird (sonst null: Datum zuerst oder keine km-Grenze). */
+    val kmFirst: Int?
+        get() = remainingKm?.takeIf { remainingDays == null || it * 1.0 <= remainingDays * 50.0 }
 }
 
 @Serializable

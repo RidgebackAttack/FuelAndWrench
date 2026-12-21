@@ -125,10 +125,10 @@ class FuelWidget : AppWidgetProvider() {
             val next = db.reminders().forVehicle(v.id).minByOrNull { it.state(odo).urgency }
             val reminderText = next?.let { r ->
                 val st = r.state(odo)
-                val kmFirst = st.remainingDays == null || (st.remainingKm != null && st.remainingKm * 1.0 <= st.remainingDays * 50.0)
+                val kmFirst = st.kmFirst
                 "🔧 " + when {
                     st.overdue -> str(R.string.chip_due, r.title)
-                    kmFirst && st.remainingKm != null -> str(R.string.chip_due_in, r.title, st.remainingKm.dist(v.distanceUnit))
+                    kmFirst != null -> str(R.string.chip_due_in, r.title, kmFirst.dist(v.distanceUnit))
                     else -> str(R.string.chip_due_in, r.title, plural(R.plurals.pl_days_in, st.remainingDays ?: 0))
                 }
             } ?: ""

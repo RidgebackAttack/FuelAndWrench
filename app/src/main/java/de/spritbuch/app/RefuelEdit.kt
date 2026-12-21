@@ -273,10 +273,11 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
         amount = if (r.amount > 0) r.amount.fmt(2) else ""
         total = if (r.totalPrice > 0) r.totalPrice.fmt(2) else ""
         ppu = if (r.amount > 0) r.pricePerUnit.fmt(3) else ""
-        if (r.payCurrency.isNotBlank() && r.payTotal != null) {
+        val payTotal = r.payTotal
+        if (r.payCurrency.isNotBlank() && payTotal != null) {
             payCur = r.payCurrency
-            total = r.payTotal.fmt(2)
-            ppu = if (r.amount > 0) (r.payTotal / r.amount).fmt(3) else ""
+            total = payTotal.fmt(2)
+            ppu = if (r.amount > 0) (payTotal / r.amount).fmt(3) else ""
             fxRate = r.fxRate?.fmt(4) ?: ""
             fxKey = r.payCurrency + "|" + (r.timestamp / 86_400_000L)
         }
