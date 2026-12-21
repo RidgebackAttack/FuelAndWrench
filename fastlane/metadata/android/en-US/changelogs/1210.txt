@@ -1,0 +1,1 @@
+• OBD test: a running trip detection (e.g. fixed installation) releases the adapter for the test and resumes afterwards – an open trip is kept

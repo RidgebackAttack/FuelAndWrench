@@ -1,0 +1,1 @@
+• OBD-test: En kørende turregistrering (f.eks. fast montering) frigiver adapteren til testen og fortsætter bagefter – en åben tur bevares

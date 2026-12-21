@@ -143,7 +143,10 @@ fun ObdTestSection() {
                     addLog("Fahrzeug: ${vehicle?.vehicleType ?: "?"} · Adapter: ${runCatching { dev.name }.getOrNull()} · Typ ${dev.type}")
                     var elm: Elm327? = null
                     var probe: ObdProbe? = null
+                    // Der Adapter erlaubt nur eine Verbindung: laufende Fahrterkennung (z. B. Festeinbau) solange anhalten
+                    val paused = ObdDriveService.pause()
                     try {
+                        if (paused) { addLog("Fahrterkennung für den Test angehalten."); delay(1500) }
                         elm = Elm327.connect(dev)
                         addLog("Verbunden.")
                         val p = ObdProbe(elm, { addLog(it) }, { prog = it }).also { probe = it }
@@ -166,6 +169,7 @@ fun ObdTestSection() {
                         TestLogFile.summary(ctx, summary)
                     } finally {
                         elm?.close()
+                        if (paused) ObdDriveService.resume()
                     }
                 }
             }) { Text(str(R.string.obd_run)) }

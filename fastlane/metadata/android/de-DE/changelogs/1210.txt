@@ -1,0 +1,1 @@
+• OBD-Test: Eine laufende Fahrterkennung (z. B. Festeinbau) gibt den Adapter für den Test frei und macht danach weiter – eine offene Fahrt bleibt erhalten

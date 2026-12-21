@@ -248,6 +248,15 @@ class ObdDriveService : Service() {
     private var session: ObdSession? = null
     private val lock = Mutex()
 
+    /** Die Testseite benutzt den Adapter (er erlaubt nur eine Verbindung): Fahrterkennung pausiert, Fahrt bleibt offen. */
+    @Volatile private var paused = false
+
+    private suspend fun pauseSession() {
+        paused = true
+        lock.withLock { session?.close(); session = null }
+    }
+
+
     // Fahrtenbuch: Zustand der laufenden Fahrt (geschützt durch tripLock)
     private val tripLock = Any()
     private var started = 0L
@@ -320,6 +329,8 @@ class ObdDriveService : Service() {
         var fails = 0
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
         while (scope.isActive) {
+            // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
+            if (paused) { delay(PAUSE_POLL_MS); continue }
             val rpm = lock.withLock {
                 runCatching { connect(bike)?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
@@ -422,6 +433,7 @@ class ObdDriveService : Service() {
         if (counting) countStart()
         var lastKmAt = 0L
         while (scope.isActive && System.currentTimeMillis() - started < MAX_MS) {
+            if (paused) { delay(PAUSE_POLL_MS); continue }
             // Mitzählen: jede Sekunde die Geschwindigkeit, alle 30 s den Stand weitergeben
             if (counting) {
                 countStep(bike)
@@ -595,8 +607,15 @@ class ObdDriveService : Service() {
         private const val MAX_MS = 8 * 3_600_000L
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
+        private const val PAUSE_POLL_MS = 2_000L
 
         @Volatile private var running: ObdDriveService? = null
+
+        /** Fahrterkennung gibt den Adapter frei (für die Testseite); true, wenn sie lief. */
+        suspend fun pause(): Boolean = running?.pauseSession()?.let { true } ?: false
+
+        /** Fahrterkennung darf den Adapter wieder benutzen und verbindet sich beim nächsten Durchlauf neu. */
+        fun resume() { running?.paused = false }
 
         suspend fun readNow(vehicleId: String): Int? = running?.readVia(vehicleId)
         fun runningFor(vehicleId: String) = running?.vehicleId == vehicleId
