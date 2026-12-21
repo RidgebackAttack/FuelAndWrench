@@ -9,8 +9,7 @@ import java.util.Calendar
 // ---------------------------------------------------------------------------------------------
 
 object Purge {
-    /** So lange bleiben gelöschte Einträge als Löschvermerk erhalten, damit alle Geräte die Löschung mitbekommen. */
-    const val AFTER_MS = 365L * 24 * 60 * 60 * 1000
+    const val AFTER_MS = TOMBSTONE_KEEP_MS
 
     fun cutoff(now: Long = now()) = now - AFTER_MS
 
@@ -19,15 +18,7 @@ object Purge {
             db.tireSets().purgeDeleted(cutoff) + db.expenses().purgeDeleted(cutoff) + db.trips().purgeDeleted(cutoff) + db.vehicles().purgeDeleted(cutoff)
 
     /** Alte Löschvermerke aus dem Stand vom Server herausnehmen. */
-    fun remote(d: SyncData, cutoff: Long): SyncData = d.copy(
-        vehicles = d.vehicles.filterNot { it.deleted && it.updatedAt < cutoff },
-        refuels = d.refuels.filterNot { it.deleted && it.updatedAt < cutoff },
-        reminders = d.reminders.filterNot { it.deleted && it.updatedAt < cutoff },
-        services = d.services.filterNot { it.deleted && it.updatedAt < cutoff },
-        tireSets = d.tireSets.filterNot { it.deleted && it.updatedAt < cutoff },
-        expenses = d.expenses.filterNot { it.deleted && it.updatedAt < cutoff },
-        trips = d.trips.filterNot { it.deleted && it.updatedAt < cutoff },
-    )
+    fun remote(d: SyncData, cutoff: Long): SyncData = d.withoutTombstonesBefore(cutoff)
 }
 
 // ---------------------------------------------------------------------------------------------

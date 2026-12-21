@@ -122,3 +122,17 @@ fun <T> mergeRecords(local: List<T>, remote: List<T>, id: (T) -> String, ts: (T)
     }
     return result.values.toList() to changed
 }
+
+/** So lange bleiben gelöschte Einträge als Löschvermerk erhalten, damit alle Geräte die Löschung mitbekommen. */
+const val TOMBSTONE_KEEP_MS = 365L * 24 * 60 * 60 * 1000
+
+/** Löschvermerke entfernen, die älter als [cutoff] sind. */
+fun SyncData.withoutTombstonesBefore(cutoff: Long): SyncData = copy(
+    vehicles = vehicles.filterNot { it.deleted && it.updatedAt < cutoff },
+    refuels = refuels.filterNot { it.deleted && it.updatedAt < cutoff },
+    reminders = reminders.filterNot { it.deleted && it.updatedAt < cutoff },
+    services = services.filterNot { it.deleted && it.updatedAt < cutoff },
+    tireSets = tireSets.filterNot { it.deleted && it.updatedAt < cutoff },
+    expenses = expenses.filterNot { it.deleted && it.updatedAt < cutoff },
+    trips = trips.filterNot { it.deleted && it.updatedAt < cutoff },
+)
