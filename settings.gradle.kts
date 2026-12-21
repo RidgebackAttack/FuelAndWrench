@@ -16,6 +16,8 @@ rootProject.name = "FuelAndWrench"
 include(":app")
 // Datenmodell und Zusammenführung – gemeinsam für App und Garage-Server
 include(":shared")
+// Garage: eigener Server mit Weboberfläche (Docker-Image)
+include(":garage")
 
 // Texterkennung (Tesseract4Android 4.9.0, Apache-2.0) wird aus dem Quellcode im Git-Submodul gebaut
 include(":tesseract4android")

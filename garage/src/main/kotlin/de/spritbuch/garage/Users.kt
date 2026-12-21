@@ -1,0 +1,145 @@
+package de.spritbuch.garage
+
+import java.sql.ResultSet
+import java.util.UUID
+
+data class User(
+    val id: String,
+    val name: String,
+    val oidcSub: String?,
+    val passwordHash: String?,
+    val totpSecret: String?,
+    val admin: Boolean,
+) {
+    /** Hat ein eigenes Passwort mit TOTP (kann sich ohne Authelia anmelden). */
+    val hasLocalLogin: Boolean get() = passwordHash != null && totpSecret != null
+}
+
+data class Device(val id: String, val userId: String, val name: String, val createdAt: Long, val lastSeen: Long)
+
+/** Zugangsdaten für ein neues bzw. zurückgesetztes eigenes Konto – nur einmal anzeigen. */
+data class LocalCredentials(val user: User, val password: String, val totpSecret: String)
+
+/** Konten und Geräte. */
+class Users(private val db: Db) {
+
+    fun byId(id: String): User? = db.tx { c -> c.list("SELECT * FROM users WHERE id = ?", id, row = ::user).firstOrNull() }
+
+    fun byName(name: String): User? = db.tx { c -> c.list("SELECT * FROM users WHERE name = ?", name.trim(), row = ::user).firstOrNull() }
+
+    fun all(): List<User> = db.tx { c -> c.list("SELECT * FROM users ORDER BY name", row = ::user) }
+
+    /** Konto mit eigenem Passwort und TOTP anlegen. */
+    fun createLocal(name: String, admin: Boolean = false): LocalCredentials {
+        val n = name.trim()
+        require(n.isNotEmpty()) { "Name fehlt" }
+        require(byName(n) == null) { "Konto „$n“ gibt es schon" }
+        val pw = Passwords.generate()
+        val secret = Totp.newSecret()
+        val u = User(UUID.randomUUID().toString(), n, null, Passwords.hash(pw), secret, admin)
+        db.tx { c ->
+            c.update(
+                "INSERT INTO users (id, name, password_hash, totp_secret, admin, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                u.id, u.name, u.passwordHash, u.totpSecret, u.admin, System.currentTimeMillis(),
+            )
+        }
+        return LocalCredentials(u, pw, secret)
+    }
+
+    /** Neues Passwort und neues TOTP für ein Konto (auch für eines, das bisher nur über Authelia kam). */
+    fun resetLocal(name: String): LocalCredentials {
+        val u = byName(name) ?: error("Konto „$name“ nicht gefunden")
+        val pw = Passwords.generate()
+        val secret = Totp.newSecret()
+        db.tx { c -> c.update("UPDATE users SET password_hash = ?, totp_secret = ? WHERE id = ?", Passwords.hash(pw), secret, u.id) }
+        return LocalCredentials(u, pw, secret)
+    }
+
+    /** Eigenes Passwort entfernen: Anmeldung dann nur noch über Authelia. */
+    fun removeLocal(name: String) {
+        val u = byName(name) ?: error("Konto „$name“ nicht gefunden")
+        db.tx { c -> c.update("UPDATE users SET password_hash = NULL, totp_secret = NULL WHERE id = ?", u.id) }
+    }
+
+    fun delete(name: String) {
+        val u = byName(name) ?: error("Konto „$name“ nicht gefunden")
+        db.tx { c -> c.update("DELETE FROM users WHERE id = ?", u.id) }
+    }
+
+    fun setAdmin(name: String, admin: Boolean) {
+        val u = byName(name) ?: error("Konto „$name“ nicht gefunden")
+        db.tx { c -> c.update("UPDATE users SET admin = ? WHERE id = ?", admin, u.id) }
+    }
+
+    /** Anmeldung mit Name, Passwort und TOTP-Code; null = falsch. */
+    fun checkLocal(name: String, password: String, code: String): User? {
+        val u = byName(name) ?: return null
+        if (!u.hasLocalLogin) return null
+        if (!Passwords.verify(password, u.passwordHash!!)) return null
+        return u.takeIf { Totp.verify(u.totpSecret!!, code) }
+    }
+
+    /**
+     * Anmeldung über OIDC: Konto über die Kennung des Anbieters finden; beim ersten Mal ein gleichnamiges
+     * eigenes Konto verknüpfen oder (wenn erlaubt) ein neues anlegen.
+     */
+    fun fromOidc(sub: String, name: String, autoCreate: Boolean): User? = db.tx { c ->
+        c.list("SELECT * FROM users WHERE oidc_sub = ?", sub, row = ::user).firstOrNull()?.let { return@tx it }
+        val same = c.list("SELECT * FROM users WHERE name = ? AND oidc_sub IS NULL", name, row = ::user).firstOrNull()
+        when {
+            same != null -> {
+                c.update("UPDATE users SET oidc_sub = ? WHERE id = ?", sub, same.id)
+                same.copy(oidcSub = sub)
+            }
+            autoCreate -> {
+                // Erstes Konto überhaupt wird Verwalter
+                val first = c.query("SELECT COUNT(*) FROM users") { it.next(); it.getLong(1) } == 0L
+                val u = User(UUID.randomUUID().toString(), name, sub, null, null, first)
+                c.update(
+                    "INSERT INTO users (id, name, oidc_sub, admin, created_at) VALUES (?, ?, ?, ?, ?)",
+                    u.id, u.name, u.oidcSub, u.admin, System.currentTimeMillis(),
+                )
+                u
+            }
+            else -> null
+        }
+    }
+
+    // ---- Geräte ----
+
+    /** Neues Gerät; liefert den Schlüssel, der nur dieses eine Mal im Klartext existiert. */
+    fun addDevice(userId: String, name: String): Pair<Device, String> {
+        val token = "gw_" + randomToken()
+        val d = Device(UUID.randomUUID().toString(), userId, name.trim().ifEmpty { "Gerät" }.take(100), System.currentTimeMillis(), 0)
+        db.tx { c ->
+            c.update(
+                "INSERT INTO devices (id, user_id, name, token_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+                d.id, d.userId, d.name, sha256Hex(token), d.createdAt,
+            )
+        }
+        return d to token
+    }
+
+    fun devices(userId: String): List<Device> =
+        db.tx { c -> c.list("SELECT * FROM devices WHERE user_id = ? ORDER BY created_at", userId, row = ::device) }
+
+    fun removeDevice(userId: String, deviceId: String): Boolean =
+        db.tx { c -> c.update("DELETE FROM devices WHERE id = ? AND user_id = ?", deviceId, userId) > 0 }
+
+    /** Gerät zu einem Schlüssel; merkt sich dabei, wann es zuletzt da war. */
+    fun deviceByToken(token: String): Device? = db.tx { c ->
+        val d = c.list("SELECT * FROM devices WHERE token_hash = ?", sha256Hex(token), row = ::device).firstOrNull() ?: return@tx null
+        val now = System.currentTimeMillis()
+        if (now - d.lastSeen > 60_000) c.update("UPDATE devices SET last_seen = ? WHERE id = ?", now, d.id)
+        d
+    }
+
+    private fun user(r: ResultSet) = User(
+        r.getString("id"), r.getString("name"), r.getString("oidc_sub"),
+        r.getString("password_hash"), r.getString("totp_secret"), r.getBoolean("admin"),
+    )
+
+    private fun device(r: ResultSet) = Device(
+        r.getString("id"), r.getString("user_id"), r.getString("name"), r.getLong("created_at"), r.getLong("last_seen"),
+    )
+}

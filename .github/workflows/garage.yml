@@ -1,0 +1,64 @@
+name: Garage bauen
+
+# Testet Garage bei jeder Änderung; auf main entsteht ein Docker-Image, wenn die Version in
+# garage/build.gradle.kts neu ist (Tags :latest und :<Version>).
+on:
+  push:
+    paths: ['garage/**', 'shared/**', '.github/workflows/garage.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  garage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 9.9.1
+
+      - name: Testen und bauen
+        run: gradle :shared:test :garage:test :garage:installDist --no-daemon --stacktrace
+
+      - name: Version
+        id: v
+        run: |
+          VERSION=$(grep -oP '^version = "\K[^"]+' garage/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if docker manifest inspect ghcr.io/ridgebackattack/garage:$VERSION >/dev/null 2>&1; then
+            echo "neu=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "neu=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+        if: github.ref == 'refs/heads/main' && steps.v.outputs.neu == 'true'
+
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main' && steps.v.outputs.neu == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker-Image veröffentlichen
+        if: github.ref == 'refs/heads/main' && steps.v.outputs.neu == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: garage
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/ridgebackattack/garage:latest
+            ghcr.io/ridgebackattack/garage:${{ steps.v.outputs.version }}

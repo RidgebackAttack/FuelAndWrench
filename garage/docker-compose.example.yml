@@ -1,0 +1,29 @@
+# Beispiel für /opt/Garage/docker-compose.yml
+# Geheimnisse stehen in /opt/Garage/.env (GARAGE_DB_PASSWORD, GARAGE_OIDC_CLIENT_SECRET).
+services:
+  garage:
+    image: ghcr.io/ridgebackattack/garage:latest
+    restart: unless-stopped
+    depends_on: [db]
+    ports:
+      - "127.0.0.1:8095:8080"   # nur für nginx auf demselben Rechner
+    environment:
+      GARAGE_PUBLIC_URL: https://garage.example.org
+      GARAGE_DB_URL: jdbc:postgresql://db:5432/garage
+      GARAGE_DB_USER: garage
+      GARAGE_DB_PASSWORD: ${GARAGE_DB_PASSWORD}
+      # Anmeldung über Authelia (weglassen = nur eigene Konten)
+      GARAGE_OIDC_ISSUER: https://auth.example.org
+      GARAGE_OIDC_CLIENT_ID: garage
+      GARAGE_OIDC_CLIENT_SECRET: ${GARAGE_OIDC_CLIENT_SECRET}
+      # Eigene Konten mit Passwort und TOTP (Notzugang); false = nur OIDC
+      GARAGE_LOCAL_LOGIN: "true"
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: garage
+      POSTGRES_USER: garage
+      POSTGRES_PASSWORD: ${GARAGE_DB_PASSWORD}
+    volumes:
+      - ./db:/var/lib/postgresql
