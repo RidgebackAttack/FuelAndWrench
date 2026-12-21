@@ -46,6 +46,17 @@ const live = list => (list || []).filter(x => !x.deleted);
 const vehicles = () => live(S.data.vehicles).sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'de'));
 const vehicle = id => S.data.vehicles.find(v => v.id === id);
 const of = (list, vid) => live(list).filter(x => x.vehicleId === vid);
+const fileUrl = (dir, name) => `/api/web/files/${dir}/${encodeURIComponent(name)}`;
+const attachmentLinks = names => (names || '').split('|').filter(n => n && S.attachments.includes(n))
+  .map((n, i) => `<a href="${fileUrl('attachments', n)}" target="_blank" rel="noopener">Beleg${i ? ' ' + (i + 1) : ''}</a>`).join(' ');
+
+/** Google-Polyline (wie in der App, 1e5) → [[lat, lon], …] */
+function decodePolyline(s) {
+  const out = []; let i = 0, lat = 0, lon = 0;
+  const next = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); }
+  return out;
+}
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('garage.' + k)) ?? d; } catch { return d; } },
@@ -130,7 +141,8 @@ function viewOverview(v) {
     const left = [r.remainingKm != null ? `in ${nf(r.remainingKm)} ${dist(v)}` : null, r.remainingDays != null ? `in ${nf(r.remainingDays)} Tagen` : null].filter(Boolean).join(' · ');
     return `<div class="row"><span>${esc(r.title)} ${due}</span><span class="muted">${left || '–'}</span></div>`;
   }).join('');
-  return `<div class="tiles">
+  const photo = S.photoOf[v.id] ? `<img class="vphoto" src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : '';
+  return `${photo}<div class="tiles">
       <div class="tile"><div class="label">Ø Verbrauch</div><div class="value">${consumption(v, fuel, st.avg)}</div></div>
       <div class="tile"><div class="label">Kosten je 100 ${dist(v)}</div><div class="value">${st.costPer100 != null ? money(st.costPer100, v) : '–'}</div></div>
       <div class="tile"><div class="label">Kilometerstand</div><div class="value">${nf(sum.odometer)} ${dist(v)}</div></div>
@@ -173,7 +185,7 @@ function viewServices(v) {
     ['Arbeit', s => s.title, s => esc(s.title) + (s.note ? `<br><span class="muted">${esc(s.note)}</span>` : '')],
     ['Kategorie', s => s.category, s => esc(s.category)],
     ['Werkstatt', s => s.workshop, s => esc(s.workshop)],
-    ['Kosten', s => s.cost, s => money(s.cost, v), 'num'],
+    ['Kosten', s => s.cost, s => money(s.cost, v) + (attachmentLinks(s.attachments) ? '<br>' + attachmentLinks(s.attachments) : ''), 'num'],
   ]);
 }
 
@@ -192,18 +204,42 @@ function viewTires(v) {
   }).join('');
 }
 
+let tripSel = null;
 function viewTrips(v) {
   const dur = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
   const trips = of(S.data.trips, v.id);
   const km = trips.reduce((a, t) => a + Math.max(0, t.endKm - t.startKm), 0);
-  return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)} · Karten der Strecken folgen, sobald Garage die Strecken abgleicht.</p>` +
+  if (!tripSel || !trips.some(t => t.id === tripSel)) tripSel = [...trips].sort((a, b) => b.startTime - a.startTime).find(t => S.routeOf[t.id])?.id || null;
+  return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>
+    <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div>` +
     table('trip', trips, [
-      ['Beginn', t => t.startTime, t => dateTime(t.startTime)],
+      ['Beginn', t => t.startTime, t => `<a href="#" data-trip="${esc(t.id)}" class="${t.id === tripSel ? 'sel' : ''}">${dateTime(t.startTime)}</a>${S.routeOf[t.id] ? '' : ' <span class="muted">· ohne Strecke</span>'}`],
       ['Strecke', t => t.startPlace + t.endPlace, t => esc(t.startPlace || '–') + ' → ' + esc(t.endPlace || '–')],
       [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
       ['Dauer', t => t.endTime - t.startTime, t => dur(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)))],
       ['Fahrer', t => t.driver, t => esc(t.driver)],
     ]);
+}
+
+let mapObj = null;
+async function showRoute() {
+  const el = document.getElementById('map');
+  if (!el || !tripSel || !window.L) return;
+  try {
+    const r = await fetch(fileUrl('routes', S.routeOf[tripSel]), { credentials: 'same-origin' });
+    if (!r.ok) throw new Error();
+    const pts = decodePolyline((await r.text()).trim());
+    if (pts.length < 2) throw new Error();
+    if (mapObj) mapObj.remove();
+    mapObj = L.map(el, { scrollWheelZoom: false });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
+    const line = L.polyline(pts, { color: '#2f6b3a', weight: 5 }).addTo(mapObj);
+    L.circleMarker(pts[0], { radius: 6, color: '#2f6b3a', fillOpacity: 1 }).addTo(mapObj);
+    L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#b3261e', fillOpacity: 1 }).addTo(mapObj);
+    mapObj.fitBounds(line.getBounds(), { padding: [20, 20] });
+  } catch {
+    el.innerHTML = '<div class="empty">Strecke nicht lesbar.</div>';
+  }
 }
 
 function viewCosts(v) {
@@ -216,16 +252,21 @@ function viewCosts(v) {
     ['Datum', e => e.timestamp, e => date(e.timestamp)],
     ['Kategorie', e => e.category, e => esc(e.category)],
     ['Bezeichnung', e => e.title, e => esc(e.title) + (e.note ? `<br><span class="muted">${esc(e.note)}</span>` : '')],
-    ['Betrag', e => e.amount, e => money(e.amount, v), 'num'],
+    ['Betrag', e => e.amount, e => money(e.amount, v) + (attachmentLinks(e.attachments) ? '<br>' + attachmentLinks(e.attachments) : ''), 'num'],
   ]);
 }
 
 function viewDocs(v) {
   let docs = [];
   try { docs = JSON.parse(v.documents || '[]'); } catch { /* altes Format */ }
-  const list = docs.map(d => `<div class="row"><span>${esc(d.title || d.name || 'Dokument')}</span><span class="muted">${esc((d.files || []).length)} Datei(en)</span></div>`).join('');
-  return `<div class="card">${list || '<span class="muted">Keine Dokumente.</span>'}</div>
-    <p class="muted">Die Dateien selbst liegen noch in Nextcloud; anzeigen lassen sie sich, sobald Garage Fotos und Belege abgleicht.</p>`;
+  const list = docs.map(d => {
+    const name = d.type === 'Sonstiges' ? (d.title || d.type) : d.type + (d.title ? ' – ' + d.title : '');
+    const pages = (d.files || []).map((f, i) => S.attachments.includes(f)
+      ? `<a href="${fileUrl('attachments', f)}" target="_blank" rel="noopener">${(d.files.length > 1 ? 'Seite ' + (i + 1) : 'öffnen')}</a>`
+      : `<span class="muted">${d.files.length > 1 ? 'Seite ' + (i + 1) : 'Datei'} fehlt</span>`).join(' · ');
+    return `<div class="row"><span>${esc(name)}${d.date ? ` <span class="muted">· ${date(d.date)}</span>` : ''}</span><span>${pages || '<span class="muted">keine Datei</span>'}</span></div>`;
+  }).join('');
+  return `<div class="card">${list || '<span class="muted">Keine Dokumente.</span>'}</div>`;
 }
 
 // ---------------- Übergreifende Ansichten ----------------
@@ -348,6 +389,9 @@ function render() {
     if (g[0] === 'einstellungen') bindSettings();
   }
   bindSort();
+  if (mapObj && !document.getElementById('map')?.contains(mapObj.getContainer())) { mapObj.remove(); mapObj = null; }
+  document.querySelectorAll('[data-trip]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); tripSel = x.dataset.trip; render(); }));
+  if (route.view === 'fahrtenbuch') showRoute();
   const q = document.getElementById('q');
   q?.addEventListener('input', () => { store.set('q.ref', q.value); const pos = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); });
   document.getElementById('sidebar').classList.remove('open');

@@ -97,24 +97,8 @@ fun toUtcDate(localMillis: Long): Long {
     }.timeInMillis
 }
 
-/**
- * Dateinamen aus Sync-Daten oder Sicherungen kommen von außen: Sie dürfen nie aus dem App-Ordner herausführen.
- * Eigene Namen (UUIDs, Zeitstempel) sind immer [ok].
- */
-object SafeName {
-    fun ok(name: String) = name.isNotEmpty() && name.length <= 200 && !name.startsWith(".") &&
-        name.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }
-
-    /** Fahrzeugname als Teil eines Exportdateinamens. */
-    fun forFile(name: String) = name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "fahrzeug" }
-
-    /** Unbedenklicher Name: Pfadanteile und führende Punkte werden entschärft. */
-    fun part(name: String): String = if (ok(name)) name else
-        "_" + name.map { if (it.isLetterOrDigit() || it == '.' || it == '_' || it == '-') it else '_' }.joinToString("").take(200)
-}
-
 object PhotoStore {
-    fun name(vehicleId: String, version: Long) = "${SafeName.part(vehicleId)}_$version.jpg"
+    fun name(vehicleId: String, version: Long) = SyncFiles.photoName(vehicleId, version)
     fun file(ctx: Context, vehicleId: String, version: Long) =
         File(File(ctx.filesDir, "photos"), name(vehicleId, version))
 

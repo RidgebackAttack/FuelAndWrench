@@ -2,6 +2,7 @@ package de.spritbuch.garage
 
 import de.spritbuch.app.SyncCrypto
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.TOMBSTONE_KEEP_MS
 import de.spritbuch.app.withoutTombstonesBefore
 import kotlinx.coroutines.CoroutineScope
@@ -87,6 +88,9 @@ interface DavFiles {
     class Response(val code: Int, val body: ByteArray?, val etag: String?)
     fun get(name: String): Response
     fun put(name: String, data: ByteArray, type: String, ifMatch: String?, ifNoneMatch: Boolean): Int
+    /** Dateinamen in einem Unterordner; null = Ordner fehlt. */
+    fun list(dir: String): List<String>?
+    fun mkdir(dir: String)
 }
 
 class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
@@ -107,16 +111,44 @@ class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
         if (ifNoneMatch) b.header("If-None-Match", "*")
         return http.send(b.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
     }
+
+    override fun list(dir: String): List<String>? {
+        val xml = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
+        val r = http.send(
+            req("$dir/").method("PROPFIND", HttpRequest.BodyPublishers.ofString(xml)).header("Depth", "1")
+                .header("Content-Type", "application/xml; charset=utf-8").build(),
+            HttpResponse.BodyHandlers.ofByteArray(),
+        )
+        if (r.statusCode() == 404) return null
+        if (r.statusCode() !in 200..299) throw IOException("Nextcloud antwortet mit Fehler ${r.statusCode()}.")
+        val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        }.newDocumentBuilder().parse(r.body().inputStream())
+        val responses = doc.getElementsByTagNameNS("DAV:", "response")
+        return (0 until responses.length).mapNotNull { i ->
+            val e = responses.item(i) as org.w3c.dom.Element
+            if (e.getElementsByTagNameNS("DAV:", "collection").length > 0) return@mapNotNull null
+            val href = e.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent ?: return@mapNotNull null
+            java.net.URLDecoder.decode(href.trimEnd('/').substringAfterLast('/'), "UTF-8")
+        }
+    }
+
+    override fun mkdir(dir: String) {
+        val code = http.send(req(dir).method("MKCOL", HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
+        if (code != 405 && code !in 200..299) throw IOException("Ordner $dir ließ sich nicht anlegen (Fehler $code).")
+    }
 }
 
 /**
  * Garage als weiteres Gerät am Nextcloud-Abgleich: Datei lesen, mit dem Bestand in Garage zusammenführen
- * (Regeln aus `shared`) und das Ergebnis zurückschreiben, wenn sich etwas geändert hat. Fotos, Belege und
- * Strecken bleiben vorerst in Nextcloud.
+ * (Regeln aus `shared`) und das Ergebnis zurückschreiben, wenn sich etwas geändert hat. Danach Fotos, Belege
+ * und Strecken in beide Richtungen ergänzen – nur, was der Bestand braucht.
  */
 class NextcloudSync(
     private val links: NextcloudLinks,
     private val records: Records,
+    private val files: FileStore,
     private val dav: (NextcloudLink) -> DavFiles = { WebDavFiles(it.url, it.username, it.password) },
 ) {
     private val log = LoggerFactory.getLogger("nextcloud")
@@ -174,7 +206,7 @@ class NextcloudSync(
             val r = (data ?: SyncData()).withoutTombstonesBefore(cutoff)
             val merged = records.mergeFull(link.userId, r, cutoff)
             val changed = data == null || r != data || remoteEncrypted != (key != null) || differs(merged, r)
-            if (!changed) return "Abgeglichen, keine Änderungen."
+            if (!changed) return "Abgeglichen" + syncFiles(d, link.userId, key, merged) + "."
             val body = Records.json.encodeToString(SyncData.serializer(), merged).toByteArray()
             val code = d.put(
                 FILE,
@@ -190,9 +222,47 @@ class NextcloudSync(
                 return@repeat
             }
             if (code !in 200..299) throw IOException("Hochladen fehlgeschlagen (Fehler $code).")
-            return "Abgeglichen."
+            return "Abgeglichen" + syncFiles(d, link.userId, key, merged) + "."
         }
         throw IOException("Die Datei wurde ständig gleichzeitig geändert – später erneut versuchen.")
+    }
+
+    /**
+     * Fotos, Belege und Strecken: was in Nextcloud fehlt, hochladen; was in Garage fehlt, holen. Gelöscht wird
+     * nur, was zu gelöschten Fahrten gehört (wie in der App); verwaiste Dateien räumt die App auf.
+     */
+    private fun syncFiles(d: DavFiles, userId: String, key: SecretKey?, data: SyncData): String {
+        val needed = SyncFiles.referenced(data)
+        var up = 0
+        var down = 0
+        // Strecken gelöschter Fahrten auch in Garage entfernen
+        val deletedTrips = data.trips.filter { it.deleted }.flatMap { listOf(SyncFiles.routeName(it.id), SyncFiles.routeTimeName(it.id)) }.toSet()
+        files.list(userId, SyncFiles.ROUTES).filter { it.name in deletedTrips }.forEach { it.delete() }
+        for ((dir, names) in needed) {
+            if (names.isEmpty()) continue
+            val remote = d.list(dir)?.toSet() ?: emptySet<String>().also { d.mkdir(dir) }
+            val local = files.list(userId, dir).map { it.name }.toSet()
+            for (n in names) {
+                if (n in local && n !in remote) {
+                    val plain = files.file(userId, dir, n).readBytes()
+                    val code = d.put("$dir/$n", if (key != null) SyncCrypto.encrypt(key, plain) else plain,
+                        if (key != null) "application/octet-stream" else FileStore.contentType(n), null, false)
+                    if (code in 200..299) up++
+                } else if (n in remote && n !in local) {
+                    val got = d.get("$dir/$n")
+                    val body = got.body ?: continue
+                    if (got.code !in 200..299) continue
+                    val plain = when {
+                        !SyncCrypto.isEncrypted(body) -> body
+                        key != null -> runCatching { SyncCrypto.decrypt(key, body) }.getOrNull() ?: continue
+                        else -> continue
+                    }
+                    files.write(userId, dir, n, plain)
+                    down++
+                }
+            }
+        }
+        return if (up + down == 0) "" else ", Dateien: $down geholt, $up hochgeladen"
     }
 
     /** Schlüssel, wenn die App die Verschlüsselung eingeschaltet hat (Schlüsseldatei vorhanden). */

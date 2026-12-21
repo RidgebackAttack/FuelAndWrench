@@ -10,4 +10,5 @@ fun testDb(): Db = Db(
 
 fun testConfig(localLogin: Boolean = true) = Config(
     port = 0, publicUrl = "http://localhost", dbUrl = "", dbUser = "", dbPassword = "", oidc = null, localLogin = localLogin,
+    dataDir = kotlin.io.path.createTempDirectory("garage").toFile(),
 )

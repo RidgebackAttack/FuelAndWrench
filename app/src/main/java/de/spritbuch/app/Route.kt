@@ -25,10 +25,10 @@ object Route {
     private const val SIMPLIFY_M = 15.0
 
     fun dir(ctx: Context) = File(ctx.filesDir, DIR).apply { mkdirs() }
-    fun name(tripId: String) = SafeName.part(tripId) + ".poly"
+    fun name(tripId: String) = SyncFiles.routeName(tripId)
     fun file(ctx: Context, tripId: String) = File(dir(ctx), name(tripId))
     /** Uhrzeiten der Punkte in eigener Datei – ältere App-Versionen lesen die .poly-Datei unverändert. */
-    fun timeName(tripId: String) = SafeName.part(tripId) + ".ptime"
+    fun timeName(tripId: String) = SyncFiles.routeTimeName(tripId)
     fun timeFile(ctx: Context, tripId: String) = File(dir(ctx), timeName(tripId))
 
     fun save(ctx: Context, tripId: String, points: List<GeoPt>) {

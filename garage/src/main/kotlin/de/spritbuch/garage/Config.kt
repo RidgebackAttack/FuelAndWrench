@@ -17,6 +17,8 @@ data class Config(
     val oidc: Oidc?,
     /** Eigene Konten mit Passwort und TOTP (Notzugang, Nutzer ohne Authelia). */
     val localLogin: Boolean,
+    /** Fotos, Belege und Strecken (Volume im Container). */
+    val dataDir: File = File("/data"),
 ) {
     data class Oidc(
         val issuer: String,
@@ -55,6 +57,7 @@ data class Config(
                 dbPassword = need("GARAGE_DB_PASSWORD"),
                 oidc = oidc,
                 localLogin = local,
+                dataDir = File(get("GARAGE_DATA_DIR") ?: "/data"),
             )
         }
     }

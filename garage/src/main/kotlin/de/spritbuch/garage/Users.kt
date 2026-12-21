@@ -109,12 +109,12 @@ class Users(private val db: Db) {
 
     /** Neues Gerät; liefert den Schlüssel, der nur dieses eine Mal im Klartext existiert. */
     fun addDevice(userId: String, name: String): Pair<Device, String> {
-        val token = "gw_" + randomToken()
+        val token = deviceKey()
         val d = Device(UUID.randomUUID().toString(), userId, name.trim().ifEmpty { "Gerät" }.take(100), System.currentTimeMillis(), 0)
         db.tx { c ->
             c.update(
                 "INSERT INTO devices (id, user_id, name, token_hash, created_at) VALUES (?, ?, ?, ?, ?)",
-                d.id, d.userId, d.name, sha256Hex(token), d.createdAt,
+                d.id, d.userId, d.name, sha256Hex(normalizeKey(token)), d.createdAt,
             )
         }
         return d to token
@@ -128,7 +128,7 @@ class Users(private val db: Db) {
 
     /** Gerät zu einem Schlüssel; merkt sich dabei, wann es zuletzt da war. */
     fun deviceByToken(token: String): Device? = db.tx { c ->
-        val d = c.list("SELECT * FROM devices WHERE token_hash = ?", sha256Hex(token), row = ::device).firstOrNull() ?: return@tx null
+        val d = c.list("SELECT * FROM devices WHERE token_hash = ?", sha256Hex(normalizeKey(token)), row = ::device).firstOrNull() ?: return@tx null
         val now = System.currentTimeMillis()
         if (now - d.lastSeen > 60_000) c.update("UPDATE devices SET last_seen = ? WHERE id = ?", now, d.id)
         d
@@ -143,3 +143,15 @@ class Users(private val db: Db) {
         r.getString("id"), r.getString("user_id"), r.getString("name"), r.getLong("created_at"), r.getLong("last_seen"),
     )
 }
+
+/**
+ * Geräteschlüssel zum Abtippen (z. B. am Headunit): 20 Zeichen in Fünfergruppen, ohne verwechselbare Zeichen,
+ * gut 98 Bit Zufall. Groß-/Kleinschreibung, Leer- und Bindestriche spielen beim Prüfen keine Rolle.
+ */
+fun deviceKey(): String {
+    val chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    val r = java.security.SecureRandom()
+    return (1..20).map { chars[r.nextInt(chars.length)] }.chunked(5).joinToString("-") { it.joinToString("") }
+}
+
+fun normalizeKey(k: String) = k.uppercase().filter { it.isLetterOrDigit() }

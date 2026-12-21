@@ -2,7 +2,9 @@ package de.spritbuch.garage
 
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncCrypto
+import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.Vehicle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +35,12 @@ class FakeDav : DavFiles {
         etags[name] = "\"${System.nanoTime()}\""
     }
 
+    override fun list(dir: String): List<String>? =
+        files.keys.filter { it.startsWith("$dir/") }.map { it.removePrefix("$dir/") }.takeIf { it.isNotEmpty() || dir in dirs }
+
+    val dirs = mutableSetOf<String>()
+    override fun mkdir(dir: String) { dirs += dir }
+
     fun data(): SyncData = Records.json.decodeFromString(SyncData.serializer(), files.getValue(NextcloudSync.FILE).decodeToString())
     fun put(d: SyncData) = write(NextcloudSync.FILE, Records.json.encodeToString(SyncData.serializer(), d).toByteArray())
 }
@@ -43,7 +51,8 @@ class NextcloudSyncTest {
     private val records = Records(db)
     private val links = NextcloudLinks(db)
     private val dav = FakeDav()
-    private val sync = NextcloudSync(links, records) { dav }
+    private val store = FileStore(testConfig().dataDir)
+    private val sync = NextcloudSync(links, records, store) { dav }
     private val uid = users.createLocal("martin").user.id
 
     private fun link(e2e: String? = null) = links.save(NextcloudLink(uid, "https://cloud.example/dav", "martin", "pw", e2e))
@@ -120,5 +129,21 @@ class NextcloudSyncTest {
         sync.run(uid)
         assertEquals(listOf("neu"), dav.data().refuels.map { it.id })
         assertNull(records.all(uid).refuels.find { it.id == "alt" })
+    }
+
+    @Test
+    fun filesGoBothWays() {
+        link()
+        // In Nextcloud: Foto des Fahrzeugs; in Garage: Beleg eines Service-Eintrags
+        val v = Vehicle(id = "v1", photoVersion = 7, updatedAt = 1)
+        val s = ServiceEntry(id = "s1", vehicleId = "v1", attachments = "beleg.pdf", updatedAt = 1)
+        dav.put(SyncData(vehicles = listOf(v), services = listOf(s)))
+        dav.write("photos/v1_7.jpg", byteArrayOf(1, 2, 3))
+        store.write(uid, "attachments", "beleg.pdf", byteArrayOf(9))
+        store.write(uid, "attachments", "verwaist.pdf", byteArrayOf(8))
+        assertTrue(sync.run(uid).first)
+        assertTrue(store.file(uid, "photos", "v1_7.jpg").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
+        assertTrue(dav.files.getValue("attachments/beleg.pdf").contentEquals(byteArrayOf(9)))
+        assertFalse("attachments/verwaist.pdf" in dav.files)
     }
 }

@@ -1,0 +1,53 @@
+package de.spritbuch.garage
+
+import java.io.File
+
+/**
+ * Fotos, Belege und Strecken je Konto im Datenordner: `<dataDir>/files/<Konto>/<Ordner>/<Name>`.
+ * Gleiche Ordner und Namen wie im Nextcloud-Ordner der App.
+ */
+class FileStore(dataDir: File) {
+    private val root = File(dataDir, "files")
+
+    /** Ordner, die die App benutzt (fotos, Belege, Strecken). */
+    fun file(userId: String, dir: String, name: String): File {
+        require(dir in DIRS) { "Unbekannter Ordner" }
+        require(okName(name)) { "Ungültiger Dateiname" }
+        require(okName(userId)) { "Ungültiges Konto" }
+        return File(File(File(root, userId), dir), name)
+    }
+
+    fun list(userId: String, dir: String): List<File> =
+        file(userId, dir, "x").parentFile.listFiles()?.filter { it.isFile && !it.name.startsWith(".") }.orEmpty()
+
+    fun write(userId: String, dir: String, name: String, data: ByteArray) {
+        val f = file(userId, dir, name)
+        f.parentFile.mkdirs()
+        // Erst vollständig schreiben, dann umbenennen: nie eine halbe Datei
+        val tmp = File(f.parentFile, ".$name.tmp")
+        tmp.writeBytes(data)
+        if (!tmp.renameTo(f)) {
+            f.delete()
+            check(tmp.renameTo(f)) { "Datei konnte nicht gespeichert werden" }
+        }
+    }
+
+    fun deleteAll(userId: String) = File(root, userId).takeIf { okName(userId) }?.deleteRecursively()
+
+    companion object {
+        val DIRS = listOf("photos", "attachments", "routes")
+
+        /** Wie SafeName.ok in der App: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich; nicht mit Punkt beginnend. */
+        fun okName(n: String) = n.isNotEmpty() && n.length <= 200 && !n.startsWith(".") &&
+            n.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }
+
+        fun contentType(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "webp" -> "image/webp"
+            "pdf" -> "application/pdf"
+            "poly", "ptime" -> "text/plain"
+            else -> "application/octet-stream"
+        }
+    }
+}

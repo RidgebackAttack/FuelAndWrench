@@ -8,6 +8,7 @@ import io.ktor.server.application.install
 import io.ktor.server.http.content.staticResources
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.basic
 import io.ktor.server.auth.bearer
 import io.ktor.server.auth.principal
 import io.ktor.server.auth.session
@@ -56,8 +57,10 @@ class Garage(val cfg: Config, val db: Db) {
     val records = Records(db)
     val throttle = LoginThrottle()
     val oidc = cfg.oidc?.let { Oidc(it, cfg.publicUrl + "/auth/callback") }
+    val files = FileStore(cfg.dataDir)
     val nextcloudLinks = NextcloudLinks(db)
-    val nextcloud = NextcloudSync(nextcloudLinks, records)
+    val nextcloud = NextcloudSync(nextcloudLinks, records, files)
+    val dav = DavStore(this)
     /** Schlüssel für die Sitzungs-Cookies; liegt in der Datenbank, damit Anmeldungen einen Neustart überstehen. */
     val sessionKey: ByteArray = Totp.unbase32(db.setting("session_key") { Totp.base32(randomBytes(32)) })
 }
@@ -99,6 +102,11 @@ fun Application.garage(g: Garage) {
         }
         bearer("device") {
             authenticate { cred -> withContext(Dispatchers.IO) { g.users.deviceByToken(cred.token) }?.let { DevicePrincipal(it) } }
+        }
+        // WebDAV für die App: Benutzername beliebig (meist der eigene), Passwort = Geräteschlüssel
+        basic("dav") {
+            realm = "Garage"
+            validate { cred -> withContext(Dispatchers.IO) { g.users.deviceByToken(cred.password) }?.let { DevicePrincipal(it) } }
         }
     }
 
@@ -165,6 +173,9 @@ fun Application.garage(g: Garage) {
             get("/") { call.respondText(INDEX_HTML, ContentType.Text.Html) }
             webApi(g)
         }
+
+        // ---- WebDAV für die App (wie der Nextcloud-Ordner) ----
+        authenticate("dav") { dav(g) }
 
         // ---- Schnittstelle für die App (Geräteschlüssel) ----
         authenticate("device") {

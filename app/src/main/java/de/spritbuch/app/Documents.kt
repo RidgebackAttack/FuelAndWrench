@@ -62,42 +62,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 
-/** Ein Fahrzeugdokument mit einer oder mehreren Seiten (Fotos oder PDF), z. B. Fahrzeugschein in Einzelseiten. */
-@Serializable
-data class VehicleDoc(
-    val id: String = newId(),
-    val type: String = TYPE_REGISTRATION,
-    val title: String = "",
-    /** Datum des Dokuments (bei TÜV-Berichten das Prüfdatum – daraus entsteht die Historie). */
-    val date: Long? = null,
-    val files: List<String> = emptyList(),
-) {
-    companion object {
-        const val TYPE_REGISTRATION = "Fahrzeugschein"
-        /** Zulassungsbescheinigung Teil II – sicher aufbewahren, nicht im Fahrzeug. */
-        const val TYPE_TITLE = "Fahrzeugbrief"
-        const val TYPE_INSURANCE = "Versicherungskarte"
-        const val TYPE_INSPECTION = "TÜV-Bericht"
-        const val TYPE_OTHER = "Sonstiges"
-        val types = listOf(TYPE_REGISTRATION, TYPE_TITLE, TYPE_INSURANCE, TYPE_INSPECTION, TYPE_OTHER)
-        /** Neu anlegbar – TÜV-Berichte gehören seit 1.12 zum Service-Eintrag „HU/TÜV“. */
-        val selectable = types - TYPE_INSPECTION
-
-        private val json = Json { ignoreUnknownKeys = true }
-
-        fun parseList(s: String): List<VehicleDoc> =
-            if (s.isBlank()) emptyList() else runCatching { json.decodeFromString<List<VehicleDoc>>(s) }.getOrDefault(emptyList())
-
-        fun encodeList(l: List<VehicleDoc>): String = if (l.isEmpty()) "" else json.encodeToString(l)
-    }
-
-    fun label(): String = when (type) {
-        TYPE_OTHER -> title.ifBlank { lbl(type) }
-        else -> lbl(type) + if (title.isNotBlank()) " – $title" else ""
-    }
+/** Anzeigename eines Dokuments (übersetzter Typ, ggf. mit Titel). */
+fun VehicleDoc.label(): String = when (type) {
+    VehicleDoc.TYPE_OTHER -> title.ifBlank { lbl(type) }
+    else -> lbl(type) + if (title.isNotBlank()) " – $title" else ""
 }
 
 /** Dokumente sortiert: feste Dokumente zuerst, TÜV-Berichte als Historie (neueste oben). */

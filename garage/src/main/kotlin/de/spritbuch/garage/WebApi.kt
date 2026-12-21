@@ -3,9 +3,13 @@ package de.spritbuch.garage
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.Stats
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.odometer
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.response.header
+import io.ktor.server.response.respondFile
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
@@ -37,6 +41,12 @@ data class WebState(
     val summaries: Map<String, VehicleSummary>,
     val devices: List<DeviceView>,
     val nextcloud: NextcloudStatus?,
+    /** Vorhandene Streckendatei je Fahrt (für die Karte). */
+    val routeOf: Map<String, String>,
+    /** Vorhandenes Hauptfoto je Fahrzeug. */
+    val photoOf: Map<String, String>,
+    /** Vorhandene Belege und Dokumentseiten. */
+    val attachments: List<String>,
 )
 
 @Serializable
@@ -53,6 +63,17 @@ data class Message(val ok: Boolean, val message: String)
 
 /** JSON-Schnittstelle der Weboberfläche (angemeldet im Browser). */
 fun Route.webApi(g: Garage) = route("/api/web") {
+    get("/files/{dir}/{name}") {
+        val u = call.webUser(g)
+        val dir = call.parameters["dir"].orEmpty()
+        val name = call.parameters["name"].orEmpty()
+        if (dir !in FileStore.DIRS || !FileStore.okName(name)) return@get call.respond(HttpStatusCode.NotFound)
+        val f = g.files.file(u.id, dir, name)
+        if (!f.isFile) return@get call.respond(HttpStatusCode.NotFound)
+        call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
+        call.respondFile(f)
+    }
+
     get("/state") {
         val u = call.webUser(g)
         call.respond(withContext(Dispatchers.IO) { state(g, u) })
@@ -124,5 +145,16 @@ fun state(g: Garage, u: User): WebState {
         summaries = summaries,
         devices = g.users.devices(u.id).map { it.view() },
         nextcloud = g.nextcloudLinks.status(u.id),
+        routeOf = run {
+            val have = g.files.list(u.id, SyncFiles.ROUTES).map { it.name }.toSet()
+            data.trips.filter { !it.deleted && SyncFiles.routeName(it.id) in have }.associate { it.id to SyncFiles.routeName(it.id) }
+        },
+        photoOf = run {
+            val have = g.files.list(u.id, SyncFiles.PHOTOS).map { it.name }.toSet()
+            data.vehicles.filter { !it.deleted }.mapNotNull { v ->
+                v.images().firstOrNull()?.let { SyncFiles.photoName(v.id, it.version) }?.takeIf { it in have }?.let { v.id to it }
+            }.toMap()
+        },
+        attachments = g.files.list(u.id, SyncFiles.ATTACHMENTS).map { it.name },
     )
 }
