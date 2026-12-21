@@ -4,6 +4,8 @@ Server für Fuel & Wrench: Konten, Abgleich der Geräte und (ab Stufe 2) eine We
 Der Abgleich über Nextcloud in der App bleibt davon unberührt.
 
 Garage läuft als Docker-Image `ghcr.io/ridgebackattack/garage` (amd64 und arm64) mit einer PostgreSQL-Datenbank.
+Neue Pakete in der GitHub-Paketablage sind zunächst privat: einmal unter GitHub → Packages → garage →
+Package settings auf „Public“ stellen, sonst braucht der Server ein `docker login ghcr.io`.
 
 ## Einrichten
 
@@ -93,6 +95,17 @@ location / {
     client_max_body_size 50m;
 }
 ```
+
+## Nextcloud-Abgleich
+
+Unter „Einstellungen“ in der Weboberfläche tragen Sie dieselben Angaben ein wie in der App unter „Synchronisation“
+(WebDAV-Adresse des Ordners, Benutzername, App-Passwort, bei eingeschalteter Verschlüsselung auch deren Passwort).
+Garage gleicht dann wie ein weiteres Gerät mit der Datei `spritbuch.json` ab: nach Änderungen über Garage nach etwa
+zehn Sekunden, sonst alle fünf Minuten. Die App kann parallel weiter direkt mit Nextcloud abgleichen.
+Fotos, Belege und Strecken bleiben vorerst nur in Nextcloud.
+
+Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt) – deshalb ein eigenes App-Passwort
+aus Nextcloud verwenden, das sich dort jederzeit widerrufen lässt.
 
 ## Geräte
 
