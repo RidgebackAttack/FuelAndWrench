@@ -1,0 +1,100 @@
+# Garage
+
+Server für Fuel & Wrench: Konten, Abgleich der Geräte und (ab Stufe 2) eine Weboberfläche.
+Der Abgleich über Nextcloud in der App bleibt davon unberührt.
+
+Garage läuft als Docker-Image `ghcr.io/ridgebackattack/garage` (amd64 und arm64) mit einer PostgreSQL-Datenbank.
+
+## Einrichten
+
+Vorlage für `/opt/Garage/docker-compose.yml`: [docker-compose.example.yml](docker-compose.example.yml).
+Daneben eine Datei `.env` mit den Geheimnissen:
+
+```
+GARAGE_DB_PASSWORD=…
+GARAGE_OIDC_CLIENT_SECRET=…
+```
+
+Starten:
+
+```
+docker compose up -d
+```
+
+Aktualisieren:
+
+```
+docker compose pull
+```
+
+```
+docker compose up -d
+```
+
+## Einstellungen
+
+| Variable | Bedeutung |
+|---|---|
+| `GARAGE_PUBLIC_URL` | Adresse von außen, z. B. `https://garage.example.org` |
+| `GARAGE_DB_URL`, `GARAGE_DB_USER`, `GARAGE_DB_PASSWORD` | Datenbank |
+| `GARAGE_OIDC_ISSUER`, `GARAGE_OIDC_CLIENT_ID`, `GARAGE_OIDC_CLIENT_SECRET` | Anmeldung über OpenID Connect (z. B. Authelia); weglassen = aus |
+| `GARAGE_OIDC_AUTO_CREATE` | Unbekannte Nutzer beim ersten Login anlegen (Standard `true`) |
+| `GARAGE_OIDC_BUTTON` | Beschriftung des Anmeldeknopfs (Standard „Mit Authelia anmelden“) |
+| `GARAGE_LOCAL_LOGIN` | Eigene Konten mit Passwort und TOTP (Standard `true`) |
+| `GARAGE_PORT` | Port im Container (Standard 8080) |
+
+Jede Variable kann statt direkt auch als Datei kommen: `GARAGE_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`.
+
+## Anmeldung
+
+- **OIDC (Authelia):** Wer sich zum ersten Mal anmeldet, bekommt ein Konto (abschaltbar). Das erste Konto überhaupt wird Verwalter.
+  Gibt es schon ein eigenes Konto mit demselben Namen, wird es beim ersten OIDC-Login damit verknüpft.
+- **Eigenes Konto:** Name, Passwort und Code aus einer Authenticator-App. Gedacht als Notzugang und für Nutzer ohne Authelia.
+  Nach zehn Fehlversuchen in 15 Minuten ist die Anmeldung für diese IP bzw. dieses Konto gesperrt.
+  Fehlversuche stehen im Protokoll als `Anmeldung fehlgeschlagen für <Name> von <IP>`.
+
+Authelia, Client-Eintrag (Beispiel):
+
+```yaml
+- client_id: garage
+  client_name: Garage
+  client_secret: '<Hash des Geheimnisses>'
+  authorization_policy: two_factor
+  redirect_uris:
+    - https://garage.example.org/auth/callback
+  scopes: [openid, profile, email, groups]
+  grant_types: [authorization_code]
+  response_types: [code]
+  require_pkce: true
+  pkce_challenge_method: S256
+  token_endpoint_auth_method: client_secret_basic
+```
+
+## Konten von Hand verwalten
+
+```
+docker compose exec garage garage user add <Name>
+```
+
+Weitere Befehle: `user reset <Name>` (neues Passwort und TOTP), `user nolocal <Name>` (nur noch OIDC),
+`user admin <Name>`, `user delete <Name>`, `user list`.
+
+## nginx
+
+Garage übernimmt die Anmeldung selbst, deshalb ohne Authelia-Vorschaltseite. Die Schnittstelle der App (`/api/`)
+braucht einen Geräteschlüssel.
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8095;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 50m;
+}
+```
+
+## Geräte
+
+Unter „Geräte“ in der Weboberfläche bekommt jedes Gerät einen eigenen Schlüssel. Er wird nur einmal angezeigt;
+ein entferntes Gerät kommt sofort nicht mehr hinein.
