@@ -24,9 +24,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      # Ohne Gradle-Cache: ein aus dem APK-Build übernommener Cache ließ das Kotlin/JVM-Plug-in zeitweise nicht auflösen
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.9.1
+          cache-disabled: true
 
       - name: Testen und bauen
         run: gradle :shared:test :garage:test :garage:installDist --no-daemon --stacktrace
