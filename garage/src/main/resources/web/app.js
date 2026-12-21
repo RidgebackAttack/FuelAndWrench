@@ -1,0 +1,377 @@
+// Garage – Weboberfläche. Liest den Bestand über /api/web/state; Verbrauch und Erinnerungen rechnet der
+// Server mit demselben Code wie die App. Alle Texte aus den Daten laufen über esc().
+'use strict';
+
+const CATS = [
+  ['uebersicht', 'Übersicht'],
+  ['betankungen', 'Betankungen'],
+  ['service', 'Service'],
+  ['reifen', 'Reifen'],
+  ['fahrtenbuch', 'Fahrtenbuch'],
+  ['kosten', 'Kosten'],
+  ['dokumente', 'Dokumente'],
+];
+const GLOBAL = [
+  ['auswertung', 'Auswertung', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['import', 'Import', 'M12 3v12m0 0l-4-4m4 4l4-4M4 21h16'],
+  ['einstellungen', 'Einstellungen', 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z'],
+];
+const ICON = {
+  car: 'M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z M7 13h.01M17 13h.01',
+  bike: 'M5 18a3 3 0 100-6 3 3 0 000 6zM19 18a3 3 0 100-6 3 3 0 000 6zM5 15l4-6h5l3 6M12 9l2-3h3',
+  chev: 'M6 9l6 6 6-6',
+};
+const svg = (d, size = 18) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+let S = null;            // Stand vom Server
+let route = { v: null, view: 'uebersicht' };
+const sorts = {};        // Sortierung je Tabelle
+
+// ---------------- Hilfen ----------------
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (x, d = 0) => x == null || isNaN(x) ? '–' : Number(x).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const date = ms => ms ? new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '–';
+const dateTime = ms => ms ? new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–';
+const money = (x, v) => x == null ? '–' : nf(x, 2) + ' ' + esc(v?.currency || '€');
+const dist = v => v?.distanceUnit || 'km';
+const amountUnit = (v, fuel) => fuel === 'Strom' ? 'kWh' : fuel === 'CNG' ? 'kg' : (v?.volumeUnit?.startsWith('gal') ? 'gal' : 'l');
+function consumption(v, fuel, per100) {
+  if (per100 == null || per100 <= 0) return '–';
+  const a = amountUnit(v, fuel), d = dist(v);
+  if (v?.consumptionFormat === 'perUnit') return nf(100 / per100, 1) + ' ' + (d === 'mi' && a === 'gal' ? 'mpg' : `${d}/${a}`);
+  return nf(per100, 2) + ` ${a}/100 ${d}`;
+}
+const live = list => (list || []).filter(x => !x.deleted);
+const vehicles = () => live(S.data.vehicles).sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'de'));
+const vehicle = id => S.data.vehicles.find(v => v.id === id);
+const of = (list, vid) => live(list).filter(x => x.vehicleId === vid);
+
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('garage.' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('garage.' + k, JSON.stringify(v)); } catch { /* privat */ } },
+};
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (r.status === 401 || r.redirected) { location.href = '/login'; throw new Error('abgemeldet'); }
+  const text = await r.text();
+  const body = text ? (() => { try { return JSON.parse(text); } catch { return { message: text }; } })() : {};
+  if (!r.ok) throw new Error(body.message || ('Fehler ' + r.status));
+  return body;
+}
+
+// ---------------- Navigation ----------------
+function parseHash() {
+  const p = location.hash.replace(/^#\/?/, '').split('/');
+  if (p[0] === 'v' && p[1]) route = { v: decodeURIComponent(p[1]), view: p[2] || 'uebersicht' };
+  else if (GLOBAL.some(g => g[0] === p[0])) route = { v: null, view: p[0] };
+  else {
+    const first = vehicles()[0];
+    route = first ? { v: first.id, view: 'uebersicht' } : { v: null, view: 'einstellungen' };
+  }
+}
+const href = (v, view) => v ? `#/v/${encodeURIComponent(v)}/${view}` : `#/${view}`;
+
+function renderSidebar() {
+  const open = new Set(store.get('open', route.v ? [route.v] : []));
+  if (route.v) open.add(route.v);
+  document.getElementById('vehicles').innerHTML = vehicles().map(v => {
+    const exp = open.has(v.id);
+    return `<button class="veh" aria-expanded="${exp}" data-veh="${esc(v.id)}">
+        <span class="chev">${svg(ICON.chev, 14)}</span>${svg(v.vehicleType === 'Motorrad' ? ICON.bike : ICON.car)}
+        <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
+      <div class="cats" ${exp ? '' : 'hidden'}>${CATS.map(([k, t]) =>
+        `<a class="cat${route.v === v.id && route.view === k ? ' on' : ''}" href="${href(v.id, k)}">${t}</a>`).join('')}</div>`;
+  }).join('') || '<p class="muted" style="padding:0 8px">Noch keine Fahrzeuge.</p>';
+  document.getElementById('navBottom').innerHTML = GLOBAL.map(([k, t, ic]) =>
+    `<a class="cat${!route.v && route.view === k ? ' on' : ''}" href="${href(null, k)}">${svg(ic, 16)} ${t}</a>`).join('') +
+    `<div class="who"><span>${esc(S.user)}</span><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>`;
+  document.querySelectorAll('.veh').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.veh, now = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(now));
+    b.nextElementSibling.hidden = !now;
+    const set = new Set(store.get('open', []));
+    now ? set.add(id) : set.delete(id);
+    store.set('open', [...set]);
+  }));
+}
+
+// ---------------- Tabellen ----------------
+/** cols: [Titel, Wert(x) für Sortierung, Anzeige(x) als HTML, 'num'?] */
+function table(key, rows, cols, defaultSort) {
+  if (!rows.length) return '<div class="table-wrap"><div class="empty">Keine Einträge.</div></div>';
+  const s = sorts[key] || defaultSort || { i: 0, dir: -1 };
+  const sorted = [...rows].sort((a, b) => {
+    const x = cols[s.i][1](a), y = cols[s.i][1](b);
+    return (x > y ? 1 : x < y ? -1 : 0) * s.dir;
+  });
+  const head = cols.map((c, i) => `<th data-t="${key}" data-i="${i}" class="${c[3] || ''}" ${i === s.i ? `aria-sort="${s.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c[0]}${i === s.i ? ` <span class="arrow">${s.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('');
+  const body = sorted.map(r => '<tr>' + cols.map(c => `<td class="${c[3] || ''}">${c[2](r)}</td>`).join('') + '</tr>').join('');
+  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function bindSort() {
+  document.querySelectorAll('th[data-t]').forEach(th => th.addEventListener('click', () => {
+    const k = th.dataset.t, i = Number(th.dataset.i), cur = sorts[k];
+    sorts[k] = { i, dir: cur && cur.i === i ? -cur.dir : -1 };
+    render();
+  }));
+}
+
+// ---------------- Ansichten je Fahrzeug ----------------
+function viewOverview(v) {
+  const sum = S.summaries[v.id];
+  const st = sum.stats;
+  const fuel = v.defaultFuelType;
+  const services = of(S.data.services, v.id), expenses = of(S.data.expenses, v.id);
+  const total = st.totalCost + services.reduce((a, s) => a + s.cost, 0) + expenses.reduce((a, e) => a + e.amount, 0);
+  const rem = sum.reminders.slice(0, 5).map(r => {
+    const due = r.overdue ? '<span class="pill over">fällig</span>' : r.warn ? '<span class="pill warn">bald</span>' : '';
+    const left = [r.remainingKm != null ? `in ${nf(r.remainingKm)} ${dist(v)}` : null, r.remainingDays != null ? `in ${nf(r.remainingDays)} Tagen` : null].filter(Boolean).join(' · ');
+    return `<div class="row"><span>${esc(r.title)} ${due}</span><span class="muted">${left || '–'}</span></div>`;
+  }).join('');
+  return `<div class="tiles">
+      <div class="tile"><div class="label">Ø Verbrauch</div><div class="value">${consumption(v, fuel, st.avg)}</div></div>
+      <div class="tile"><div class="label">Kosten je 100 ${dist(v)}</div><div class="value">${st.costPer100 != null ? money(st.costPer100, v) : '–'}</div></div>
+      <div class="tile"><div class="label">Kilometerstand</div><div class="value">${nf(sum.odometer)} ${dist(v)}</div></div>
+      <div class="tile"><div class="label">Kosten gesamt</div><div class="value">${money(total, v)}</div></div>
+    </div>
+    <h2>Erinnerungen</h2>
+    <div class="card">${rem || '<span class="muted">Keine Erinnerungen.</span>'}</div>
+    <h2>Fahrzeug</h2>
+    <div class="card">
+      <div class="row"><span class="muted">Kennzeichen</span><span>${esc(v.plate) || '–'}</span></div>
+      <div class="row"><span class="muted">Kraftstoff</span><span>${esc(v.defaultFuelType)}</span></div>
+      <div class="row"><span class="muted">Antrieb</span><span>${esc(v.driveType)}</span></div>
+      <div class="row"><span class="muted">Tankinhalt</span><span>${v.tankCapacity ? nf(v.tankCapacity, 0) + ' ' + amountUnit(v, fuel) : '–'}</span></div>
+      <div class="row"><span class="muted">Letzter Verbrauch</span><span>${consumption(v, fuel, st.last)}</span></div>
+    </div>`;
+}
+
+function viewRefuels(v) {
+  const per = S.summaries[v.id].stats.perRefuel || {};
+  const rows = of(S.data.refuels, v.id);
+  const q = (store.get('q.ref', '') || '').toLowerCase();
+  const filtered = q ? rows.filter(r => [r.stationBrand, r.stationAddress, r.note, r.fuelType].join(' ').toLowerCase().includes(q)) : rows;
+  return `<div class="filter"><input id="q" placeholder="Suchen: Tankstelle, Ort, Notiz …" value="${esc(q)}"></div>` +
+    table('ref', filtered, [
+      ['Datum', r => r.timestamp, r => date(r.timestamp)],
+      [dist(v), r => r.odometer, r => nf(r.odometer), 'num'],
+      ['Menge', r => r.amount, r => nf(r.amount, 2) + ' ' + amountUnit(v, r.fuelType) + (r.fullTank ? '' : ' <span class="pill">Teil</span>'), 'num'],
+      ['Preis', r => r.amount ? r.totalPrice / r.amount : 0, r => r.amount ? nf(r.totalPrice / r.amount, 3) : '–', 'num'],
+      ['Betrag', r => r.totalPrice, r => money(r.totalPrice, v), 'num'],
+      ['Verbrauch', r => per[r.id] ?? -1, r => consumption(v, r.fuelType, per[r.id]), 'num'],
+      ['Kraftstoff', r => r.fuelType, r => esc(r.fuelType)],
+      ['Tankstelle', r => r.stationBrand, r => esc(r.stationBrand) + (r.stationAddress ? `<br><span class="muted">${esc(r.stationAddress)}</span>` : '')],
+    ]);
+}
+
+function viewServices(v) {
+  return table('srv', of(S.data.services, v.id), [
+    ['Datum', s => s.timestamp, s => date(s.timestamp)],
+    [dist(v), s => s.odometer, s => nf(s.odometer), 'num'],
+    ['Arbeit', s => s.title, s => esc(s.title) + (s.note ? `<br><span class="muted">${esc(s.note)}</span>` : '')],
+    ['Kategorie', s => s.category, s => esc(s.category)],
+    ['Werkstatt', s => s.workshop, s => esc(s.workshop)],
+    ['Kosten', s => s.cost, s => money(s.cost, v), 'num'],
+  ]);
+}
+
+function viewTires(v) {
+  const sets = of(S.data.tireSets, v.id);
+  const tire = (b, m) => [b, m].filter(Boolean).join(' ');
+  if (!sets.length) return '<div class="table-wrap"><div class="empty">Keine Radsätze.</div></div>';
+  return sets.map(t => {
+    const f = tire(t.brandFront, t.modelFront), r = tire(t.brandRear, t.modelRear);
+    const same = f === r && t.sizeFront === t.sizeRear;
+    const axle = (label, name, size, dot) => `<div class="row"><span class="muted">${label}</span><span>${esc(name) || '–'} ${size ? '· ' + esc(size) : ''} ${dot ? '<span class="muted">· DOT ' + esc(dot) + '</span>' : ''}</span></div>`;
+    return `<div class="card"><h3>${esc(t.season) || 'Radsatz'}</h3>${same
+      ? axle('Reifen', f, t.sizeFront, t.dotFront)
+      : axle(v.vehicleType === 'Motorrad' ? 'Vorderrad' : 'Vorne', f, t.sizeFront, t.dotFront) + axle(v.vehicleType === 'Motorrad' ? 'Hinterrad' : 'Hinten', r, t.sizeRear, t.dotRear)}
+      ${t.note ? `<p class="muted">${esc(t.note)}</p>` : ''}</div>`;
+  }).join('');
+}
+
+function viewTrips(v) {
+  const dur = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+  const trips = of(S.data.trips, v.id);
+  const km = trips.reduce((a, t) => a + Math.max(0, t.endKm - t.startKm), 0);
+  return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)} · Karten der Strecken folgen, sobald Garage die Strecken abgleicht.</p>` +
+    table('trip', trips, [
+      ['Beginn', t => t.startTime, t => dateTime(t.startTime)],
+      ['Strecke', t => t.startPlace + t.endPlace, t => esc(t.startPlace || '–') + ' → ' + esc(t.endPlace || '–')],
+      [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
+      ['Dauer', t => t.endTime - t.startTime, t => dur(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)))],
+      ['Fahrer', t => t.driver, t => esc(t.driver)],
+    ]);
+}
+
+function viewCosts(v) {
+  const ex = of(S.data.expenses, v.id);
+  const byCat = {};
+  ex.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+  const tiles = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([c, x]) =>
+    `<div class="tile"><div class="label">${esc(c)}</div><div class="value">${money(x, v)}</div></div>`).join('');
+  return (tiles ? `<div class="tiles">${tiles}</div><h2>Einträge</h2>` : '') + table('exp', ex, [
+    ['Datum', e => e.timestamp, e => date(e.timestamp)],
+    ['Kategorie', e => e.category, e => esc(e.category)],
+    ['Bezeichnung', e => e.title, e => esc(e.title) + (e.note ? `<br><span class="muted">${esc(e.note)}</span>` : '')],
+    ['Betrag', e => e.amount, e => money(e.amount, v), 'num'],
+  ]);
+}
+
+function viewDocs(v) {
+  let docs = [];
+  try { docs = JSON.parse(v.documents || '[]'); } catch { /* altes Format */ }
+  const list = docs.map(d => `<div class="row"><span>${esc(d.title || d.name || 'Dokument')}</span><span class="muted">${esc((d.files || []).length)} Datei(en)</span></div>`).join('');
+  return `<div class="card">${list || '<span class="muted">Keine Dokumente.</span>'}</div>
+    <p class="muted">Die Dateien selbst liegen noch in Nextcloud; anzeigen lassen sie sich, sobald Garage Fotos und Belege abgleicht.</p>`;
+}
+
+// ---------------- Übergreifende Ansichten ----------------
+function viewStats() {
+  const years = {};
+  for (const v of vehicles()) {
+    const add = (ts, kind, x) => {
+      const y = new Date(ts).getFullYear();
+      years[y] = years[y] || {};
+      const k = v.id;
+      years[y][k] = years[y][k] || { fuel: 0, service: 0, other: 0 };
+      years[y][k][kind] += x;
+    };
+    of(S.data.refuels, v.id).forEach(r => add(r.timestamp, 'fuel', r.totalPrice));
+    of(S.data.services, v.id).forEach(s => add(s.timestamp, 'service', s.cost));
+    of(S.data.expenses, v.id).forEach(e => add(e.timestamp, 'other', e.amount));
+  }
+  const ys = Object.keys(years).sort().reverse();
+  if (!ys.length) return '<div class="table-wrap"><div class="empty">Noch keine Daten.</div></div>';
+  return ys.map(y => {
+    const rows = Object.entries(years[y]).map(([vid, c]) => ({ v: vehicle(vid), ...c, sum: c.fuel + c.service + c.other }));
+    return `<h2>${y}</h2>` + table('y' + y, rows, [
+      ['Fahrzeug', r => r.v.name, r => esc(r.v.name)],
+      ['Kraftstoff', r => r.fuel, r => money(r.fuel, r.v), 'num'],
+      ['Service', r => r.service, r => money(r.service, r.v), 'num'],
+      ['Sonstiges', r => r.other, r => money(r.other, r.v), 'num'],
+      ['Summe', r => r.sum, r => `<b>${money(r.sum, r.v)}</b>`, 'num'],
+    ], { i: 4, dir: -1 });
+  }).join('');
+}
+
+function viewImport() {
+  return `<div class="card"><p>Import von Spritmonitor-Dateien und Kontoauszügen kommt in einer späteren Stufe.</p>
+    <p class="muted">Bis dahin geht der Import wie gewohnt in der App.</p></div>`;
+}
+
+function viewSettings() {
+  const nc = S.nextcloud;
+  const status = nc ? `<p class="${nc.lastOk ? 'ok' : 'err'}">${esc(nc.lastMessage || 'Noch nicht abgeglichen.')}
+      ${nc.lastSync ? `<span class="muted">· ${dateTime(nc.lastSync)}</span>` : ''}</p>` : '';
+  const devices = S.devices.map(d => `<div class="row"><span>${esc(d.name)}
+      <span class="muted">· ${d.lastSeen ? 'zuletzt ' + dateTime(d.lastSeen) : 'noch nicht verbunden'}</span></span>
+      <button class="btn danger" data-del="${esc(d.id)}">Entfernen</button></div>`).join('');
+  return `<h2>Nextcloud-Abgleich</h2>
+    <div class="card">
+      <p class="muted">Dieselben Angaben wie in der App unter „Synchronisation“. Garage gleicht dann wie ein weiteres Gerät mit Nextcloud ab – die App kann parallel weiter direkt mit Nextcloud abgleichen.</p>
+      ${status}
+      <form id="ncForm">
+        <label>WebDAV-Adresse des Ordners<input name="url" required placeholder="https://cloud.example.org/remote.php/dav/files/name/FuelAndWrench" value="${esc(nc?.url)}"></label>
+        <label>Benutzername<input name="username" required autocomplete="off" value="${esc(nc?.username)}"></label>
+        <label>App-Passwort<input name="password" type="password" autocomplete="new-password" ${nc ? 'placeholder="unverändert"' : 'required'}></label>
+        <label>Passwort der Verschlüsselung (nur wenn in der App eingeschaltet)<input name="e2ePassword" type="password" autocomplete="new-password" placeholder="${nc?.encrypted ? 'unverändert' : 'leer = keine Verschlüsselung'}"></label>
+        <div class="actions"><button class="btn primary">${nc ? 'Speichern und abgleichen' : 'Einrichten'}</button>
+          ${nc ? '<button type="button" class="btn" id="ncSync">Jetzt abgleichen</button><button type="button" class="btn danger" id="ncRemove">Entfernen</button>' : ''}</div>
+      </form>
+      <p id="ncMsg" aria-live="polite"></p>
+    </div>
+    <h2>Geräte</h2>
+    <div class="card">
+      <p class="muted">Jedes Gerät bekommt einen eigenen Schlüssel. Ein entferntes Gerät kommt sofort nicht mehr hinein.</p>
+      ${devices || '<p class="muted">Noch kein Gerät verbunden.</p>'}
+      <form id="devForm" class="actions"><input name="name" required placeholder="Name, z. B. Headunit" style="flex:1;max-width:280px"><button class="btn">Gerät hinzufügen</button></form>
+      <div id="devToken" aria-live="polite"></div>
+    </div>
+    <h2>Konto</h2>
+    <div class="card"><div class="row"><span class="muted">Angemeldet als</span><span>${esc(S.user)}${S.admin ? ' <span class="pill">Verwalter</span>' : ''}</span></div></div>`;
+}
+
+function bindSettings() {
+  const msg = (t, ok) => { const m = document.getElementById('ncMsg'); m.className = ok ? 'ok' : 'err'; m.textContent = t; };
+  const f = document.getElementById('ncForm');
+  f?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    if (S.nextcloud && !d.password) d.password = '\u0000keep';
+    if (S.nextcloud?.encrypted && !d.e2ePassword) d.e2ePassword = '\u0000keep';
+    msg('Gleiche ab …', true);
+    try { const r = await api('/api/web/nextcloud', { method: 'POST', body: JSON.stringify(d) }); await reload(); msg(r.message, r.ok); }
+    catch (err) { msg(err.message, false); }
+  });
+  document.getElementById('ncSync')?.addEventListener('click', async () => {
+    msg('Gleiche ab …', true);
+    try { const r = await api('/api/web/nextcloud/sync', { method: 'POST' }); await reload(); msg(r.message, r.ok); }
+    catch (err) { msg(err.message, false); }
+  });
+  document.getElementById('ncRemove')?.addEventListener('click', async () => {
+    try { const r = await api('/api/web/nextcloud', { method: 'DELETE' }); await reload(); msg(r.message, true); }
+    catch (err) { msg(err.message, false); }
+  });
+  const df = document.getElementById('devForm');
+  df?.addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const r = await api('/api/web/devices', { method: 'POST', body: JSON.stringify({ name: new FormData(df).get('name') }) });
+      await reload();
+      document.getElementById('devToken').innerHTML = `<div class="note"><p>Schlüssel für „${esc(r.device.name)}“ – er wird nur jetzt angezeigt:</p><p><code>${esc(r.token)}</code></p></div>`;
+    } catch (err) { document.getElementById('devToken').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+  });
+  document.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    try { await api('/api/web/devices/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }); await reload(); }
+    catch (err) { alertInline(err.message); }
+  }));
+}
+const alertInline = t => { document.getElementById('devToken').innerHTML = `<p class="err">${esc(t)}</p>`; };
+
+// ---------------- Ablauf ----------------
+const VIEWS = { uebersicht: viewOverview, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
+const GVIEWS = { auswertung: viewStats, import: viewImport, einstellungen: viewSettings };
+
+function render() {
+  renderSidebar();
+  const c = document.getElementById('content');
+  const v = route.v && vehicle(route.v);
+  if (v && !v.deleted) {
+    const title = CATS.find(x => x[0] === route.view)?.[1] || 'Übersicht';
+    c.innerHTML = `<h1>${esc(v.name)} · ${title}</h1>` + (VIEWS[route.view] || viewOverview)(v);
+  } else {
+    const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
+    c.innerHTML = `<h1>${g[1]}</h1>` + GVIEWS[g[0]]();
+    if (g[0] === 'einstellungen') bindSettings();
+  }
+  bindSort();
+  const q = document.getElementById('q');
+  q?.addEventListener('input', () => { store.set('q.ref', q.value); const pos = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); });
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
+}
+
+async function reload() {
+  S = await api('/api/web/state');
+  render();
+}
+
+window.addEventListener('hashchange', () => { parseHash(); render(); });
+document.getElementById('menuToggle').addEventListener('click', () => {
+  const sb = document.getElementById('sidebar');
+  const open = sb.classList.toggle('open');
+  document.getElementById('menuToggle').setAttribute('aria-expanded', String(open));
+});
+
+(async () => {
+  try {
+    S = await api('/api/web/state');
+    parseHash();
+    render();
+  } catch (e) {
+    if (e.message !== 'abgemeldet') document.getElementById('content').innerHTML = `<p class="err">${esc(e.message)}</p>`;
+  }
+})();

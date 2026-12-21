@@ -77,6 +77,19 @@ class Db(val source: DataSource) {
                 "CREATE INDEX records_seq ON records (user_id, seq)",
                 "CREATE TABLE settings (setting_name VARCHAR(50) PRIMARY KEY, setting_value TEXT NOT NULL)",
             ),
+            listOf(
+                // Abgleich mit der Datei der App in Nextcloud (je Konto höchstens eine)
+                """CREATE TABLE nextcloud_links (
+                    user_id VARCHAR(36) PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                    url VARCHAR(500) NOT NULL,
+                    username VARCHAR(200) NOT NULL,
+                    password VARCHAR(500) NOT NULL,
+                    e2e_password VARCHAR(500),
+                    last_sync BIGINT NOT NULL DEFAULT 0,
+                    last_ok BOOLEAN NOT NULL DEFAULT FALSE,
+                    last_message TEXT NOT NULL DEFAULT ''
+                )""",
+            ),
         )
     }
 }

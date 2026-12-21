@@ -136,3 +136,8 @@ fun SyncData.withoutTombstonesBefore(cutoff: Long): SyncData = copy(
     expenses = expenses.filterNot { it.deleted && it.updatedAt < cutoff },
     trips = trips.filterNot { it.deleted && it.updatedAt < cutoff },
 )
+
+/** Keine Datensätze und keine Vorlagen – z. B. eine Abfrage ohne eigene Änderungen. */
+fun SyncData.isEmpty(): Boolean =
+    vehicles.isEmpty() && refuels.isEmpty() && reminders.isEmpty() && services.isEmpty() &&
+        tireSets.isEmpty() && expenses.isEmpty() && trips.isEmpty() && templatesUpdatedAt == 0L

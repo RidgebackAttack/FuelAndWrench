@@ -13,6 +13,7 @@ fun main(args: Array<String>) {
     val db = Db.connect(cfg).apply { migrate() }
     if (args.isNotEmpty()) exitProcess(Cli(Users(db)).run(args.toList()))
     val g = Garage(cfg, db)
+    g.nextcloud.start()
     embeddedServer(Netty, port = cfg.port, host = "0.0.0.0") { garage(g) }.start(wait = true)
 }
 

@@ -11,6 +11,7 @@ import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.mergeRecords
 import de.spritbuch.app.mergeVehicles
+import de.spritbuch.app.withoutTombstonesBefore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -34,8 +35,42 @@ class Records(private val db: Db) {
 
     /** Übernimmt die Änderungen eines Geräts und liefert alles, was es noch nicht kennt. */
     fun sync(userId: String, req: SyncRequest): SyncResponse = db.tx { c ->
+        val seq = apply(c, userId, req.changes)
+        SyncResponse(seq, changesSince(c, userId, req.since))
+    }
+
+    /**
+     * Für den Nextcloud-Abgleich: Stand aus der Datei übernehmen, alte Löschvermerke entfernen und den
+     * vollständigen Bestand liefern, der danach wieder in die Datei geht.
+     */
+    fun mergeFull(userId: String, remote: SyncData, cutoff: Long): SyncData = db.tx { c ->
+        apply(c, userId, remote)
+        purge(c, userId, cutoff)
+        changesSince(c, userId, 0)
+    }
+
+    /** Löschvermerke entfernen, die älter als [cutoff] sind (wie in der App nach einem Jahr). */
+    fun purge(userId: String, cutoff: Long): Int = db.tx { c -> purge(c, userId, cutoff) }
+
+    private fun purge(c: Connection, userId: String, cutoff: Long): Int {
+        val all = changesSince(c, userId, 0)
+        val keep = all.withoutTombstonesBefore(cutoff)
+        fun <T> drop(k: Kind<T>, before: List<T>, after: List<T>): Int {
+            val gone = before.map(k.id).toSet() - after.map(k.id).toSet()
+            gone.forEach { c.update("DELETE FROM records WHERE user_id = ? AND kind = ? AND id = ?", userId, k.name, it) }
+            return gone.size
+        }
+        return drop(VEHICLES, all.vehicles, keep.vehicles) + drop(REFUELS, all.refuels, keep.refuels) +
+            drop(REMINDERS, all.reminders, keep.reminders) + drop(SERVICES, all.services, keep.services) +
+            drop(TIRE_SETS, all.tireSets, keep.tireSets) + drop(EXPENSES, all.expenses, keep.expenses) +
+            drop(TRIPS, all.trips, keep.trips)
+    }
+
+    /** Änderungen nach den Regeln aus `shared` übernehmen; liefert den neuen Stand des Änderungszählers. */
+    private fun apply(c: Connection, userId: String, ch: SyncData): Long {
         // Konto sperren: Abgleiche desselben Kontos laufen nacheinander, der Zähler bleibt eindeutig
         var seq = c.query("SELECT seq FROM users WHERE id = ? FOR UPDATE", userId) { it.next(); it.getLong(1) }
+        val start = seq
         fun save(kind: String, id: String, updatedAt: Long, data: String) {
             seq++
             val n = c.update("UPDATE records SET updated_at = ?, seq = ?, data = ? WHERE user_id = ? AND kind = ? AND id = ?", updatedAt, seq, data, userId, kind, id)
@@ -43,11 +78,9 @@ class Records(private val db: Db) {
         }
         fun <T> merge(k: Kind<T>, incoming: List<T>) {
             if (incoming.isEmpty()) return
-            val stored = load(c, userId, k)
-            val (_, changed) = mergeRecords(stored, incoming, k.id, k.ts)
+            val (_, changed) = mergeRecords(load(c, userId, k), incoming, k.id, k.ts)
             changed.forEach { save(k.name, k.id(it), k.ts(it), json.encodeToString(k.serializer, it)) }
         }
-        val ch = req.changes
         if (ch.vehicles.isNotEmpty()) {
             // Fahrzeuge in Teilen (Steckbrief, Dokumente, Fotos …) zusammenführen – wie in der App
             runBlocking {
@@ -68,8 +101,8 @@ class Records(private val db: Db) {
             }
             if (ch.templatesUpdatedAt > storedTs) save(TEMPLATES, TEMPLATES, ch.templatesUpdatedAt, json.encodeToString(templateList, ch.reminderTemplates))
         }
-        c.update("UPDATE users SET seq = ? WHERE id = ?", seq, userId)
-        SyncResponse(seq, changesSince(c, userId, req.since))
+        if (seq != start) c.update("UPDATE users SET seq = ? WHERE id = ?", seq, userId)
+        return seq
     }
 
     /** Gesamter Bestand eines Kontos (z. B. für die Weboberfläche). */

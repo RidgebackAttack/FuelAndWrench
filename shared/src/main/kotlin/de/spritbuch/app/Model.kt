@@ -316,6 +316,12 @@ data class Trip(
     val driveMinutes: Long get() = (minutes - pauseMinutes).coerceAtLeast(0)
 }
 
+/**
+ * Aktueller Kilometerstand – überall dieselbe Rechnung: höchster bekannter Wert aus Startstand,
+ * eingetragenem Stand (auch aus Service-Einträgen übernommen), Tankvorgängen und OBD.
+ */
+fun Vehicle.odometer(maxRefuelKm: Int, obdKm: Int = 0): Int = maxOf(initialOdometer, manualOdometer, maxRefuelKm, obdKm)
+
 /** Ein Fahrzeugbild mit festem Ausschnitt für Miniatur und große Ansicht. */
 data class VehicleImage(val version: Long, val thumbPos: String = "0,0,1", val largePos: String = "0,0,1") {
     fun encode() = "$version|$thumbPos|$largePos"

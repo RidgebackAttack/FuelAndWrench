@@ -1,0 +1,128 @@
+package de.spritbuch.garage
+
+import de.spritbuch.app.Reminder
+import de.spritbuch.app.Stats
+import de.spritbuch.app.SyncData
+import de.spritbuch.app.computeStats
+import de.spritbuch.app.odometer
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+
+/** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
+@Serializable
+data class ReminderView(val id: String, val title: String, val remainingKm: Int?, val remainingDays: Int?, val overdue: Boolean, val warn: Boolean)
+
+/** Kennzahlen eines Fahrzeugs: Verbrauch nach Voll-zu-voll, Kilometerstand, Erinnerungen. */
+@Serializable
+data class VehicleSummary(val odometer: Int, val stats: Stats, val reminders: List<ReminderView>)
+
+@Serializable
+data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long)
+
+/** Alles, was die Weboberfläche beim Öffnen braucht. */
+@Serializable
+data class WebState(
+    val user: String,
+    val admin: Boolean,
+    val data: SyncData,
+    val summaries: Map<String, VehicleSummary>,
+    val devices: List<DeviceView>,
+    val nextcloud: NextcloudStatus?,
+)
+
+@Serializable
+data class NextcloudForm(val url: String, val username: String, val password: String, val e2ePassword: String = "")
+
+@Serializable
+data class NewDevice(val name: String)
+
+@Serializable
+data class NewDeviceResult(val device: DeviceView, val token: String)
+
+@Serializable
+data class Message(val ok: Boolean, val message: String)
+
+/** JSON-Schnittstelle der Weboberfläche (angemeldet im Browser). */
+fun Route.webApi(g: Garage) = route("/api/web") {
+    get("/state") {
+        val u = call.webUser(g)
+        call.respond(withContext(Dispatchers.IO) { state(g, u) })
+    }
+
+    post("/nextcloud") {
+        val u = call.webUser(g)
+        val f = call.receive<NextcloudForm>()
+        require(f.url.startsWith("https://") || f.url.startsWith("http://")) { "Die Adresse muss mit https:// beginnen." }
+        require(f.username.isNotBlank() && f.password.isNotBlank()) { "Benutzername und App-Passwort fehlen." }
+        val old = withContext(Dispatchers.IO) { g.nextcloudLinks.get(u.id) }
+        val link = NextcloudLink(
+            u.id, f.url.trim(), f.username.trim(),
+            // Leeres Feld beim Ändern: bisheriges Passwort behalten
+            f.password.takeIf { it != KEEP } ?: old?.password.orEmpty(),
+            (f.e2ePassword.takeIf { it != KEEP } ?: old?.e2ePassword)?.ifEmpty { null },
+        )
+        val (ok, msg) = withContext(Dispatchers.IO) {
+            g.nextcloudLinks.save(link)
+            g.nextcloud.run(u.id)
+        }
+        call.respond(Message(ok, msg))
+    }
+    post("/nextcloud/sync") {
+        val u = call.webUser(g)
+        val (ok, msg) = withContext(Dispatchers.IO) { g.nextcloud.run(u.id) }
+        call.respond(Message(ok, msg))
+    }
+    delete("/nextcloud") {
+        val u = call.webUser(g)
+        withContext(Dispatchers.IO) { g.nextcloudLinks.remove(u.id) }
+        call.respond(Message(true, "Nextcloud-Abgleich entfernt. Die Daten bleiben in Garage und in Nextcloud."))
+    }
+
+    post("/devices") {
+        val u = call.webUser(g)
+        val name = call.receive<NewDevice>().name
+        val (d, token) = withContext(Dispatchers.IO) { g.users.addDevice(u.id, name) }
+        call.respond(NewDeviceResult(d.view(), token))
+    }
+    delete("/devices/{id}") {
+        val u = call.webUser(g)
+        val ok = withContext(Dispatchers.IO) { g.users.removeDevice(u.id, call.parameters["id"].orEmpty()) }
+        call.respond(if (ok) HttpStatusCode.OK else HttpStatusCode.NotFound, Message(ok, if (ok) "Gerät entfernt." else "Gerät nicht gefunden."))
+    }
+}
+
+/** Platzhalter für „Passwort unverändert lassen“ aus dem Formular. */
+const val KEEP = "\u0000keep"
+
+private fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
+
+fun state(g: Garage, u: User): WebState {
+    val data = g.records.all(u.id)
+    val now = System.currentTimeMillis()
+    val summaries = data.vehicles.filter { !it.deleted }.associate { v ->
+        val refuels = data.refuels.filter { it.vehicleId == v.id && !it.deleted }
+        val odo = v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0)
+        val reminders = data.reminders.filter { it.vehicleId == v.id && !it.deleted }
+            .map { it to it.state(odo, now) }
+            .sortedBy { it.second.urgency }
+            .map { (r: Reminder, s) -> ReminderView(r.id, r.title, s.remainingKm, s.remainingDays, s.overdue, s.warn) }
+        v.id to VehicleSummary(odo, computeStats(refuels, v.batteryCapacity), reminders)
+    }
+    return WebState(
+        user = u.name,
+        admin = u.admin,
+        data = data,
+        summaries = summaries,
+        devices = g.users.devices(u.id).map { it.view() },
+        nextcloud = g.nextcloudLinks.status(u.id),
+    )
+}

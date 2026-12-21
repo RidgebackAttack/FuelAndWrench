@@ -5,6 +5,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.bearer
@@ -32,6 +33,7 @@ import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import io.ktor.serialization.kotlinx.json.json
+import de.spritbuch.app.isEmpty
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -54,6 +56,8 @@ class Garage(val cfg: Config, val db: Db) {
     val records = Records(db)
     val throttle = LoginThrottle()
     val oidc = cfg.oidc?.let { Oidc(it, cfg.publicUrl + "/auth/callback") }
+    val nextcloudLinks = NextcloudLinks(db)
+    val nextcloud = NextcloudSync(nextcloudLinks, records)
     /** Schlüssel für die Sitzungs-Cookies; liegt in der Datenbank, damit Anmeldungen einen Neustart überstehen. */
     val sessionKey: ByteArray = Totp.unbase32(db.setting("session_key") { Totp.base32(randomBytes(32)) })
 }
@@ -155,24 +159,11 @@ fun Application.garage(g: Garage) {
             call.respondRedirect("/login")
         }
 
-        // ---- Weboberfläche (angemeldet) ----
+        // ---- Weboberfläche (angemeldet): Seite im Browser, Daten über /api/web ----
+        staticResources("/static", "web")
         authenticate("web") {
-            get("/") {
-                val u = call.webUser(g)
-                val data = withContext(Dispatchers.IO) { g.records.all(u.id) }
-                call.respondHtml(Pages.home(u, data, g.users.devices(u.id), newToken = null))
-            }
-            post("/devices") {
-                val u = call.webUser(g)
-                val (_, token) = withContext(Dispatchers.IO) { g.users.addDevice(u.id, call.receiveParameters()["name"].orEmpty()) }
-                val data = withContext(Dispatchers.IO) { g.records.all(u.id) }
-                call.respondHtml(Pages.home(u, data, g.users.devices(u.id), newToken = token))
-            }
-            post("/devices/{id}/delete") {
-                val u = call.webUser(g)
-                withContext(Dispatchers.IO) { g.users.removeDevice(u.id, call.parameters["id"].orEmpty()) }
-                call.respondRedirect("/")
-            }
+            get("/") { call.respondText(INDEX_HTML, ContentType.Text.Html) }
+            webApi(g)
         }
 
         // ---- Schnittstelle für die App (Geräteschlüssel) ----
@@ -186,14 +177,19 @@ fun Application.garage(g: Garage) {
                 post("/sync") {
                     val d = call.principal<DevicePrincipal>()!!.device
                     val req = call.receive<SyncRequest>()
-                    call.respond(withContext(Dispatchers.IO) { g.records.sync(d.userId, req) })
+                    val resp = withContext(Dispatchers.IO) { g.records.sync(d.userId, req) }
+                    if (!req.changes.isEmpty()) g.nextcloud.changed(d.userId)
+                    call.respond(resp)
                 }
             }
         }
     }
 }
 
-private suspend fun ApplicationCall.webUser(g: Garage): User =
+/** Startseite der Weboberfläche (lädt /static/app.js). */
+private val INDEX_HTML: String by lazy { Garage::class.java.getResource("/web/index.html")!!.readText() }
+
+suspend fun ApplicationCall.webUser(g: Garage): User =
     withContext(Dispatchers.IO) { g.users.byId(principal<WebSession>()!!.userId)!! }
 
 private suspend fun ApplicationCall.respondHtml(html: String) = respondText(html, ContentType.Text.Html)

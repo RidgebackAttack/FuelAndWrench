@@ -3,6 +3,7 @@ package de.spritbuch.garage
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncData
 import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -10,6 +11,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
+import io.ktor.http.parameters
 import io.ktor.server.testing.testApplication
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,5 +52,19 @@ class ApiTest {
         assertEquals(HttpStatusCode.OK, login.status)
         assertTrue("Anmelden" in login.bodyAsText())
         assertEquals("ok", client.get("/health").bodyAsText())
+        assertEquals(HttpStatusCode.OK, client.get("/static/app.js").status)
+    }
+
+    @Test
+    fun webStateAfterLocalLogin() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("martin")
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        web.submitForm("/auth/local", parameters { append("name", "martin"); append("password", c.password); append("code", code) })
+        val st = web.get("/api/web/state")
+        assertEquals(HttpStatusCode.OK, st.status)
+        assertTrue("\"user\":\"martin\"" in st.bodyAsText())
+        assertTrue("<script src=\"/static/app.js\">" in web.get("/").bodyAsText())
     }
 }

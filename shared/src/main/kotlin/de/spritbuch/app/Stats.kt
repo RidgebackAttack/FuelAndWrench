@@ -1,7 +1,10 @@
 package de.spritbuch.app
 
+import kotlinx.serialization.Serializable
+
 // Verbrauch und Kosten – gemeinsam für App und Garage.
 
+@Serializable
 data class Stats(
     val avg: Double?,
     val last: Double?,
