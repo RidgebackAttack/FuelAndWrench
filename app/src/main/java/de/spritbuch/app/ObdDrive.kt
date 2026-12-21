@@ -41,10 +41,16 @@ class ObdSession(private val elm: Elm327, private val bike: Boolean, var method:
     /** Erkanntes OBD-Protokoll (ATDPN), damit nach dem BMW-Modus nicht jedes Mal neu gesucht wird. */
     private var proto = ""
 
+    /** Letzte Antwort auf die Drehzahl-Abfrage – fürs Protokoll, wenn der Motor nicht erkannt wird. */
+    var lastRaw = ""
+        private set
+
     private suspend fun init() {
         if (mode.isNotEmpty()) return
         elm.cmd("ATZ", 3000)
         for (c in listOf("ATE0", "ATL0", "ATS0", "ATH0")) elm.cmd(c)
+        // Verfahren immer ausdrücklich setzen – nach dem Zurücksetzen gilt sonst, was der Adapter zuletzt gespeichert hat
+        elm.cmd(if (proto.isEmpty()) "ATSP0" else "ATSP$proto")
         mode = "std"
     }
 
@@ -52,7 +58,7 @@ class ObdSession(private val elm: Elm327, private val bike: Boolean, var method:
     suspend fun rpm(): Int? {
         init()
         standard()
-        val r = elm.cmd("010C", if (proto.isEmpty()) 8000 else 1500)
+        val r = elm.cmd("010C", if (proto.isEmpty()) 8000 else 1500).also { lastRaw = it.replace("\r", " ").trim() }
         val rpm = ObdParse.mode01(r, 0x0C)?.let { ObdParse.rpm(it) }
         if (rpm != null && proto.isEmpty()) proto = elm.cmd("ATDPN").trim().takeLast(1).takeIf { it.isNotBlank() && it != "0" } ?: ""
         return rpm
@@ -327,6 +333,8 @@ class ObdDriveService : Service() {
         var engine = false
         var lastKmAt = 0L
         var fails = 0
+        var silentSince = android.os.SystemClock.elapsedRealtime()
+        var renewals = 0
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
         while (scope.isActive) {
             // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
@@ -339,6 +347,16 @@ class ObdDriveService : Service() {
                 }.getOrNull()
             }
             if (rpm != null) fails = 0
+            // Lange keine Drehzahl, obwohl verbunden: Adapter neu einrichten (verhakter Zustand, falsches Verfahren)
+            val nowMs = android.os.SystemClock.elapsedRealtime()
+            if (rpm != null || engine) silentSince = nowMs
+            else if (nowMs - silentSince >= RENEW_MS) {
+                lock.withLock {
+                    if (renewals++ < 3) DebugLog.info("Festeinbau: keine Drehzahl seit ${RENEW_MS / 1000} s (${session?.lastRaw ?: "keine Verbindung"}) – Adapter neu eingerichtet")
+                    session?.close(); session = null
+                }
+                silentSince = nowMs
+            }
             val on = (rpm ?: 0) > 0
             if (on && !engine) {
                 engine = true
@@ -608,6 +626,8 @@ class ObdDriveService : Service() {
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
         private const val PAUSE_POLL_MS = 2_000L
+        /** So lange ohne Drehzahl, dann wird die Verbindung zum Adapter neu eingerichtet. */
+        private const val RENEW_MS = 60_000L
 
         @Volatile private var running: ObdDriveService? = null
 

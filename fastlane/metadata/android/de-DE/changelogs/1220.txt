@@ -1,0 +1,1 @@
+• Festeinbau: Motorstart wird zuverlässig erkannt – der Adapter wird immer ausdrücklich eingestellt und nach einer Minute ohne Drehzahl neu eingerichtet

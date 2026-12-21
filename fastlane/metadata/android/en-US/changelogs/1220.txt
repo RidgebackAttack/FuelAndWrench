@@ -1,0 +1,1 @@
+• Fixed installation: engine start is detected reliably – the adapter is always set explicitly and re-initialised after a minute without RPM
