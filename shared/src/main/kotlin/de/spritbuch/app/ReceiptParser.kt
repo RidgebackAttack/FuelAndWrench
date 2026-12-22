@@ -77,13 +77,16 @@ object ReceiptParser {
         else t.map { c -> when (c) { 'O', 'o' -> '0'; 'I' -> '1'; 'S' -> '5'; 'B' -> '8'; else -> c } }.joinToString("")
     }
 
+    /** Die Einheit „l“ erkennt die Texterkennung oft als „|“ oder „I“: „40,00 |“ und „EUR/I“. */
+    private fun liters(raw: String) = raw.replace(Regex("""(?<=\d)[ \t]*\|(?=\s|$)"""), " l").replace(Regex("""/\s?[I|](?![\p{L}\d])"""), "/l")
+
     fun parse(
         raw: String,
         nowYear: Int = Calendar.getInstance().get(Calendar.YEAR),
         /** Vom Nutzer schon verwendete Betreiber (z. B. kleine freie Tankstellen). */
         ownStations: List<String> = emptyList(),
     ): ReceiptData {
-        val text = cleanDigits(raw)
+        val text = cleanDigits(liters(raw))
         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
         // Ladequittung: Energie in kWh und Preis pro kWh

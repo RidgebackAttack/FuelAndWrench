@@ -58,6 +58,25 @@ vorhandene Einträge sind markiert und nicht ausgewählt. Der letzte Import läs
 Aus dem Kontoauszug sucht Garage Abbuchungen heraus, die nach Fahrzeug aussehen, und gleicht sie mit dem Bestand ab. Der
 Auszug wird nur im Speicher gelesen; gespeichert werden allein die übernommenen Einträge.
 
+Fahrten kommen als GPX-Datei mit Uhrzeiten dazu (z. B. aus Dawarich). Kilometerstände schlägt Garage aus den Nachbarfahrten vor,
+Orte aus den eigenen Fahrten; ein Kartendienst wird dafür nicht gefragt.
+
+## Fahrzeuge, Steckbrief und Dokumente
+
+Anlegen, bearbeiten, archivieren und löschen; Fotos mit eigenem Ausschnitt für große Ansicht und Miniatur; Steckbrief mit
+Abschnitten zum Verschieben; Dokumente als Fotos oder PDF.
+
+## Betankungen: Bon und Wechselkurs
+
+- **Bon lesen:** Das Foto geht nur an den eigenen Server, wird mit Tesseract gelesen und nicht gespeichert (im Image enthalten).
+- **Wechselkurs:** Bei fremder Währung holt Garage den Referenzkurs von `data-api.ecb.europa.eu`. Übertragen werden nur Währung
+  und Tag. Ohne Verbindung nach außen trägt man den Kurs von Hand ein.
+
+## Datensicherung
+
+Unter „Einstellungen“ als ZIP, im selben Format wie in der App und in beide Richtungen austauschbar. Beim Wiederherstellen gewinnt
+je Eintrag die neuere Fassung. Hochgeladen wird in Stücken von 8 MB, `client_max_body_size` muss also mindestens so groß sein.
+
 ## Reifen, Service und Erinnerungen
 
 Radsätze anlegen, montieren, einlagern, Profil messen, Reifen erneuern und Achsen tauschen; Erinnerungen anlegen und abhaken;

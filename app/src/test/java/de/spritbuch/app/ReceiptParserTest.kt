@@ -123,4 +123,10 @@ class ReceiptParserTest {
         assertEquals("Premium-Diesel", ReceiptParser.fuelType("V-Power Diesel"))
         assertEquals("Diesel", ReceiptParser.fuelType("Diesel"))
     }
+
+    @Test fun literReadAsBarOrCapitalI() {
+        val r = ReceiptParser.parse("Diesel\n40,00 |\n1,629 EUR/I\nSumme 65,16 EUR")
+        assertEquals(40.0, r.amount!!, 1e-9)
+        assertEquals(1.629, r.pricePerUnit!!, 1e-9)
+    }
 }

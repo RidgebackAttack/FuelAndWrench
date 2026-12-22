@@ -122,13 +122,14 @@ function renderSidebar() {
     const exp = open.has(v.id);
     const bike = v.vehicleType === 'Motorrad';
     const photo = photos(v)[0];
-    const thumb = photo ? `<img class="thumb" src="${fileUrl('photos', photo.name)}" alt="">` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
+    const thumb = photo ? `<span class="thumb"><img src="${fileUrl('photos', photo.name)}" alt="" style="${posStyle(photo.thumb)}"></span>` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
     return `<button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
         <span class="chev">${svg(ICON.chev, 14)}</span>${thumb}
         <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
       <div class="cats" ${exp ? '' : 'hidden'}>${CATS.map(([k, t]) =>
         `<a class="cat${route.v === v.id && route.view === k ? ' on' : ''}" href="${href(v.id, k)}">${t}</a>`).join('')}</div>`;
-  }).join('') || '<p class="muted" style="padding:0 8px">Noch keine Fahrzeuge.</p>';
+  }).join('') + '<button type="button" class="cat add-veh" id="newVehicle">+ Fahrzeug</button>';
+  document.getElementById('newVehicle').addEventListener('click', () => openVehicle());
   document.getElementById('navBottom').innerHTML = globals().map(([k, t, ic]) =>
     `<a class="cat${!route.v && route.view === k ? ' on' : ''}" href="${href(null, k)}">${svg(ic, 16)} ${t}</a>`).join('') +
     `<div class="who"><span>${esc(S.user)}</span><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>`;
@@ -178,7 +179,7 @@ function viewSpecs(v) {
   const groups = S.summaries[v.id].specs.map(g => specCard(g.title || 'Weitere Angaben', SPEC_ICON[g.kind] || SPEC_ICON.other,
     g.fields.map(f => f.heading ? `<div class="spec-sub">${esc(f.value)}</div>` : specRow(f.name, f.value)).join('') || '<p class="muted">Noch leer.</p>')).join('');
   return `<div class="cards">${specCard('Grunddaten', v.vehicleType === 'Motorrad' ? ICON.bike : ICON.car, basics)}${groups}</div>` +
-    (groups ? '' : '<p class="muted">Weitere Angaben tragen Sie in der App unter „Steckbrief“ ein.</p>');
+    (groups ? '' : '<p class="muted">Ölsorte, Reifendruck, Teilenummern, FIN: Über „Bearbeiten“ steht alles griffbereit, Antippen kopiert.</p>');
 }
 function bindSpecs() {
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
@@ -273,7 +274,7 @@ function viewDocs(v) {
   if (!docs.length) return '<div class="card"><span class="muted">Keine Dokumente.</span></div>';
   const missing = docs.some(d => d.pages.some(p => !p.available));
   return (missing ? '<div class="note">Einige Dateien sind noch nicht in Garage angekommen. Gleichen Sie bitte das Gerät ab, auf dem das Dokument aufgenommen wurde.</div>' : '') +
-    `<div class="cards">${docs.map(d => `<section class="card"><h3><span class="ic">${svg(SPEC_ICON.doc, 20)}</span><span>${esc(d.title)}${d.date ? `<br><span class="muted" style="font-weight:400">${date(d.date)}</span>` : ''}</span></h3>
+    `<div class="cards">${docs.map((d, n) => `<section class="card"><h3><span class="ic">${svg(SPEC_ICON.doc, 20)}</span><span>${esc(d.title)}${d.date ? `<br><span class="muted" style="font-weight:400">${date(d.date)}</span>` : ''}</span><button type="button" class="link" data-doc="${n}">Bearbeiten</button></h3>
       <div class="pages">${d.pages.map((p, i) => page(p, i, d.pages.length)).join('') || '<span class="muted">Keine Datei hinterlegt.</span>'}</div></section>`).join('')}</div>`;
 }
 
@@ -335,6 +336,10 @@ function viewSettings() {
       <form id="devForm" class="actions"><input name="name" required placeholder="Name, z. B. Headunit" style="flex:1;max-width:280px"><button class="btn">+ Gerät</button></form>
       <div id="devToken" aria-live="polite"></div>
     </div>
+    <h2>Datensicherung</h2>
+    <div class="card"><p class="muted">Alle Fahrzeuge, Einträge, Fotos, Belege und Strecken in einer ZIP-Datei. Es ist dasselbe Format wie in der App: Sicherungen lassen sich in beide Richtungen einspielen.
+      Beim Wiederherstellen gewinnt je Eintrag die neuere Fassung, es geht also nichts Neueres verloren.</p>
+      <div class="actions"><a class="btn" href="/api/web/backup" download>Sicherung herunterladen</a><label class="btn">Wiederherstellen …<input type="file" id="restore" accept=".zip" class="hidden-input"></label></div><p id="restoreMsg" aria-live="polite"></p></div>
     <h2>Konto</h2>
     <div class="card"><div class="row"><span class="muted">Angemeldet als</span><span>${esc(S.user)}${S.admin ? ' <span class="pill">Verwalter</span>' : ''}</span></div></div>`;
 }
@@ -383,6 +388,7 @@ function bindSettings() {
     try { const r = await api('/api/web/nextcloud', { method: 'DELETE' }); await reload(); msg(r.message, true); }
     catch (err) { msg(err.message, false); }
   });
+  document.getElementById('restore').addEventListener('change', e => e.target.files[0] && restoreBackup(e.target.files[0]));
   const df = document.getElementById('devForm');
   df?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -396,6 +402,21 @@ function bindSettings() {
     try { await api('/api/web/devices/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }); await reload(); }
     catch (err) { alertInline(err.message); }
   }));
+}
+
+/** In Stücken hochladen: So passt auch eine große Sicherung durch den Reverse Proxy. */
+async function restoreBackup(file) {
+  const PART = 8 * 1024 * 1024, msg = (t, cls) => { const m = document.getElementById('restoreMsg'); if (m) { m.className = cls; m.textContent = t; } };
+  try {
+    for (let at = 0; at === 0 || at < file.size; at += PART) {
+      msg(`Wird hochgeladen … ${nf(100 * at / Math.max(1, file.size))} %`, '');
+      await api('/api/web/backup/part/' + at, { method: 'POST', body: file.slice(at, at + PART), headers: BINARY });
+    }
+    msg('Wird eingelesen …', '');
+    const r = await post('/api/web/backup/restore');
+    await reload();
+    msg(r.message, 'ok');
+  } catch (err) { msg(err.message, 'err'); }
 }
 
 /** Ordnerauswahl wie in der App: hinein, zurück, neuen Ordner anlegen, übernehmen. */
@@ -483,7 +504,7 @@ async function showPhoto(box, p) {
   const img = new Image();
   img.alt = '';
   img.src = fileUrl('photos', p.name);
-  img.style.objectPosition = `${p.x}% ${p.y}%`;
+  img.style.cssText = posStyle(p.large);
   try { await img.decode(); } catch { if (!first) clear(); return; }
   if (box.dataset.shown !== wanted) return;   // inzwischen weitergeklickt
   box.append(img);
@@ -503,12 +524,15 @@ function render() {
     const home = route.view === 'uebersicht';
     const kind = home ? 'refuel' : Object.keys(FORMS).find(k => FORMS[k].view === route.view);
     const change = route.view === 'reifen' && of(S.data.tireSets, v.id).length ? '<button class="btn soft" data-tire="change">Radwechsel</button>' : '';
-    const add = change + (kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].title}</button>` : '');
+    const special = { uebersicht: ['vehicle', 'Bearbeiten', 'soft'], steckbrief: ['specs', 'Bearbeiten', 'primary'], dokumente: ['document', '+ Dokument', 'primary'] }[route.view];
+    const add = change + (special ? `<button class="btn ${special[2]}" data-open="${special[0]}">${special[1]}</button>` : '') + (kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].title}</button>` : '');
     renderHero(c, v, exportButton() + add);
     document.getElementById('view').innerHTML = VIEWS[route.view](v);
     if (home) bindOverview();
     if (route.view === 'steckbrief') bindSpecs();
     if (route.view === 'reifen') bindTires(v);
+    if (route.view === 'dokumente') bindDocs(v);
+    document.querySelector('[data-open]')?.addEventListener('click', e => ({ vehicle: () => openVehicle(v.id), specs: () => editSpecs(v), document: () => editDocument(v) })[e.currentTarget.dataset.open]());
   } else {
     const g = globals().find(x => x[0] === route.view) || globals().at(-1);
     const buttons = { auswertung: exportButton(), benutzer: '<button class="btn primary" id="newUser">+ Benutzer</button>' }[g[0]];

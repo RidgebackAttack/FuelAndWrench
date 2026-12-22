@@ -7,18 +7,20 @@ const IMPORT_KINDS = { betankungen: 'Betankungen', kosten: 'Kosten', service: 'S
 let imp = null;
 
 function viewImport() {
-  if (!vehicles().length) return '<div class="card"><p class="muted">Legen Sie zuerst in der App ein Fahrzeug an.</p></div>';
+  if (!vehicles().length) return '<div class="card"><p class="muted">Legen Sie zuerst ein Fahrzeug an.</p></div>';
   if (imp?.done) return `<div class="card done"><p><b>${esc(imp.done)}</b></p><div class="actions">
       ${imp.undone ? '' : '<button class="btn" id="impUndo">Rückgängig machen</button>'}<button class="btn primary" id="impNew">Weitere Datei</button></div><p class="err" id="impErr"></p></div>`;
-  if (!imp) return `<label class="drop" id="drop"><input type="file" id="impFile" accept=".csv,.txt,.tsv,.xml,.sta,.mt940,.940">
+  if (!imp) return `<label class="drop" id="drop"><input type="file" id="impFile" accept=".csv,.txt,.tsv,.xml,.sta,.mt940,.940,.gpx">
       ${svg('M12 15V3m0 0L8 7m4-4l4 4M4 14v7h16v-7', 34)}<b>Datei hierher ziehen oder auswählen</b>
       <span class="muted">Bevor etwas gespeichert wird, sehen Sie jede Zeile.</span></label>
     <div class="cards">
       ${[['Betankungen', 'CSV von Spritmonitor und anderen Tank-Apps.'],
         ['Kosten', 'Kostenexport von Spritmonitor oder eine eigene Tabelle mit Datum, Kostenart und Betrag.'],
         ['Service', 'Tabelle mit Datum und Titel; dazu, wenn vorhanden, Kilometerstand, Kategorie, Kosten, Werkstatt und Notiz.'],
-        ['Kontoauszug', 'CSV, CAMT oder MT940 von Bank oder Banking-Programm. Garage sucht heraus, was zum Fahrzeug gehört, und sagt, was noch fehlt. Der Auszug selbst wird nicht gespeichert.']]
+        ['Kontoauszug', 'CSV, CAMT oder MT940 von Bank oder Banking-Programm. Garage sucht heraus, was zum Fahrzeug gehört, und sagt, was noch fehlt. Der Auszug selbst wird nicht gespeichert.'],
+        ['Fahrten', 'GPX-Datei mit Uhrzeiten, z. B. aus Dawarich. An längeren Pausen teilt Garage sie in einzelne Fahrten.']]
       .map(([t, d]) => `<section class="card"><h3>${t}</h3><p class="muted">${d}</p></section>`).join('')}</div>`;
+  if (imp.gpx) return viewGpx();
   const p = imp.preview;
   return `<div class="card"><div class="imp-head">
       <div><span class="muted">Datei</span><b>${esc(imp.name)}</b></div>
@@ -49,7 +51,7 @@ function targetSelect(x, i) {
   const group = (kind, title, cats) => `<optgroup label="${title}">${[...new Set([...cats, ...(x.target.startsWith(kind + ':') ? [x.target.slice(kind.length + 1)] : [])])]
     .map(c => `<option value="${kind}:${esc(c)}" ${x.target === `${kind}:${c}` ? 'selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`;
   return `<select data-target="${i}" aria-label="Zuordnung">${imp.preview.kind === 'konto' || !x.target ? `<option value="">nicht zugeordnet</option>` : ''}
-    ${incomplete(x) || x.wasFuel ? `<option value="refuel" ${isFuel(x) ? 'selected' : ''}>Betankung</option>` : ''}${group('expense', 'Kosten', EXPENSE_CATS)}${group('service', 'Service', SERVICE_CATS)}</select>`;
+    ${incomplete(x) || x.wasFuel ? `<option value="refuel" ${isFuel(x) ? 'selected' : ''}>Betankung</option>` : ''}${group('expense', 'Kosten', S.options.expenseCategories)}${group('service', 'Service', S.options.serviceCategories)}</select>`;
 }
 function importTable(p) {
   const bank = p.kind === 'konto', shown = p.items.map((x, i) => [x, i]).filter(([x]) => !bank || imp.all || x.target || x.touched);
@@ -98,6 +100,7 @@ function openImportFile(file) {
   if (!file) return;
   const start = data => {
     imp = { name: file.name, data, kind: '', vehicle: store.get('imp.veh') && vehicle(store.get('imp.veh')) ? store.get('imp.veh') : vehicles()[0].id, codes: {}, rates: {}, checked: new Set(), preview: null, all: false };
+    if (/\.gpx$/i.test(file.name)) { Object.assign(imp, { gpx: true, gap: 10 }); return loadGpx(); }
     loadPreview();
   };
   const r = new FileReader();
@@ -121,6 +124,7 @@ function bindImport() {
   on('impUndo', 'click', async () => {
     try { const r = await post('/api/web/import/undo'); imp.done = r.message; imp.undone = true; await reload(); } catch (e) { fail(e); }
   });
+  if (imp?.gpx) return bindGpx();
   on('impKind', 'change', e => { imp.kind = e.target.value; loadPreview(); });
   on('impVehicle', 'change', e => { imp.vehicle = e.target.value; store.set('imp.veh', imp.vehicle); loadPreview(); });
   each('[data-code]', 'change', x => { (imp.codes[x.dataset.code] ||= {})[x.dataset.raw] = x.value; loadPreview(true); });

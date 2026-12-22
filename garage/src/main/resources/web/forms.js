@@ -11,7 +11,7 @@ const plain = (x, digits) => x == null || x === 0 || isNaN(x) ? '' : nf(x, digit
 
 /**
  * Feld eines Formulars. type: text, area, int, dec, date, datetime, bool, select, combo (mit Vorschlägen), multi, set (Radsatz),
- * tread (Profiltiefe), files (Belege), note (nur Hinweis, mit plain ohne Signalfarbe). Weitere Angaben: req (Pflicht), opts (Auswahl), wide (ganze Breite),
+ * tread (Profiltiefe), files (Belege), custom (eigene Eingabe: mount(Feld, Dialog) liefert eine Funktion für den Wert), note (nur Hinweis, mit plain ohne Signalfarbe). Weitere Angaben: req (Pflicht), opts (Auswahl), wide (ganze Breite),
  * digits, empty (Wert eines leeren Zahlenfelds, sonst 0), hint, show(Werte) = nur dann sichtbar.
  * label und hint dürfen von den Werten abhängen.
  */
@@ -39,6 +39,7 @@ function control(f, val, v) {
     case 'tread': return `<div class="tread-in">${treadKeys(v).map(k => `<fieldset><legend>${TREAD_NAMES[k]}</legend>${f.cols.map(([i, t]) =>
       `<label>${t ? `<span class="muted">${t}</span>` : ''}<span class="unit"><input data-tread="${k}" data-i="${i}" inputmode="decimal" aria-label="${TREAD_NAMES[k]} ${t}" value="${plain(val?.[k]?.[i], 1)}"><i>mm</i></span></label>`).join('')}</fieldset>`).join('')}</div>`;
     case 'files': return '<div class="uploads"></div>';
+    case 'custom': return '<div class="custom"></div>';
     default: return `<input ${n} value="${esc(val)}">`;
   }
 }
@@ -47,27 +48,28 @@ function control(f, val, v) {
  * Dialog mit [fields] zu den Werten [rec]. [save] bekommt die eingelesenen Werte und liefert ein Promise; danach schließt sich
  * der Dialog und die Ansicht lädt neu. [remove] zeigt „Löschen“, [changed](form, Feldname) reagiert auf Eingaben.
  */
-function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speichern', remove = null, removeNote = '', changed = null, check = null, done = null }) {
-  const wide = f => f.wide || ['bool', 'area', 'multi', 'tread', 'files', 'note'].includes(f.type);
+function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speichern', remove = null, removeNote = '', changed = null, check = null, done = null, wide: big = false }) {
+  const wide = f => f.wide || ['bool', 'area', 'multi', 'tread', 'files', 'custom', 'note'].includes(f.type);
   const text = (x, vals) => typeof x === 'function' ? x(vals) : x;
   const first = { ...rec };
   const block = f => {
     const head = `<span data-label="${f.key}">${text(f.label, first)}</span>`;
     const foot = (f.hint ? `<span class="hint" data-hint="${f.key}"></span>` : '') + `<span class="field-err" data-err="${f.key}"></span>`;
-    const tag = ['multi', 'tread', 'files'].includes(f.type) ? 'div' : 'label';
+    const tag = ['multi', 'tread', 'files', 'custom'].includes(f.type) ? 'div' : 'label';
     const body = f.type === 'note' ? '' : control(f, rec[f.key], v);
     return `<div class="${wide(f) ? 'wide' : ''} ${f.type === 'note' ? (f.plain ? 'box' : 'note') : 'fld'}" data-field="${f.key}">` +
       (f.type === 'bool' ? `<label class="check">${body} ${head}</label>${foot}` : f.type === 'note' ? head : `<${tag}>${head}${body}${foot}</${tag}>`) + '</div>';
   };
   const ov = document.createElement('div');
   ov.className = 'overlay';
-  ov.innerHTML = `<form class="dialog" novalidate><h2>${title}</h2>${intro ? `<p class="muted">${intro}</p>` : ''}
+  ov.innerHTML = `<form class="dialog${big ? ' broad' : ''}" novalidate><h2>${title}</h2>${intro ? `<p class="muted">${intro}</p>` : ''}
       <div class="grid">${fields.map(block).join('')}</div>
       <p class="err" id="formErr" aria-live="polite"></p>
       <div class="foot">${remove ? '<button type="button" class="btn danger" id="del">Löschen</button>' : ''}
         <div class="right"><button type="button" class="btn" id="cancel">Abbrechen</button><button class="btn primary">${submit}</button></div></div></form>`;
   document.body.appendChild(ov);
   const form = ov.querySelector('form');
+  if (v) form.dataset.vehicle = v.id;
   const el = k => form.elements[k];
   const errAt = k => form.querySelector(`[data-err="${k}"]`);
   const fail = t => { form.querySelector('#formErr').textContent = t; };
@@ -91,7 +93,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     for (const f of fields) {
       if (f.show) form.querySelector(`[data-field="${f.key}"]`).hidden = !f.show(vals);
       if (typeof f.label === 'function') form.querySelector(`[data-label="${f.key}"]`).innerHTML = f.label(vals);
-      if (f.hint) form.querySelector(`[data-hint="${f.key}"]`).textContent = text(f.hint, vals) || '';
+      if (f.hint) form.querySelector(`[data-hint="${f.key}"]`).textContent = (typeof f.hint === 'function' ? f.hint(vals, form) : f.hint) || '';
     }
   };
 
@@ -103,6 +105,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
       const err = t => { ok = false; errAt(f.key).textContent = t; };
       const number = s => { const n = parseNum(s); return s.trim() && (isNaN(n) || n < 0) ? NaN : n; };
       if (f.type === 'note' || f.type === 'files') continue;
+      if (f.type === 'custom') { const x = custom[f.key](); if (x !== undefined) out[f.key] = x; continue; }
       if (f.type === 'multi') { out[f.key] = [...form.querySelectorAll(`[data-multi="${f.key}"]:checked`)].map(x => x.value).join('|'); continue; }
       if (f.type === 'tread') {
         const m = { ...(rec[f.key] || {}) };
@@ -152,7 +155,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
   form.addEventListener('input', e => {
     const k = e.target.name || e.target.closest('[data-field]')?.dataset.field;
     if (errAt(k)) errAt(k).textContent = '';
-    changed?.(form, e.target.name, raw());
+    changed?.(form, e.target.name, raw(), refresh);
     refresh();
   });
   form.addEventListener('submit', e => {
@@ -167,22 +170,28 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     });
   });
   fields.filter(f => f.type === 'files').forEach(showFiles);
+  const custom = Object.fromEntries(fields.filter(f => f.type === 'custom').map(f => [f.key, f.mount(form.querySelector(`[data-field="${f.key}"] .custom`),
+    { form, run, fail, refresh, changed: name => { changed?.(form, name, raw(), refresh); refresh(); } })]));
   refresh();
-  form.querySelector('input,select')?.focus();
+  [...form.querySelectorAll('input,select')].find(x => x.type !== 'file' && x.type !== 'range')?.focus();
 }
 
 /** Beleg hochladen: PDFs unverändert, Fotos wie in der App auf höchstens 2000 Punkte verkleinert und als JPEG. */
 async function uploadFile(file) {
-  let body = file;
-  if (file.type !== 'application/pdf') {
-    const img = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error(`„${file.name}“ lässt sich nicht als Bild lesen.`); });
-    const k = Math.min(1, 2000 / Math.max(img.width, img.height));
-    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    body = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  }
-  return (await api('/api/web/attachments', { method: 'POST', body, headers: { 'Content-Type': 'application/octet-stream' } })).name;
+  const body = file.type === 'application/pdf' ? file : await shrink(file, 2000);
+  return (await api('/api/web/attachments', { method: 'POST', body, headers: BINARY })).name;
 }
+const BINARY = { 'Content-Type': 'application/octet-stream' };
+/** Bild aufrecht (nach den Angaben der Kamera) öffnen. */
+const openImage = file => createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error(`„${file.name}“ lässt sich nicht als Bild lesen.`); });
+/** Ausschnitt [area] (Anteile, fehlt = ganzes Bild) als JPEG mit höchstens [side] Punkten Kantenlänge. */
+function toJpeg(img, side, area = { x: 0, y: 0, w: 1, h: 1 }) {
+  const w = img.width * area.w, h = img.height * area.h, k = Math.min(1, side / Math.max(w, h));
+  const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) });
+  c.getContext('2d').drawImage(img, img.width * area.x, img.height * area.y, w, h, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+}
+const shrink = async (file, side) => toJpeg(await openImage(file), side);
 
 // ---------------- Einträge ----------------
 const ELECTRIC = 'Strom';
@@ -201,17 +210,19 @@ const perUnit = v => v.consumptionFormat === 'perUnit';
 const FORMS = {
   refuel: {
     list: 'refuels', view: 'betankungen', title: 'Betankung',
-    fields: v => {
+    fields: (v, isNew) => {
       const charge = x => x.fuelType === ELECTRIC, unit = x => amountUnit(v, x.fuelType), cur = x => esc(x.payCurrency || v.currency || '€');
       const own = S.data.refuels.map(r => r.stationBrand).filter(Boolean), used = [...new Set(own)].sort((a, b) => own.filter(x => x === b).length - own.filter(x => x === a).length);
       return [
+        ...(isNew && S.ocr ? [receiptField(v)] : []),
         field('timestamp', 'Datum', 'datetime', { req: true }), field('odometer', `Kilometerstand (${dist(v)})`, 'int', { req: true }),
         field('fuelType', 'Kraftstoff', 'select', { req: true, opts: [...S.summaries[v.id].fuels, ...(v.driveType === 'Plug-in-Hybrid' ? [ELECTRIC] : [])] }),
         field('amount', x => `${charge(x) ? 'Energie' : 'Menge'} (${unit(x)})`, 'dec', { req: true }),
         field('ppu', x => `Preis je ${unit(x)} (${cur(x)})`, 'dec', { digits: 3 }), field('totalPrice', x => `Betrag (${cur(x)})`, 'dec', { req: true }),
         field('payCurrency', 'Bezahlt in', 'select', { opts: S.options.currencies.filter(c => c !== currencyCode(v)), texts: { '': currencyCode(v) } }),
         field('fxRate', x => `Kurs: ${cur(x)} je 1 ${esc(v.currency || '€')}`, 'dec', { digits: 4, empty: null, show: x => !!x.payCurrency,
-          hint: x => { const t = parseNum(x.totalPrice), r = parseNum(x.fxRate); return t && r ? `= ${nf(t / r, 2)} ${v.currency || '€'}` : 'z. B. 7,46 für dänische Kronen'; } }),
+          
+          hint: (x, form) => { const t = parseNum(x.totalPrice), r = parseNum(x.fxRate); return [t && r && `= ${nf(t / r, 2)} ${v.currency || '€'}`, form?.dataset.rateInfo].filter(Boolean).join(' · '); } }),
         field('fullTank', x => charge(x) ? 'Bis zum Ladeziel geladen' : 'Vollgetankt', 'bool'),
         field('missedPrevious', x => charge(x) ? 'Vorheriges Laden nicht erfasst' : 'Vorherige Betankung nicht erfasst', 'bool'),
         field('chargeLocation', 'Ladeort', 'select', { opts: S.options.chargeLocations, show: charge }),
@@ -241,7 +252,10 @@ const FORMS = {
         chargeLocation: charge ? r.chargeLocation || '' : '', socStart: charge ? pct(r.socStart) : null, socEnd: charge ? pct(r.socEnd) : null };
     },
     check: r => r.payCurrency && !r.fxRate ? { fxRate: 'Bitte den Kurs eintragen' } : {},
-    changed: (form, name, x) => {
+    changed: (form, name, x, refresh) => {
+      if (name === 'fxRate') Object.assign(form.dataset, { rate: 'hand', rateInfo: '' });
+      if (name === 'payCurrency' && form.dataset.rate === 'hand') form.dataset.rate = '';
+      if (name === 'payCurrency' || name === 'timestamp') loadRate(form, vehicle(form.dataset.vehicle), refresh);
       const a = parseNum(x.amount), p = parseNum(x.ppu), t = parseNum(x.totalPrice);
       if (name === 'totalPrice' && a && t) form.elements.ppu.value = plain(t / a, 3);
       if ((name === 'ppu' || name === 'amount') && a && p) form.elements.totalPrice.value = plain(a * p, 2);
@@ -295,10 +309,11 @@ const FORMS = {
 
   trip: {
     list: 'trips', view: 'fahrtenbuch', title: 'Fahrt',
-    fields: v => [
+    fields: (v, isNew, id) => [
       field('startTime', 'Beginn', 'datetime', { req: true }), field('endTime', 'Ende', 'datetime', { req: true }),
       field('startKm', `${dist(v)} am Beginn`, 'int', { req: true }), field('endKm', `${dist(v)} am Ende`, 'int', { req: true }),
       field('startPlace', 'Von'), field('endPlace', 'Nach'), field('driver', 'Fahrer', 'text', { wide: true }),
+      ...(!isNew && previousTrip(v, id) ? [mergeField(v, id)] : []),
     ],
     fresh: v => { const t = Date.now(); return { startTime: t - 3600000, endTime: t, startKm: odoOf(v), endKm: odoOf(v) }; },
     check: t => ({ ...(t.endKm < t.startKm ? { endKm: 'Kleiner als am Beginn' } : {}), ...(t.endTime < t.startTime ? { endTime: 'Vor dem Beginn' } : {}) }),
@@ -355,6 +370,22 @@ const FORMS = {
   },
 };
 
+/** Zeitlich vorige Fahrt desselben Fahrzeugs. */
+function previousTrip(v, id) {
+  const t = S.data.trips.find(x => x.id === id);
+  return of(S.data.trips, v.id).filter(x => x.id !== id && x.startTime < t.startTime).sort((a, b) => b.startTime - a.startTime)[0];
+}
+/** Mit der vorigen Fahrt vereinen; die Strecken werden aneinandergesetzt, die Lücke zählt als Pause. */
+const mergeField = (v, id) => field('merge', '', 'custom', { mount: (box, ctx) => {
+  const t = S.data.trips.find(x => x.id === id), p = previousTrip(v, id), gap = Math.max(0, Math.round((t.startTime - p.endTime) / 60000));
+  const pause = gap < 60 ? `${gap} Minuten` : gap < 2880 ? `${nf(gap / 60, 1)} Stunden` : `${nf(gap / 1440)} Tage`;
+  box.innerHTML = `<div class="box"><b>Vorige Fahrt</b> ${dateTime(p.startTime)}: ${esc(p.startPlace || '–')} → ${esc(p.endPlace || '–')} <span class="muted">· ${pause} davor</span>
+    <div class="actions"><button type="button" class="btn">Mit dieser Fahrt vereinen</button></div></div>`;
+  const b = box.querySelector('.btn');
+  b.addEventListener('click', () => { if (b.dataset.sure) return ctx.run(() => post('/api/web/trips/merge', { id })); b.dataset.sure = '1'; b.textContent = 'Wirklich vereinen? Aus beiden wird eine.'; });
+  return () => undefined;
+} });
+
 const digits = s => (s || '').replace(/\D/g, '');
 /** Alter in Jahren aus „WWJJ“ oder null. */
 function dotAge(s) {
@@ -378,7 +409,7 @@ function openForm(kind, id, preset = {}, done = null, heading = '') {
   const rec = id ? S.data[f.list].find(x => x.id === id) : { id: uuid(), vehicleId: v.id, ...f.fresh(v), ...preset };
   const send = r => post('/api/web/save', { [f.list]: [r] });
   formDialog({
-    title: heading || `${f.title} ${id ? 'bearbeiten' : 'anlegen'}`, v, rec: f.load ? f.load(rec, v, !id) : rec, fields: f.fields(v), check: f.check, changed: f.changed,
+    title: heading || `${f.title} ${id ? 'bearbeiten' : 'anlegen'}`, v, rec: f.load ? f.load(rec, v, !id) : rec, fields: f.fields(v, !id, id), check: f.check, changed: f.changed,
     save: out => send(f.store ? f.store(out, v) : out),
     remove: id && (() => send({ ...rec, deleted: true })), removeNote: f.removeNote,
     done: r => { f.done?.(r); done?.(); },

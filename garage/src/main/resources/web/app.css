@@ -43,7 +43,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .veh { display: flex; align-items: center; gap: 9px; width: 100%; border: none; background: none; padding: 7px 8px; border-radius: 10px; font-weight: 600; text-align: left; cursor: pointer; }
 .veh:hover, .cat:hover { background: var(--hover); }
 .veh.on { background: var(--selected); }
-.veh .thumb { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex: none; background: var(--well); display: grid; place-items: center; }
+.veh .thumb img { position: absolute; object-fit: cover; }
+.veh .thumb { position: relative; overflow: hidden; width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex: none; background: var(--well); display: grid; place-items: center; }
 .veh .chev { width: 14px; transition: transform .15s; color: var(--muted); }
 .veh[aria-expanded="false"] .chev { transform: rotate(-90deg); }
 .veh svg { flex: none; }
@@ -64,7 +65,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* Kopf jeder Fahrzeugansicht: Foto des Fahrzeugs, sonst Landschaft; außerhalb der Übersicht niedriger */
 .hero { position: relative; height: 270px; margin: -24px -32px 18px; background: center 60% / cover url(hills.svg); overflow: hidden; transition: height .5s ease; }
-.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s ease-in-out; }
+.hero img { position: absolute; object-fit: cover; opacity: 0; transition: opacity 1.2s ease-in-out; }
 .hero img.in { opacity: 1; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--bg) 80%, transparent) 76%, var(--bg) 100%); }
 .hero h1 { position: absolute; left: 32px; right: 32px; bottom: 8px; margin: 0; z-index: 1; font-size: 34px; letter-spacing: -.5px; line-height: 1.15; }
@@ -263,6 +264,42 @@ p.warn, td.warn { color: var(--warn); } td.err { color: var(--danger); }
 .facts { margin-left: auto; text-align: right; font-size: 14px; }
 .creds { display: flex; flex-wrap: wrap; gap: 18px; } .creds svg { width: 190px; border-radius: 10px; flex: none; } .creds > div { flex: 1; min-width: 220px; } .creds code { font-size: 15px; }
 @media (max-width: 560px) { .facts { display: none; } .tread-in { grid-template-columns: 1fr; } }
+.dialog.broad { width: min(760px, 100%); }
+.hidden-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+button.add-veh { border: none; background: none; text-align: left; color: var(--link); cursor: pointer; padding-left: 60px; }
+.cards h3 .link { margin-left: auto; align-self: flex-start; font-weight: 500; font-size: 14px; }
+.link.danger { color: var(--danger); }
+/* Fotos */
+.crops { display: flex; gap: 14px; align-items: flex-start; margin-top: 6px; }
+.crop { margin: 0; } .crop.large { flex: 3; } .crop.thumb { flex: 1.1; }
+.crop figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.crop input[type=range] { padding: 0; accent-color: var(--gold); }
+.frame { position: relative; overflow: hidden; border-radius: 12px; background: var(--well); cursor: grab; touch-action: none; }
+.frame:active { cursor: grabbing; } .large .frame { aspect-ratio: 2; } .thumb .frame { aspect-ratio: 1; }
+.frame img, .mini img { position: absolute; object-fit: cover; user-select: none; max-width: none; }
+.photo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; } .photo-row .actions { margin: 0 0 0 auto; }
+.mini { position: relative; overflow: hidden; width: 58px; height: 58px; border: none; border-radius: 10px; padding: 0; background: var(--well); cursor: pointer; }
+.mini.on { outline: 3px solid var(--gold); }
+.fld .mini.add { display: grid; place-items: center; margin: 0; border: 2px dashed color-mix(in srgb, var(--muted) 55%, transparent); background: none; font-size: 22px; }
+.mini.add input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+/* Steckbrief bearbeiten */
+.srows { display: grid; gap: 5px; }
+.srow { display: grid; grid-template-columns: 28px minmax(0, 2fr) minmax(0, 3fr) 28px; gap: 8px; align-items: center; border-radius: 9px; }
+.srow.section, .srow.sub, .srow.line { grid-template-columns: 28px 1fr 28px; }
+.srow.section { margin-top: 10px; } .srow.section input { font-weight: 650; font-size: 16px; } .srow.sub { padding-left: 14px; } .srow.sub input { font-weight: 600; }
+.srow hr { width: 100%; border: none; border-top: 2px solid var(--line); }
+.srow.over { box-shadow: 0 0 0 2px var(--gold); }
+.fld .srow input { margin: 0; }
+.grip { border: none; background: none; color: var(--muted); cursor: grab; padding: 4px; touch-action: none; }
+.dialog .actions select { width: auto; margin: 0; }
+/* Bon */
+.btn.scan { position: relative; margin: 0 12px 0 0; } .btn.scan input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.scan-photo { position: relative; width: fit-content; margin: 10px auto 0; cursor: crosshair; touch-action: none; } .scan-photo canvas { display: block; max-width: 100%; max-height: 320px; border-radius: 10px; }
+.scan-photo i { position: absolute; border: 2px solid var(--gold); box-shadow: 0 0 0 999px #0008; clip-path: inset(-999px); } .scan-photo { overflow: hidden; }
+.nums { align-items: center; } .nums .muted { flex-basis: 100%; font-size: 13px; }
+.read { background: color-mix(in srgb, var(--gold) 13%, var(--panel)) !important; }
+.card.gpx.on { box-shadow: inset 0 0 0 2px var(--gold); } .gpx .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 14px; } .gpx p { margin: 0; }
+@media (max-width: 560px) { .srow.entry { grid-template-columns: 28px 1fr 28px; } .srow.entry > :nth-child(3) { grid-column: 2; } .srow.entry > :last-child { grid-column: 3; grid-row: 1; } .crops { flex-direction: column; } .crop.large, .crop.thumb { flex: none; width: 100%; } .crop.thumb { width: 45%; } }
 /* Import */
 .drop { display: grid; justify-items: center; gap: 8px; padding: 46px 20px; margin-bottom: 18px; border: 2px dashed color-mix(in srgb, var(--muted) 55%, transparent); border-radius: 18px; background: var(--panel); text-align: center; cursor: pointer; }
 .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
