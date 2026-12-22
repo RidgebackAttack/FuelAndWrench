@@ -77,6 +77,7 @@ class ApiTest {
         val st = web.get("/api/web/state")
         assertEquals(HttpStatusCode.OK, st.status)
         assertTrue("\"user\":\"martin\"" in st.bodyAsText())
+        assertTrue("\"version\":\"$VERSION\"" in st.bodyAsText())
         assertTrue("<script src=\"/static/app.js\">" in web.get("/").bodyAsText())
     }
 

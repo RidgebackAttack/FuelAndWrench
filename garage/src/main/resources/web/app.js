@@ -687,7 +687,10 @@ document.getElementById('sync').addEventListener('click', async () => {
 });
 
 async function reload() {
-  S = await api('/api/web/state');
+  const next = await api('/api/web/state');
+  // Server inzwischen aktualisiert: Diese Seite ist noch die alte und passt nicht mehr zu seinen Daten
+  if (next.version !== S.version) return location.reload();
+  S = next;
   render();
 }
 

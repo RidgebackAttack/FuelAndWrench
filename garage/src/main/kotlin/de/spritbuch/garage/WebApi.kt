@@ -70,6 +70,8 @@ data class DeviceView(val id: String, val name: String, val createdAt: Long, val
 /** Alles, was die Weboberfläche beim Öffnen braucht. */
 @Serializable
 data class WebState(
+    /** Version des Servers; ändert sie sich, lädt sich die offene Seite neu. */
+    val version: String,
     val user: String,
     val admin: Boolean,
     val data: SyncData,
@@ -283,6 +285,7 @@ fun state(g: Garage, u: User): WebState {
         v.id to VehicleSummary(odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v))
     }
     return WebState(
+        version = VERSION,
         user = u.name,
         admin = u.admin,
         data = data,
