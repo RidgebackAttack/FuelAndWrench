@@ -1,0 +1,2 @@
+• Fahrtenbuch: Beginnt eine Fahrt ohne GPS-Empfang (Parkhaus, Tiefgarage), nimmt die App keine alte Position mehr als Startpunkt. Die Fahrt beginnt dort, wo das Fahrzeug abgestellt war
+• Endet eine Fahrt ohne Empfang, zählt der letzte Punkt der Strecke als Ziel

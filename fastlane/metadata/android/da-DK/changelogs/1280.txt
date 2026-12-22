@@ -1,0 +1,2 @@
+• Kørebog: når en tur starter uden GPS-signal (parkeringshus), bruger appen ikke længere en gammel position som startpunkt. Turen starter dér, hvor køretøjet var parkeret
+• Slutter en tur uden signal, gælder rutens sidste punkt som mål

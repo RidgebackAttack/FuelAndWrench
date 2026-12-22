@@ -1,0 +1,2 @@
+• Trip log: when a trip starts without GPS reception (car park), the app no longer uses an old position as the starting point. The trip starts where the vehicle was parked
+• When a trip ends without reception, the last point of the route is the destination

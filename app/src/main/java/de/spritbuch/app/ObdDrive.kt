@@ -179,7 +179,7 @@ class ObdDriveService : Service() {
                     // Sonst fehlt bei der Strecke das Stück seit dem letzten Punkt (Punktabstand) bis zum Ziel.
                     val ctx = this@ObdDriveService
                     val needFix = recorder != null || TripLog.placesOn(ctx)
-                    val endFix = if (needFix) scope.async { runCatching { LocationHelper.current(ctx) }.getOrNull() } else null
+                    val endFix = if (needFix) scope.async { locate() } else null
                     // Letzte Lesung kurz nach dem Abstellen: die Steuergeräte sind meist noch wach
                     withTimeoutOrNull(10_000) {
                         session?.let { s -> lock.withLock { s.km() }?.let { ObdReader.remember(ctx, vehicleId, it, s.method); onKm(it) } }
@@ -199,7 +199,7 @@ class ObdDriveService : Service() {
                     }
                     DebugLog.info("Strecke: Endpunkt " + if (fix != null) "erfasst" else "nicht erfasst")
                     Dawarich.tripEnded(ctx)
-                    endPlace = if (TripLog.placesOn(ctx)) scope.async { TripLog.place(ctx, fix) } else null
+                    endPlace = placeAtEnd(fix)
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
                     if (!now) delay(GRACE_MS)
                     val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
@@ -271,6 +271,8 @@ class ObdDriveService : Service() {
     private var lastAt = 0L
     private val track = ArrayList<GeoPt>()
     private var startPlace: kotlinx.coroutines.Deferred<String>? = null
+    /** Ortung, aus der [startPlace] entsteht – beim Speichern auf Plausibilität geprüft. */
+    @Volatile private var startAt: GeoPt? = null
     private var endPlace: kotlinx.coroutines.Deferred<String>? = null
     private var recorder: RouteRecorder? = null
     /** Verbindung getrennt, Fahrt wartet noch auf eine mögliche Rückkehr. */
@@ -282,12 +284,13 @@ class ObdDriveService : Service() {
     private class TripSnap(
         val vehicleId: String, val started: Long, val firstKm: Int?, val lastKm: Int?, val lastAt: Long,
         val track: List<GeoPt>, val startPlace: kotlinx.coroutines.Deferred<String>?, val endPlace: kotlinx.coroutines.Deferred<String>?,
+        val startAt: GeoPt? = null,
     )
 
     private fun snapshot(): TripSnap {
         val pts = track.toList() + (recorder?.stop().orEmpty())
         recorder = null
-        return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace)
+        return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace, startAt)
     }
 
     private fun resetTrip() = synchronized(tripLock) {
@@ -295,7 +298,30 @@ class ObdDriveService : Service() {
         firstKm = null; lastKm = null; lastAt = 0L
         track.clear()
         endPlace = null
-        startPlace = if (TripLog.placesOn(this)) scope.async { TripLog.place(this@ObdDriveService) } else null
+        startAt = null
+        startPlace = if (TripLog.placesOn(this)) scope.async {
+            val fix = locate() ?: return@async ""
+            startAt = GeoPt(fix.latitude, fix.longitude, System.currentTimeMillis())
+            TripLog.place(this@ObdDriveService, fix)
+        } else null
+    }
+
+    /** Position jetzt; null statt einer alten, wenn das GPS nichts empfängt. */
+    private suspend fun locate(): android.location.Location? =
+        runCatching { LocationHelper.current(this, TripStart.FRESH_MS) }.getOrNull()
+
+    /** Ort des Fahrtendes: die letzte Ortung, sonst der letzte Punkt der Strecke (Einfahrt ins Parkhaus). */
+    private fun placeAtEnd(fix: android.location.Location?): kotlinx.coroutines.Deferred<String>? {
+        if (!TripLog.placesOn(this)) return null
+        val at = fix ?: synchronized(tripLock) { track.lastOrNull() }?.toLocation() ?: return null
+        return scope.async { TripLog.place(this@ObdDriveService, at) }
+    }
+
+    private fun GeoPt.toLocation() = android.location.Location("store").also { it.latitude = lat; it.longitude = lon }
+
+    /** Streckenaufzeichnung starten, falls eingeschaltet; nach einer Unterbrechung geht es am letzten Punkt weiter. */
+    private fun startRecorder() = synchronized(tripLock) {
+        if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this, track.lastOrNull()).takeIf { it.start() }
     }
 
     /** Laufende Fahrt sichern – übersteht so das Beenden der App und hartes Abschalten (Headunit). */
@@ -311,9 +337,7 @@ class ObdDriveService : Service() {
         TripStore.clear(this)
         DebugLog.info("Fahrtenbuch: unterbrochene Fahrt von ${s.started.dateTime()} wird nachgetragen")
         val end = s.track.lastOrNull()
-        val to = if (TripLog.placesOn(this) && end != null) scope.async {
-            TripLog.place(this@ObdDriveService, android.location.Location("store").apply { latitude = end.lat; longitude = end.lon })
-        } else null
+        val to = if (TripLog.placesOn(this) && end != null) scope.async { TripLog.place(this@ObdDriveService, end.toLocation()) } else null
         withContext(NonCancellable) {
             saveTrip(TripSnap(s.vehicleId, s.started, s.firstKm, s.lastKm, s.lastAt, s.track, kotlinx.coroutines.CompletableDeferred(s.startPlace), to))
         }
@@ -372,7 +396,7 @@ class ObdDriveService : Service() {
                 engine = true
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
                 resetTrip()
-                synchronized(tripLock) { if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this).takeIf { it.start() } }
+                startRecorder()
                 if (counting) countStart()
                 lastKmAt = 0L
             }
@@ -417,7 +441,7 @@ class ObdDriveService : Service() {
             runCatching { repo.takeObdOdometer(vehicleId) }
             syncOrLater("Kilometerstand")
         }
-        val fix = if (recorder != null || TripLog.placesOn(ctx)) withTimeoutOrNull(15_000) { runCatching { LocationHelper.current(ctx) }.getOrNull() } else null
+        val fix = if (recorder != null || TripLog.placesOn(ctx)) withTimeoutOrNull(15_000) { locate() } else null
         synchronized(tripLock) {
             recorder?.let { r ->
                 track += r.stop()
@@ -428,7 +452,7 @@ class ObdDriveService : Service() {
             }
             recorder = null
         }
-        endPlace = if (TripLog.placesOn(ctx)) scope.async { TripLog.place(ctx, fix) } else null
+        endPlace = placeAtEnd(fix)
         Dawarich.tripEnded(ctx)
         val snap = synchronized(tripLock) { snapshot() }
         withContext(NonCancellable) {
@@ -448,9 +472,7 @@ class ObdDriveService : Service() {
         if (!resume) recoverStored()
         if (FixedInstall.vehicle(this) == vehicleId) { driveFixed(); return }
         if (!resume) resetTrip()
-        synchronized(tripLock) {
-            if (recorder == null && TripLog.routeOn(this)) recorder = RouteRecorder(this).takeIf { it.start() }
-        }
+        startRecorder()
         val v = repo.db.vehicles().get(vehicleId)
         val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
@@ -573,18 +595,34 @@ class ObdDriveService : Service() {
         CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(st.vehicleId) } }
         val a = st.firstKm; val b = st.lastKm
         if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
-            val from = withTimeoutOrNull(5_000) { st.startPlace?.await() } ?: ""
-            val to = withTimeoutOrNull(20_000) { st.endPlace?.await() } ?: ""
             val v = repo.db.vehicles().get(st.vehicleId)
+            val (parkedAt, parkedPlace) = parked(v, st, a) ?: (null to "")
+            val track = if (parkedAt == null) st.track else TripStart.track(st.track, st.started, parkedAt)
+            if (track.firstOrNull() != st.track.firstOrNull()) DebugLog.info("Strecke: beginnt am letzten Abstellort (GPS kam später oder war veraltet)")
+            val fix = st.startAt
+            val wrong = fix != null && parkedAt != null && !TripStart.reachable(parkedAt, fix, fix.t - st.started)
+            val from = (if (wrong) "" else withTimeoutOrNull(5_000) { st.startPlace?.await() } ?: "").ifBlank { parkedPlace }
+                .ifBlank { track.firstOrNull()?.takeIf { TripLog.placesOn(this) }?.let { p -> withTimeoutOrNull(10_000) { TripLog.place(this, p.toLocation()) } } ?: "" }
+            val to = withTimeoutOrNull(20_000) { st.endPlace?.await() } ?: ""
             val end = if (st.lastAt > st.started) st.lastAt else System.currentTimeMillis()
             TripLog.build(v, st.started, end, a, b, from, to, Prefs(this).tripDriver)?.let { t ->
-                val withRoute = st.track.size >= 2
-                if (withRoute) Route.save(this, t.id, st.track)
+                val withRoute = track.size >= 2
+                if (withRoute) Route.save(this, t.id, track)
                 repo.saveTrip(t.copy(route = withRoute))
                 repo.db.trips().get(t.id)?.let { repo.autoMergeTrip(it, Prefs(this).tripMergeMin) }
-                DebugLog.info("Fahrtenbuch: Fahrt gespeichert (${t.distance} km, ${st.track.size} Streckenpunkte)")
+                DebugLog.info("Fahrtenbuch: Fahrt gespeichert (${t.distance} km, ${track.size} Streckenpunkte)")
             }
         }.onFailure { DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
+    }
+
+    /**
+     * Wo das Fahrzeug vor dieser Fahrt stand: Ende der vorigen Fahrt, aber nur, wenn der Kilometerstand lückenlos
+     * anschließt – sonst wurde es zwischendurch ohne Aufzeichnung bewegt.
+     */
+    private suspend fun parked(v: Vehicle?, st: TripSnap, firstKm: Int): Pair<GeoPt?, String>? {
+        val prev = v?.let { repo.db.trips().forVehicle(it.id) }?.lastOrNull { it.startTime < st.started } ?: return null
+        if (kotlin.math.abs(firstKm.toUnitOf(v) - prev.endKm) > 1) return null
+        return Route.load(this, prev.id)?.lastOrNull() to prev.endPlace
     }
 
     private fun stopService() {
@@ -747,9 +785,8 @@ object TripLog {
     /** Streckenverlauf: wie Orte, eigener Schalter. */
     fun routeOn(ctx: Context) = on(ctx) && Prefs(ctx).tripRoute && hasBackgroundLocation(ctx)
 
-    /** Aktueller Ort als Adresse (mit Geocoder) oder sonst als Koordinaten; leer, wenn keine Ortung. */
-    suspend fun place(ctx: Context, known: android.location.Location? = null): String {
-        val loc = known ?: runCatching { LocationHelper.current(ctx) }.getOrNull() ?: return ""
+    /** Ort als Adresse (mit Geocoder) oder sonst als Koordinaten. */
+    suspend fun place(ctx: Context, loc: android.location.Location): String {
         // Wie beim Tanken: OpenStreetMap, sonst Android-Geocoder – je nach Einstellung unter „Standort“
         val p = Prefs(ctx)
         val addr = (if (p.useOverpass) LocationHelper.osmAddress(loc.latitude, loc.longitude) else null)

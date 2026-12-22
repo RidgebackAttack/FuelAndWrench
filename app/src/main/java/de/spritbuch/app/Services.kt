@@ -200,9 +200,13 @@ object LocationHelper {
         return lastKnownAny(lm, Prefs(ctx).useNetworkLocation)
     }
 
-    /** Aktuelle Position ohne Google-Dienste (funktioniert auch auf Geräten ohne Play Services). */
+    /**
+     * Aktuelle Position ohne Google-Dienste (funktioniert auch auf Geräten ohne Play Services). Ohne Empfang kommt die
+     * zuletzt bekannte zurück – mit [maxAgeMs] nur, wenn sie nicht älter ist, sonst null.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun current(ctx: Context): Location? {
+    suspend fun current(ctx: Context, maxAgeMs: Long = Long.MAX_VALUE): Location? {
+        fun Location?.fresh() = this?.takeIf { TripStart.ageMs(it) <= maxAgeMs }
         if (!hasPermission(ctx)) return null
         val lm = ctx.getSystemService(LocationManager::class.java) ?: return null
         // Standard: nur GPS. Netzwerk-Ortung (WLAN/Mobilfunk) nur, wenn in den Einstellungen eingeschaltet.
@@ -210,7 +214,7 @@ object LocationHelper {
         val provider = when {
             lm.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
             allowNetwork && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            else -> return lastKnownAny(lm, allowNetwork)
+            else -> return lastKnownAny(lm, allowNetwork).fresh()
         }
         val fresh = withTimeoutOrNull(30_000) {
             suspendCancellableCoroutine<Location?> { cont ->
@@ -221,7 +225,7 @@ object LocationHelper {
                 }
             }
         }
-        if (fresh != null) return fresh
+        if (fresh.fresh() != null) return fresh
         // GPS ohne Fix (z. B. unter dem Tankstellendach): bei erlaubter Netzwerk-Ortung darauf ausweichen
         if (provider == LocationManager.GPS_PROVIDER && allowNetwork && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
             val net = withTimeoutOrNull(15_000) {
@@ -233,9 +237,9 @@ object LocationHelper {
                     ) { loc -> if (cont.isActive) cont.resume(loc) }
                 }
             }
-            if (net != null) return net
+            if (net.fresh() != null) return net
         }
-        return lastKnownAny(lm, allowNetwork)
+        return lastKnownAny(lm, allowNetwork).fresh()
     }
 
     @Suppress("DEPRECATION")

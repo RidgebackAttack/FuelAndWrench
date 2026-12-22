@@ -235,12 +235,18 @@ enum class GpsPreset(val distM: Int, val sec: Int) {
 }
 
 /** Zeichnet während einer Fahrt GPS-Punkte auf (nur mit Standort „Immer zulassen“), Abstand/Intervall laut Einstellung. */
-class RouteRecorder(private val ctx: Context) : LocationListener {
+class RouteRecorder(
+    private val ctx: Context,
+    /** Letzter Punkt vor einer Unterbrechung derselben Fahrt. */
+    private val before: GeoPt? = null,
+) : LocationListener {
     private val points = ArrayList<GeoPt>()
     private val lm = ctx.getSystemService(LocationManager::class.java)
     private val prefs = Prefs(ctx)
     private var provider = LocationManager.GPS_PROVIDER
     private var current: Pair<Int, Int>? = null
+    /** Übergangene alte Ortungen am Anfang; begrenzt, falls ein Gerät das Alter grundsätzlich falsch angibt. */
+    private var skipped = 0
     private var powerReceiver: android.content.BroadcastReceiver? = null
 
     private fun charging(): Boolean = runCatching {
@@ -279,7 +285,17 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     override fun onLocationChanged(l: Location) {
         // Ungenaue Ortungen (z. B. nur Funkzelle) verwerfen
         if (l.hasAccuracy() && l.accuracy > 60f) return
-        synchronized(points) { points += GeoPt(l.latitude, l.longitude, l.time) }
+        val p = GeoPt(l.latitude, l.longitude, l.time)
+        synchronized(points) {
+            // Ohne Empfang (Parkhaus) meldet Android zuerst gern eine gespeicherte, alte Position
+            val old = TripStart.ageMs(l) > TripStart.FRESH_MS || (before != null && before.t > 0 && !TripStart.reachable(before, p, p.t - before.t))
+            if (points.isEmpty() && old && skipped < MAX_SKIPPED) {
+                skipped++
+                DebugLog.info("Strecke: alte Position übergangen (${TripStart.ageMs(l) / 1000} s alt)")
+                return
+            }
+            points += p
+        }
         // Dawarich: jeden Punkt in die Warteschlange (nur dieses, das aufzeichnende Gerät sendet)
         Dawarich.onFix(ctx, l)
     }
@@ -289,10 +305,12 @@ class RouteRecorder(private val ctx: Context) : LocationListener {
     override fun onProviderEnabled(provider: String) {}
     override fun onProviderDisabled(provider: String) {}
 
-    /** Aufzeichnung beenden; liefert die gesammelten Punkte. */
     /** Bisherige Punkte, ohne die Aufzeichnung zu beenden (zum Sichern der laufenden Fahrt). */
     fun peek(): List<GeoPt> = synchronized(points) { points.toList() }
 
+    private companion object { const val MAX_SKIPPED = 5 }
+
+    /** Aufzeichnung beenden; liefert die gesammelten Punkte. */
     fun stop(): List<GeoPt> {
         runCatching { lm.removeUpdates(this) }
         powerReceiver?.let { r -> runCatching { ctx.unregisterReceiver(r) } }

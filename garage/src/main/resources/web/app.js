@@ -275,16 +275,51 @@ async function showRoute() {
     const pts = await routePoints(S.routeOf[tripSel]);
     if (!el.isConnected) return;
     if (mapObj) mapObj.remove();
-    mapObj = L.map(el, { scrollWheelZoom: false });
+    // Klein: Mausrad und Wischen gehören der Seite, sonst bliebe man beim Blättern in der Karte hängen
+    mapObj = L.map(el, { scrollWheelZoom: false, dragging: !L.Browser.mobile });
     mapObj.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
-    const line = L.polyline(pts, { color: '#1d5fd0', weight: 5 }).addTo(mapObj);
-    L.circleMarker(pts[0], { radius: 6, color: '#1f7a45', fillOpacity: 1 }).addTo(mapObj);
-    L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#b3261e', fillOpacity: 1 }).addTo(mapObj);
+    const line = L.polyline(pts, { color: '#1d5fd0', weight: 5, interactive: false }).addTo(mapObj);
+    const end = (p, color) => L.circleMarker(p, { radius: 6, color, fillOpacity: 1, interactive: false }).addTo(mapObj);
+    end(pts[0], '#1f7a45');
+    end(pts[pts.length - 1], '#b3261e');
     mapObj.fitBounds(line.getBounds(), { padding: [20, 20] });
+    mapObj.on('click', () => { if (!el.classList.contains('full')) enlargeMap(el, mapObj, line.getBounds()); });
   } catch {
     el.innerHTML = '<div class="empty">Strecke nicht lesbar.</div>';
   }
+}
+
+/** Karte über das ganze Fenster, mit Mausrad und Wischen; zurück mit ✕, Esc oder der Zurück-Taste. */
+function enlargeMap(el, map, bounds) {
+  const t = S.data.trips.find(x => x.id === tripSel), v = vehicle(t.vehicleId);
+  const bar = document.createElement('div');
+  bar.className = 'map-bar';
+  bar.innerHTML = `<div><b>${esc(t.startPlace || '–')} → ${esc(t.endPlace || '–')}</b><br><span class="muted">${dateTime(t.startTime)} · ${tripDuration(t)} · ${nf(Math.max(0, t.endKm - t.startKm))} ${dist(v)}</span></div>
+    <button class="btn" aria-label="Karte verkleinern">✕</button>`;
+  L.DomEvent.disableClickPropagation(bar);
+  const size = full => {
+    el.classList.toggle('full', full);
+    map.scrollWheelZoom[full ? 'enable' : 'disable']();
+    if (full || !L.Browser.mobile) map.dragging.enable(); else map.dragging.disable();
+    map.invalidateSize({ animate: false });
+    map.fitBounds(bounds, full ? { paddingTopLeft: [40, 100], paddingBottomRight: [40, 40], animate: false } : { padding: [20, 20], animate: false });
+  };
+  const key = e => { if (e.key === 'Escape') history.back(); };
+  const close = () => {
+    removeEventListener('popstate', close);
+    removeEventListener('keydown', key);
+    bar.remove();
+    if (el.isConnected) size(false);
+  };
+  el.append(bar);
+  size(true);
+  history.pushState(null, '');   // damit die Zurück-Taste am Handy nur die Karte schließt
+  addEventListener('popstate', close);
+  addEventListener('keydown', key);
+  const button = bar.querySelector('button');
+  button.addEventListener('click', () => history.back());
+  button.focus();
 }
 
 function viewCosts(v) {
@@ -709,7 +744,7 @@ function renderSync() {
 async function refreshSync() {
   const before = S.sync;
   const now = await api('/api/web/sync-state');
-  const editing = document.querySelector('.overlay') || document.activeElement?.matches('input, select') || route.view === 'einstellungen';
+  const editing = document.querySelector('.overlay, .map.full') || document.activeElement?.matches('input, select') || route.view === 'einstellungen';
   if (before.nextcloud?.running && now.nextcloud && !now.nextcloud.running && now.nextcloud.lastOk) syncDoneUntil = Date.now() + 5000;
   if ((now.seq !== S.sync.seq || now.files !== S.sync.files) && !editing) return reload();
   // Zähler nur beim Neuladen übernehmen, sonst ginge der Hinweis auf neue Daten verloren
