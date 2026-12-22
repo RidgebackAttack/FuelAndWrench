@@ -27,6 +27,7 @@ button, input, select { font: inherit; color: inherit; }
 .sync.running .arrows { animation: spin 1.2s linear infinite; }
 .sync.failed .arrows { opacity: .45; }
 .sync .badge { position: absolute; right: 0; bottom: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--panel); }
+.sync .badge svg { stroke-width: 2.6; }
 .sync .badge.ok { color: var(--ok); }
 .sync .badge.bad { color: var(--danger); }
 @keyframes spin { to { transform: rotate(-360deg); } }

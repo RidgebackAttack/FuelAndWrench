@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 /** Anmeldung und Ordnerauswahl gegen eine nachgestellte Nextcloud, die über echtes HTTP antwortet. */
 class NextcloudServerTest {
     private val folders = ConcurrentHashMap.newKeySet<String>().apply { addAll(listOf("Fahrzeuge", "Fahrzeuge/Öl + Reifen")) }
-    private val files = ConcurrentHashMap<String, ByteArray>()
+    private val files: MutableMap<String, ByteArray> = ConcurrentHashMap()
     @Volatile private var loginConfirmed = false
     private val cloud = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     private val base get() = "http://127.0.0.1:${cloud.address.port}"
