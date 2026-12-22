@@ -70,12 +70,32 @@ function odometerCard(v) {
 }
 
 const daysText = n => Math.abs(n) > 60 ? `${nf(Math.round(Math.abs(n) / 30.44))} Monaten` : `${nf(Math.abs(n))} ${Math.abs(n) === 1 ? 'Tag' : 'Tagen'}`;
+/** Restzeit und Reststrecke einer Erinnerung mit Balken; Antippen öffnet sie. */
+function reminderRow(v, r) {
+  const left = r.overdue ? 'fällig' : [r.remainingKm != null ? `in ${nf(r.remainingKm)} ${dist(v)}` : null, r.remainingDays != null ? `in ${daysText(r.remainingDays)}` : null].filter(Boolean).join(' · ');
+  return `<button type="button" class="due${r.overdue ? ' over' : r.warn ? ' warn' : ''}" data-reminder="${esc(r.id)}"><b>${esc(r.title)}</b><span class="muted">${left || '–'}</span><span class="bar"><i style="width:${Math.round(100 * (r.progress ?? 0))}%"></i></span></button>`;
+}
+const PLUS_REMINDER = '<button type="button" class="link" data-new="reminder">+ Erinnerung</button>';
 function reminderCard(v) {
-  const rows = S.summaries[v.id].reminders.slice(0, 4).map(r => {
-    const left = r.overdue ? 'fällig' : [r.remainingKm != null ? `in ${nf(r.remainingKm)} ${dist(v)}` : null, r.remainingDays != null ? `in ${daysText(r.remainingDays)}` : null].filter(Boolean).join(' · ');
-    return `<div class="due${r.overdue ? ' over' : r.warn ? ' warn' : ''}"><b>${esc(r.title)}</b><span class="muted">${left || '–'}</span><div class="bar"><i style="width:${Math.round(100 * (r.progress ?? 0))}%"></i></div></div>`;
+  const rows = S.summaries[v.id].reminders.slice(0, 4).map(r => reminderRow(v, r)).join('');
+  return `<section class="card s4"><h2 class="cap split">Nächste Termine ${PLUS_REMINDER}</h2>${rows || '<p class="muted">Keine Erinnerungen.</p>'}</section>`;
+}
+/** Alle Erinnerungen in der Ansicht „Service“, mit „Erledigt“. */
+function reminderList(v) {
+  const rows = S.summaries[v.id].reminders.map(r => {
+    const expiry = S.data.reminders.find(x => x.id === r.id)?.expiresAt > 0;
+    return `<div class="due-row">${reminderRow(v, r)}<button type="button" class="btn" ${expiry ? 'data-reminder' : 'data-done'}="${esc(r.id)}">${expiry ? 'Erneuert' : 'Erledigt'}</button></div>`;
   }).join('');
-  return `<section class="card s4"><h2 class="cap">Nächste Termine</h2>${rows || '<p class="muted">Keine Erinnerungen.</p>'}</section>`;
+  return `<section class="card"><h2 class="cap split">Erinnerungen ${PLUS_REMINDER}</h2>${rows || '<p class="muted">Keine Erinnerungen.</p>'}</section>`;
+}
+function bindReminders(v) {
+  document.querySelectorAll('[data-reminder]').forEach(b => b.addEventListener('click', () => openForm('reminder', b.dataset.reminder)));
+  document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => formDialog({
+    title: `${esc(S.data.reminders.find(r => r.id === b.dataset.done).title)} erledigt?`, submit: 'Erledigt', v, rec: { odometer: odoOf(v) },
+    intro: 'Es entsteht ein Service-Eintrag mit dem heutigen Datum. Kosten und Belege können Sie dort nachtragen.',
+    fields: [field('odometer', `Kilometerstand (${dist(v)})`, 'int', { req: true, wide: true })],
+    save: x => post('/api/web/reminders/done', { id: b.dataset.done, odometer: x.odometer }),
+  })));
 }
 
 function curveCard(v) {

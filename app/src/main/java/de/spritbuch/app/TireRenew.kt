@@ -72,7 +72,6 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
     val tread = remember { mutableStateMapOf<String, String>() }
     // Bisherige Reifen der erneuerten Achse auf die andere Achse umsetzen (meist: hinten neu, alte Hinterreifen nach vorn)
     var move by rememberSaveable { mutableStateOf(false) }
-    var oldTread by remember { mutableStateOf<Map<String, Double>>(emptyMap()) }
     var showDate by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -85,13 +84,11 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
         // Vorschlag: bisherige Reifen der Vorderachse (meist werden die gleichen wieder aufgezogen)
         brand = t.brandFront; model = t.modelFront; size = t.sizeFront
         repo.currentOdometer(vehicleId).takeIf { it > 0 }?.let { odometer = it.toString() }
-        oldTread = lastTreadOf(t, repo.db.services().forVehicle(vehicleId))?.values.orEmpty()
     }
 
     val moto = veh?.vehicleType == "Motorrad"
     val canMove = veh != null && !moto && front != rear
     val moving = canMove && move
-    val moveToken = if (rear) MOVE_REAR_TO_FRONT else MOVE_FRONT_TO_REAR
     val axles = listOfNotNull(AXLE_FRONT.takeIf { front }, AXLE_REAR.takeIf { rear })
     val positions = Options.tirePositions(veh?.vehicleType).filter { (k, _) -> TireMileage.axleOf(k) in axles }
 
@@ -109,36 +106,17 @@ fun TireRenewScreen(nav: NavController, vehicleId: String, setId: String) {
                             front -> str(if (moto) R.string.front_wheel else R.string.front_axle)
                             else -> str(if (moto) R.string.rear_wheel else R.string.rear_axle)
                         }
-                        val b = brand.trim(); val m = model.trim(); val sz = size.trim(); val d = dot.filter { it.isDigit() }
-                        // Umsetzen: Profil der bisherigen Reifen zieht auf die andere Achse (gleiche Seite)
-                        val src = if (rear) AXLE_REAR else AXLE_FRONT
-                        val movedTread = if (!moving) emptyMap() else oldTread.filterKeys { TireMileage.axleOf(it) == src }
-                            .entries.associate { (k, mm) -> TireMileage.otherAxlePos(k) to Tread(null, mm) }
                         scope.launch {
-                            repo.saveService(
-                                ServiceEntry(
-                                    vehicleId = vehicleId, timestamp = timestamp, odometer = odometer.toIntKm() ?: 0,
-                                    title = str(R.string.tire_renew_title, axleName), category = "Reifen",
-                                    cost = cost.toDoubleDe() ?: 0.0, workshop = workshop.trim(),
-                                    tireSeason = t.season, tireBrand = listOf(b, m).filter { it.isNotBlank() }.joinToString(" "), tireSize = sz,
-                                    renewedSetId = t.id, renewedAxles = (axles + listOfNotNull(moveToken.takeIf { moving })).joinToString(","),
-                                    treadDepth = TreadCodec.encode(movedTread + positions.associate { (k, _) -> k to Tread(null, tread[k]?.toDoubleDe()) }),
-                                )
+                            val (entry, renewed) = TireWork.renew(
+                                t,
+                                TireWork.Renewal(
+                                    front, rear, moving, timestamp, odometer.toIntKm() ?: 0, cost.toDoubleDe() ?: 0.0, workshop,
+                                    brand, model, size, dot, positions.mapNotNull { (k, _) -> tread[k]?.toDoubleDe()?.let { k to it } }.toMap(),
+                                ),
+                                repo.db.services().forVehicle(vehicleId), str(R.string.tire_renew_title, axleName),
                             )
-                            // Umsetzen: die andere Achse bekommt die bisherigen Reifen der erneuerten Achse
-                            val base = when {
-                                moving && rear -> t.copy(brandFront = t.brandRear, modelFront = t.modelRear, sizeFront = t.sizeRear, dotFront = t.dotRear)
-                                moving && front -> t.copy(brandRear = t.brandFront, modelRear = t.modelFront, sizeRear = t.sizeFront, dotRear = t.dotFront)
-                                else -> t
-                            }
-                            repo.saveTireSet(
-                                base.copy(
-                                    brandFront = if (front) b else base.brandFront, modelFront = if (front) m else base.modelFront,
-                                    sizeFront = if (front) sz else base.sizeFront, dotFront = if (front) d else base.dotFront,
-                                    brandRear = if (rear) b else base.brandRear, modelRear = if (rear) m else base.modelRear,
-                                    sizeRear = if (rear) sz else base.sizeRear, dotRear = if (rear) d else base.dotRear,
-                                )
-                            )
+                            repo.saveService(entry)
+                            repo.saveTireSet(renewed)
                             // Zurück bis zur Liste: Das Radsatz-Formular darunter hält noch die alten Reifen und würde sie
                             // beim Speichern wieder eintragen
                             nav.popBackStack("tireSetEdit/{vehicleId}/{id}", inclusive = true)

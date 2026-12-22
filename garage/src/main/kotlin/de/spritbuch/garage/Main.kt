@@ -12,7 +12,7 @@ import kotlin.system.exitProcess
 fun main(args: Array<String>) {
     val cfg = Config.fromEnv()
     val db = Db.connect(cfg).apply { migrate() }
-    if (args.isNotEmpty()) exitProcess(Cli(Users(db)).run(args.toList()))
+    if (args.isNotEmpty()) exitProcess(Cli(Users(db), FileStore(cfg.dataDir)).run(args.toList()))
     val g = Garage(cfg, db)
     if (!g.files.writable()) LoggerFactory.getLogger("garage").error(FileStore.NOT_WRITABLE)
     g.nextcloud.start()
@@ -20,7 +20,7 @@ fun main(args: Array<String>) {
 }
 
 /** Kontoverwaltung ohne Weboberfläche. */
-class Cli(private val users: Users, private val out: (String) -> Unit = ::println) {
+class Cli(private val users: Users, private val files: FileStore, private val out: (String) -> Unit = ::println) {
     fun run(args: List<String>): Int = try {
         dispatch(args)
     } catch (e: IllegalStateException) {
@@ -36,7 +36,7 @@ class Cli(private val users: Users, private val out: (String) -> Unit = ::printl
             a.size == 3 && a[0] == "user" && a[1] == "reset" -> show(users.resetLocal(name!!), "Neue Zugangsdaten")
             a.size == 3 && a[0] == "user" && a[1] == "nolocal" -> { users.removeLocal(name!!); out("Eigenes Passwort von „$name“ entfernt – Anmeldung nur noch über OIDC.") }
             a.size == 3 && a[0] == "user" && a[1] == "admin" -> { users.setAdmin(name!!, true); out("„$name“ ist jetzt Verwalter.") }
-            a.size == 3 && a[0] == "user" && a[1] == "delete" -> { users.delete(name!!); out("Konto „$name“ mit allen Daten gelöscht.") }
+            a.size == 3 && a[0] == "user" && a[1] == "delete" -> { users.byName(name!!)?.let { files.deleteAll(it.id) }; users.delete(name); out("Konto „$name“ mit allen Daten gelöscht.") }
             a.size == 2 && a[0] == "user" && a[1] == "list" -> users.all().forEach { u ->
                 val how = listOfNotNull("OIDC".takeIf { u.oidcSub != null }, "eigenes Konto".takeIf { u.hasLocalLogin }).joinToString(", ")
                 out("${u.name}${if (u.admin) " (Verwalter)" else ""} – ${how.ifEmpty { "keine Anmeldung" }}")

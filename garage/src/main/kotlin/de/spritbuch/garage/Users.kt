@@ -10,6 +10,7 @@ data class User(
     val passwordHash: String?,
     val totpSecret: String?,
     val admin: Boolean,
+    val createdAt: Long = 0,
 ) {
     /** Hat ein eigenes Passwort mit TOTP (kann sich ohne Authelia anmelden). */
     val hasLocalLogin: Boolean get() = passwordHash != null && totpSecret != null
@@ -29,11 +30,29 @@ class Users(private val db: Db) {
 
     fun all(): List<User> = db.tx { c -> c.list("SELECT * FROM users ORDER BY name", row = ::user) }
 
-    /** Konto mit eigenem Passwort und TOTP anlegen. */
-    fun createLocal(name: String, admin: Boolean = false): LocalCredentials {
+    private fun freeName(name: String, except: String? = null): String {
         val n = name.trim()
         require(n.isNotEmpty()) { "Name fehlt" }
-        require(byName(n) == null) { "Konto „$n“ gibt es schon" }
+        require(n.length <= 100) { "Der Name ist zu lang" }
+        require(byName(n).let { it == null || it.id == except }) { "Konto „$n“ gibt es schon" }
+        return n
+    }
+
+    /** Konto ohne eigenes Passwort: Die erste Anmeldung über OIDC mit demselben Namen verknüpft es ([fromOidc]). */
+    fun createForOidc(name: String, admin: Boolean = false): User {
+        val u = User(UUID.randomUUID().toString(), freeName(name), null, null, null, admin, System.currentTimeMillis())
+        db.tx { c -> c.update("INSERT INTO users (id, name, admin, created_at) VALUES (?, ?, ?, ?)", u.id, u.name, u.admin, u.createdAt) }
+        return u
+    }
+
+    fun rename(id: String, name: String) {
+        val n = freeName(name, except = id)
+        db.tx { c -> c.update("UPDATE users SET name = ? WHERE id = ?", n, id) }
+    }
+
+    /** Konto mit eigenem Passwort und TOTP anlegen. */
+    fun createLocal(name: String, admin: Boolean = false): LocalCredentials {
+        val n = freeName(name)
         val pw = Passwords.generate()
         val secret = Totp.newSecret()
         val u = User(UUID.randomUUID().toString(), n, null, Passwords.hash(pw), secret, admin)
@@ -136,7 +155,7 @@ class Users(private val db: Db) {
 
     private fun user(r: ResultSet) = User(
         r.getString("id"), r.getString("name"), r.getString("oidc_sub"),
-        r.getString("password_hash"), r.getString("totp_secret"), r.getBoolean("admin"),
+        r.getString("password_hash"), r.getString("totp_secret"), r.getBoolean("admin"), r.getLong("created_at"),
     )
 
     private fun device(r: ResultSet) = Device(

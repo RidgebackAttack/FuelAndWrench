@@ -1,0 +1,128 @@
+package de.spritbuch.garage
+
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.request.receive
+import io.ktor.server.response.respond
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.route
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import org.slf4j.LoggerFactory
+
+/** Konto in der Benutzerverwaltung. [oidc]: schon einmal über den Anmeldedienst angemeldet; [local]: eigenes Passwort mit Code. */
+@Serializable
+data class UserView(
+    val id: String, val name: String, val admin: Boolean, val self: Boolean, val oidc: Boolean, val local: Boolean,
+    val createdAt: Long, val vehicles: Int, val devices: List<DeviceView>,
+)
+
+/** [oidc]/[local]: Welche Anmeldungen dieser Server überhaupt anbietet. */
+@Serializable
+data class UserList(val users: List<UserView>, val oidc: Boolean, val local: Boolean)
+
+@Serializable
+data class UserForm(val name: String, val admin: Boolean, /** Beim Anlegen: eigenes Passwort mit Code erzeugen. */ val local: Boolean = false)
+
+/** Zugangsdaten, nur einmal sichtbar; [qr]: Pfad für ein SVG mit [size] Feldern Kantenlänge. */
+@Serializable
+data class CredentialsView(val name: String, val password: String, val totpSecret: String, val qr: String, val size: Int)
+
+@Serializable
+data class UserSaved(val message: String, val credentials: CredentialsView? = null)
+
+private val log = LoggerFactory.getLogger("garage")
+
+/** Benutzerverwaltung für Verwalter. */
+fun Route.userApi(g: Garage) = route("/users") {
+    get {
+        val me = call.admin(g) ?: return@get
+        call.respond(withContext(Dispatchers.IO) {
+            UserList(g.users.all().map { it.view(g, me) }, oidc = g.oidc != null, local = g.cfg.localLogin)
+        })
+    }
+    post {
+        val me = call.admin(g) ?: return@post
+        val f = call.receive<UserForm>()
+        call.respond(withContext(Dispatchers.IO) {
+            if (f.local) UserSaved("Benutzer angelegt.", g.users.createLocal(f.name, f.admin).view())
+            else { g.users.createForOidc(f.name, f.admin); UserSaved("Benutzer angelegt.") }
+        })
+        log.info("Benutzer ${f.name.trim()} angelegt von ${me.name}")
+    }
+    post("/{id}") {
+        val me = call.admin(g) ?: return@post
+        val f = call.receive<UserForm>()
+        withContext(Dispatchers.IO) {
+            val u = call.target(g)
+            if (u.admin && !f.admin) require(u.id != me.id) { "Sie können sich die Verwaltung nicht selbst entziehen." }
+            g.users.rename(u.id, f.name)
+            g.users.setAdmin(f.name.trim(), f.admin)
+        }
+        call.respond(UserSaved("Gespeichert."))
+    }
+    delete("/{id}") {
+        val me = call.admin(g) ?: return@delete
+        withContext(Dispatchers.IO) {
+            val u = call.target(g)
+            require(u.id != me.id) { "Das eigene Konto lässt sich hier nicht löschen." }
+            g.users.delete(u.name)
+            g.files.deleteAll(u.id)
+            log.info("Benutzer ${u.name} gelöscht von ${me.name}")
+        }
+        call.respond(UserSaved("Benutzer gelöscht."))
+    }
+    // Eigenes Passwort mit Code: neu vergeben (auch zum ersten Mal) oder entfernen
+    post("/{id}/login") {
+        val me = call.admin(g) ?: return@post
+        call.respond(withContext(Dispatchers.IO) {
+            val u = call.target(g)
+            log.info("Neue Zugangsdaten für ${u.name} von ${me.name}")
+            UserSaved("Neue Zugangsdaten erzeugt.", g.users.resetLocal(u.name).view())
+        })
+    }
+    delete("/{id}/login") {
+        call.admin(g) ?: return@delete
+        withContext(Dispatchers.IO) {
+            val u = call.target(g)
+            require(g.oidc != null) { "Ohne eigenes Passwort käme „${u.name}“ nicht mehr hinein." }
+            g.users.removeLocal(u.name)
+        }
+        call.respond(UserSaved("Eigenes Passwort entfernt."))
+    }
+    delete("/{id}/devices/{device}") {
+        call.admin(g) ?: return@delete
+        withContext(Dispatchers.IO) { g.users.removeDevice(call.target(g).id, call.parameters["device"].orEmpty()) }
+        call.respond(UserSaved("Gerät entfernt."))
+    }
+}
+
+/** Angemeldeter Verwalter; alle anderen bekommen eine Absage, und die Anfrage ist beantwortet. */
+private suspend fun ApplicationCall.admin(g: Garage): User? {
+    val u = webUser(g)
+    if (u.admin) return u
+    respond(HttpStatusCode.Forbidden, Message(false, "Nur für Verwalter."))
+    return null
+}
+
+private fun ApplicationCall.target(g: Garage): User = requireNotNull(g.users.byId(parameters["id"].orEmpty())) { "Diesen Benutzer gibt es nicht." }
+
+private fun User.view(g: Garage, me: User) = UserView(
+    id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, createdAt,
+    g.records.all(id).vehicles.count { !it.deleted }, g.users.devices(id).map { it.view() },
+)
+
+private fun LocalCredentials.view(): CredentialsView {
+    val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2)
+    val m = QRCodeWriter().encode(Totp.uri(user.name, totpSecret), BarcodeFormat.QR_CODE, 0, 0, hints)
+    val path = buildString { for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) append("M$x ${y}h1v1h-1z") }
+    return CredentialsView(user.name, password, totpSecret, path, m.width)
+}

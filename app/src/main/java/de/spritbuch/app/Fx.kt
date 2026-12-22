@@ -15,9 +15,6 @@ import java.util.TimeZone
  * und Datum, keine persönlichen Daten. Der Kurs lässt sich jederzeit von Hand ändern.
  */
 object Fx {
-    /** Europäische Währungen mit EZB-Referenzkurs (Euro-Länder zahlen in EUR). */
-    val european = listOf("EUR", "DKK", "SEK", "NOK", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "ISK", "TRY")
-
     private const val API = "https://data-api.ecb.europa.eu/service/data/EXR/D.%s.EUR.SP00.A?startPeriod=%s&endPeriod=%s&format=csvdata"
     private val http = Http.short
 
@@ -32,7 +29,7 @@ object Fx {
     /** Auswahl für eine Betankung: Fahrzeugwährung zuerst, dann die übrigen europäischen. */
     fun choices(v: Vehicle?): List<String> {
         val own = code(Units.cur(v))
-        return listOf(own) + european.filter { it != own }
+        return listOf(own) + Options.currencies.filter { it != own }
     }
 
     private fun day(ts: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(ts))

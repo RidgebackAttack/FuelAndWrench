@@ -116,55 +116,28 @@ class Repository(
         changed()
     }
 
-    /** Aktuell montierter Radsatz = montierter Satz des letzten Radwechsels. */
-    suspend fun mountedTireSetId(vehicleId: String): String? = db.services().lastWheelChange(vehicleId)?.tireSetId
+    /** Aktuell montierter Radsatz nach dem letzten Radwechsel. */
+    suspend fun mountedTireSetId(vehicleId: String): String? = mountedSetId(db.services().forVehicle(vehicleId))
     suspend fun getService(id: String) = db.services().get(id)
 
     /**
-     * Speichert einen Service-Eintrag. Gibt es eine Erinnerung mit gleichem Namen, wird deren
-     * "zuletzt erledigt" auf den Kilometerstand des Eintrags gesetzt.
+     * Speichert einen Service-Eintrag samt allem, was er nach sich zieht ([ServiceRules]): erledigte Erinnerungen,
+     * Kilometerstand, nächste HU. Liefert deren neue Fälligkeit oder null.
      */
     suspend fun saveService(s: ServiceEntry): Long? {
-        val t = now()
-        // Wechsel auf einen anderen Radsatz (nicht nur Profil am montierten Satz gemessen)?
-        val before = db.services().lastWheelChange(s.vehicleId)?.takeIf { it.id != s.id }?.tireSetId
-        val wheelChange = s.tireSetId.isNotBlank() && s.tireSetId != before
+        val v = db.vehicles().get(s.vehicleId)
+        val effects = ServiceRules.after(
+            s, v, db.services().forVehicle(s.vehicleId), db.reminders().forVehicleRaw(s.vehicleId),
+            v?.odometer(db.refuels().maxOdometer(s.vehicleId) ?: 0) ?: 0, str(R.string.hu_title), str(R.string.retorque_title),
+        )
         db.withTransaction {
-            db.services().upsert(s.copy(updatedAt = t))
-            // HU mit erheblichen Mängeln zählt nicht als erledigt (keine Plakette)
-            if (!(s.category == HU_CATEGORY && s.huResult == HU_MAJOR)) db.reminders().forVehicle(s.vehicleId)
-                .filter { it.title.equals(s.title.trim(), ignoreCase = true) && (s.odometer > it.lastDoneKm || s.timestamp > it.lastDoneDate) }
-                .forEach {
-                    db.reminders().upsert(
-                        it.copy(
-                            lastDoneKm = maxOf(it.lastDoneKm, s.odometer),
-                            lastDoneDate = maxOf(it.lastDoneDate, s.timestamp),
-                            updatedAt = t,
-                        )
-                    )
-                }
+            db.services().upsert(s.copy(updatedAt = now()))
+            effects.reminders.forEach { db.reminders().upsert(it) }
         }
-        if (!s.deleted) {
-            db.vehicles().get(s.vehicleId)?.let { raiseOdometer(it, s.odometer) }
-            retorqueAfter(s, wheelChange)
-        }
+        effects.odometer?.let { setManualOdometer(s.vehicleId, it) }
         ReminderChecker.check(ctx, s.vehicleId)
         changed()
-        return if (s.category == HU_CATEGORY && s.huResult in setOf(HU_OK, HU_MINOR)) completeHu(s) else null
-    }
-
-    /**
-     * Bestandene HU (auch mit geringen Mängeln): nächste HU = Prüfdatum + Intervall (Standard 24 Monate).
-     * Nur wenn es die neueste HU ist, damit nachgetragene alte Berichte die Fälligkeit nicht zurücksetzen.
-     * Liefert die neue Fälligkeit oder null.
-     */
-    suspend fun completeHu(s: ServiceEntry): Long? {
-        val newer = db.services().forVehicle(s.vehicleId).any { it.id != s.id && it.category == HU_CATEGORY && it.timestamp > s.timestamp }
-        if (newer) return null
-        val months = huReminder(s.vehicleId)?.intervalMonths?.takeIf { it > 0 } ?: 24
-        val due = java.util.Calendar.getInstance().apply { timeInMillis = s.timestamp; add(java.util.Calendar.MONTH, months) }.timeInMillis
-        setHuDue(s.vehicleId, due)
-        return due
+        return effects.huDue
     }
 
     /**
@@ -289,15 +262,9 @@ class Repository(
 
     /** Erinnerung als erledigt markieren und dabei einen Service-Eintrag anlegen. */
     suspend fun completeReminder(r: Reminder, odometer: Int) {
-        val hu = r.id == huReminder(r.vehicleId)?.id
-        saveService(ServiceEntry(vehicleId = r.vehicleId, odometer = odometer, title = r.title, category = if (hu) HU_CATEGORY else "Wartung"))
-        // „Radschrauben nachziehen“ ist einmalig: nach dem Erledigen verschwindet die Erinnerung
-        val once = r.id.contains("-retorque-")
-        db.reminders().get(r.id)?.let {
-            db.reminders().upsert(
-                if (once) it.copy(deleted = true, updatedAt = now()) else it.copy(lastDoneKm = odometer, lastDoneDate = now(), updatedAt = now()),
-            )
-        }
+        val (entry, done) = ServiceRules.complete(r, db.reminders().forVehicle(r.vehicleId), odometer)
+        saveService(entry)
+        db.reminders().upsert(done)
         changed()
     }
 
@@ -316,21 +283,9 @@ class Repository(
      * das bisherige Profil zieht mit (gleiche Seite).
      */
     suspend fun swapAxles(set: TireSet, odometer: Int) {
-        val hist = db.services().forVehicle(set.vehicleId)
-        val tread = lastTreadOf(set, hist)?.values.orEmpty()
-        saveService(
-            ServiceEntry(
-                vehicleId = set.vehicleId, odometer = odometer, title = str(R.string.tire_swap_title), category = "Reifen",
-                tireSeason = set.season, renewedSetId = set.id, renewedAxles = AXLE_SWAP,
-                treadDepth = TreadCodec.encode(tread.entries.associate { (k, mm) -> TireMileage.otherAxlePos(k) to Tread(null, mm) }),
-            ),
-        )
-        saveTireSet(
-            set.copy(
-                brandFront = set.brandRear, modelFront = set.modelRear, sizeFront = set.sizeRear, dotFront = set.dotRear,
-                brandRear = set.brandFront, modelRear = set.modelFront, sizeRear = set.sizeFront, dotRear = set.dotFront,
-            ),
-        )
+        val (entry, swapped) = TireWork.swap(set, db.services().forVehicle(set.vehicleId), odometer, str(R.string.tire_swap_title))
+        saveService(entry)
+        saveTireSet(swapped)
     }
 
     /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät, in der Einheit des Fahrzeugs). */
@@ -353,47 +308,12 @@ class Repository(
         if (km > v.odometer(db.refuels().maxOdometer(v.id) ?: 0)) setManualOdometer(v.id, km)
     }
 
-    /**
-     * Räder waren ab (Radwechsel, neue Reifen, Bremsen): Erinnerung „Radschrauben nachziehen“.
-     * Nachziehen soll man nach 50–100 km: Meldung bei 75 km, überfällig ab 100 km.
-     * Je Service-Eintrag höchstens einmal (auch nach dem Löschen nicht wieder), nur für frische Einträge.
-     */
-    private suspend fun retorqueAfter(s: ServiceEntry, wheelChange: Boolean) {
-        val v = db.vehicles().get(s.vehicleId) ?: return
-        if (v.vehicleType == "Motorrad" || s.odometer <= 0) return
-        if (now() - s.timestamp > 7 * 86_400_000L) return
-        val text = (s.title + " " + s.note).lowercase()
-        val brakes = BRAKES.containsMatchIn(text) && !FLUID.containsMatchIn(text)
-        val wheelOff = WHEEL_OFF.containsMatchIn(text)
-        if (!wheelChange && s.renewedSetId.isBlank() && !brakes && !wheelOff) return
-        val id = "${s.vehicleId}-retorque-${s.id}"
-        if (db.reminders().forVehicleRaw(s.vehicleId).any { it.id == id }) return
-        val km = (100 / Units.distFactorToKm(v.distanceUnit)).roundToInt()
-        db.reminders().upsert(
-            Reminder(
-                id = id, vehicleId = s.vehicleId, title = str(R.string.retorque_title), intervalKm = km,
-                lastDoneKm = s.odometer, warnBeforeKm = km / 4, lastDoneDate = s.timestamp, updatedAt = now(),
-            ),
-        )
-    }
-
     /** Die HU/TÜV-Erinnerung eines Fahrzeugs (feste Kennung; ältere, von Hand angelegte werden am Titel erkannt). */
-    suspend fun huReminder(vehicleId: String): Reminder? {
-        val all = db.reminders().forVehicle(vehicleId)
-        return all.firstOrNull { it.id == "$vehicleId-hu" } ?: all.firstOrNull { it.isHu }
-    }
+    suspend fun huReminder(vehicleId: String): Reminder? = ServiceRules.huReminder(vehicleId, db.reminders().forVehicle(vehicleId))
 
     /** HU-Fälligkeit setzen: legt die Erinnerung an bzw. passt sie an (Standard 24 Monate, nur nach Datum). */
-    suspend fun setHuDue(vehicleId: String, due: Long) {
-        val r = huReminder(vehicleId)
-        val months = r?.intervalMonths?.takeIf { it > 0 } ?: 24
-        val last = java.util.Calendar.getInstance().apply { timeInMillis = due; add(java.util.Calendar.MONTH, -months) }.timeInMillis
-        saveReminder(
-            (r ?: Reminder(id = "$vehicleId-hu", vehicleId = vehicleId, title = str(R.string.hu_title))).copy(
-                intervalKm = 0, warnBeforeKm = 0, intervalMonths = months, lastDoneDate = last,
-            ),
-        )
-    }
+    suspend fun setHuDue(vehicleId: String, due: Long) =
+        saveReminder(ServiceRules.huDueOn(huReminder(vehicleId), vehicleId, due, str(R.string.hu_title)))
 
     /** Unbekannte Kraftstoffsorte (z. B. Zahlencode aus einem Import) in allen Einträgen eines Fahrzeugs ersetzen. */
     suspend fun replaceFuelType(vehicleId: String, from: String, to: String) {
@@ -569,17 +489,6 @@ class Repository(
     }
 
     private var pending: Job? = null
-
-    private companion object {
-        val BRAKES = Regex("brems|brake|bremse")
-        val FLUID = Regex("flüssig|fluid|væske|vaeske")
-        /** Weitere Arbeiten, bei denen die Räder abkommen (Fahrwerk, Radlager …). */
-        val WHEEL_OFF = Regex(
-            "radlager|stoßdämpfer|stossdämpfer|dämpfer|federbein|feder |querlenker|fahrwerk|spurstange|antriebswelle|achsmanschette|" +
-                "wheel bearing|shock|strut|control arm|suspension|tie rod|drive shaft|cv boot|" +
-                "hjulleje|støddæmper|bærearm|undervogn|styrestag|drivaksel",
-        )
-    }
 
     /**
      * Nach Änderungen synchronisieren und das App-Icon-Menü aktualisieren – gebündelt:

@@ -438,13 +438,6 @@ fun ServiceEditScreen(nav: NavController, vehicleId: String, serviceId: String) 
                         val b = base ?: return@IconButton
                         if (title.isBlank()) { error = str(R.string.err_enter_title); return@IconButton }
                         val mountedSet = tireSets.firstOrNull { it.id == mountedSetId }
-                        if (category == "Reifen" && mountedSet != null) {
-                            tireSeason = mountedSet.season
-                            tireBrand = if (mountedSet.sameAxles || mountedSet.rearTire.isBlank()) mountedSet.frontTire
-                            else "${mountedSet.frontTire} / ${mountedSet.rearTire}"
-                            tireModel = ""
-                            tireSize = mountedSet.sizes()
-                        }
                         scope.launch {
                             val huDue = repo.saveService(
                                 b.copy(
@@ -468,7 +461,7 @@ fun ServiceEditScreen(nav: NavController, vehicleId: String, serviceId: String) 
                                             }
                                         )
                                     } else b.treadDepth,
-                                )
+                                ).let { if (category == "Reifen" && mountedSet != null) it.wearing(mountedSet, mountedSet.sizes()) else it },
                             )
                             huDue?.let { d ->
                                 Toast.makeText(ctx, str(R.string.hu_next_set, java.text.SimpleDateFormat("MM/yyyy", appLocale()).format(java.util.Date(d))), Toast.LENGTH_LONG).show()

@@ -29,7 +29,7 @@ object ReceiptParser {
     fun currency(raw: String): String? {
         val t = raw.uppercase()
         // „RON“ steht auf Bons meist für die Oktanzahl – Lei nur über „LEI“ erkennen
-        val codes = Fx.european.filter { it != "EUR" && it != "RON" } + "EUR"
+        val codes = Options.currencies.filter { it != "EUR" && it != "RON" } + "EUR"
         val counts = codes.associateWith { c -> Regex("""(?<![A-Z])$c(?![A-Z])""").findAll(t).count() }.filterValues { it > 0 }
         counts.maxByOrNull { it.value }?.let { return it.key }
         return when {

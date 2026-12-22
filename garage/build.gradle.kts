@@ -40,6 +40,7 @@ dependencies {
     implementation("at.favre.lib:bcrypt:0.10.2")
     implementation("org.apache.pdfbox:pdfbox:3.0.5")
     implementation("org.apache.pdfbox:jbig2-imageio:3.0.4") // Schwarz-Weiß-Scans in PDFs
+    implementation("com.google.zxing:core:3.5.3") // QR-Code für die Authenticator-App
     implementation("ch.qos.logback:logback-classic:1.5.18")
 
     testImplementation(kotlin("test"))

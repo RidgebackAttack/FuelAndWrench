@@ -92,13 +92,14 @@ object TireMileage {
                 if (mounted == setId) tread(e, old = false)?.let { measures += Measure(doneKm(), e.timestamp, it) }
             }
             if (e.renewedSetId == setId) {
-                // Stand des Satzes zum Zeitpunkt der Erneuerung
+                val list = e.renewedAxleList() // leer = nur Profil gemessen
+                // Stand des Satzes zum Zeitpunkt des Eintrags
                 val km = if (mounted == setId) {
                     val mk = mountKm
-                    if (mk != null && odo != null && odo >= mk) doneKm() + (odo - mk) else { gapsAt += e.timestamp; doneKm() }
+                    if (mk != null && odo != null && odo >= mk) doneKm() + (odo - mk)
+                    else { if (list.isEmpty()) continue; gapsAt += e.timestamp; doneKm() }
                 } else doneKm()
                 // Erst umsetzen/tauschen (Reifen samt Laufleistung und Profilverlauf), dann erneuern
-                val list = e.renewedAxleList()
                 for (mv in list) moveAxles(mv, renewedKm, renewedTs, measures)
                 list.filter { it == AXLE_FRONT || it == AXLE_REAR }.forEach { renewedKm[it] = km; renewedTs[it] = e.timestamp }
                 // Neues Profil der erneuerten Achse(n) als Startwert (bei einem Radwechsel schon oben erfasst)

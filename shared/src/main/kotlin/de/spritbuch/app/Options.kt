@@ -54,12 +54,16 @@ object Options {
     val routeTypes = listOf("Stadt", "Landstraße", "Autobahn", "Gemischt")
     val tireTypes = listOf("Sommerreifen", "Winterreifen", "Ganzjahresreifen")
     val vehicleTypes = listOf("Auto", "Motorrad")
+    /** Kennungen der Radpositionen für die Profiltiefe. */
+    fun tirePositionKeys(vehicleType: String?) = if (vehicleType == "Motorrad") listOf("V", "H") else listOf("VL", "VR", "HL", "HR")
     val tireBrands = listOf(
         "Michelin", "Continental", "Bridgestone", "Pirelli", "Goodyear", "Dunlop", "Metzeler",
         "Hankook", "Nokian", "Vredestein", "Falken", "Kumho", "Toyo", "Yokohama", "Uniroyal", "Firestone",
     )
     val expenseCategories = listOf("Versicherung", "Steuer", "Parken", "Maut", "Wäsche", "Finanzierung", "Gebühren", "Sonstiges")
     val driveTypes = listOf("Verbrenner", "Hybrid", "Plug-in-Hybrid", "Elektro")
+    /** Europäische Währungen mit EZB-Referenzkurs (Euro-Länder zahlen in EUR). */
+    val currencies = listOf("EUR", "DKK", "SEK", "NOK", "CHF", "GBP", "PLN", "CZK", "HUF", "RON", "ISK", "TRY")
     val chargeLocations = listOf("Zuhause", "AC", "DC")
     val chargeNetworks = listOf(
         "Zuhause", "EnBW", "Ionity", "Tesla Supercharger", "Aral pulse", "Shell Recharge", "EWE Go", "E.ON Drive",

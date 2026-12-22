@@ -9,4 +9,9 @@ object Texts {
     }
 
     fun german(key: String): String? = german[key]
+
+    fun list(key: String): List<String> = german.getValue(key).split("|")
+
+    /** Text, den es geben muss, mit eingesetzten Werten (Platzhalter wie in Android: %1$s). */
+    fun of(key: String, vararg args: Any): String = german.getValue(key).let { if (args.isEmpty()) it else it.format(*args) }
 }

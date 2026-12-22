@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 
 /** Beschriftete Reifenpositionen und Vorschlagslisten in der Sprache der App (übrige Listen: [Options] im gemeinsamen Teil). */
 fun Options.tirePositions(vehicleType: String?) =
-    (if (vehicleType == "Motorrad") listOf("V", "H") else listOf("VL", "VR", "HL", "HR")).map { it to lbl(it) }
+    tirePositionKeys(vehicleType).map { it to lbl(it) }
 val Options.serviceSuggestions get() = strList(R.string.list_service_suggestions)
 val Options.reminderSuggestions get() = strList(R.string.list_reminder_suggestions)
 val Options.expirySuggestions get() = strList(R.string.list_expiry_suggestions)
@@ -125,8 +125,6 @@ interface ServiceDao {
     @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND tireSeason != '' ORDER BY timestamp DESC LIMIT 1")
     suspend fun lastTireChange(vehicleId: String): ServiceEntry?
 
-    @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND tireSetId != '' ORDER BY timestamp DESC LIMIT 1")
-    suspend fun lastWheelChange(vehicleId: String): ServiceEntry?
 
     @Upsert
     suspend fun upsert(item: ServiceEntry)

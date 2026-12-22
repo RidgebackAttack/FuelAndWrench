@@ -1,6 +1,7 @@
 package de.spritbuch.garage
 
 import de.spritbuch.app.HU_CATEGORY
+import de.spritbuch.app.Options
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.ReminderState
 import de.spritbuch.app.ServiceEntry
@@ -9,6 +10,7 @@ import de.spritbuch.app.Specs
 import de.spritbuch.app.Stats
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
+import de.spritbuch.app.TireSeason
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.VehicleImage
@@ -40,7 +42,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.IOException
+import java.text.SimpleDateFormat
 import java.time.ZoneId
+import java.util.Date
 import kotlin.math.roundToInt
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
@@ -70,6 +74,11 @@ data class VehicleSummary(
     val reminders: List<ReminderView>,
     val documents: List<DocumentView>,
     val specs: List<SpecGroupView>,
+    /** Zum Fahrzeug passende Kraftstoffe. */
+    val fuels: List<String>,
+    val tires: List<TireSetView>,
+    /** Fällige Umrüstung („Zeit für Winterreifen …“) oder null. */
+    val tiresDue: String?,
 )
 
 /** Foto mit dem in der App gewählten Ausschnitt: [x]/[y] = Lage in Prozent (0 = links bzw. oben). */
@@ -96,6 +105,30 @@ data class WebState(
     val photosOf: Map<String, List<PhotoView>>,
     /** Vorhandene Belege und Dokumentseiten. */
     val attachments: List<String>,
+    val options: WebOptions = WebOptions(),
+    /** Reifenart der Jahreszeit nach „von O bis O“, für den Vorschlag beim Radwechsel. */
+    val season: String = TireSeason.period().first,
+)
+
+/** Auswahllisten der Formulare – dieselben wie in der App. */
+@Serializable
+data class WebOptions(
+    val fuels: List<String> = Options.fuelTypes,
+    val brands: List<String> = Options.brands,
+    val chargeNetworks: List<String> = Options.chargeNetworks,
+    val chargeLocations: List<String> = Options.chargeLocations,
+    val extras: List<String> = Options.extras,
+    val drivingStyles: List<String> = Options.drivingStyles,
+    val routeTypes: List<String> = Options.routeTypes,
+    val tireTypes: List<String> = Options.tireTypes,
+    val tireBrands: List<String> = Options.tireBrands,
+    val serviceCategories: List<String> = Options.serviceCategories,
+    val huResults: List<String> = Options.huResults,
+    val expenseCategories: List<String> = Options.expenseCategories,
+    val serviceTitles: List<String> = Texts.list("list_service_suggestions"),
+    val reminderTitles: List<String> = listOf(Texts.of("hu_title")) + Texts.list("list_reminder_suggestions"),
+    val expiryTitles: List<String> = Texts.list("list_expiry_suggestions"),
+    val currencies: List<String> = Options.currencies,
 )
 
 @Serializable
@@ -174,26 +207,29 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         require(d.vehicles.isEmpty() && d.templatesUpdatedAt == 0L) { "Fahrzeuge lassen sich hier noch nicht bearbeiten." }
         val now = System.currentTimeMillis()
         val msg = withContext(Dispatchers.IO) {
-            val own = g.records.all(u.id).vehicles.filter { !it.deleted }.map { it.id }.toSet()
+            val before = g.records.all(u.id)
+            val own = before.vehicles.filter { !it.deleted }.map { it.id }.toSet()
             val ids = d.refuels.map { it.vehicleId } + d.services.map { it.vehicleId } + d.expenses.map { it.vehicleId } +
                 d.trips.map { it.vehicleId } + d.tireSets.map { it.vehicleId } + d.reminders.map { it.vehicleId }
             require(ids.all { it in own }) { "Unbekanntes Fahrzeug." }
+            val workshop = Workshop(before)
             g.records.save(
                 u.id,
-                d.copy(
+                workshop.services(d.services, now).copy(
                     refuels = d.refuels.map { it.copy(updatedAt = now) },
-                    services = d.services.map { it.copy(updatedAt = now) },
                     expenses = d.expenses.map { it.copy(updatedAt = now) },
                     trips = d.trips.map { it.copy(updatedAt = now) },
                     tireSets = d.tireSets.map { it.copy(updatedAt = now) },
-                    reminders = d.reminders.map { it.copy(updatedAt = now) },
-                ),
+                ).let { x -> x.copy(reminders = d.reminders.map { it.copy(updatedAt = now) } + x.reminders) },
             )
             g.nextcloud.changed(u.id)
-            "Gespeichert."
+            "Gespeichert." + (workshop.huDue?.let { " Nächste HU: " + SimpleDateFormat("MM/yyyy").format(Date(it)) + "." } ?: "")
         }
         call.respond(Message(true, msg))
     }
+
+    workshopApi(g)
+    userApi(g)
 
     // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
     post("/import/preview") {
@@ -328,7 +364,7 @@ private inline fun <T> nextcloudCall(block: () -> T): T = try {
 private fun syncState(g: Garage, u: User) =
     SyncState(g.records.seq(u.id), FileStore.DIRS.sumOf { g.files.list(u.id, it).size }, g.nextcloud.status(u.id))
 
-private fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
+fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
 
 private fun export(g: Garage, u: User, content: String, vehicleId: String?, ext: String, year: String?, zoneId: String?): ExportFile {
     val zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
@@ -360,7 +396,11 @@ fun state(g: Garage, u: User): WebState {
             .sortedBy { it.second.urgency }
             .map { (r: Reminder, s) -> ReminderView(r.id, r.title, s.remainingKm, s.remainingDays, s.overdue, s.warn, progress(r, s)) }
         val services = data.services.filter { it.vehicleId == v.id && !it.deleted }
-        v.id to VehicleSummary(odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v))
+        val sets = data.tireSets.filter { it.vehicleId == v.id && !it.deleted }
+        v.id to VehicleSummary(
+            odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v),
+            Options.fuelsFor(v), tireViews(v, sets, services, odo, now), tiresDue(v, sets, services, now),
+        )
     }
     return WebState(
         version = VERSION,

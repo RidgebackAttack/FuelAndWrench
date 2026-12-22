@@ -837,7 +837,7 @@ private fun Rows.tireSetItems(nav: NavController, v: Vehicle, sets: List<TireSet
     val tireHistory = services.filter { it.category == "Reifen" }
     // Radwechsel können nach der letzten Betankung liegen – dann zählt deren Kilometerstand
     val odoNow = maxOf(currentOdo, services.maxOfOrNull { it.odometer } ?: 0)
-    val mountedId = tireHistory.filter { it.tireSetId.isNotBlank() }.maxByOrNull { it.timestamp }?.tireSetId
+    val mountedId = mountedSetId(tireHistory)
     item(key = "tires-head") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { SectionTitle(str(R.string.tire_sets)) }
