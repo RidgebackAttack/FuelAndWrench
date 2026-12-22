@@ -37,7 +37,7 @@ class TotpTest {
     fun throttleBlocksAfterTooManyFailures() {
         var now = 0L
         val t = LoginThrottle { now }
-        repeat(LoginThrottle.MAX) { t.fail("ip:x") }
+        repeat(10) { t.fail("ip:x") }
         assertTrue(t.blocked("ip:x"))
         now += LoginThrottle.WINDOW_MS + 1
         assertFalse(t.blocked("ip:x"))

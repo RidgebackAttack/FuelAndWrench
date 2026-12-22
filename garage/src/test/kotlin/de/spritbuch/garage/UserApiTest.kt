@@ -84,7 +84,7 @@ class UserApiTest {
 
     @Test
     fun preparedAccountIsLinkedOnFirstSignIn() {
-        val u = g.users.createForOidc("robert", admin = false)
+        val u = g.users.create("robert", admin = false)
         assertEquals(u.id, g.users.fromOidc("sub-1", "robert", autoCreate = false)?.id)
     }
 

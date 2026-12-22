@@ -20,6 +20,13 @@ fun sha256Hex(s: String): String = MessageDigest.getInstance("SHA-256").digest(s
 object Passwords {
     private const val COST = 12
     fun hash(pw: String): String = BCrypt.withDefaults().hashToString(COST, pw.toCharArray())
+    /** Was gegen ein selbst gewähltes Passwort spricht; null = in Ordnung. bcrypt verarbeitet höchstens 71 Byte. */
+    fun problem(pw: String): String? = when {
+        pw.length < 10 -> "Das Passwort braucht mindestens 10 Zeichen."
+        pw.toByteArray().size > 70 -> "Das Passwort ist zu lang (höchstens 70 Zeichen, Umlaute zählen doppelt)."
+        else -> null
+    }
+
     fun verify(pw: String, hash: String): Boolean = BCrypt.verifyer().verify(pw.toCharArray(), hash).verified
 
     /** Lesbares Zufallspasswort für neue Konten (ohne verwechselbare Zeichen). */
@@ -96,13 +103,13 @@ object Totp {
 }
 
 /**
- * Bremse gegen Passwort-Raten: nach [MAX] Fehlversuchen je Quelle (IP) oder Konto ist für [WINDOW_MS] Schluss.
+ * Bremse gegen Passwort-Raten: nach [max] Fehlversuchen je Quelle (IP) oder Konto ist für [WINDOW_MS] Schluss.
  * Fehlversuche stehen außerdem im Protokoll („Anmeldung fehlgeschlagen …“), damit CrowdSec sie lesen kann.
  */
-class LoginThrottle(private val clock: () -> Long = System::currentTimeMillis) {
+class LoginThrottle(private val max: Int = 10, private val clock: () -> Long = System::currentTimeMillis) {
     private val fails = ConcurrentHashMap<String, MutableList<Long>>()
 
-    fun blocked(vararg keys: String): Boolean = keys.any { k -> recent(k).size >= MAX }
+    fun blocked(vararg keys: String): Boolean = keys.any { k -> recent(k).size >= max }
 
     fun fail(vararg keys: String) = keys.forEach { k -> fails.computeIfAbsent(k) { mutableListOf() }.let { synchronized(it) { it += clock() } } }
 
@@ -115,7 +122,6 @@ class LoginThrottle(private val clock: () -> Long = System::currentTimeMillis) {
     }
 
     companion object {
-        const val MAX = 10
         const val WINDOW_MS = 15 * 60_000L
     }
 }

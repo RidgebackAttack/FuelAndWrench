@@ -10,7 +10,7 @@ const parseNum = s => { const t = String(s).trim().replace(/\s/g, ''); if (!t) r
 const plain = (x, digits) => x == null || x === 0 || isNaN(x) ? '' : nf(x, digits).replace(/\./g, '');
 
 /**
- * Feld eines Formulars. type: text, area, int, dec, date, datetime, bool, select, combo (mit Vorschlägen), multi, set (Radsatz),
+ * Feld eines Formulars. type: text, password, area, int, dec, date, datetime, bool, select, combo (mit Vorschlägen), multi, set (Radsatz),
  * tread (Profiltiefe), files (Belege), custom (eigene Eingabe: mount(Feld, Dialog) liefert eine Funktion für den Wert), note (nur Hinweis, mit plain ohne Signalfarbe). Weitere Angaben: req (Pflicht), opts (Auswahl), wide (ganze Breite),
  * digits, empty (Wert eines leeren Zahlenfelds, sonst 0), hint, show(Werte) = nur dann sichtbar.
  * label und hint dürfen von den Werten abhängen.
@@ -40,6 +40,7 @@ function control(f, val, v) {
       `<label>${t ? `<span class="muted">${t}</span>` : ''}<span class="unit"><input data-tread="${k}" data-i="${i}" inputmode="decimal" aria-label="${TREAD_NAMES[k]} ${t}" value="${plain(val?.[k]?.[i], 1)}"><i>mm</i></span></label>`).join('')}</fieldset>`).join('')}</div>`;
     case 'files': return '<div class="uploads"></div>';
     case 'custom': return '<div class="custom"></div>';
+    case 'password': return `<input ${n} type="password" autocomplete="${f.auto}">`;
     default: return `<input ${n} value="${esc(val)}">`;
   }
 }
@@ -87,7 +88,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
   };
 
   /** Rohwerte für show/label/hint: Text, Häkchen als true/false. */
-  const raw = () => Object.fromEntries(fields.filter(f => el(f.key)).map(f => [f.key, f.type === 'bool' ? el(f.key).checked : el(f.key).value.trim()]));
+  const raw = () => Object.fromEntries(fields.filter(f => el(f.key)).map(f => [f.key, f.type === 'bool' ? el(f.key).checked : f.type === 'password' ? el(f.key).value : el(f.key).value.trim()]));
   const refresh = () => {
     const vals = raw();
     for (const f of fields) {

@@ -353,6 +353,8 @@ body.login { display: grid; place-items: center; min-height: 100vh; background: 
 .login-box { background: var(--panel); border-radius: 18px; box-shadow: 0 20px 60px #0006; padding: 26px 28px; width: min(380px, 92vw); }
 .login-box .brand-mark { width: 44px; height: 44px; }
 .login-box h1 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 18px; }
+.forgot { text-align: center; margin: 14px 0 0; font-size: 14px; } .login-box a:not(.btn) { color: var(--link); }
+.qr { display: block; width: 190px; margin: 0 auto 10px; border-radius: 10px; }
 .or { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 0 4px; }
 
 @media (min-width: 761px) and (max-width: 1080px) {

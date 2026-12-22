@@ -135,6 +135,18 @@ Verwalter finden in der Seitenleiste „Benutzer“: anlegen (für Authelia vorb
 Authenticator-App), umbenennen, zum Verwalter machen, Zugangsdaten neu vergeben, Geräte entfernen und löschen. Löschen entfernt
 auch alle Daten und Dateien des Kontos. Sich selbst kann ein Verwalter weder löschen noch die Verwaltung entziehen.
 
+## Mailversand
+
+Verwalter richten ihn unter „Einstellungen → Mailversand“ ein (SMTP mit STARTTLS oder SSL/TLS) und prüfen ihn mit einer Testmail.
+Die Zugangsdaten liegen in der Datenbank. Garage verschickt damit:
+
+- **Passwort vergessen:** Link auf der Anmeldeseite, eine Stunde und einmal gültig. Der Code aus der Authenticator-App bleibt Pflicht;
+  wer nur das Postfach hat, kommt nicht hinein. Konten ohne eigenes Passwort werden auf den OIDC-Anbieter verwiesen.
+- **Einladungen:** Neue Benutzer legen Passwort und Code selbst fest (drei Tage gültig). Hilft auch, wenn die Authenticator-App verloren ist.
+- **Hinweise** nach geändertem Passwort oder geänderter Mailadresse.
+
+Nach einem neuen Passwort sind alle anderen Browser abgemeldet; Geräteschlüssel bleiben gültig.
+
 ## Konten von Hand verwalten
 
 ```

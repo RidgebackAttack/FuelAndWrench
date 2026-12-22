@@ -100,6 +100,9 @@ data class WebState(
     val version: String,
     val user: String,
     val admin: Boolean,
+    val email: String?,
+    /** Eigenes Passwort in Garage vorhanden. */
+    val ownPassword: Boolean,
     val data: SyncData,
     val summaries: Map<String, VehicleSummary>,
     val devices: List<DeviceView>,
@@ -247,6 +250,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     receiptApi(g)
     backupApi(g)
     userApi(g)
+    accountApi(g)
 
     // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
     post("/import/preview") {
@@ -423,6 +427,8 @@ fun state(g: Garage, u: User): WebState {
         version = VERSION,
         user = u.name,
         admin = u.admin,
+        email = u.email,
+        ownPassword = u.hasLocalLogin,
         data = data,
         summaries = summaries,
         devices = g.users.devices(u.id).map { it.view() },

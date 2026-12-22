@@ -22,15 +22,15 @@ import org.slf4j.LoggerFactory
 @Serializable
 data class UserView(
     val id: String, val name: String, val admin: Boolean, val self: Boolean, val oidc: Boolean, val local: Boolean,
-    val createdAt: Long, val vehicles: Int, val devices: List<DeviceView>,
+    val email: String?, val createdAt: Long, val vehicles: Int, val devices: List<DeviceView>,
 )
 
 /** [oidc]/[local]: Welche Anmeldungen dieser Server überhaupt anbietet. */
 @Serializable
-data class UserList(val users: List<UserView>, val oidc: Boolean, val local: Boolean)
+data class UserList(val users: List<UserView>, val oidc: Boolean, val local: Boolean, /** Mailversand eingerichtet. */ val mail: Boolean)
 
 @Serializable
-data class UserForm(val name: String, val admin: Boolean, /** Beim Anlegen: eigenes Passwort mit Code erzeugen. */ val local: Boolean = false)
+data class UserForm(val name: String, val admin: Boolean, /** Beim Anlegen: eigenes Passwort mit Code erzeugen. */ val local: Boolean = false, val email: String = "", /** Beim Anlegen: Einladung schicken statt Zugangsdaten anzeigen. */ val invite: Boolean = false)
 
 /** Zugangsdaten, nur einmal sichtbar; [qr]: Pfad für ein SVG mit [size] Feldern Kantenlänge. */
 @Serializable
@@ -46,15 +46,22 @@ fun Route.userApi(g: Garage) = route("/users") {
     get {
         val me = call.admin(g) ?: return@get
         call.respond(withContext(Dispatchers.IO) {
-            UserList(g.users.all().map { it.view(g, me) }, oidc = g.oidc != null, local = g.cfg.localLogin)
+            UserList(g.users.all().map { it.view(g, me) }, oidc = g.oidc != null, local = g.cfg.localLogin, mail = g.mailer.config() != null)
         })
     }
     post {
         val me = call.admin(g) ?: return@post
         val f = call.receive<UserForm>()
         call.respond(withContext(Dispatchers.IO) {
-            if (f.local) UserSaved("Benutzer angelegt.", g.users.createLocal(f.name, f.admin).view())
-            else { g.users.createForOidc(f.name, f.admin); UserSaved("Benutzer angelegt.") }
+            val email = f.email.trim().ifEmpty { null }?.let(Mailer::address)
+            require(!f.invite || email != null) { "Für die Einladung fehlt die Mailadresse." }
+            val credentials = if (f.local && !f.invite) g.users.createLocal(f.name, f.admin) else null
+            val u = credentials?.user ?: g.users.create(f.name, f.admin)
+            g.users.setEmail(u.id, email)
+            // Das Konto steht schon: Ein Fehler beim Verschicken wird gemeldet, nimmt es aber nicht zurück
+            val sent = if (!f.invite) "Benutzer angelegt." else runCatching { g.letters.invite(u.copy(email = email), own = f.local) }
+                .fold({ "Benutzer angelegt, Einladung an $email verschickt." }, { "Benutzer angelegt, aber die Einladung ging nicht hinaus: ${it.message}" })
+            UserSaved(sent, credentials?.view())
         })
         log.info("Benutzer ${f.name.trim()} angelegt von ${me.name}")
     }
@@ -63,9 +70,11 @@ fun Route.userApi(g: Garage) = route("/users") {
         val f = call.receive<UserForm>()
         withContext(Dispatchers.IO) {
             val u = call.target(g)
+            val email = f.email.trim().ifEmpty { null }?.let(Mailer::address)
             if (u.admin && !f.admin) require(u.id != me.id) { "Sie können sich die Verwaltung nicht selbst entziehen." }
             g.users.rename(u.id, f.name)
             g.users.setAdmin(f.name.trim(), f.admin)
+            g.users.setEmail(u.id, email)
         }
         call.respond(UserSaved("Gespeichert."))
     }
@@ -89,6 +98,17 @@ fun Route.userApi(g: Garage) = route("/users") {
             UserSaved("Neue Zugangsdaten erzeugt.", g.users.resetLocal(u.name).view())
         })
     }
+    // Einladung (erneut) schicken: neues Passwort und neuer Code, sobald der Link benutzt wird
+    post("/{id}/invite") {
+        val me = call.admin(g) ?: return@post
+        withContext(Dispatchers.IO) {
+            val u = call.target(g)
+            require(g.cfg.localLogin) { "Eigene Passwörter sind auf diesem Server abgeschaltet." }
+            g.letters.invite(u, own = true)
+            log.info("Einladung für ${u.name} von ${me.name}")
+        }
+        call.respond(UserSaved("Einladung verschickt."))
+    }
     delete("/{id}/login") {
         call.admin(g) ?: return@delete
         withContext(Dispatchers.IO) {
@@ -106,7 +126,7 @@ fun Route.userApi(g: Garage) = route("/users") {
 }
 
 /** Angemeldeter Verwalter; alle anderen bekommen eine Absage, und die Anfrage ist beantwortet. */
-private suspend fun ApplicationCall.admin(g: Garage): User? {
+suspend fun ApplicationCall.admin(g: Garage): User? {
     val u = webUser(g)
     if (u.admin) return u
     respond(HttpStatusCode.Forbidden, Message(false, "Nur für Verwalter."))
@@ -116,13 +136,19 @@ private suspend fun ApplicationCall.admin(g: Garage): User? {
 private fun ApplicationCall.target(g: Garage): User = requireNotNull(g.users.byId(parameters["id"].orEmpty())) { "Diesen Benutzer gibt es nicht." }
 
 private fun User.view(g: Garage, me: User) = UserView(
-    id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, createdAt,
+    id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, email, createdAt,
     g.records.all(id).vehicles.count { !it.deleted }, g.users.devices(id).map { it.view() },
 )
 
-private fun LocalCredentials.view(): CredentialsView {
-    val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2)
-    val m = QRCodeWriter().encode(Totp.uri(user.name, totpSecret), BarcodeFormat.QR_CODE, 0, 0, hints)
-    val path = buildString { for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) append("M$x ${y}h1v1h-1z") }
-    return CredentialsView(user.name, password, totpSecret, path, m.width)
+private fun LocalCredentials.view(): CredentialsView = Qr.of(Totp.uri(user.name, totpSecret)).let { CredentialsView(user.name, password, totpSecret, it.path, it.size) }
+
+/** QR-Code als Pfad für ein SVG mit [size] Feldern Kantenlänge. */
+class Qr private constructor(val path: String, val size: Int) {
+    companion object {
+        fun of(text: String): Qr {
+            val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M, EncodeHintType.MARGIN to 2)
+            val m = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints)
+            return Qr(buildString { for (y in 0 until m.height) for (x in 0 until m.width) if (m[x, y]) append("M$x ${y}h1v1h-1z") }, m.width)
+        }
+    }
 }

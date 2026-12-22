@@ -11,6 +11,9 @@ data class User(
     val totpSecret: String?,
     val admin: Boolean,
     val createdAt: Long = 0,
+    val email: String? = null,
+    /** Ältere Anmeldungen im Browser gelten nicht mehr (nach einem neuen Passwort). */
+    val sessionsFrom: Long = 0,
 ) {
     /** Hat ein eigenes Passwort mit TOTP (kann sich ohne Authelia anmelden). */
     val hasLocalLogin: Boolean get() = passwordHash != null && totpSecret != null
@@ -28,6 +31,20 @@ class Users(private val db: Db) {
 
     fun byName(name: String): User? = db.tx { c -> c.list("SELECT * FROM users WHERE name = ?", name.trim(), row = ::user).firstOrNull() }
 
+    /** Konten mit diesem Namen oder dieser Mailadresse (Groß-/Kleinschreibung egal). */
+    fun find(nameOrMail: String): List<User> = nameOrMail.trim().let { s ->
+        db.tx { c -> c.list("SELECT * FROM users WHERE LOWER(name) = LOWER(?) OR LOWER(email) = LOWER(?)", s, s, row = ::user) }
+    }
+
+    fun setEmail(id: String, email: String?) { db.tx { c -> c.update("UPDATE users SET email = ? WHERE id = ?", email, id) } }
+
+    /** Neues eigenes Passwort; alle Anmeldungen im Browser enden damit. */
+    fun setPassword(id: String, password: String, totpSecret: String) {
+        db.tx { c ->
+            c.update("UPDATE users SET password_hash = ?, totp_secret = ?, sessions_from = ? WHERE id = ?", Passwords.hash(password), totpSecret, System.currentTimeMillis(), id)
+        }
+    }
+
     fun all(): List<User> = db.tx { c -> c.list("SELECT * FROM users ORDER BY name", row = ::user) }
 
     private fun freeName(name: String, except: String? = null): String {
@@ -39,7 +56,7 @@ class Users(private val db: Db) {
     }
 
     /** Konto ohne eigenes Passwort: Die erste Anmeldung über OIDC mit demselben Namen verknüpft es ([fromOidc]). */
-    fun createForOidc(name: String, admin: Boolean = false): User {
+    fun create(name: String, admin: Boolean = false): User {
         val u = User(UUID.randomUUID().toString(), freeName(name), null, null, null, admin, System.currentTimeMillis())
         db.tx { c -> c.update("INSERT INTO users (id, name, admin, created_at) VALUES (?, ?, ?, ?)", u.id, u.name, u.admin, u.createdAt) }
         return u
@@ -70,7 +87,7 @@ class Users(private val db: Db) {
         val u = byName(name) ?: error("Konto „$name“ nicht gefunden")
         val pw = Passwords.generate()
         val secret = Totp.newSecret()
-        db.tx { c -> c.update("UPDATE users SET password_hash = ?, totp_secret = ? WHERE id = ?", Passwords.hash(pw), secret, u.id) }
+        setPassword(u.id, pw, secret)
         return LocalCredentials(u, pw, secret)
     }
 
@@ -102,7 +119,12 @@ class Users(private val db: Db) {
      * Anmeldung über OIDC: Konto über die Kennung des Anbieters finden; beim ersten Mal ein gleichnamiges
      * eigenes Konto verknüpfen oder (wenn erlaubt) ein neues anlegen.
      */
-    fun fromOidc(sub: String, name: String, autoCreate: Boolean): User? = db.tx { c ->
+    fun fromOidc(sub: String, name: String, autoCreate: Boolean, email: String? = null): User? = linked(sub, name, autoCreate)?.let { u ->
+        // Mailadresse vom Anmeldedienst übernehmen, solange keine eigene eingetragen ist
+        if (u.email != null || email.isNullOrBlank()) u else u.copy(email = email).also { setEmail(u.id, email) }
+    }
+
+    private fun linked(sub: String, name: String, autoCreate: Boolean): User? = db.tx { c ->
         c.list("SELECT * FROM users WHERE oidc_sub = ?", sub, row = ::user).firstOrNull()?.let { return@tx it }
         val same = c.list("SELECT * FROM users WHERE name = ? AND oidc_sub IS NULL", name, row = ::user).firstOrNull()
         when {
@@ -156,6 +178,7 @@ class Users(private val db: Db) {
     private fun user(r: ResultSet) = User(
         r.getString("id"), r.getString("name"), r.getString("oidc_sub"),
         r.getString("password_hash"), r.getString("totp_secret"), r.getBoolean("admin"), r.getLong("created_at"),
+        r.getString("email"), r.getLong("sessions_from"),
     )
 
     private fun device(r: ResultSet) = Device(

@@ -341,7 +341,10 @@ function viewSettings() {
       Beim Wiederherstellen gewinnt je Eintrag die neuere Fassung, es geht also nichts Neueres verloren.</p>
       <div class="actions"><a class="btn" href="/api/web/backup" download>Sicherung herunterladen</a><label class="btn">Wiederherstellen …<input type="file" id="restore" accept=".zip" class="hidden-input"></label></div><p id="restoreMsg" aria-live="polite"></p></div>
     <h2>Konto</h2>
-    <div class="card"><div class="row"><span class="muted">Angemeldet als</span><span>${esc(S.user)}${S.admin ? ' <span class="pill">Verwalter</span>' : ''}</span></div></div>`;
+    <div class="card"><div class="row"><span class="muted">Angemeldet als</span><span>${esc(S.user)}${S.admin ? ' <span class="pill">Verwalter</span>' : ''}</span></div>
+      <div class="row"><span><span class="muted">Mailadresse</span><br>${S.email ? esc(S.email) : 'keine eingetragen'}</span><button class="btn" id="myMail">Ändern</button></div>
+      ${S.ownPassword ? '<div class="row"><span class="muted">Eigenes Passwort</span><button class="btn" id="myPassword">Ändern</button></div>' : ''}</div>
+    ${S.admin ? '<h2>Mailversand</h2><div class="card" id="mailCard"><p class="muted">Wird geladen …</p></div>' : ''}`;
 }
 
 function bindSettings() {
@@ -388,6 +391,7 @@ function bindSettings() {
     try { const r = await api('/api/web/nextcloud', { method: 'DELETE' }); await reload(); msg(r.message, true); }
     catch (err) { msg(err.message, false); }
   });
+  bindAccount();
   document.getElementById('restore').addEventListener('change', e => e.target.files[0] && restoreBackup(e.target.files[0]));
   const df = document.getElementById('devForm');
   df?.addEventListener('submit', async e => {

@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version des Servers (unabhängig von der App); ein neues Docker-Image entsteht, wenn sie sich ändert. */
-version = "0.8.0"
+version = "0.9.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -40,11 +40,13 @@ dependencies {
     implementation("at.favre.lib:bcrypt:0.10.2")
     implementation("org.apache.pdfbox:pdfbox:3.0.5")
     implementation("org.apache.pdfbox:jbig2-imageio:3.0.4") // Schwarz-Weiß-Scans in PDFs
+    implementation("org.eclipse.angus:angus-mail:2.0.3") // Mailversand
     implementation("com.google.zxing:core:3.5.3") // QR-Code für die Authenticator-App
     implementation("ch.qos.logback:logback-classic:1.5.18")
 
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-server-test-host:$ktor")
+    testImplementation("com.icegreen:greenmail:2.1.3") // Mailserver für Tests
     testImplementation("com.h2database:h2:2.3.232")
 }
 

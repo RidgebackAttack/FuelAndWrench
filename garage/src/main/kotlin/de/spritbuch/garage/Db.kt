@@ -94,6 +94,17 @@ class Db(val source: DataSource) {
                 // Kennungen aus der App können länger sein (z. B. aus Importen) – wie in der App ohne feste Grenze
                 "ALTER TABLE records ALTER COLUMN id SET DATA TYPE VARCHAR(1000)",
             ),
+            listOf(
+                // Mailadresse je Konto; Anmeldungen im Browser vor „sessions_from“ gelten nicht mehr
+                "ALTER TABLE users ADD COLUMN email VARCHAR(254)",
+                "ALTER TABLE users ADD COLUMN sessions_from BIGINT NOT NULL DEFAULT 0",
+                """CREATE TABLE access_links (
+                    token_hash VARCHAR(64) PRIMARY KEY,
+                    user_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    totp_secret VARCHAR(64),
+                    expires_at BIGINT NOT NULL
+                )""",
+            ),
         )
     }
 }
@@ -108,6 +119,16 @@ fun <T> Connection.query(sql: String, vararg args: Any?, read: (ResultSet) -> T)
 
 fun <T> Connection.list(sql: String, vararg args: Any?, row: (ResultSet) -> T): List<T> =
     query(sql, *args) { rs -> buildList { while (rs.next()) add(row(rs)) } }
+
+fun Db.readSetting(name: String): String? = tx { c ->
+    c.query("SELECT setting_value FROM settings WHERE setting_name = ?", name) { if (it.next()) it.getString(1) else null }
+}
+
+/** Einstellung ersetzen; null entfernt sie. */
+fun Db.writeSetting(name: String, value: String?) = tx { c ->
+    c.update("DELETE FROM settings WHERE setting_name = ?", name)
+    if (value != null) c.update("INSERT INTO settings (setting_name, setting_value) VALUES (?, ?)", name, value)
+}
 
 /** Einstellung lesen oder beim ersten Mal mit [create] anlegen (z. B. Schlüssel für die Sitzungs-Cookies). */
 fun Db.setting(name: String, create: () -> String): String = tx { c ->

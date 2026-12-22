@@ -50,7 +50,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Angemeldet im Browser. */
 @Serializable
-data class WebSession(val userId: String)
+data class WebSession(val userId: String, /** Wann angemeldet. */ val at: Long = 0)
 
 /** Wohin es nach der Anmeldung im Browser weitergeht (Seite „Gerät verbinden“). */
 @Serializable
@@ -66,6 +66,11 @@ class Garage(val cfg: Config, val db: Db) {
     val users = Users(db)
     val records = Records(db)
     val throttle = LoginThrottle()
+    /** Bremse für „Passwort vergessen“: je Konto und je Absender höchstens vier Mails in 15 Minuten. */
+    val mailThrottle = LoginThrottle(max = 4)
+    val mailer = Mailer(db)
+    val links = AccessLinks(db, users)
+    val letters = Letters(this)
     val oidc = cfg.oidc?.let { Oidc(it, cfg.publicUrl + "/auth/callback") }
     val files = FileStore(cfg.dataDir)
     val previews = Previews(files)
@@ -122,7 +127,7 @@ fun Application.garage(g: Garage) {
     }
     install(Authentication) {
         session<WebSession>("web") {
-            validate { s -> g.users.byId(s.userId)?.let { s } }
+            validate { s -> g.users.byId(s.userId)?.takeIf { s.at >= it.sessionsFrom }?.let { s } }
             challenge {
                 val path = call.request.path()
                 if (path.startsWith(FLOW_PATH)) call.sessions.set(LoginNext(path))
@@ -144,7 +149,7 @@ fun Application.garage(g: Garage) {
 
         // ---- Anmeldung im Browser ----
         get("/login") {
-            call.respondHtml(Pages.login(g.cfg, call.request.queryParameters["error"]))
+            call.respondHtml(Pages.login(g.cfg, withContext(Dispatchers.IO) { g.mailer.config() != null }, call.request.queryParameters["error"]))
         }
         get("/auth/oidc") {
             val o = g.oidc ?: return@get call.respond(HttpStatusCode.NotFound)
@@ -165,7 +170,7 @@ fun Application.garage(g: Garage) {
                 log.warn("OIDC: ${it.message}")
                 return@get call.respondRedirect("/login?error=" + enc("Der Anmeldedienst hat die Anmeldung nicht bestätigt."))
             }
-            val user = withContext(Dispatchers.IO) { g.users.fromOidc(info.sub, info.accountName, g.cfg.oidc!!.autoCreate) }
+            val user = withContext(Dispatchers.IO) { g.users.fromOidc(info.sub, info.accountName, g.cfg.oidc!!.autoCreate, info.email) }
                 ?: return@get call.respondRedirect("/login?error=" + enc("Für „${info.accountName}“ gibt es kein Konto in Garage."))
             log.info("Anmeldung über OIDC: ${user.name} von ${call.request.origin.remoteHost}")
             call.signedIn(user)
@@ -189,6 +194,7 @@ fun Application.garage(g: Garage) {
             log.info("Anmeldung mit eigenem Konto: ${user.name} von $ip")
             call.signedIn(user)
         }
+        accessPages(g)
         post("/logout") {
             call.sessions.clear<WebSession>()
             call.respondRedirect("/login")
@@ -239,7 +245,7 @@ val VERSION: String = Garage::class.java.`package`.implementationVersion ?: "dev
 private suspend fun ApplicationCall.signedIn(user: User) {
     val next = sessions.get<LoginNext>()?.path
     sessions.clear<LoginNext>()
-    sessions.set(WebSession(user.id))
+    sessions.set(WebSession(user.id, System.currentTimeMillis()))
     respondRedirect(next ?: "/")
 }
 
