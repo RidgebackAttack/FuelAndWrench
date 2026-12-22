@@ -1,0 +1,3 @@
+• Hjulsæt afmonteret, uden at et andet er monteret: Det regnes nu som opbevaret
+• Mønsterdybde på et opbevaret sæt, målt i Garage, vises som „målt“
+• Forberedelse til Garage 0.8: Dæk og service følger samme regler dér som i appen

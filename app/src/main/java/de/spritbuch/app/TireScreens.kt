@@ -417,7 +417,7 @@ fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
                     m.stints.asReversed().forEach { s ->
                         Row(Modifier.fillMaxWidth()) {
                             Text(
-                                if (s.toTs == null) str(R.string.tire_stint_since, s.fromTs.date()) else "${s.fromTs.date()} – ${s.toTs.date()}",
+                                s.toTs?.let { "${s.fromTs.date()} – ${it.date()}" } ?: str(R.string.tire_stint_since, s.fromTs.date()),
                                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                             )
                             Text(s.km.dist(v.distanceUnit), style = MaterialTheme.typography.bodyMedium)

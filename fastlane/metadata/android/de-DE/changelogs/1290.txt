@@ -1,0 +1,3 @@
+• Radsatz abmontiert, ohne dass ein anderer montiert wurde: Er gilt jetzt als eingelagert
+• Profil eines eingelagerten Satzes, in Garage gemessen, erscheint als „gemessen“
+• Vorbereitung für Garage 0.8: Reifen und Service rechnen dort genauso wie in der App

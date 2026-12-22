@@ -1,0 +1,3 @@
+• Tire set removed without mounting another one: it now counts as stored
+• Tread of a stored set measured in Garage is shown as “measured”
+• Groundwork for Garage 0.8: tires and service follow the same rules there as in the app
