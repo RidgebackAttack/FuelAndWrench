@@ -102,9 +102,10 @@ svg text { fill: var(--muted); font-family: inherit; }
 .legend b { margin-left: auto; font-weight: 600; }
 .foot-line { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); margin-top: 14px; padding-top: 10px; font-size: 14px; }
 .foot-line + .foot-line { border: none; margin: 0; padding-top: 4px; }
-.trip { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.trip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .trip:first-of-type { border: none; padding-top: 0; }
-.trip svg { width: 64px; height: 44px; background: var(--well); border-radius: 9px; }
+.trip svg { width: 120px; height: 80px; background: var(--well); border-radius: 9px; }
+.osm { float: right; font-size: 12px; font-weight: 400; }
 .trip:hover b { color: var(--link); }
 
 /* Steckbrief und Dokumente */
@@ -239,6 +240,7 @@ body.login { display: grid; place-items: center; min-height: 100vh; background: 
   .hero { height: 210px; margin: -16px -16px 14px; }
   .hero.low { height: 170px; }
   .wide-only { display: none; }
+  .trip svg { width: 90px; height: 60px; }
   .hero h1 { left: 16px; right: 16px; font-size: 27px; }
   .s4, .s8, .s12 { grid-column: span 12; }
 }

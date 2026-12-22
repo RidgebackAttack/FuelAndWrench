@@ -121,25 +121,38 @@ function costCard(v) {
 
 const tripDuration = t => { const min = Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)); return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`; };
 const latestTrips = v => of(S.data.trips, v.id).sort((a, b) => b.startTime - a.startTime);
+const MINI = { w: 120, h: 80 };   // Größe der Streckenbilder, wie in app.css
 function tripsCard(v) {
   const rows = latestTrips(v).slice(0, 4).map(t => `<a class="trip" href="${href(v.id, 'fahrtenbuch')}" data-latest="${esc(t.id)}">
-      <svg viewBox="0 0 64 44" data-mini="${esc(S.routeOf[t.id])}" aria-hidden="true"></svg>
-      <div><b>${esc(t.startPlace || '–')} → ${esc(t.endPlace || '–')}</b><br><span class="muted">${dateTime(t.startTime)} · ${tripDuration(t)}</span></div>
+      <svg viewBox="0 0 ${MINI.w} ${MINI.h}" data-mini="${esc(S.routeOf[t.id])}" aria-hidden="true">${S.routeOf[t.id] ? '' : `<text x="${MINI.w / 2}" y="${MINI.h / 2 + 4}" text-anchor="middle" font-size="12">ohne Strecke</text>`}</svg>
+      <div><b>${esc(t.startPlace || '–')} → ${esc(t.endPlace || '–')}</b><br><span class="muted">${dateTime(t.startTime)} · <span style="white-space:nowrap">${tripDuration(t)}</span></span></div>
       <b>${nf(Math.max(0, t.endKm - t.startKm))} ${dist(v)}</b></a>`).join('');
-  return rows ? `<section class="card s12"><h2 class="cap">Letzte Fahrten</h2>${rows}</section>` : '';
+  return rows ? `<section class="card s12"><h2 class="cap">Letzte Fahrten <span class="osm">Karten © OpenStreetMap</span></h2>${rows}</section>` : '';
 }
 
-/** Kleine Streckenbilder nachladen; eine Datei wird nur einmal geholt. */
+/** Lage auf der Weltkarte (Web-Mercator), je 0 bis 1. */
+const mercator = ([lat, lon]) => { const r = Math.sin(lat * Math.PI / 180); return [lon / 360 + 0.5, 0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)]; };
+
+/** Strecke auf der Karte als kleines Bild; Kacheln eine Stufe feiner und halb so groß, damit sie scharf sind. */
+function miniMap(points) {
+  const { w, h } = MINI, pts = points.filter((_, i) => i % Math.ceil(points.length / 80) === 0 || i === points.length - 1).map(mercator);
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const fit = Math.min((w - 20) / (x1 - x0 || 1e-9), (h - 20) / (y1 - y0 || 1e-9));
+  const zoom = Math.max(1, Math.min(16, Math.floor(Math.log2(fit / 256)))), world = 256 * 2 ** zoom;
+  const left = (x0 + x1) / 2 * world - w / 2, top = (y0 + y1) / 2 * world - h / 2;
+  let tiles = '';
+  for (let x = Math.floor(left / 128); x * 128 < left + w; x++) for (let y = Math.floor(top / 128); y * 128 < top + h; y++) {
+    tiles += `<image href="https://tile.openstreetmap.org/${zoom + 1}/${x}/${y}.png" x="${(x * 128 - left).toFixed(1)}" y="${(y * 128 - top).toFixed(1)}" width="128.3" height="128.3"/>`;
+  }
+  const line = 'M' + pts.map(p => `${(p[0] * world - left).toFixed(1)} ${(p[1] * world - top).toFixed(1)}`).join('L');
+  const stroke = (color, width) => `<path d="${line}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return tiles + stroke('#fff', 5) + stroke('#1d5fd0', 3);
+}
+/** Streckenbilder nachladen; eine Datei wird nur einmal geholt. */
 const miniRoutes = new Map();
 function miniRoute(name) {
-  if (!miniRoutes.has(name)) miniRoutes.set(name, routePoints(name).then(pts => {
-    const some = pts.filter((_, i) => i % Math.ceil(pts.length / 80) === 0 || i === pts.length - 1);
-    const f = Math.cos(some[0][0] * Math.PI / 180), xs = some.map(p => p[1] * f), ys = some.map(p => -p[0]);
-    const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
-    const k = Math.min(50 / (w || 1e-9), 30 / (h || 1e-9));
-    const at = i => `${(32 + (xs[i] - x0 - w / 2) * k).toFixed(1)} ${(22 + (ys[i] - y0 - h / 2) * k).toFixed(1)}`;
-    return `<path d="M${some.map((_, i) => at(i)).join('L')}" stroke="var(--gold)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  }).catch(() => ''));
+  if (!miniRoutes.has(name)) miniRoutes.set(name, routePoints(name).then(miniMap).catch(() => ''));
   return miniRoutes.get(name);
 }
 
