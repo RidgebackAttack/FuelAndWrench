@@ -587,15 +587,44 @@ let photoTurn = { v: null, i: 0 };
 function nextPhoto() {
   photoTurn = { v: route.v, i: photoTurn.v === route.v ? photoTurn.i + 1 : 0 };
 }
-function hero(v, view, add) {
-  const list = photos(v), p = list[photoTurn.i % list.length], next = list[(photoTurn.i + 1) % list.length];
-  if (next && next !== p) new Image().src = fileUrl('photos', next.name);   // schon laden, damit der Wechsel nicht flackert
-  const img = p ? `<img src="${fileUrl('photos', p.name)}" alt="" style="object-position:${p.x}% ${p.y}%">` : '';
+/** Der Kopf bleibt beim Wechsel der Ansicht stehen: So gleiten Höhe und Foto, nur Text und Knöpfe sind neu. */
+function renderHero(c, v, buttons) {
+  if (!c.querySelector('.hero')) c.innerHTML = '<header class="hero"><div class="shots"></div><h1></h1></header><div id="view"></div>';
+  const head = c.querySelector('.hero'), home = route.view === 'uebersicht';
   const plate = v.plate ? `<span class="plate">${esc(v.plate)}</span>` : '';
   const name = esc(v.name || 'Fahrzeug');
-  return view === 'uebersicht' ? `<header class="hero">${img}<h1>${name} ${plate}${add}</h1></header>`
-    : `<header class="hero low">${img}<h1><span class="crumb">${name} ${plate}</span>${CATS.find(x => x[0] === view)[1]}${add}</h1></header>`;
+  head.classList.toggle('low', !home);
+  head.querySelector('h1').innerHTML = (home ? `${name} ${plate}` : `<span class="crumb">${name} ${plate}</span>${CATS.find(x => x[0] === route.view)[1]}`) + `<span class="buttons">${buttons}</span>`;
+  const list = photos(v);
+  showPhoto(head.querySelector('.shots'), list[photoTurn.i % list.length]);
+  const next = list[(photoTurn.i + 1) % list.length];
+  if (next) new Image().src = fileUrl('photos', next.name);   // schon laden, damit der nächste Wechsel sofort beginnt
 }
+
+/** Neues Foto über das alte blenden; das alte bleibt darunter stehen, bis das neue ganz da ist. */
+async function showPhoto(box, p) {
+  const wanted = p?.name || '';
+  if (box.dataset.shown === wanted) return;
+  const first = box.dataset.shown === undefined;
+  box.dataset.shown = wanted;
+  const old = [...box.children];
+  const clear = () => old.forEach(x => x.remove());
+  if (!p) {   // Fahrzeug ohne Foto: die Landschaft dahinter wird sichtbar
+    old.forEach(x => x.classList.remove('in'));
+    return void setTimeout(clear, FADE);
+  }
+  const img = new Image();
+  img.alt = '';
+  img.src = fileUrl('photos', p.name);
+  img.style.objectPosition = `${p.x}% ${p.y}%`;
+  try { await img.decode(); } catch { if (!first) clear(); return; }
+  if (box.dataset.shown !== wanted) return;   // inzwischen weitergeklickt
+  box.append(img);
+  img.getBoundingClientRect();                // Ausgangszustand festhalten, sonst entfällt die Überblendung
+  img.classList.add('in');
+  setTimeout(clear, FADE);
+}
+const FADE = 1200;   // wie die Dauer in app.css
 
 function render() {
   renderSidebar();
@@ -607,15 +636,17 @@ function render() {
     const home = route.view === 'uebersicht';
     const kind = home ? 'refuel' : Object.keys(FORMS).find(k => FORMS[k].view === route.view);
     const add = kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].title}</button>` : '';
-    c.innerHTML = hero(v, route.view, add) + VIEWS[route.view](v);
+    renderHero(c, v, exportButton() + add);
+    document.getElementById('view').innerHTML = VIEWS[route.view](v);
     if (home) bindOverview();
     if (route.view === 'steckbrief') bindSpecs();
   } else {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
-    c.innerHTML = `<h1>${g[1]}</h1>` + GVIEWS[g[0]]();
+    c.innerHTML = `<h1>${g[1]}${g[0] === 'auswertung' ? `<span class="buttons">${exportButton()}</span>` : ''}</h1>` + GVIEWS[g[0]]();
     if (g[0] === 'einstellungen') bindSettings();
   }
   bindSort();
+  document.getElementById('export')?.addEventListener('click', () => openExport(v || null, route.view));
   document.querySelector('[data-new]')?.addEventListener('click', e => openForm(e.currentTarget.dataset.new, null));
   document.querySelectorAll('tr[data-edit]').forEach(tr => {
     const open = e => { if (e.target.closest('a')) return; openForm(tr.dataset.edit, tr.dataset.id); };

@@ -14,9 +14,17 @@ import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.VehicleImage
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.odometer
+import de.spritbuch.garage.export.Content
+import de.spritbuch.garage.export.ExportFile
+import de.spritbuch.garage.export.Exporter
+import de.spritbuch.garage.export.Format
+import de.spritbuch.garage.export.Reports
+import io.ktor.http.ContentDisposition
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.response.header
+import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondFile
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
@@ -29,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.IOException
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
@@ -126,6 +135,15 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         if (!f.isFile) return@get call.respond(HttpStatusCode.NotFound)
         call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
         call.respondFile(f)
+    }
+
+    // Export: Inhalt in der Adresse, Fahrzeug (fehlt = alle), Format, Jahr und Zeitzone des Browsers als Angaben dahinter
+    get("/export/{content}") {
+        val u = call.webUser(g)
+        val q = call.request.queryParameters
+        val f = withContext(Dispatchers.IO) { export(g, u, call.parameters["content"].orEmpty(), q["vehicle"], q["format"].orEmpty(), q["year"], q["zone"]) }
+        call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileNameAsterisk, f.name).toString())
+        call.respondBytes(f.data, ContentType.parse(f.mime))
     }
 
     get("/state") {
@@ -267,6 +285,22 @@ private fun syncState(g: Garage, u: User) =
     SyncState(g.records.seq(u.id), FileStore.DIRS.sumOf { g.files.list(u.id, it).size }, g.nextcloud.status(u.id))
 
 private fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
+
+private fun export(g: Garage, u: User, content: String, vehicleId: String?, ext: String, year: String?, zoneId: String?): ExportFile {
+    val zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
+    val y = year?.ifEmpty { null }?.let { requireNotNull(it.toIntOrNull()) { "Unbekanntes Jahr." } }
+    val format = requireNotNull(Format.of(ext)) { "Unbekanntes Format." }
+    val data = g.records.all(u.id)
+    val reports = Reports(data, zone, y)
+    val exporter = Exporter(reports, zone, y) { dir, name -> g.files.file(u.id, dir, name) }
+    if (vehicleId == null) return exporter.overview(format)
+    val v = requireNotNull(reports.vehicle(vehicleId)) { "Unbekanntes Fahrzeug." }
+    if (content == "dokumente") {
+        val available = g.files.list(u.id, SyncFiles.ATTACHMENTS).map { it.name }.toSet()
+        return exporter.documents(v, documents(v, data.services.filter { it.vehicleId == v.id && !it.deleted }, available))
+    }
+    return exporter.vehicle(requireNotNull(Content.of(content)) { "Diesen Export gibt es nicht." }, v, format)
+}
 
 fun state(g: Garage, u: User): WebState {
     // Vor den Daten gelesen: Was währenddessen dazukommt, bemerkt die Oberfläche beim nächsten Nachsehen

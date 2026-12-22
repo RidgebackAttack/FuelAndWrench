@@ -8,9 +8,11 @@ import de.spritbuch.app.Specs
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.SyncResponse
+import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.VehicleImage
+import de.spritbuch.garage.export.Content
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.submitForm
@@ -19,6 +21,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
@@ -161,5 +164,45 @@ class ApiTest {
         val group = s.specs.single()
         assertEquals("Motor" to "engine", group.title to group.kind)
         assertEquals(listOf("Motoröl" to "5W-30", "Teil" to "42"), group.fields.map { it.name to it.value })
+    }
+
+    @Test
+    fun exportInEveryFormat() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("erna")
+        val other = g.users.createLocal("otto").user
+        g.records.save(other.id, SyncData(vehicles = listOf(Vehicle(id = "fremd", updatedAt = 1))))
+        val docs = VehicleDoc.encodeList(listOf(VehicleDoc(files = listOf("schein.pdf"))))
+        g.records.save(c.user.id, SyncData(
+            vehicles = listOf(Vehicle(id = "v", name = "Müllers Kombi", documents = docs, updatedAt = 1)),
+            refuels = listOf(
+                Refuel(id = "r1", vehicleId = "v", timestamp = 1_700_000_000_000, odometer = 1000, amount = 40.0, totalPrice = 70.0, stationBrand = "A & B <C>", updatedAt = 1),
+                Refuel(id = "r2", vehicleId = "v", timestamp = 1_780_000_000_000, odometer = 1500, amount = 30.5, totalPrice = 55.25, note = "ok 🚗", updatedAt = 1),
+            ),
+            trips = listOf(Trip(id = "t", vehicleId = "v", startTime = 1_780_000_000_000, endTime = 1_780_000_600_000, endKm = 9, route = true, updatedAt = 1)),
+        ))
+        g.files.write(c.user.id, "routes", "t.poly", "_p~iF~ps|U_ulLnnqC".toByteArray())
+        g.files.write(c.user.id, "attachments", "schein.pdf", byteArrayOf(7))
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        web.submitForm("/auth/local", parameters { append("name", "erna"); append("password", c.password); append("code", code) })
+
+        val start = mapOf("pdf" to "%PDF", "odt" to "PK", "ods" to "PK", "docx" to "PK", "xlsx" to "PK")
+        for (content in Content.entries) for ((ext, magic) in start) {
+            val r = web.get("/api/web/export/${content.slug}?vehicle=v&format=$ext")
+            assertEquals(HttpStatusCode.OK, r.status, "$content $ext")
+            assertTrue(String(r.readRawBytes(), Charsets.ISO_8859_1).startsWith(magic), "$content $ext")
+        }
+        val csv = web.get("/api/web/export/betankungen?vehicle=v&format=csv&year=2026&zone=Europe/Berlin")
+        assertEquals("attachment; filename*=utf-8''M%C3%BCllers_Kombi-Betankungen-2026.csv", csv.headers["Content-Disposition"]?.replace("UTF-8", "utf-8"))
+        val lines = csv.bodyAsText().trim().lines()
+        assertEquals(2, lines.size, "nur das gewählte Jahr")
+        // Verbrauch der ersten Betankung im Jahr rechnet mit der letzten davor
+        assertTrue(";1500;30,50;" in lines[1] && ";55,25;6,10;" in lines[1], lines[1])
+        assertTrue("<trkpt lat=\"38.5\"" in web.get("/api/web/export/fahrtenbuch?vehicle=v&format=gpx").bodyAsText())
+        assertEquals(HttpStatusCode.OK, web.get("/api/web/export/dokumente?vehicle=v&format=zip").status)
+        assertEquals(HttpStatusCode.OK, web.get("/api/web/export/auswertung?format=pdf").status)
+        assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=fremd&format=pdf").status)
+        assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=v&format=exe").status)
     }
 }

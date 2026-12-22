@@ -43,6 +43,13 @@ docker compose pull
 docker compose up -d
 ```
 
+## Export
+
+„Exportieren“ in jeder Ansicht eines Fahrzeugs und in der Auswertung: PDF, OpenDocument (Text und Tabelle), Word, Excel und
+CSV, wahlweise für ein einzelnes Jahr. Aus der Übersicht kommt die Fahrzeugakte oder der ganze Bestand, aus dem Fahrtenbuch
+zusätzlich die Strecken als GPX, aus den Dokumenten alle Dateien als ZIP. Die Dateien entstehen auf dem eigenen Server.
+Schrift im PDF: Liberation Sans (SIL Open Font License, siehe `src/main/resources/fonts/LICENSE.txt`).
+
 ## Einstellungen
 
 | Variable | Bedeutung |

@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version des Servers (unabhängig von der App); ein neues Docker-Image entsteht, wenn sie sich ändert. */
-version = "0.6.2"
+version = "0.7.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -38,6 +38,7 @@ dependencies {
     implementation("org.postgresql:postgresql:42.7.7")
     implementation("com.zaxxer:HikariCP:6.3.0")
     implementation("at.favre.lib:bcrypt:0.10.2")
+    implementation("org.apache.pdfbox:pdfbox:3.0.5")
     implementation("ch.qos.logback:logback-classic:1.5.18")
 
     testImplementation(kotlin("test"))
