@@ -3,6 +3,7 @@ package de.spritbuch.garage
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncCrypto
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.TemplateItem
 import io.ktor.client.HttpClient
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.get
@@ -108,5 +109,19 @@ class DavTest {
         assertEquals("1", c.head("/dav/routes/t.poly") { basicAuth("martin", key) }.headers[HttpHeaders.ContentLength])
         // Auch ein Ordner, der wie einer von Garage heißt, geht
         assertEquals(HttpStatusCode.OK, c.get("/dav/photos/spritbuch.json") { basicAuth("martin", key) }.status)
+    }
+
+    @Test
+    fun uploadCheckSurvivesOtherDevice() = testApplication {
+        val c = dav()
+        val other = g.users.addDevice(uid, "Tablet").second
+        val phone = json(SyncData(refuels = listOf(Refuel(id = "telefon", updatedAt = 1)), reminderTemplates = listOf(TemplateItem("Ölwechsel", 10000))))
+        assertEquals(HttpStatusCode.Created, c.put("/dav/spritbuch.json") { basicAuth("martin", key); setBody(phone) }.status)
+        // Das Tablet speichert, bevor das Telefon seine Größe prüft
+        c.put("/dav/spritbuch.json") { basicAuth("martin", other); setBody(json(SyncData(refuels = listOf(Refuel(id = "tablet", updatedAt = 2))))) }
+        assertEquals(phone.size.toString(), c.head("/dav/spritbuch.json") { basicAuth("martin", key) }.headers[HttpHeaders.ContentLength])
+        val all = g.records.all(uid)
+        assertEquals(setOf("telefon", "tablet"), all.refuels.map { it.id }.toSet())
+        assertEquals("Ölwechsel", all.reminderTemplates.single().title)
     }
 }

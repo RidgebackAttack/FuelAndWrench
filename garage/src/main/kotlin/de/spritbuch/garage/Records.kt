@@ -98,9 +98,10 @@ class Records(private val db: Db) {
         merge(TIRE_SETS, ch.tireSets)
         merge(EXPENSES, ch.expenses)
         merge(TRIPS, ch.trips)
-        if (ch.templatesUpdatedAt > 0) {
+        // Auch die unveränderten Standard-Vorlagen (Zeitstempel 0) aufheben, sonst weicht der Bestand dauerhaft vom Gerät ab
+        if (ch.templatesUpdatedAt > 0 || ch.reminderTemplates.isNotEmpty()) {
             val storedTs = c.query("SELECT updated_at FROM records WHERE user_id = ? AND kind = ? AND id = ?", userId, TEMPLATES, TEMPLATES) {
-                if (it.next()) it.getLong(1) else 0L
+                if (it.next()) it.getLong(1) else -1L
             }
             if (ch.templatesUpdatedAt > storedTs) save(TEMPLATES, TEMPLATES, ch.templatesUpdatedAt, json.encodeToString(templateList, ch.reminderTemplates))
         }

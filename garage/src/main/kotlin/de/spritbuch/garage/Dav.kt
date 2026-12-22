@@ -39,6 +39,16 @@ class DavStore(private val g: Garage) {
     class Snapshot(val seq: Long, val bytes: ByteArray)
     private val snapshots = ConcurrentHashMap<String, Snapshot>()
 
+    /**
+     * Größe des letzten vollständigen Uploads je Gerät. Die App fragt sie nach dem Hochladen ab, um Abbrüche zu
+     * erkennen; der Bestand selbst kann da schon größer sein, weil ein anderes Gerät gleichzeitig gespeichert hat.
+     */
+    private val uploads = ConcurrentHashMap<String, Int>()
+
+    fun uploaded(deviceId: String, size: Int) { uploads[deviceId] = size }
+
+    fun sizeFor(deviceId: String, current: Snapshot): Int = uploads[deviceId] ?: current.bytes.size
+
     fun etag(seq: Long) = "\"s$seq\""
 
     /** Aktuelle Datendatei: die gemerkte Fassung, solange sich nichts geändert hat, sonst neu erzeugt. */
@@ -103,15 +113,16 @@ private val MKCOL = HttpMethod("MKCOL")
 fun Route.dav(g: Garage) = route("/dav") {
     route("{path...}") {
         handle {
-            val userId = call.principal<DevicePrincipal>()!!.device.userId
+            val device = call.principal<DevicePrincipal>()!!.device
             val raw = call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() }
             val parts = withoutBaseFolder(raw)
-            withContext(Dispatchers.IO) { call.davRequest(g, userId, parts) }
+            withContext(Dispatchers.IO) { call.davRequest(g, device, parts) }
         }
     }
 }
 
-private suspend fun ApplicationCall.davRequest(g: Garage, userId: String, parts: List<String>) {
+private suspend fun ApplicationCall.davRequest(g: Garage, device: Device, parts: List<String>) {
+    val userId = device.userId
     val m = request.httpMethod
     // Basis-Ordner und Unterordner
     if (parts.isEmpty() || (parts.size == 1 && parts[0] in FileStore.DIRS)) {
@@ -130,7 +141,7 @@ private suspend fun ApplicationCall.davRequest(g: Garage, userId: String, parts:
                 val s = g.dav.dataFile(userId) ?: return respond(HttpStatusCode.NotFound)
                 response.header(HttpHeaders.ETag, g.dav.etag(s.seq))
                 if (m == HttpMethod.Head) {
-                    response.header(HttpHeaders.ContentLength, s.bytes.size.toString())
+                    response.header(HttpHeaders.ContentLength, g.dav.sizeFor(device.id, s).toString())
                     respond(HttpStatusCode.OK)
                 } else respondBytes(s.bytes, ContentType.Application.Json)
             }
@@ -140,6 +151,7 @@ private suspend fun ApplicationCall.davRequest(g: Garage, userId: String, parts:
                     userId, body, request.headers[HttpHeaders.IfMatch], request.headers[HttpHeaders.IfNoneMatch] == "*",
                 )
                 etag?.let { response.header(HttpHeaders.ETag, it) }
+                if (status == HttpStatusCode.Created) g.dav.uploaded(device.id, body.size)
                 if (status == HttpStatusCode.Forbidden) {
                     respondText("Garage speichert unverschlüsselt – bitte die Verschlüsselung in der App ausschalten.", status = status)
                 } else respond(status)
