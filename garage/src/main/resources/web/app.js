@@ -4,6 +4,7 @@
 
 const CATS = [
   ['uebersicht', 'Übersicht'],
+  ['steckbrief', 'Steckbrief'],
   ['betankungen', 'Betankungen'],
   ['service', 'Service'],
   ['reifen', 'Reifen'],
@@ -25,6 +26,20 @@ const ICON = {
   warn: 'M12 3L2 20h20zM12 10v4M12 17h.01',
   folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
   back: 'M19 12H5m6-6l-6 6 6 6',
+};
+/** Symbole der Abschnitte im Steckbrief (Arten wie in der App). */
+const SPEC_ICON = {
+  tire: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8a4 4 0 100 8 4 4 0 000-8zM12 3v5M12 16v5M3 12h5M16 12h5',
+  fluid: 'M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z',
+  brake: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6zM2.5 7a11 11 0 000 10M21.5 7a11 11 0 010 10',
+  electric: 'M13 2L5 14h6l-1 8 8-12h-6z',
+  light: 'M9 18h6M10 21h4M8.5 15a6 6 0 117 0V18h-7z',
+  air: 'M3 8h11a2.5 2.5 0 10-2.5-2.5M3 12h16a2.5 2.5 0 11-2.5 2.5M3 16h8a2.5 2.5 0 11-2.5 2.5',
+  measure: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',
+  doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  engine: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2',
+  tool: 'M14.5 6a4 4 0 005 5L10 20.5a2 2 0 01-3-3L16.5 8M14.5 6a4 4 0 015-3l-2.5 3 1.5 1.5 3-2.5',
+  other: 'M4 6h16M4 12h16M4 18h10',
 };
 const svg = (d, size = 18) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -96,8 +111,10 @@ function renderSidebar() {
   if (route.v) open.add(route.v);
   document.getElementById('vehicles').innerHTML = vehicles().map(v => {
     const exp = open.has(v.id);
-    return `<button class="veh" aria-expanded="${exp}" data-veh="${esc(v.id)}">
-        <span class="chev">${svg(ICON.chev, 14)}</span>${svg(v.vehicleType === 'Motorrad' ? ICON.bike : ICON.car)}
+    const bike = v.vehicleType === 'Motorrad';
+    const thumb = S.photoOf[v.id] ? `<img class="thumb" src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
+    return `<button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
+        <span class="chev">${svg(ICON.chev, 14)}</span>${thumb}
         <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
       <div class="cats" ${exp ? '' : 'hidden'}>${CATS.map(([k, t]) =>
         `<a class="cat${route.v === v.id && route.view === k ? ' on' : ''}" href="${href(v.id, k)}">${t}</a>`).join('')}</div>`;
@@ -138,34 +155,29 @@ function bindSort() {
 }
 
 // ---------------- Ansichten je Fahrzeug ----------------
-function viewOverview(v) {
-  const sum = S.summaries[v.id];
-  const st = sum.stats;
-  const fuel = v.defaultFuelType;
-  const services = of(S.data.services, v.id), expenses = of(S.data.expenses, v.id);
-  const total = st.totalCost + services.reduce((a, s) => a + s.cost, 0) + expenses.reduce((a, e) => a + e.amount, 0);
-  const rem = sum.reminders.slice(0, 5).map(r => {
-    const due = r.overdue ? '<span class="pill over">fällig</span>' : r.warn ? '<span class="pill warn">bald</span>' : '';
-    const left = [r.remainingKm != null ? `in ${nf(r.remainingKm)} ${dist(v)}` : null, r.remainingDays != null ? `in ${nf(r.remainingDays)} Tagen` : null].filter(Boolean).join(' · ');
-    return `<div class="row"><span>${esc(r.title)} ${due}</span><span class="muted">${left || '–'}</span></div>`;
-  }).join('');
-  const photo = S.photoOf[v.id] ? `<img class="vphoto" src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : '';
-  return `${photo}<div class="tiles">
-      <div class="tile"><div class="label">Ø Verbrauch</div><div class="value">${consumption(v, fuel, st.avg)}</div></div>
-      <div class="tile"><div class="label">Kosten je 100 ${dist(v)}</div><div class="value">${st.costPer100 != null ? money(st.costPer100, v) : '–'}</div></div>
-      <div class="tile"><div class="label">Kilometerstand</div><div class="value">${nf(sum.odometer)} ${dist(v)}</div></div>
-      <div class="tile"><div class="label">Kosten gesamt</div><div class="value">${money(total, v)}</div></div>
-    </div>
-    <h2>Erinnerungen</h2>
-    <div class="card">${rem || '<span class="muted">Keine Erinnerungen.</span>'}</div>
-    <h2>Fahrzeug</h2>
-    <div class="card">
-      <div class="row"><span class="muted">Kennzeichen</span><span>${esc(v.plate) || '–'}</span></div>
-      <div class="row"><span class="muted">Kraftstoff</span><span>${esc(v.defaultFuelType)}</span></div>
-      <div class="row"><span class="muted">Antrieb</span><span>${esc(v.driveType)}</span></div>
-      <div class="row"><span class="muted">Tankinhalt</span><span>${v.tankCapacity ? nf(v.tankCapacity, 0) + ' ' + amountUnit(v, fuel) : '–'}</span></div>
-      <div class="row"><span class="muted">Letzter Verbrauch</span><span>${consumption(v, fuel, st.last)}</span></div>
-    </div>`;
+/** Antippen kopiert den Wert, wie in der App. */
+const specRow = (name, value) => `<button type="button" class="spec" data-copy="${esc(value)}" title="Kopieren"><span>${esc(name)}</span><b>${esc(value)}</b></button>`;
+const specCard = (title, icon, body) => `<section class="card"><h3><span class="ic">${svg(icon, 20)}</span>${esc(title)}</h3>${body}</section>`;
+function viewSpecs(v) {
+  const basics = [
+    ['Kennzeichen', v.plate], ['Fahrzeugart', v.vehicleType], ['Antrieb', v.driveType], ['Kraftstoff', v.defaultFuelType],
+    ['Tankinhalt', v.tankCapacity ? `${nf(v.tankCapacity)} ${amountUnit(v, v.defaultFuelType)}` : ''],
+    ['Batterie', v.batteryCapacity ? `${nf(v.batteryCapacity)} kWh` : ''],
+    ['Kilometerstand', `${nf(S.summaries[v.id].odometer)} ${dist(v)}`],
+  ].filter(f => f[1]).map(f => specRow(...f)).join('');
+  const groups = S.summaries[v.id].specs.map(g => specCard(g.title || 'Weitere Angaben', SPEC_ICON[g.kind] || SPEC_ICON.other,
+    g.fields.map(f => f.heading ? `<div class="spec-sub">${esc(f.value)}</div>` : specRow(f.name, f.value)).join('') || '<p class="muted">Noch leer.</p>')).join('');
+  return `<div class="cards">${specCard('Grunddaten', v.vehicleType === 'Motorrad' ? ICON.bike : ICON.car, basics)}${groups}</div>` +
+    (groups ? '' : '<p class="muted">Weitere Angaben tragen Sie in der App unter „Steckbrief“ ein.</p>');
+}
+function bindSpecs() {
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); } catch { return; }
+    const t = b.querySelector('b');
+    b.classList.add('done');
+    t.textContent = 'Kopiert';
+    setTimeout(() => { b.classList.remove('done'); t.textContent = b.dataset.copy; }, 900);
+  }));
 }
 
 function viewRefuels(v) {
@@ -214,10 +226,9 @@ function viewTires(v) {
 
 let tripSel = null;
 function viewTrips(v) {
-  const dur = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
   const trips = of(S.data.trips, v.id);
   const km = trips.reduce((a, t) => a + Math.max(0, t.endKm - t.startKm), 0);
-  if (!tripSel || !trips.some(t => t.id === tripSel)) tripSel = [...trips].sort((a, b) => b.startTime - a.startTime).find(t => S.routeOf[t.id])?.id || null;
+  if (!tripSel || !trips.some(t => t.id === tripSel)) tripSel = latestTrips(v).find(t => S.routeOf[t.id])?.id || null;
   return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>
     <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div>` +
     table('trip', trips, [
@@ -226,9 +237,18 @@ function viewTrips(v) {
         : `${dateTime(t.startTime)} <span class="muted">· ohne Strecke</span>`],
       ['Strecke', t => t.startPlace + t.endPlace, t => esc(t.startPlace || '–') + ' → ' + esc(t.endPlace || '–')],
       [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
-      ['Dauer', t => t.endTime - t.startTime, t => dur(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)))],
+      ['Dauer', t => t.endTime - t.startTime, t => tripDuration(t)],
       ['Fahrer', t => t.driver, t => esc(t.driver)],
     ], null, 'trip');
+}
+
+/** Punkte einer Strecke; Fehler, wenn sie fehlt oder unlesbar ist. */
+async function routePoints(name) {
+  const r = await fetch(fileUrl('routes', name), { credentials: 'same-origin' });
+  if (!r.ok) throw new Error('Strecke fehlt');
+  const pts = decodePolyline((await r.text()).trim());
+  if (pts.length < 2) throw new Error('Strecke leer');
+  return pts;
 }
 
 let mapObj = null;
@@ -236,16 +256,14 @@ async function showRoute() {
   const el = document.getElementById('map');
   if (!el || !tripSel || !window.L) return;
   try {
-    const r = await fetch(fileUrl('routes', S.routeOf[tripSel]), { credentials: 'same-origin' });
-    if (!r.ok) throw new Error();
-    const pts = decodePolyline((await r.text()).trim());
-    if (pts.length < 2) throw new Error();
+    const pts = await routePoints(S.routeOf[tripSel]);
+    if (!el.isConnected) return;
     if (mapObj) mapObj.remove();
     mapObj = L.map(el, { scrollWheelZoom: false });
     mapObj.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
-    const line = L.polyline(pts, { color: '#2f6b3a', weight: 5 }).addTo(mapObj);
-    L.circleMarker(pts[0], { radius: 6, color: '#2f6b3a', fillOpacity: 1 }).addTo(mapObj);
+    const line = L.polyline(pts, { color: '#1d5fd0', weight: 5 }).addTo(mapObj);
+    L.circleMarker(pts[0], { radius: 6, color: '#1f7a45', fillOpacity: 1 }).addTo(mapObj);
     L.circleMarker(pts[pts.length - 1], { radius: 6, color: '#b3261e', fillOpacity: 1 }).addTo(mapObj);
     mapObj.fitBounds(line.getBounds(), { padding: [20, 20] });
   } catch {
@@ -268,16 +286,19 @@ function viewCosts(v) {
 }
 
 function viewDocs(v) {
-  let docs = [];
-  try { docs = JSON.parse(v.documents || '[]'); } catch { /* altes Format */ }
-  const list = docs.map(d => {
-    const name = d.type === 'Sonstiges' ? (d.title || d.type) : d.type + (d.title ? ' – ' + d.title : '');
-    const pages = (d.files || []).map((f, i) => S.attachments.includes(f)
-      ? `<a href="${fileUrl('attachments', f)}" target="_blank" rel="noopener">${(d.files.length > 1 ? 'Seite ' + (i + 1) : 'öffnen')}</a>`
-      : `<span class="muted">${d.files.length > 1 ? 'Seite ' + (i + 1) : 'Datei'} fehlt</span>`).join(' · ');
-    return `<div class="row"><span>${esc(name)}${d.date ? ` <span class="muted">· ${date(d.date)}</span>` : ''}</span><span>${pages || '<span class="muted">keine Datei</span>'}</span></div>`;
-  }).join('');
-  return `<div class="card">${list || '<span class="muted">Keine Dokumente.</span>'}</div>`;
+  const page = (p, i, n) => {
+    const label = n > 1 ? `Seite ${i + 1}` : 'Öffnen';
+    if (!p.available) return `<span class="page missing"><span class="thumb">fehlt</span>${n > 1 ? label : 'Datei fehlt'}</span>`;
+    const ext = p.name.split('.').pop().toLowerCase(), url = fileUrl('attachments', p.name);
+    const inner = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? `<img src="${url}" alt="" loading="lazy">` : esc(ext.toUpperCase());
+    return `<a class="page" href="${url}" target="_blank" rel="noopener"><span class="thumb">${inner}</span>${label}</a>`;
+  };
+  const docs = S.summaries[v.id].documents;
+  if (!docs.length) return '<div class="card"><span class="muted">Keine Dokumente.</span></div>';
+  const missing = docs.some(d => d.pages.some(p => !p.available));
+  return (missing ? '<div class="note">Einige Dateien sind noch nicht in Garage angekommen. Gleichen Sie bitte das Gerät ab, auf dem das Dokument aufgenommen wurde.</div>' : '') +
+    `<div class="cards">${docs.map(d => `<section class="card"><h3><span class="ic">${svg(SPEC_ICON.doc, 20)}</span><span>${esc(d.title)}${d.date ? `<br><span class="muted" style="font-weight:400">${date(d.date)}</span>` : ''}</span></h3>
+      <div class="pages">${d.pages.map((p, i) => page(p, i, d.pages.length)).join('') || '<span class="muted">Keine Datei hinterlegt.</span>'}</div></section>`).join('')}</div>`;
 }
 
 // ---------------- Übergreifende Ansichten ----------------
@@ -556,7 +577,7 @@ function openForm(kind, id) {
 }
 
 // ---------------- Ablauf ----------------
-const VIEWS = { uebersicht: viewOverview, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
+const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
 const GVIEWS = { auswertung: viewStats, import: viewImport, einstellungen: viewSettings };
 
 function render() {
@@ -565,10 +586,16 @@ function render() {
   const c = document.getElementById('content');
   const v = route.v && vehicle(route.v);
   if (v && !v.deleted) {
-    const title = CATS.find(x => x[0] === route.view)?.[1] || 'Übersicht';
-    const kind = Object.keys(FORMS).find(k => FORMS[k].view === route.view);
-    c.innerHTML = `<h1>${esc(v.name)} · ${title}${kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].newLabel}</button>` : ''}</h1>` +
-      (VIEWS[route.view] || viewOverview)(v);
+    if (!VIEWS[route.view]) route.view = 'uebersicht';
+    const home = route.view === 'uebersicht';
+    const kind = home ? 'refuel' : Object.keys(FORMS).find(k => FORMS[k].view === route.view);
+    const add = kind ? `<button class="btn primary new" data-new="${kind}">+ ${home ? FORMS[kind].title : FORMS[kind].newLabel}</button>` : '';
+    const plate = v.plate ? `<span class="plate">${esc(v.plate)}</span>` : '';
+    c.innerHTML = (home
+      ? `<header class="hero">${S.photoOf[v.id] ? `<img src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : ''}<h1>${esc(v.name || 'Fahrzeug')} ${plate}${add}</h1></header>`
+      : `<h1><span class="crumb">${esc(v.name || 'Fahrzeug')}</span>${CATS.find(x => x[0] === route.view)[1]}${add}</h1>`) + VIEWS[route.view](v);
+    if (home) bindOverview();
+    if (route.view === 'steckbrief') bindSpecs();
   } else {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
     c.innerHTML = `<h1>${g[1]}</h1>` + GVIEWS[g[0]]();

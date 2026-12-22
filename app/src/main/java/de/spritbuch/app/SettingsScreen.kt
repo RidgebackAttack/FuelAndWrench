@@ -246,7 +246,8 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         scope.launch {
-                            val srv = Nextcloud.normalizeServer(server)
+                            // Angemeldet wird am Server selbst, nicht am WebDAV-Pfad von Garage (/dav)
+                            val srv = Nextcloud.normalizeServer(server).removeSuffix("/dav")
                             server = srv
                             ensureLan()
                             loggingIn = true

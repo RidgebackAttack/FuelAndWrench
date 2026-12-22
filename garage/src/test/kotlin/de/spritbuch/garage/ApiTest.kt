@@ -50,7 +50,8 @@ class ApiTest {
         }
         assertEquals(HttpStatusCode.OK, r.status)
         val resp = Records.json.decodeFromString(SyncResponse.serializer(), r.bodyAsText())
-        assertEquals("r1", resp.changes.refuels.single().id)
+        assertTrue(resp.changes.refuels.isEmpty(), "Eigene Änderungen kommen nicht zurück")
+        assertEquals("r1", g.records.all(uid).refuels.single().id)
     }
 
     @Test

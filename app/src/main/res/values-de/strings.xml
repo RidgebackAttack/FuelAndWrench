@@ -105,7 +105,7 @@
     <string name="amoled">Reines Schwarz im dunklen Modus (AMOLED)</string>
     <string name="sync">Synchronisation</string>
     <string name="sync_help">Adresse Ihrer Nextcloud oder Ihres Garage-Servers eingeben, anmelden und Ordner wählen (bei Garage nicht nötig). Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.</string>
-    <string name="server_hint">Server (z. B. https://cloud.example.de)</string>
+    <string name="server_hint">Server (z. B. cloud.example.de)</string>
     <string name="login_browser">Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …</string>
     <string name="logged_in_as">Angemeldet als %1$s. Jetzt Ordner wählen.</string>
     <string name="login_expired">Anmeldung abgelaufen – bitte erneut versuchen.</string>

@@ -102,7 +102,7 @@ color_scheme	Color scheme	Farbschema	Farveskema
 amoled	Pure black in dark mode (AMOLED)	Reines Schwarz im dunklen Modus (AMOLED)	Helt sort i mørk tilstand (AMOLED)
 sync	Synchronization	Synchronisation	Synkronisering
 sync_help	Enter the address of your Nextcloud or Garage server, sign in and choose a folder (Garage needs none). Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse Ihrer Nextcloud oder Ihres Garage-Servers eingeben, anmelden und Ordner wählen (bei Garage nicht nötig). Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud eller Garage-server, log ind og vælg en mappe (ikke nødvendigt med Garage). Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
-server_hint	Server (e.g. https://cloud.example.com)	Server (z. B. https://cloud.example.de)	Server (f.eks. https://cloud.example.dk)
+server_hint	Server (e.g. cloud.example.com)	Server (z. B. cloud.example.de)	Server (f.eks. cloud.example.dk)
 login_browser	Please sign in via the browser and allow access, then return here …	Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …	Log ind i browseren og tillad adgang, og vend så tilbage hertil …
 logged_in_as	Signed in as %1$s. Now choose a folder.	Angemeldet als %1$s. Jetzt Ordner wählen.	Logget ind som %1$s. Vælg nu en mappe.
 login_expired	Sign-in expired – please try again.	Anmeldung abgelaufen – bitte erneut versuchen.	Login udløbet – prøv igen.

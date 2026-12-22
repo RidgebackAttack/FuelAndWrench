@@ -105,7 +105,7 @@
     <string name="amoled">Helt sort i mørk tilstand (AMOLED)</string>
     <string name="sync">Synkronisering</string>
     <string name="sync_help">Indtast adressen på din Nextcloud eller Garage-server, log ind og vælg en mappe (ikke nødvendigt med Garage). Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.</string>
-    <string name="server_hint">Server (f.eks. https://cloud.example.dk)</string>
+    <string name="server_hint">Server (f.eks. cloud.example.dk)</string>
     <string name="login_browser">Log ind i browseren og tillad adgang, og vend så tilbage hertil …</string>
     <string name="logged_in_as">Logget ind som %1$s. Vælg nu en mappe.</string>
     <string name="login_expired">Login udløbet – prøv igen.</string>

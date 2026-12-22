@@ -155,7 +155,7 @@ fun Rows.specItems(nav: NavController, v: Vehicle) {
             SpecGroups.of(shown).forEach { g ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(vertical = 4.dp)) {
-                        if (g.title != null) SectionHeader(g.title)
+                        g.title?.let { SectionHeader(it) }
                         g.fields.forEachIndexed { i, f ->
                             if (f.isSub) {
                                 SubHeader(f.v)

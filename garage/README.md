@@ -1,6 +1,6 @@
 # Garage
 
-Server für Fuel & Wrench: Konten, Abgleich der Geräte und (ab Stufe 2) eine Weboberfläche.
+Server für Fuel & Wrench: Konten, Abgleich der Geräte und eine Weboberfläche.
 Der Abgleich über Nextcloud in der App bleibt davon unberührt.
 
 Garage läuft als Docker-Image `ghcr.io/ridgebackattack/garage` (amd64 und arm64) mit einer PostgreSQL-Datenbank.
@@ -94,8 +94,8 @@ Weitere Befehle: `user reset <Name>` (neues Passwort und TOTP), `user nolocal <N
 
 ## nginx
 
-Garage übernimmt die Anmeldung selbst, deshalb ohne Authelia-Vorschaltseite. Die Schnittstelle der App (`/api/`)
-braucht einen Geräteschlüssel.
+Garage übernimmt die Anmeldung selbst, deshalb ohne Authelia-Vorschaltseite. Die App weist sich mit ihrem
+Geräteschlüssel aus.
 
 ```nginx
 location / {
@@ -109,16 +109,15 @@ location / {
 
 ## App mit Garage verbinden
 
-Die App braucht dafür keine eigene Funktion: Garage verhält sich wie ihr Nextcloud-Ordner.
+In der App unter „Synchronisation“ nur die Adresse eintragen (`garage.example.org`), auf „Anmelden“ tippen, im Browser
+anmelden und dem Gerät einen Namen geben. Der Geräteschlüssel kommt von selbst in die App; dann speichern.
 
-1. In der Weboberfläche unter „Einstellungen → Geräte“ ein Gerät anlegen und den Schlüssel notieren
-   (20 Zeichen, z. B. `ABCDE-FGHJK-LMNPQ-RSTUV`; Groß-/Kleinschreibung und Bindestriche sind egal).
-2. In der App unter „Synchronisation“ eintragen:
-   - Server: `https://garage.example.org/dav`
-   - Benutzer: der eigene Name
-   - App-Passwort: der Geräteschlüssel
-   - Ordner: egal (Garage hat je Konto genau einen)
-   - Verschlüsselung: aus (Garage muss die Daten lesen können und lehnt verschlüsselte Dateien ab)
+Ab App-Version 1.30.0 gehen nur geänderte Einträge hin und her (`/api/v1/sync`), und eine noch eingeschaltete
+Verschlüsselung schaltet die App selbst aus. Ältere Versionen nutzen Garage wie einen Nextcloud-Ordner.
+
+Von Hand geht es auch: unter „Einstellungen → Geräte“ ein Gerät anlegen und in der App den eigenen Namen als Benutzer
+und den Schlüssel als App-Passwort eintragen (20 Zeichen, z. B. `ABCDE-FGHJK-LMNPQ-RSTUV`; Groß-/Kleinschreibung und
+Bindestriche sind egal). Der Ordner spielt keine Rolle, Garage hat je Konto genau einen.
 
 Daten, Fotos, Belege und Strecken laufen dann über Garage. Ist der Nextcloud-Abgleich in Garage eingerichtet,
 kommt alles auch in Nextcloud an – Geräte, die weiter direkt mit Nextcloud abgleichen, bekommen es von dort.
