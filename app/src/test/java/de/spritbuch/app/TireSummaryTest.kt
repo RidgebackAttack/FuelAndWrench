@@ -5,9 +5,9 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TireSummaryTest {
-    private fun e(ts: Long, mount: String = "", remove: String = "", renewed: String = "", tread: String = "") = ServiceEntry(
+    private fun e(ts: Long, mount: String = "", remove: String = "", renewed: String = "", axles: String = "", tread: String = "") = ServiceEntry(
         vehicleId = "v", timestamp = ts, odometer = 1_000 + ts.toInt(), category = "Reifen",
-        tireSetId = mount, removedTireSetId = remove, renewedSetId = renewed, treadDepth = tread,
+        tireSetId = mount, removedTireSetId = remove, renewedSetId = renewed, renewedAxles = axles, treadDepth = tread,
     )
 
     private val w = TireSet(id = "W", vehicleId = "v")
@@ -22,7 +22,7 @@ class TireSummaryTest {
         val h = listOf(
             e(1, mount = "W", remove = "S", tread = "VL::8.0;VR::8.0;HL::8.0;HR::8.0"),
             e(2, mount = "W", tread = "VL::7.5;VR::7.5;HL::4.0;HR::4.0"),
-            e(3, renewed = "W", tread = "HL::8.0;HR::8.0"),
+            e(3, renewed = "W", axles = AXLE_REAR, tread = "HL::8.0;HR::8.0"),
         )
         val t = lastTreadOf(w, h)!!
         assertEquals(TreadSource(2, TreadKind.MEASURED), t.sources["VL"])
@@ -40,12 +40,22 @@ class TireSummaryTest {
         assertEquals(TreadSource(1, TreadKind.MOUNTED), lastTreadOf(w, h.take(1))!!.sources["VR"])
     }
 
+    /** Profil am eingelagerten Satz gemessen (aus Garage): kein Montieren, keine neuen Reifen. */
+    @Test fun measuredWhileStored() {
+        val h = listOf(e(1, mount = "W"), e(2, mount = "S", remove = "W", tread = "VL:6.0:"), e(3, renewed = "W", tread = "VL::5.8"))
+        assertEquals(TreadSource(3, TreadKind.MEASURED), lastTreadOf(w, h)!!.sources["VL"])
+        assertEquals("S", mountedSetId(h))
+        assertEquals(1, TireMileage.compute("W", h, 2_000).totalKm)
+        // Nur abmontiert: kein Satz mehr montiert
+        assertNull(mountedSetId(h + e(4, remove = "S")))
+    }
+
     @Test fun mountedSinceIgnoresMeasurements() {
         val h = listOf(
             e(1, mount = "S"),
             e(4, mount = "W", remove = "S"),
             e(5, mount = "W", tread = "VL::7.0"),
-            e(6, renewed = "W", tread = "HL::8.0"),
+            e(6, renewed = "W", axles = AXLE_REAR, tread = "HL::8.0"),
         )
         assertEquals(4L, mountedSinceOf(w, h))
         assertNull(mountedSinceOf(w, h + e(7, mount = "S", remove = "W")))
