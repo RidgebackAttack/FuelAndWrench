@@ -243,11 +243,11 @@ Med din egen gratis nøgle fra Tankerkönig (kun Tyskland; Indstillinger → Br�
 
 ## Synkronisering
 
-<img src="img/da/17-settings.png" width="300" align="right">
+<img src="img/da/17b-sync.png" width="300" align="right">
 
-Under **Indstillinger → Synkronisering** forbinder du appen med din egen Nextcloud eller en anden WebDAV-server, helst med en app-adgangskode. Alle enheder, der bruger samme mappe, har de samme data, inklusive fotos og bilag.
+Under **Indstillinger → Synkronisering** vælger du øverst, hvad appen synkroniserer med: **Garage**, **Nextcloud** eller **WebDAV**. Der er altid ét mål; siden viser, hvad enheden er forbundet med. Her forbinder du appen med din egen Nextcloud eller en anden WebDAV-server, helst med en app-adgangskode. Alle enheder, der bruger samme mappe, har de samme data, inklusive fotos og bilag.
 
-I stedet for en Nextcloud kan du bruge [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage), den egne server til Fuel & Wrench med webgrænseflade. Indtast adressen, tryk på **Log ind**, bekræft i browseren, og gem. Der skal ikke vælges en mappe. Med Garage overfører appen kun ændrede poster; krypteringen er slået fra, fordi Garage skal kunne læse dataene.
+I stedet for en Nextcloud kan du bruge [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage), den egne server til Fuel & Wrench med webgrænseflade. Indtast adressen, tryk på **Log ind på Garage**, bekræft i browseren, færdig. Der skal ikke vælges en mappe. Med Garage overfører appen kun ændrede poster; krypteringen er slået fra, fordi Garage skal kunne læse dataene.
 
 Med **end-to-end-kryptering** ligger der kun krypterede data på serveren. Hver enhed skal bruge adgangskoden; uden den kan dataene ikke gendannes. Under adgangskoden viser hver enhed et **nøgle-id** (fire tegn); det skal være ens overalt. Afviger det, har enheden en anden adgangskode.
 

@@ -149,6 +149,14 @@ class ManualScreenshots {
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
         step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); scrollTo(s(R.string.reg_title)) }
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
+        step("17b-sync") {
+            Prefs(ctx).apply {
+                url = "https://garage.example.org/dav"; server = "https://garage.example.org"; user = "Alex"; password = "demo"
+                isGarage = true; garageCheckedFor = url; lastSyncOk = true; lastSync = "15.06.2026 09:12"
+            }
+            go("settings/sync"); waitText(s(R.string.sync_disconnect))
+        }
+        step("17c-sync-setup") { Prefs(ctx).disconnect(); go("settings"); waitText(s(R.string.set_maintenance)); go("settings/sync"); waitText(s(R.string.e2e_title)) }
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
         step("21-obd") { demoObd(); go("settings/obd"); waitText(s(R.string.obd_km_mode)) }

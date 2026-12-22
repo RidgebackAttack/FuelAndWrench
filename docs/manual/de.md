@@ -243,11 +243,11 @@ Mit einem eigenen, kostenlosen Schlüssel von Tankerkönig (Einstellungen → Sp
 
 ## Synchronisation
 
-<img src="img/de/17-settings.png" width="300" align="right">
+<img src="img/de/17b-sync.png" width="300" align="right">
 
-Unter **Einstellungen → Synchronisation** verbinden Sie die App mit Ihrer eigenen Nextcloud oder einem anderen WebDAV-Server. Am besten nutzen Sie dafür ein App-Passwort. Alle Geräte, die denselben Ordner nutzen, haben denselben Stand, Fotos und Belege eingeschlossen.
+Unter **Einstellungen → Synchronisation** wählen Sie oben, womit die App abgleicht: **Garage**, **Nextcloud** oder **WebDAV**. Es gilt immer ein Ziel; die Seite zeigt, womit das Gerät verbunden ist. Dort verbinden Sie die App mit Ihrer eigenen Nextcloud oder einem anderen WebDAV-Server. Am besten nutzen Sie dafür ein App-Passwort. Alle Geräte, die denselben Ordner nutzen, haben denselben Stand, Fotos und Belege eingeschlossen.
 
-Statt einer Nextcloud können Sie auch [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage) nutzen, den eigenen Server zu Fuel & Wrench mit Weboberfläche. Adresse eingeben, auf **Anmelden** tippen, im Browser bestätigen, speichern. Einen Ordner brauchen Sie dort nicht. Mit Garage überträgt die App nur geänderte Einträge; die Verschlüsselung ist dabei ausgeschaltet, weil Garage die Daten lesen muss.
+Statt einer Nextcloud können Sie auch [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage) nutzen, den eigenen Server zu Fuel & Wrench mit Weboberfläche. Adresse eingeben, auf **Bei Garage anmelden** tippen, im Browser bestätigen, fertig. Einen Ordner brauchen Sie dort nicht. Mit Garage überträgt die App nur geänderte Einträge; die Verschlüsselung ist dabei ausgeschaltet, weil Garage die Daten lesen muss.
 
 Mit **Ende-zu-Ende-Verschlüsselung** liegen auf dem Server nur verschlüsselte Daten. Das Passwort braucht jedes Gerät, ohne Passwort sind die Daten nicht wiederherstellbar. Unter dem Passwort zeigt jedes Gerät eine **Schlüssel-Kennung** (vier Zeichen); sie muss überall gleich sein. Weicht sie ab, hat das Gerät ein anderes Passwort.
 

@@ -101,22 +101,42 @@ theme_dark	Dark	Dunkel	Mørk
 color_scheme	Color scheme	Farbschema	Farveskema
 amoled	Pure black in dark mode (AMOLED)	Reines Schwarz im dunklen Modus (AMOLED)	Helt sort i mørk tilstand (AMOLED)
 sync	Synchronization	Synchronisation	Synkronisering
-sync_help	Enter the address of your Nextcloud or Garage server, sign in and choose a folder (Garage needs none). Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse Ihrer Nextcloud oder Ihres Garage-Servers eingeben, anmelden und Ordner wählen (bei Garage nicht nötig). Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud eller Garage-server, log ind og vælg en mappe (ikke nødvendigt med Garage). Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
-server_hint	Server (e.g. cloud.example.com)	Server (z. B. cloud.example.de)	Server (f.eks. cloud.example.dk)
+sync_with	Sync with	Abgleichen mit	Synkroniser med
+garage_name	Garage	Garage	Garage
+garage_info	Your own server for Fuel & Wrench with a web interface. Only changed entries are transferred. Garage can also sync with Nextcloud by itself.	Ihr eigener Server zu Fuel & Wrench mit Weboberfläche. Es werden nur geänderte Einträge übertragen. Garage kann zusätzlich selbst mit Nextcloud abgleichen.	Din egen server til Fuel & Wrench med webgrænseflade. Kun ændrede poster overføres. Garage kan desuden selv synkronisere med Nextcloud.
+garage_server	Garage server (e.g. garage.example.com)	Garage-Server (z. B. garage.example.de)	Garage-server (f.eks. garage.example.dk)
+garage_key	Device key	Geräteschlüssel	Enhedsnøgle
+garage_key_invalid	Garage does not accept the device key or is currently not available	Garage nimmt den Geräteschlüssel nicht an oder ist gerade nicht verfügbar	Garage accepterer ikke enhedsnøglen eller er ikke tilgængelig lige nu
+nextcloud_name	Nextcloud	Nextcloud	Nextcloud
+nextcloud_info	The data is stored as files in a folder of your Nextcloud.	Die Daten liegen als Dateien in einem Ordner Ihrer Nextcloud.	Dataene ligger som filer i en mappe på din Nextcloud.
+nextcloud_server	Nextcloud server (e.g. cloud.example.com)	Nextcloud-Server (z. B. cloud.example.de)	Nextcloud-server (f.eks. cloud.example.dk)
+webdav_name	WebDAV	WebDAV	WebDAV
+webdav_info	Any other server with WebDAV. Enter the full address and the credentials.	Jeder andere Server mit WebDAV. Vollständige Adresse und Zugangsdaten eintragen.	Enhver anden server med WebDAV. Indtast den fulde adresse og loginoplysningerne.
+webdav_server	WebDAV address	WebDAV-Adresse	WebDAV-adresse
+login_at	Sign in to %1$s	Bei %1$s anmelden	Log ind på %1$s
+login_manual	Enter credentials manually	Zugangsdaten von Hand eingeben	Indtast loginoplysninger manuelt
+sync_connected	Connected to %1$s	Verbunden mit %1$s	Forbundet med %1$s
+sync_now_button	Sync now	Jetzt abgleichen	Synkronisér nu
+sync_edit	Change connection	Verbindung ändern	Rediger forbindelse
+sync_disconnect	Disconnect	Verbindung trennen	Afbryd forbindelse
+sync_disconnect_q	Disconnect from %1$s?	Verbindung mit %1$s trennen?	Afbryd forbindelsen til %1$s?
+sync_disconnect_info	Syncing stops. The data stays on this device and on the server.	Der Abgleich endet. Die Daten bleiben auf diesem Gerät und auf dem Server.	Synkroniseringen stopper. Dataene bliver på denne enhed og på serveren.
+sync_replaces	Currently connected to %1$s. Once you have set this up, the app syncs with %2$s instead.	Zurzeit verbunden mit %1$s. Nach dem Einrichten gleicht die App stattdessen mit %2$s ab.	Forbundet med %1$s i øjeblikket. Efter opsætningen synkroniserer appen med %2$s i stedet.
+sync_not_found	%1$s was not found at this address	Unter dieser Adresse wurde %1$s nicht gefunden	Ingen %1$s fundet på denne adresse
+sync_other_server	This is a %1$s server – please select %1$s above	Dort läuft %1$s – bitte oben %1$s auswählen	Her kører %1$s – vælg %1$s ovenfor
 login_browser	Please sign in via the browser and allow access, then return here …	Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …	Log ind i browseren og tillad adgang, og vend så tilbage hertil …
 logged_in_as	Signed in as %1$s. Now choose a folder.	Angemeldet als %1$s. Jetzt Ordner wählen.	Logget ind som %1$s. Vælg nu en mappe.
 login_expired	Sign-in expired – please try again.	Anmeldung abgelaufen – bitte erneut versuchen.	Login udløbet – prøv igen.
 login_failed	Sign-in not possible: %1$s	Anmeldung nicht möglich: %1$s	Login ikke muligt: %1$s
 server_unreachable	Server not reachable	Server nicht erreichbar	Serveren kan ikke nås
 login_waiting	Waiting for sign-in …	Warte auf Anmeldung …	Venter på login …
-login_nextcloud	Sign in	Anmelden	Log ind
 garage_no_encryption	Encryption turned off: Garage has to be able to read the data	Verschlüsselung ausgeschaltet: Garage muss die Daten lesen können	Kryptering slået fra: Garage skal kunne læse dataene
 user	User	Benutzer	Bruger
 app_password	App password	App-Passwort	App-adgangskode
 folder	Folder	Ordner	Mappe
 connecting	Connecting …	Verbinde …	Forbinder …
 choose_folder	Choose folder	Ordner wählen	Vælg mappe
-save_and_sync	Save and sync now	Speichern und jetzt synchronisieren	Gem og synkronisér nu
+save_and_sync	Save and sync	Speichern und abgleichen	Gem og synkronisér
 last_sync	Last sync: %1$s	Letzter Abgleich: %1$s	Sidste synkronisering: %1$s
 sync_auto_info	Syncing happens automatically after every change, when opening the app and every 15 minutes in the background.	Abgleich erfolgt automatisch nach jeder Änderung, beim Öffnen der App und alle 15 Minuten im Hintergrund.	Synkronisering sker automatisk efter hver ændring, når appen åbnes, og hvert 15. minut i baggrunden.
 privacy_intro	The app has no ads, no tracking and no analytics. Data is only sent to your WebDAV server and – if turned on below – to the services listed.	Die App hat keine Werbung, kein Tracking und keine Analyse. Daten gehen nur an Ihren WebDAV-Server und – wenn unten eingeschaltet – an die genannten Dienste.	Appen har ingen reklamer, ingen sporing og ingen analyse. Data sendes kun til din WebDAV-server og – hvis slået til nedenfor – til de nævnte tjenester.
@@ -522,7 +542,7 @@ prices_attribution	Prices: Market Transparency Unit for Fuels (MTS-K) via Tanker
 prices_cheapest	%1$s %2$s · %3$s, %4$s km	%1$s %2$s · %3$s, %4$s km	%1$s %2$s · %3$s, %4$s km
 prices_cd	Fuel prices nearby	Spritpreise in der Nähe	Brændstofpriser i nærheden
 prices_check_hint	Tankerkönig currently reports %1$s at this station – please check the price.	Tankerkönig meldet für diese Tankstelle gerade %1$s – bitte den Preis prüfen.	Tankerkönig melder lige nu %1$s for denne tankstation – kontrollér venligst prisen.
-set_sync_sub	Nextcloud/WebDAV, encryption	Nextcloud/WebDAV, Verschlüsselung	Nextcloud/WebDAV, kryptering
+set_sync_sub	Garage, Nextcloud or WebDAV	Garage, Nextcloud oder WebDAV	Garage, Nextcloud eller WebDAV
 set_device	This device	Dieses Gerät	Denne enhed
 set_device_sub	Visible vehicles, app icon menu	Sichtbare Fahrzeuge, App-Icon-Menü	Synlige køretøjer, app-ikonmenu
 set_appearance_sub	Theme, colours, language	Design, Farben, Sprache	Tema, farver, sprog
@@ -926,7 +946,7 @@ wiz_data_title	Existing data	Vorhandene Daten	Eksisterende data
 wiz_data_text	Are you already using the app on another device, or do you have data from another app?	Nutzen Sie die App bereits auf einem anderen Gerät oder haben Sie Daten aus einer anderen App?	Bruger du allerede appen på en anden enhed, eller har du data fra en anden app?
 wiz_data_new	Start from scratch	Neu beginnen	Start forfra
 wiz_data_new_sub	Create your first vehicle in the next step.	Im nächsten Schritt legen Sie Ihr erstes Fahrzeug an.	I næste trin opretter du dit første køretøj.
-wiz_data_sync	Sync with Nextcloud	Mit Nextcloud abgleichen	Synkroniser med Nextcloud
+wiz_data_sync	Sync with Garage or Nextcloud	Mit Garage oder Nextcloud abgleichen	Synkroniser med Garage eller Nextcloud
 wiz_data_sync_sub	Gets vehicles and entries from your other devices.	Holt Fahrzeuge und Einträge von Ihren anderen Geräten.	Henter køretøjer og registreringer fra dine andre enheder.
 wiz_data_backup	Restore a backup	Sicherung wiederherstellen	Gendan en sikkerhedskopi
 wiz_data_backup_sub	From a backup file of this app.	Aus einer Sicherungsdatei dieser App.	Fra en sikkerhedskopi af denne app.
@@ -981,7 +1001,7 @@ wiz_x_prices_key	Tankerkönig API key	Tankerkönig-Schlüssel	Tankerkönig-nøgl
 wiz_x_prices_hint	The key is free at creativecommons.tankerkoenig.de.	Den Schlüssel erhalten Sie kostenlos unter creativecommons.tankerkoenig.de.	Nøglen fås gratis på creativecommons.tankerkoenig.de.
 wiz_x_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
 wiz_x_obd_sub	Reads the odometer from the vehicle while driving and fills it into new entries.	Liest während der Fahrt den Kilometerstand aus dem Fahrzeug und trägt ihn in neue Einträge ein.	Læser kilometertallet fra køretøjet under kørslen og udfylder det i nye registreringer.
-wiz_x_sync	Sync via Nextcloud	Abgleich über Nextcloud	Synkronisering via Nextcloud
+wiz_x_sync	Sync via Garage or Nextcloud	Abgleich über Garage oder Nextcloud	Synkronisering via Garage eller Nextcloud
 wiz_x_sync_sub	Same data on all devices, optionally end-to-end encrypted.	Gleiche Daten auf allen Geräten, auf Wunsch Ende-zu-Ende-verschlüsselt.	Samme data på alle enheder, eventuelt end-to-end-krypteret.
 wiz_x_updates	Check for updates	Nach Updates suchen	Søg efter opdateringer
 wiz_x_updates_sub	Only for directly installed APKs; asks GitHub once a day.	Nur bei direkt installierter APK; fragt einmal täglich bei GitHub nach.	Kun ved direkte installeret APK; spørger GitHub én gang dagligt.

@@ -1,0 +1,3 @@
+• Mere overskuelig synkronisering: vælg målet øverst – Garage, Nextcloud eller WebDAV – og se, hvad enheden er forbundet med
+• Garage: log ind er nok, ingen mappe og ingen lagring
+• Forbindelsen kan afbrydes, dataene bevares

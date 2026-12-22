@@ -1,0 +1,3 @@
+• Synchronisation übersichtlicher: oben wählen Sie das Ziel – Garage, Nextcloud oder WebDAV – und sehen, womit das Gerät verbunden ist
+• Garage: anmelden genügt, Ordner und Speichern entfallen
+• Verbindung lässt sich trennen, die Daten bleiben erhalten

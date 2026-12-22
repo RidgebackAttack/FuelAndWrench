@@ -716,6 +716,10 @@ object SyncScheduler {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("sync-periodic", ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    fun cancel(ctx: Context) {
+        WorkManager.getInstance(ctx).run { cancelUniqueWork("sync-periodic"); cancelUniqueWork("sync-now") }
+    }
+
     /** Abgleich direkt nach einer Änderung bzw. beim Öffnen der App. */
     fun syncSoon(ctx: Context, delaySeconds: Long = 2) {
         if (!Prefs(ctx).configured) return

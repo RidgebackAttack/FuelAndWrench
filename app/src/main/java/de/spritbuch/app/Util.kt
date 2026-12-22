@@ -221,6 +221,13 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("isGarage", false)
         set(v) = sp.edit().putBoolean("isGarage", v).apply()
 
+    /** Verbindung zum Server vergessen; Daten auf dem Gerät und auf dem Server bleiben. */
+    fun disconnect() {
+        listOf("url", "server", "folder", "user", "password", "lastSync", "lastSyncOk", "lastSyncError", "isGarage")
+            .fold(sp.edit()) { e, key -> e.remove(key) }.apply()
+        forgetUploads()
+    }
+
     /** Nach einem Wechsel des Servers oder Ordners: beim nächsten Abgleich jede Datei dort neu prüfen und Fehlendes hochladen. */
     fun forgetUploads() {
         uploadedPhotos = emptySet()

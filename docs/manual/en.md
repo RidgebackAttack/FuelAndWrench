@@ -243,11 +243,11 @@ With your own free key from Tankerkönig (Germany only; Settings → Fuel prices
 
 ## Sync
 
-<img src="img/en/17-settings.png" width="300" align="right">
+<img src="img/en/17b-sync.png" width="300" align="right">
 
-Under **Settings → Synchronization** you connect the app to your own Nextcloud or another WebDAV server, ideally with an app password. All devices using the same folder share the same data, including photos and receipts.
+Under **Settings → Synchronization** you choose at the top what the app syncs with: **Garage**, **Nextcloud** or **WebDAV**. There is always one target; the page shows what the device is connected to. There you connect the app to your own Nextcloud or another WebDAV server, ideally with an app password. All devices using the same folder share the same data, including photos and receipts.
 
-Instead of a Nextcloud you can use [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage), the own server for Fuel & Wrench with a web interface. Enter the address, tap **Sign in**, confirm in the browser, save. No folder is needed there. With Garage the app only transfers changed entries; encryption is turned off because Garage has to read the data.
+Instead of a Nextcloud you can use [Garage](https://github.com/RidgebackAttack/FuelAndWrench/tree/main/garage), the own server for Fuel & Wrench with a web interface. Enter the address, tap **Sign in to Garage**, confirm in the browser, done. No folder is needed there. With Garage the app only transfers changed entries; encryption is turned off because Garage has to read the data.
 
 With **end-to-end encryption**, only encrypted data is stored on the server. Every device needs the password; without it the data cannot be recovered. Below the password, each device shows a **key ID** (four characters); it must be the same everywhere. If it differs, that device has a different password.
 

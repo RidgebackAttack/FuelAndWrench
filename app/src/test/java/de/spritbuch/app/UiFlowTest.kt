@@ -139,6 +139,34 @@ class UiFlowTest {
         rule.onNodeWithText(s(R.string.e2e_title)).performScrollTo()
     }
 
+    /** Mit Garage verbunden: das Ziel steht deutlich da; ein anderes Ziel zeigt sein eigenes, leeres Formular; Trennen. */
+    @Test fun syncTargetIsVisible() {
+        seed(withHistory = false)
+        val prefs = Prefs(ctx)
+        prefs.url = "https://garage.example.org/dav"
+        prefs.server = "https://garage.example.org"
+        prefs.user = "Alex"
+        prefs.password = "demo"
+        prefs.isGarage = true
+        prefs.garageCheckedFor = prefs.url
+        launch()
+        waitForText("Testwagen")
+        rule.onNodeWithContentDescription(s(R.string.settings)).performClick()
+        waitForText(s(R.string.sync))
+        rule.onNodeWithText(s(R.string.sync)).performClick()
+        waitForText(ctx.getString(R.string.sync_connected, "Garage"))
+        rule.onNodeWithText("Nextcloud").performClick()
+        waitForText(ctx.getString(R.string.login_at, "Nextcloud"))
+        waitForText(ctx.getString(R.string.sync_replaces, "Garage", "Nextcloud"))
+        rule.onNodeWithText("Garage").performClick()
+        waitForText(s(R.string.sync_disconnect))
+        rule.onNodeWithText(s(R.string.sync_disconnect)).performScrollTo().performClick()
+        waitForText(s(R.string.sync_disconnect_info))
+        rule.onAllNodesWithText(s(R.string.sync_disconnect)).onLast().performClick()
+        waitForText(ctx.getString(R.string.login_at, "Garage"))
+        assertEquals(false, prefs.configured)
+    }
+
     /** Weiteres Fahrzeug über „+ Fahrzeug“ und das Formular anlegen (ohne Bild). */
     @Test fun createVehicleThroughForm() {
         seed(withHistory = false)

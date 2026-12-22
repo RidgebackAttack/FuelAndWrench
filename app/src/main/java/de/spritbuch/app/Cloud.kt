@@ -67,16 +67,16 @@ object Nextcloud {
         return s
     }
 
-    /** Prüft über status.php, ob unter der Adresse eine Nextcloud läuft. */
-    suspend fun isNextcloud(server: String): Boolean = withContext(Dispatchers.IO) {
+    /** Name des Servers laut status.php („Nextcloud“, bei Garage dessen Name); null = keiner, der sich so anmelden lässt. */
+    suspend fun productName(server: String): String? = withContext(Dispatchers.IO) {
         runCatching {
             val req = Request.Builder().url("$server/status.php").header("User-Agent", UA).build()
             http.newCall(req).execute().use { r ->
-                if (!r.isSuccessful) return@runCatching false
+                if (!r.isSuccessful) return@runCatching null
                 val o = Json.parseToJsonElement(r.body?.string() ?: "").jsonObject
-                o["installed"]?.jsonPrimitive?.booleanOrNull == true
+                if (o["installed"]?.jsonPrimitive?.booleanOrNull == true) o["productname"]?.jsonPrimitive?.content.orEmpty() else null
             }
-        }.getOrDefault(false)
+        }.getOrNull()
     }
 
     fun davRoot(server: String, user: String) = "$server/remote.php/dav/files/${Uri.encode(user)}"

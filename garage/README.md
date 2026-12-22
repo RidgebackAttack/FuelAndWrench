@@ -108,8 +108,8 @@ location / {
 
 ## App mit Garage verbinden
 
-In der App unter „Synchronisation“ nur die Adresse eintragen (`garage.example.org`), auf „Anmelden“ tippen, im Browser
-anmelden und dem Gerät einen Namen geben. Der Geräteschlüssel kommt von selbst in die App; dann speichern.
+In der App unter „Synchronisation“ „Garage“ wählen, die Adresse eintragen (`garage.example.org`), auf „Bei Garage anmelden“
+tippen, im Browser anmelden und dem Gerät einen Namen geben. Der Geräteschlüssel kommt von selbst in die App.
 
 Ab App-Version 1.30.0 gehen nur geänderte Einträge hin und her (`/api/v1/sync`), und eine noch eingeschaltete
 Verschlüsselung schaltet die App selbst aus. Ältere Versionen nutzen Garage wie einen Nextcloud-Ordner.

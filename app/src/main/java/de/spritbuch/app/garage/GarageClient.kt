@@ -5,9 +5,13 @@ import de.spritbuch.app.DeltaState
 import de.spritbuch.app.GarageInfo
 import de.spritbuch.app.Http
 import de.spritbuch.app.Prefs
+import de.spritbuch.app.R
 import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.SyncResponse
 import de.spritbuch.app.httpMessage
+import de.spritbuch.app.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -56,6 +60,27 @@ class GarageClient(private val base: String, private val key: String) : GarageAp
                 prefs.garageCheckedFor = prefs.url
             }
             return client.takeIf { prefs.isGarage }
+        }
+
+        /** Meldet sich unter status.php ein Garage-Server? */
+        fun isProduct(name: String): Boolean = "Garage" in name
+
+        /** Prüft den Geräteschlüssel und stellt den Abgleich auf Garage um; sonst [IOException], alles bleibt beim Alten. */
+        suspend fun connect(prefs: Prefs, server: String, user: String, key: String) = withContext(Dispatchers.IO) {
+            val base = serverOf(server)
+            when (GarageClient(base, key.trim()).isGarage()) {
+                true -> Unit
+                false -> throw IOException(str(R.string.sync_not_found, str(R.string.garage_name)))
+                null -> throw IOException(str(R.string.garage_key_invalid))
+            }
+            prefs.server = base
+            prefs.folder = ""
+            prefs.url = "$base/dav"
+            prefs.user = user
+            prefs.password = key.trim()
+            prefs.forgetUploads()
+            prefs.isGarage = true
+            prefs.garageCheckedFor = prefs.url
         }
 
         /** Adresse des Servers ohne den WebDAV-Pfad. */

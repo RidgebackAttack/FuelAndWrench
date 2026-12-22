@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Bluetooth
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.ListItem
-import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,31 +23,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -59,28 +42,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 
@@ -89,44 +65,6 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { Prefs(ctx) }
-    // Bisherige Einrichtung (vollständige WebDAV-URL) in Server + Ordner zerlegen
-    val legacy = remember {
-        val u = prefs.url
-        if (prefs.server.isBlank() && u.contains("/remote.php/dav/files/")) {
-            val srv = u.substringBefore("/remote.php/dav/files/")
-            val rest = u.substringAfter("/remote.php/dav/files/").substringAfter('/', "")
-            srv to java.net.URLDecoder.decode(rest.replace("+", "%2B"), "UTF-8")
-        } else null
-    }
-    var server by remember { mutableStateOf(prefs.server.ifBlank { legacy?.first ?: prefs.url }) }
-    var folder by remember {
-        mutableStateOf(if (prefs.server.isNotBlank()) prefs.folder else legacy?.second ?: if (prefs.url.isBlank()) "FuelAndWrench" else "")
-    }
-    var user by remember { mutableStateOf(prefs.user) }
-    var password by remember { mutableStateOf(prefs.password) }
-    var e2e by remember { mutableStateOf(prefs.syncEncrypt) }
-    var e2ePass by remember { mutableStateOf(prefs.syncPassphrase) }
-    val e2eOk = !e2e || e2ePass.length >= 8
-    var cloudInfo by remember { mutableStateOf<String?>(null) }
-    var loggingIn by remember { mutableStateOf(false) }
-    var pickerDav by remember { mutableStateOf<WebDavClient?>(null) }
-
-    // Android 17+: Zugriff aufs lokale Netz erst erfragen, wenn der Server wirklich dort liegt
-    var lanAnswer by remember { mutableStateOf<kotlinx.coroutines.CompletableDeferred<Boolean>?>(null) }
-    val lanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { lanAnswer?.complete(it) }
-    suspend fun ensureLan() {
-        if (!LocalNet.missing(ctx, server)) return
-        val answer = kotlinx.coroutines.CompletableDeferred<Boolean>()
-        lanAnswer = answer
-        lanLauncher.launch(LocalNet.PERMISSION)
-        answer.await()
-    }
-
-    /** WebDAV-Stamm ermitteln: bei Nextcloud automatisch, sonst die Adresse selbst. */
-    suspend fun resolveRoot(): String {
-        val srv = Nextcloud.normalizeServer(server)
-        return if (Nextcloud.isNextcloud(srv)) Nextcloud.davRoot(srv, user) else srv
-    }
     var templates by remember { mutableStateOf(prefs.reminderTemplates) }
     var useOverpass by remember { mutableStateOf(prefs.useOverpass) }
     var useGeocoder by remember { mutableStateOf(prefs.useGeocoder) }
@@ -135,7 +73,6 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
     var newKm by remember { mutableStateOf("") }
     var newMonths by remember { mutableStateOf("") }
     val status by SyncManager.status.collectAsStateWithLifecycle()
-    val running by SyncManager.running.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         if (SyncManager.status.value.isBlank()) SyncManager.status.value = prefs.lastSync
@@ -231,120 +168,7 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                     scope.launch { Shortcuts.update(ctx) }
                 }
             }
-            if (section == "sync") {
-                Text(
-                    str(R.string.sync_help),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                OutlinedTextField(
-                    server, { server = it }, label = { Text(str(R.string.server_hint)) }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Button(
-                    enabled = server.isNotBlank() && !loggingIn,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        scope.launch {
-                            // Angemeldet wird am Server selbst, nicht am WebDAV-Pfad von Garage (/dav)
-                            val srv = Nextcloud.normalizeServer(server).removeSuffix("/dav")
-                            server = srv
-                            ensureLan()
-                            loggingIn = true
-                            try {
-                                val start = Nextcloud.startLogin(srv)
-                                ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(start.loginUrl)))
-                                cloudInfo = str(R.string.login_browser)
-                                repeat(600) {
-                                    kotlinx.coroutines.delay(2000)
-                                    val res = Nextcloud.poll(start)
-                                    if (res != null) {
-                                        user = res.loginName
-                                        password = res.appPassword
-                                        cloudInfo = str(R.string.logged_in_as, res.loginName)
-                                        return@launch
-                                    }
-                                }
-                                cloudInfo = str(R.string.login_expired)
-                            } catch (e: Exception) {
-                                cloudInfo = str(R.string.login_failed, e.message ?: str(R.string.server_unreachable))
-                            } finally {
-                                loggingIn = false
-                            }
-                        }
-                    },
-                ) { Text(str(if (loggingIn) R.string.login_waiting else R.string.login_nextcloud)) }
-                cloudInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(user, { user = it }, label = { Text(str(R.string.user)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(
-                    password, { password = it }, label = { Text(str(R.string.app_password)) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(str(R.string.folder), style = MaterialTheme.typography.labelMedium)
-                        Text("/" + folder, style = MaterialTheme.typography.bodyLarge)
-                    }
-                    OutlinedButton(
-                        enabled = server.isNotBlank() && user.isNotBlank() && password.isNotBlank(),
-                        onClick = {
-                            scope.launch {
-                                ensureLan()
-                                cloudInfo = str(R.string.connecting)
-                                val root = resolveRoot()
-                                cloudInfo = null
-                                pickerDav = WebDavClient(root, user, password)
-                            }
-                        },
-                    ) { Text(str(R.string.choose_folder)) }
-                }
-                LabeledSwitch(str(R.string.e2e_title), e2e) { e2e = it }
-                Text(str(R.string.e2e_info), style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(
-                    e2ePass, { e2ePass = it }, label = { Text(str(R.string.e2e_password)) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    isError = !e2eOk,
-                    supportingText = if (!e2eOk) ({ Text(str(R.string.e2e_too_short)) }) else null,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                // Zum Vergleichen: alle Geräte müssen dieselbe Kennung zeigen
-                val keyId = remember(status) { prefs.syncKeyId }
-                if (e2e && keyId.isNotEmpty()) Text(str(R.string.e2e_key_id, keyId), style = MaterialTheme.typography.bodySmall)
-                Button(
-                    onClick = {
-                        scope.launch {
-                            if (e2e != prefs.syncEncrypt) {
-                                prefs.syncEncrypt = e2e
-                                prefs.syncEncryptChanged = true
-                            }
-                            prefs.syncPassphrase = e2ePass
-                            ensureLan()
-                            val root = resolveRoot()
-                            prefs.server = Nextcloud.normalizeServer(server)
-                            prefs.folder = folder
-                            prefs.url = if (folder.isBlank()) root else root + "/" + encodePath(folder)
-                            prefs.user = user
-                            prefs.password = password
-                            prefs.forgetUploads()
-                            SyncScheduler.schedulePeriodic(ctx)
-                            SyncManager.sync(ctx)
-                            // Der Abgleich kann sie umgestellt haben (anderes Gerät, Garage)
-                            e2e = prefs.syncEncrypt
-                        }
-                    },
-                    enabled = !running && e2eOk && server.isNotBlank() && user.isNotBlank() && password.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(str(R.string.save_and_sync)) }
-                if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (status.isNotBlank()) Text(str(R.string.last_sync, status), style = MaterialTheme.typography.bodyMedium)
-                Text(
-                    str(R.string.sync_auto_info),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            if (section == "sync") SyncSettings(prefs, status)
             if (section == "reminders") {
                 Text(
                     str(R.string.default_reminders_info),
@@ -500,15 +324,6 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
             }
         }
     }
-
-    pickerDav?.let { dav ->
-        FolderPickerDialog(
-            dav = dav,
-            initial = folder,
-            onPick = { folder = it; pickerDav = null },
-            onDismiss = { pickerDav = null },
-        )
-    }
 }
 
 /** Bereiche der Einstellungen; die Übersicht führt in die einzelnen Seiten. */
@@ -538,7 +353,10 @@ private fun SettingsOverview(nav: NavController, prefs: Prefs, status: String) {
         // Kurzer Zustand, wo er hilft (eingerichtet? aktiv?)
         val state = when (s.key) {
             "sync" -> if (prefs.url.isBlank()) str(R.string.set_not_configured)
-                else status.ifBlank { prefs.lastSync }.takeIf { it.isNotBlank() }?.let { str(R.string.last_sync, it) }
+                else listOfNotNull(
+                    SyncTarget.of(prefs)?.let { str(it.label) },
+                    status.ifBlank { prefs.lastSync }.takeIf { it.isNotBlank() }?.let { str(R.string.last_sync, it) },
+                ).joinToString(" · ")
             "prices" -> if (prefs.tankerkoenigKey.isBlank()) str(R.string.set_prices_off) else null
             else -> null
         }

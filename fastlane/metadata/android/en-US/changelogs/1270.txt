@@ -1,0 +1,3 @@
+• Clearer synchronization: choose the target at the top – Garage, Nextcloud or WebDAV – and see what the device is connected to
+• Garage: just sign in, no folder and no saving needed
+• The connection can be removed, the data is kept
