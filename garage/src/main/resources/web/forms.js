@@ -420,6 +420,7 @@ function openForm(kind, id, preset = {}, done = null, heading = '') {
 /** Kurze Meldung am unteren Rand. */
 function toast(text) {
   if (!text) return;
+  document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = Object.assign(document.createElement('div'), { className: 'toast', textContent: text });
   t.setAttribute('role', 'status');
   document.body.append(t);

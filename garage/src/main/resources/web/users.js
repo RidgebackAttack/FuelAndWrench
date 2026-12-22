@@ -32,7 +32,7 @@ function addUser() {
     title: 'Benutzer anlegen', submit: 'Anlegen', rec: { name: '', login: accounts?.oidc ? OIDC : LOCAL, admin: false, email: '', invite: !!accounts?.mail },
     fields: [
       field('name', 'Name', 'text', { req: true, wide: true, hint: x => x.login === LOCAL ? '' : 'Genau wie der Benutzername in Authelia. Bei der ersten Anmeldung wird das Konto damit verknüpft.' }),
-      ...(both ? [field('login', 'Anmeldung', 'select', { req: true, wide: true, opts: [OIDC, LOCAL], hint: x => x.login === LOCAL ? 'Garage erzeugt Passwort und Schlüssel für die Authenticator-App und zeigt sie einmal an.' : '' })] : []),
+      ...(both ? [field('login', 'Anmeldung', 'select', { req: true, wide: true, opts: [OIDC, LOCAL], hint: x => x.login === LOCAL && !x.invite ? 'Garage erzeugt Passwort und Schlüssel für die Authenticator-App und zeigt sie einmal an.' : '' })] : []),
       field('email', 'Mailadresse <span class="muted">(freiwillig)</span>', 'text', { wide: true }),
       ...(accounts?.mail ? [field('invite', 'Einladung per Mail schicken', 'bool', { hint: x => !x.invite ? '' : x.login === LOCAL ? 'Der Benutzer legt Passwort und Code über einen Link selbst fest. Sie bekommen sie nicht zu sehen.' : 'Mit dem Hinweis auf die Anmeldung über Authelia.' })] : []),
       field('admin', 'Verwalter (darf Benutzer anlegen, ändern und löschen)', 'bool'),

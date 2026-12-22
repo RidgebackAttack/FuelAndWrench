@@ -32,7 +32,7 @@ class MailTest {
 
     @AfterTest fun stop() = smtp.stop()
 
-    private fun configure(password: String = "geheim") =
+    private fun mailServer(password: String = "geheim") =
         g.mailer.save(MailConfig("127.0.0.1", smtp.smtp.port, "none", "garage@example.org", password, "garage@example.org"))
 
     private fun code(secret: String) = Totp.codeAt(secret, System.currentTimeMillis() / 1000 / 30)
@@ -52,7 +52,7 @@ class MailTest {
     @Test
     fun forgottenPasswordNeedsLinkAndCode() = testApplication {
         application { garage(g) }
-        configure()
+        mailServer()
         val c = g.users.createLocal("paula")
         g.users.setEmail(c.user.id, "paula@example.org")
         val old = fresh().also { it.signIn("paula", c.password, c.totpSecret) }
@@ -84,7 +84,7 @@ class MailTest {
     @Test
     fun invitationSetsUpPasswordAndCode() = testApplication {
         application { garage(g) }
-        configure()
+        mailServer()
         val chef = g.users.createLocal("chef", admin = true)
         val web = fresh().also { it.signIn("chef", chef.password, chef.totpSecret) }
         val r = web.json("users", """{"name":"gast","admin":false,"local":true,"email":"gast@example.org","invite":true}""").bodyAsText()
@@ -99,7 +99,7 @@ class MailTest {
     @Test
     fun failedInvitationKeepsTheAccountAndSaysWhy() = testApplication {
         application { garage(g) }
-        configure(password = "falsch")
+        mailServer(password = "falsch")
         val chef = g.users.createLocal("chef", admin = true)
         val web = fresh().also { it.signIn("chef", chef.password, chef.totpSecret) }
         assertTrue("lehnt die Anmeldung ab" in web.json("users", """{"name":"gast","admin":false,"email":"gast@example.org","invite":true}""").bodyAsText())
@@ -141,7 +141,7 @@ class MailTest {
 
     @Test
     fun floodingOneAccountIsLimited() {
-        configure()
+        mailServer()
         val u = g.users.createLocal("otto").user
         g.users.setEmail(u.id, "otto@example.org")
         repeat(8) { kotlinx.coroutines.runBlocking { g.letters.forgotten("otto").join() } }
