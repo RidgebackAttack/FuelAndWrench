@@ -148,6 +148,6 @@ class ApiTest {
         assertEquals(listOf(true, false, false), s.documents.map { it.pages.single().available })
         val group = s.specs.single()
         assertEquals("Motor" to "engine", group.title to group.kind)
-        assertEquals(listOf("Ölsorte" to "5W-30", "Teil" to "42"), group.fields.map { it.name.take(7).trimEnd() to it.value })
+        assertEquals(listOf("Motoröl" to "5W-30", "Teil" to "42"), group.fields.map { it.name to it.value })
     }
 }
