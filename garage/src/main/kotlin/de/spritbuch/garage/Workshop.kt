@@ -22,6 +22,7 @@ import de.spritbuch.app.newId
 import de.spritbuch.app.odometer
 import de.spritbuch.app.stampVehicleParts
 import de.spritbuch.app.wearing
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
 import io.ktor.server.request.receiveStream
 import io.ktor.server.response.respond
@@ -164,27 +165,17 @@ class Workshop(private val data: SyncData) {
 }
 
 fun Route.workshopApi(g: Garage) {
-    /** Aktion auf dem Bestand ausführen und das Ergebnis speichern. */
-    suspend fun io.ktor.server.application.ApplicationCall.work(message: String = "Gespeichert.", action: Workshop.(Long) -> SyncData) {
-        val u = webUser(g)
-        withContext(Dispatchers.IO) {
-            g.records.save(u.id, Workshop(g.records.all(u.id)).action(System.currentTimeMillis()))
-            g.nextcloud.changed(u.id)
-        }
-        respond(Message(true, message))
-    }
-    post("/tires/renew") { val f = call.receive<RenewForm>(); call.work { renew(f, it) } }
-    post("/tires/swap") { val f = call.receive<SwapForm>(); call.work { swap(f, it) } }
-    post("/tires/measure") { val f = call.receive<MeasureForm>(); call.work { measure(f, it) } }
-    post("/tires/season-done") { val f = call.receive<DoneForm>(); call.work { seasonDone(f.id, it) } }
-    post("/reminders/done") { val f = call.receive<DoneForm>(); call.work { reminderDone(f, it) } }
+    post("/tires/renew") { val f = call.receive<RenewForm>(); call.change(g) { d, now -> Workshop(d).renew(f, now) } }
+    post("/tires/swap") { val f = call.receive<SwapForm>(); call.change(g) { d, now -> Workshop(d).swap(f, now) } }
+    post("/tires/measure") { val f = call.receive<MeasureForm>(); call.change(g) { d, now -> Workshop(d).measure(f, now) } }
+    post("/tires/season-done") { val f = call.receive<DoneForm>(); call.change(g) { d, now -> Workshop(d).seasonDone(f.id, now) } }
+    post("/reminders/done") { val f = call.receive<DoneForm>(); call.change(g) { d, now -> Workshop(d).reminderDone(f, now) } }
 
     // Beleg hochladen (Fotos verkleinert der Browser wie die App); der Name kommt danach in den Eintrag
     post("/attachments") {
         val u = call.webUser(g)
         val name = withContext(Dispatchers.IO) {
-            val data = call.receiveStream().use { it.readNBytes(MAX_UPLOAD + 1) }
-            require(data.size <= MAX_UPLOAD) { "Die Datei ist zu groß (höchstens ${MAX_UPLOAD / 1_000_000} MB)." }
+            val data = call.upload()
             (newId() + "." + fileType(data)).also { g.files.write(u.id, SyncFiles.ATTACHMENTS, it, data) }
         }
         call.respond(Uploaded(name))
@@ -193,8 +184,12 @@ fun Route.workshopApi(g: Garage) {
 
 private const val MAX_UPLOAD = 40_000_000
 
+/** Hochgeladene Datei, begrenzt. Blockiert – nur mit Dispatchers.IO. */
+suspend fun ApplicationCall.upload(): ByteArray = receiveStream().use { it.readNBytes(MAX_UPLOAD + 1) }
+    .also { require(it.size <= MAX_UPLOAD) { "Die Datei ist zu groß (höchstens ${MAX_UPLOAD / 1_000_000} MB)." } }
+
 /** Nur was die App auch anzeigen kann, erkannt am Inhalt statt am Namen. */
-private fun fileType(d: ByteArray): String {
+fun fileType(d: ByteArray): String {
     fun starts(vararg b: Int) = d.size > b.size && b.indices.all { d[it] == b[it].toByte() }
     return when {
         starts(0x25, 0x50, 0x44, 0x46) -> "pdf"

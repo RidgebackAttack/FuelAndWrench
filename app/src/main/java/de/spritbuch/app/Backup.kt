@@ -5,15 +5,10 @@ import android.net.Uri
 import androidx.room.withTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 /**
  * Backup als ZIP: backup.json (alle Daten inkl. Löschmarken), Fahrzeugfotos, Belege und
@@ -21,9 +16,13 @@ import java.util.zip.ZipOutputStream
  * es wird also nichts Neueres überschrieben.
  */
 object Backup {
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-
     fun suggestedName(): String = "FuelAndWrench-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".zip"
+
+    /** Ort einer Datei der Sicherung auf dem Gerät. */
+    private fun stored(ctx: Context, dir: String, name: String): File = when (dir) {
+        SyncFiles.ATTACHMENTS -> AttachmentStore.file(ctx, name)
+        else -> File(File(ctx.filesDir, dir), name)
+    }
 
     data class Summary(val vehicles: Int, val refuels: Int, val services: Int, val expenses: Int, val files: Int)
 
@@ -41,37 +40,16 @@ object Backup {
             reminderTemplates = prefs.reminderTemplates.map { TemplateItem(it.title, it.km, it.months) },
             templatesUpdatedAt = prefs.templatesUpdatedAt,
         )
-        var files = 0
         val out = ctx.contentResolver.openOutputStream(target) ?: error(str(R.string.backup_write_error))
-        ZipOutputStream(out.buffered()).use { zip ->
-            fun put(name: String, bytes: ByteArray) {
-                zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry()
-            }
-            fun putFile(name: String, f: File) {
-                if (!f.isFile) return
-                zip.putNextEntry(ZipEntry(name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry(); files++
-            }
-            put("backup.json", json.encodeToString(data).toByteArray())
-            val vehicles = data.vehicles.filter { !it.deleted }
-            for (v in vehicles) {
-                v.images().forEach { img ->
-                    putFile("photos/" + PhotoStore.name(v.id, img.version), PhotoStore.file(ctx, v.id, img.version))
-                }
-            }
-            val names = data.services.filter { !it.deleted }.flatMap { it.attachmentList() } +
-                data.expenses.filter { !it.deleted }.flatMap { it.attachmentList() } +
-                data.vehicles.filter { !it.deleted }.flatMap { v -> v.documentList().flatMap { it.files } }
-            names.distinct().filter { SafeName.ok(it) }.forEach { putFile("${AttachmentStore.DIR}/$it", AttachmentStore.file(ctx, it)) }
-            data.trips.filter { !it.deleted && it.route }.forEach {
-                putFile(Route.DIR + "/" + Route.name(it.id), Route.file(ctx, it.id))
-                Route.timeFile(ctx, it.id).takeIf { f -> f.isFile }?.let { f -> putFile(Route.DIR + "/" + Route.timeName(it.id), f) }
-            }
-            val byId = vehicles.associateBy { it.id }
-            put("csv/refuels.csv", Csv.refuels(data.refuels.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
-            put("csv/services.csv", Csv.services(data.services.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
-            put("csv/expenses.csv", Csv.expenses(data.expenses.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
-            put("csv/trips.csv", Csv.trips(data.trips.filter { !it.deleted && it.vehicleId in byId }, byId).toByteArray())
-        }
+        val byId = data.vehicles.filter { !it.deleted }.associateBy { it.id }
+        fun <T> live(list: List<T>, vehicle: (T) -> String, deleted: (T) -> Boolean) = list.filter { !deleted(it) && vehicle(it) in byId }
+        val tables = mapOf(
+            "csv/refuels.csv" to Csv.refuels(live(data.refuels, { it.vehicleId }, { it.deleted }), byId),
+            "csv/services.csv" to Csv.services(live(data.services, { it.vehicleId }, { it.deleted }), byId),
+            "csv/expenses.csv" to Csv.expenses(live(data.expenses, { it.vehicleId }, { it.deleted }), byId),
+            "csv/trips.csv" to Csv.trips(live(data.trips, { it.vehicleId }, { it.deleted }), byId),
+        )
+        val files = out.buffered().use { BackupZip.write(it, data, tables) { dir, name -> stored(ctx, dir, name) } }
         Summary(
             data.vehicles.count { !it.deleted }, data.refuels.count { !it.deleted },
             data.services.count { !it.deleted }, data.expenses.count { !it.deleted }, files,
@@ -79,31 +57,12 @@ object Backup {
     }
 
     suspend fun restore(ctx: Context, source: Uri): Summary = withContext(Dispatchers.IO) {
-        var data: SyncData? = null
         var files = 0
         val input = ctx.contentResolver.openInputStream(source) ?: error(str(R.string.backup_read_error))
-        ZipInputStream(input.buffered()).use { zip ->
-            while (true) {
-                val e = zip.nextEntry ?: break
-                val name = e.name
-                // Nur bekannte, flache Pfade übernehmen (kein „../“)
-                val base = name.substringAfterLast('/')
-                if (e.isDirectory || base.isEmpty() || base.startsWith(".") || name.contains("..")) continue
-                when {
-                    name == "backup.json" -> data = json.decodeFromString<SyncData>(zip.readBytes().decodeToString())
-                    name.startsWith("photos/") -> {
-                        val f = File(File(ctx.filesDir, "photos").apply { mkdirs() }, base)
-                        if (!f.exists()) { f.writeBytes(zip.readBytes()); files++ }
-                    }
-                    name.startsWith(Route.DIR + "/") -> {
-                        val f = File(Route.dir(ctx), SafeName.part(base))
-                        if (!f.exists()) { f.writeBytes(zip.readBytes()); files++ }
-                    }
-                    name.startsWith(AttachmentStore.DIR + "/") -> {
-                        val f = AttachmentStore.file(ctx, base)
-                        if (!f.exists()) { f.writeBytes(zip.readBytes()); files++ }
-                    }
-                }
+        val data = input.use {
+            BackupZip.read(it) { dir, name, content ->
+                val f = stored(ctx, dir, name)
+                if (!f.exists()) { f.parentFile?.mkdirs(); f.outputStream().use { o -> content.copyTo(o) }; files++ }
             }
         }
         val d = data ?: error(str(R.string.backup_invalid))

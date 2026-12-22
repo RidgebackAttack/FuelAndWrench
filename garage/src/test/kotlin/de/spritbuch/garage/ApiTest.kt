@@ -145,7 +145,7 @@ class ApiTest {
         val extra = VehicleImage.encodeList(listOf(VehicleImage(2, largePos = "0,1,1.5"), VehicleImage(3)))
         g.records.save(uid.id, SyncData(vehicles = listOf(Vehicle(id = "v", photoVersion = 1, extraPhotos = extra, updatedAt = 1))))
         listOf("v_1.jpg", "v_2.jpg").forEach { g.files.write(uid.id, "photos", it, byteArrayOf(1)) }
-        assertEquals(listOf(PhotoView("v_1.jpg", 50, 50), PhotoView("v_2.jpg", 50, 0)), state(g, uid).photosOf["v"])
+        assertEquals(listOf(PhotoView("v_1.jpg", "0,0,1", "0,0,1"), PhotoView("v_2.jpg", "0,1,1.5", "0,0,1")), state(g, uid).photosOf["v"])
     }
 
     @Test

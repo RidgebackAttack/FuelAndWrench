@@ -29,9 +29,9 @@ object Units {
     )
     val currencies = listOf("€", "DKK", "£", "\$", "CHF", "SEK", "NOK", "PLN", "CZK")
 
-    fun distFactorToKm(u: String) = if (u == "mi") 1.609344 else 1.0
-    fun volFactorToL(u: String) = when (u) { "gal_us" -> 3.785411784; "gal_uk" -> 4.54609; else -> 1.0 }
-    fun isLiquid(fuel: String) = fuel != "Strom" && fuel != "CNG"
+    fun distFactorToKm(u: String) = UnitChange.toKm(u)
+    fun volFactorToL(u: String) = UnitChange.toLiters(u)
+    fun isLiquid(fuel: String) = UnitChange.isLiquid(fuel)
     fun amount(v: Vehicle?, fuel: String): String = when (fuel) {
         "Strom" -> "kWh"
         "CNG" -> "kg"
@@ -126,13 +126,8 @@ object PhotoStore {
     }
 }
 
-/** Platzhalter für die Standardvorlage „Ölwechsel“, damit sie in jeder Sprache dieselbe Erinnerung bleibt. */
-const val OIL_TEMPLATE = "@oil"
-
 data class ReminderTemplate(val title: String, val km: Int, val months: Int = 0)
 fun templateTitle(t: String): String = if (t == OIL_TEMPLATE) str(R.string.default_oil_change) else t
-/** Schlüssel für die feste Erinnerungs-ID (Ölwechsel behält die bisherige ID). */
-fun templateIdKey(t: String): String = (if (t == OIL_TEMPLATE) "ölwechsel" else t).lowercase().filter { it.isLetterOrDigit() }
 
 class Prefs(ctx: Context) {
     private val sp = ctx.applicationContext.getSharedPreferences("spritbuch", Context.MODE_PRIVATE)
@@ -241,7 +236,7 @@ class Prefs(ctx: Context) {
 
     /** Vorlagen für automatisch angelegte Erinnerungen (Intervall in km und/oder Monaten). */
     var reminderTemplates: List<ReminderTemplate>
-        get() = (sp.getString("reminderTemplates", null) ?: "$OIL_TEMPLATE|10000")
+        get() = (sp.getString("reminderTemplates", null) ?: "$OIL_TEMPLATE|$OIL_TEMPLATE_KM")
             .split("\n").mapNotNull { line ->
                 val p = line.split("|")
                 val km = p.getOrNull(1)?.toIntOrNull() ?: 0

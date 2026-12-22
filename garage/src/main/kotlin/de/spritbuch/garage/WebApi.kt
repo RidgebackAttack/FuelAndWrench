@@ -5,6 +5,7 @@ import de.spritbuch.app.Options
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.ReminderState
 import de.spritbuch.app.ServiceEntry
+import de.spritbuch.app.SpecField
 import de.spritbuch.app.SpecGroups
 import de.spritbuch.app.Specs
 import de.spritbuch.app.Stats
@@ -13,7 +14,6 @@ import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.TireSeason
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
-import de.spritbuch.app.VehicleImage
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.odometer
 import de.spritbuch.garage.export.Content
@@ -45,7 +45,6 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.util.Date
-import kotlin.math.roundToInt
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
 @Serializable
@@ -53,7 +52,11 @@ data class ReminderView(val id: String, val title: String, val remainingKm: Int?
 
 /** Dokument mit seinen Seiten; TÜV-Berichte stammen wie in der App aus den Service-Einträgen. */
 @Serializable
-data class DocumentView(val title: String, val date: Long?, val pages: List<PageView>)
+data class DocumentView(
+    val title: String, val date: Long?, val pages: List<PageView>,
+    /** Zum Bearbeiten: das Dokument selbst bzw. der Service-Eintrag, aus dem es stammt. */
+    val doc: VehicleDoc? = null, val service: String? = null,
+)
 
 @Serializable
 data class PageView(val name: String, val available: Boolean)
@@ -74,6 +77,8 @@ data class VehicleSummary(
     val reminders: List<ReminderView>,
     val documents: List<DocumentView>,
     val specs: List<SpecGroupView>,
+    /** Steckbrief in gespeicherter Reihenfolge samt Abschnitten, zum Bearbeiten. */
+    val specFields: List<SpecField>,
     /** Zum Fahrzeug passende Kraftstoffe. */
     val fuels: List<String>,
     val tires: List<TireSetView>,
@@ -81,9 +86,9 @@ data class VehicleSummary(
     val tiresDue: String?,
 )
 
-/** Foto mit dem in der App gewählten Ausschnitt: [x]/[y] = Lage in Prozent (0 = links bzw. oben). */
+/** Foto mit den gewählten Ausschnitten „x,y,Zoom“ wie in der App ([VehicleImage]). */
 @Serializable
-data class PhotoView(val name: String, val x: Int, val y: Int)
+data class PhotoView(val name: String, val large: String, val thumb: String)
 
 @Serializable
 data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long)
@@ -108,6 +113,8 @@ data class WebState(
     val options: WebOptions = WebOptions(),
     /** Reifenart der Jahreszeit nach „von O bis O“, für den Vorschlag beim Radwechsel. */
     val season: String = TireSeason.period().first,
+    /** Bons lassen sich lesen (Texterkennung vorhanden). */
+    val ocr: Boolean = Ocr.available,
 )
 
 /** Auswahllisten der Formulare – dieselben wie in der App. */
@@ -129,6 +136,12 @@ data class WebOptions(
     val reminderTitles: List<String> = listOf(Texts.of("hu_title")) + Texts.list("list_reminder_suggestions"),
     val expiryTitles: List<String> = Texts.list("list_expiry_suggestions"),
     val currencies: List<String> = Options.currencies,
+    val driveTypes: List<String> = Options.driveTypes,
+    val vehicleTypes: List<String> = Options.vehicleTypes,
+    val documentTypes: List<String> = VehicleDoc.selectable,
+    /** Vordefinierte Felder des Steckbriefs je Fahrzeugart: Schlüssel → Bezeichnung. */
+    val specFields: Map<String, Map<String, String>> = Options.vehicleTypes.associateWith { t -> Specs.keys(t).associateWith { Texts.of("spec_$it") } },
+    val specLabels: List<String> = listOf("designation", "part", "qty", "spec", "maker").map { Texts.of("spec_sug_$it") },
 )
 
 @Serializable
@@ -204,7 +217,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     post("/save") {
         val u = call.webUser(g)
         val d = call.receive<SyncData>()
-        require(d.vehicles.isEmpty() && d.templatesUpdatedAt == 0L) { "Fahrzeuge lassen sich hier noch nicht bearbeiten." }
+        require(d.vehicles.isEmpty() && d.templatesUpdatedAt == 0L) { "Fahrzeuge haben eine eigene Adresse." }
         val now = System.currentTimeMillis()
         val msg = withContext(Dispatchers.IO) {
             val before = g.records.all(u.id)
@@ -220,7 +233,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
                     expenses = d.expenses.map { it.copy(updatedAt = now) },
                     trips = d.trips.map { it.copy(updatedAt = now) },
                     tireSets = d.tireSets.map { it.copy(updatedAt = now) },
-                ).let { x -> x.copy(reminders = d.reminders.map { it.copy(updatedAt = now) } + x.reminders) },
+                ).let { x -> x.copy(reminders = d.reminders.map { it.copy(updatedAt = now) } + x.reminders + Fleet(before).defaultsAfter(d.refuels, now)) },
             )
             g.nextcloud.changed(u.id)
             "Gespeichert." + (workshop.huDue?.let { " Nächste HU: " + SimpleDateFormat("MM/yyyy").format(Date(it)) + "." } ?: "")
@@ -229,6 +242,10 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     }
 
     workshopApi(g)
+    fleetApi(g)
+    tripApi(g)
+    receiptApi(g)
+    backupApi(g)
     userApi(g)
 
     // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
@@ -398,7 +415,7 @@ fun state(g: Garage, u: User): WebState {
         val services = data.services.filter { it.vehicleId == v.id && !it.deleted }
         val sets = data.tireSets.filter { it.vehicleId == v.id && !it.deleted }
         v.id to VehicleSummary(
-            odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v),
+            odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v), Specs.of(v),
             Options.fuelsFor(v), tireViews(v, sets, services, odo, now), tiresDue(v, sets, services, now),
         )
     }
@@ -416,17 +433,10 @@ fun state(g: Garage, u: User): WebState {
         },
         photosOf = run {
             val have = g.files.list(u.id, SyncFiles.PHOTOS).map { it.name }.toSet()
-            data.vehicles.filter { !it.deleted }.associate { v -> v.id to v.images().map { photo(v.id, it) }.filter { it.name in have } }
+            data.vehicles.filter { !it.deleted }.associate { v -> v.id to v.images().map { PhotoView(SyncFiles.photoName(v.id, it.version), it.largePos, it.thumbPos) }.filter { it.name in have } }
         },
         attachments = attachments.toList(),
     )
-}
-
-private fun photo(vehicleId: String, image: VehicleImage): PhotoView {
-    // In der App: -1 bis 1, positiv = Bild nach rechts bzw. unten verschoben
-    val shift = image.largePos.split(',').map { it.trim().toFloatOrNull() ?: 0f }
-    fun percent(i: Int) = ((1 - (shift.getOrElse(i) { 0f }).coerceIn(-1f, 1f)) * 50).roundToInt()
-    return PhotoView(SyncFiles.photoName(vehicleId, image.version), percent(0), percent(1))
 }
 
 /** Anteil des abgelaufenen Intervalls – nach Kilometern oder Zeit, je nachdem, was weiter ist. */
@@ -441,10 +451,10 @@ private fun documents(v: Vehicle, services: List<ServiceEntry>, available: Set<S
     fun pages(files: List<String>) = files.map { PageView(it, it in available) }
     val own = VehicleDoc.parseList(v.documents).sortedWith(compareBy({ VehicleDoc.types.indexOf(it.type) }, { -(it.date ?: 0L) })).map {
         val name = if (it.type == VehicleDoc.TYPE_OTHER) it.title.ifBlank { it.type } else it.type + if (it.title.isNotBlank()) " – ${it.title}" else ""
-        DocumentView(name, it.date, pages(it.files))
+        DocumentView(name, it.date, pages(it.files), doc = it)
     }
     val inspections = services.filter { it.category == HU_CATEGORY && it.attachments.isNotBlank() }.sortedByDescending { it.timestamp }
-        .map { DocumentView(VehicleDoc.TYPE_INSPECTION, it.timestamp, pages(it.attachmentList())) }
+        .map { DocumentView(VehicleDoc.TYPE_INSPECTION, it.timestamp, pages(it.attachmentList()), service = it.id) }
     return own + inspections
 }
 

@@ -423,7 +423,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
                 }, suffix = cur, modifier = Modifier.weight(1f))
             }
             // Währung: im Ausland in der Landeswährung eintragen, umgerechnet wird mit dem EZB-Kurs
-            val own = Fx.code(Units.cur(veh))
+            val own = EcbRates.code(Units.cur(veh))
             ChoiceField(str(R.string.fx_currency), payCur.ifBlank { own }, Fx.choices(veh)) { payCur = if (it == own) "" else it }
             if (payCur.isNotBlank()) {
                 LaunchedEffect(payCur, timestamp / 86_400_000L) {
@@ -618,7 +618,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
             if (values[ScanTarget.PRICE] == null && a != null && t != null && a > 0) ppu = (t / a).fmt(3)
             run {
                 // Währung vom Bon (z. B. DKK in Dänemark)
-                scanCurrency?.let { sc -> val own = Fx.code(Units.cur(veh)); payCur = if (sc == own) "" else sc }
+                scanCurrency?.let { sc -> val own = EcbRates.code(Units.cur(veh)); payCur = if (sc == own) "" else sc }
                 // Betreiber und Adresse vom Bon haben Vorrang vor den Kartendaten
                 scanStation?.let { brand = it }
                 scanAddress?.let { address = it }

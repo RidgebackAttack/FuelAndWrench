@@ -53,6 +53,9 @@ tasks.test {
     testLogging { events("passed", "failed", "skipped") }
 }
 
+// Sprachmodelle der App für die Texterkennung (Dockerfile setzt TESSDATA_PREFIX)
+distributions { main { contents { from(rootProject.file("app/src/main/assets/tessdata")) { into("tessdata") } } } }
+
 tasks.jar { manifest { attributes("Implementation-Version" to project.version) } }
 
 // Die deutschen Bezeichnungen (z. B. der Steckbrief-Felder) kommen aus derselben Tabelle wie in der App

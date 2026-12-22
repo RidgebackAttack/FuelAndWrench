@@ -3,7 +3,6 @@ package de.spritbuch.app
 import android.content.Context
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,15 +45,8 @@ class Repository(
      */
     suspend fun mergeTrips(a: Trip, b: Trip): Trip {
         val (first, second) = if (a.startTime <= b.startTime) a to b else b to a
-        val gap = (second.startTime - first.endTime).coerceAtLeast(0)
         val pts = (Route.load(ctx, first.id).orEmpty()) + (Route.load(ctx, second.id).orEmpty())
-        val merged = Trip(
-            vehicleId = first.vehicleId, startTime = first.startTime, endTime = maxOf(first.endTime, second.endTime),
-            startKm = first.startKm, endKm = maxOf(first.endKm, second.endKm),
-            startPlace = first.startPlace.ifBlank { second.startPlace }, endPlace = second.endPlace.ifBlank { first.endPlace },
-            driver = first.driver.ifBlank { second.driver }, pauseMs = first.pauseMs + second.pauseMs + gap,
-            route = pts.size >= 2,
-        )
+        val merged = mergedTrip(first, second, hasRoute = pts.size >= 2)
         if (merged.route) Route.save(ctx, merged.id, pts)
         val t = now()
         db.withTransaction {
@@ -331,36 +323,13 @@ class Repository(
         db.withTransaction {
             val old = db.vehicles().get(v.id)
             var toSave = v
-            if (old != null && (old.distanceUnit != v.distanceUnit || old.volumeUnit != v.volumeUnit)) {
-                val df = Units.distFactorToKm(old.distanceUnit) / Units.distFactorToKm(v.distanceUnit)
-                val vf = Units.volFactorToL(old.volumeUnit) / Units.volFactorToL(v.volumeUnit)
-                fun d(x: Int) = (x * df).roundToInt()
-                db.refuels().forVehicle(v.id).forEach { r ->
-                    db.refuels().upsert(
-                        r.copy(
-                            odometer = d(r.odometer),
-                            amount = if (Units.isLiquid(r.fuelType)) r.amount * vf else r.amount,
-                            obcConsumption = r.obcConsumption?.let { if (Units.isLiquid(r.fuelType)) it * vf / df else it / df },
-                            updatedAt = t,
-                        )
-                    )
-                }
-                db.services().forVehicle(v.id).forEach { s ->
-                    db.services().upsert(s.copy(odometer = d(s.odometer), updatedAt = t))
-                }
-                db.trips().forVehicle(v.id).forEach { tr ->
-                    db.trips().upsert(tr.copy(startKm = d(tr.startKm), endKm = d(tr.endKm), updatedAt = t))
-                }
-                db.reminders().forVehicle(v.id).forEach { r ->
-                    db.reminders().upsert(
-                        r.copy(intervalKm = d(r.intervalKm), lastDoneKm = d(r.lastDoneKm), warnBeforeKm = d(r.warnBeforeKm), updatedAt = t)
-                    )
-                }
-                toSave = v.copy(
-                    initialOdometer = d(v.initialOdometer),
-                    manualOdometer = d(v.manualOdometer),
-                    tankCapacity = if (Units.isLiquid(v.defaultFuelType)) v.tankCapacity?.let { it * vf } else v.tankCapacity,
-                )
+            val change = old?.let { UnitChange(it, v) }
+            if (change?.needed == true) {
+                db.refuels().forVehicle(v.id).forEach { db.refuels().upsert(change.refuel(it).copy(updatedAt = t)) }
+                db.services().forVehicle(v.id).forEach { db.services().upsert(change.service(it).copy(updatedAt = t)) }
+                db.trips().forVehicle(v.id).forEach { db.trips().upsert(change.trip(it).copy(updatedAt = t)) }
+                db.reminders().forVehicle(v.id).forEach { db.reminders().upsert(change.reminder(it).copy(updatedAt = t)) }
+                toSave = change.vehicle(v)
             }
             // Formulare mit veraltetem Stand (z. B. Fahrzeug bearbeiten, während der Sync einen neuen Steckbrief brachte)
             // überschreiben Steckbrief und Dokumente nicht
@@ -391,41 +360,13 @@ class Repository(
         changed()
     }
 
-    /**
-     * Legt die Standard-Erinnerungen (Einstellungen) für ein Fahrzeug an, sobald ein Kilometerstand bekannt ist.
-     * Erledigt-Stand = aktueller Kilometerstand. Bereits vorhandene oder vom Nutzer gelöschte werden nicht erneut angelegt.
-     * Feste IDs verhindern Doppelte, wenn zwei Geräte gleichzeitig anlegen.
-     */
+    /** Legt die Standard-Erinnerungen (Einstellungen) für ein Fahrzeug an ([defaultReminders]). */
     suspend fun ensureDefaultReminders(vehicleId: String) {
         val v = db.vehicles().get(vehicleId) ?: return
-        if (v.deleted || v.archived) return
-        val odo = currentOdometer(vehicleId)
-        if (odo <= 0) return
-        val existing = db.reminders().forVehicleRaw(vehicleId)
-        var created = false
-        for ((tpl, km, months) in Prefs(ctx).reminderTemplates) {
-            val title = templateTitle(tpl)
-            val id = "$vehicleId-auto-" + templateIdKey(tpl)
-            // Elektroautos brauchen keinen Ölwechsel: Vorlage überspringen, automatisch angelegte Erinnerung entfernen
-            if (v.isElectric && templateIdKey(tpl) == templateIdKey(OIL_TEMPLATE)) {
-                existing.firstOrNull { it.id == id && !it.deleted }?.let {
-                    db.reminders().upsert(it.copy(deleted = true, updatedAt = now()))
-                    created = true
-                }
-                continue
-            }
-            if (existing.any { it.id == id || it.title.equals(title, ignoreCase = true) }) continue
-            val interval = (km / Units.distFactorToKm(v.distanceUnit)).roundToInt()
-            db.reminders().upsert(
-                Reminder(
-                    id = id, vehicleId = vehicleId, title = title, intervalKm = interval, lastDoneKm = odo,
-                    intervalMonths = months, lastDoneDate = now(),
-                    warnBeforeKm = (interval * 0.05).roundToInt().coerceAtLeast(100), updatedAt = now(),
-                )
-            )
-            created = true
-        }
-        if (created) changed()
+        val templates = Prefs(ctx).reminderTemplates.map { TemplateItem(it.title, it.km, it.months) }
+        val new = defaultReminders(v, currentOdometer(vehicleId), db.reminders().forVehicleRaw(vehicleId), templates, str(R.string.default_oil_change))
+        new.forEach { db.reminders().upsert(it) }
+        if (new.isNotEmpty()) changed()
     }
 
     /** Nur Markierungen ändern (z. B. Datenprüfung): ohne Erinnerungs-Prüfung, aber synchronisiert. */

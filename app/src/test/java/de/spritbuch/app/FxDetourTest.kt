@@ -17,8 +17,8 @@ class FxDetourTest {
             EXR.D.DKK.EUR.SP00.A,D,DKK,EUR,SP00,A,2026-07-02,7.4598,A
             EXR.D.DKK.EUR.SP00.A,D,DKK,EUR,SP00,A,2026-07-03,7.4601,A
         """.trimIndent()
-        assertEquals(7.4601 to "2026-07-03", Fx.parse(csv))
-        assertNull(Fx.parse("nichts"))
+        assertEquals(7.4601 to "2026-07-03", EcbRates.parse(csv))
+        assertNull(EcbRates.parse("nichts"))
     }
 
     @Test fun currencyFromReceipt() {
@@ -27,7 +27,7 @@ class FxDetourTest {
         assertEquals("GBP", ReceiptParser.currency("TOTAL £64.20"))
         assertEquals("EUR", ReceiptParser.currency("Summe 70,12 €"))
         assertNull(ReceiptParser.currency("Total 512,40 kr"))
-        assertEquals("EUR", Fx.code("€"))
+        assertEquals("EUR", EcbRates.code("€"))
         assertEquals(listOf("EUR", "DKK"), Fx.choices(Vehicle()).take(2))
     }
 
