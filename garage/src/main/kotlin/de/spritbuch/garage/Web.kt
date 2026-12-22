@@ -1,5 +1,6 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.SyncData
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -72,6 +73,8 @@ class Garage(val cfg: Config, val db: Db) {
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
     /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */
     val nextcloudLogins = ConcurrentHashMap<String, NextcloudServer.Login>()
+    /** Letzter Import je Konto zum Zurücknehmen: gespeicherte Einträge und der Bestand davor (bis zum Neustart). */
+    val lastImports = ConcurrentHashMap<String, Pair<SyncData, SyncData>>()
     val deviceLogins = DeviceLogins()
     val dav = DavStore(this)
     /** Schlüssel für die Sitzungs-Cookies; liegt in der Datenbank, damit Anmeldungen einen Neustart überstehen. */

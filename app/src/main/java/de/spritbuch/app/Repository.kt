@@ -206,8 +206,7 @@ class Repository(
         db.withTransaction {
             val existing = db.expenses().forVehicle(vehicleId).toMutableList()
             for (e in items) {
-                if (existing.any { it.category == e.category && kotlin.math.abs(it.amount - e.amount) < 0.005 &&
-                        it.timestamp / 86_400_000 == e.timestamp / 86_400_000 }) { dups++; continue }
+                if (existing.any { ImportRules.same(it, e) }) { dups++; continue }
                 val n = e.copy(vehicleId = vehicleId, updatedAt = t)
                 db.expenses().upsert(n)
                 existing += n
@@ -231,22 +230,13 @@ class Repository(
             val existing = db.services().forVehicle(vehicleId)
             val imported = mutableListOf<ServiceEntry>()
             for (s in items) {
-                if (existing.any { it.odometer == s.odometer && it.title.equals(s.title, true) && it.timestamp / 86_400_000 == s.timestamp / 86_400_000 }) {
-                    dups++; continue
-                }
+                if (existing.any { ImportRules.same(it, s) }) { dups++; continue }
                 val e = s.copy(vehicleId = vehicleId, updatedAt = t)
                 db.services().upsert(e)
                 imported += e
                 added++
             }
-            for (r in db.reminders().forVehicle(vehicleId)) {
-                val match = imported.filter { (it.title + " " + it.note).contains(r.title, ignoreCase = true) }
-                val km = match.maxOfOrNull { it.odometer } ?: continue
-                val date = match.maxOf { it.timestamp }
-                if (km > r.lastDoneKm || date > r.lastDoneDate) {
-                    db.reminders().upsert(r.copy(lastDoneKm = maxOf(km, r.lastDoneKm), lastDoneDate = maxOf(date, r.lastDoneDate), updatedAt = t))
-                }
-            }
+            ImportRules.completed(db.reminders().forVehicle(vehicleId), imported, t).forEach { db.reminders().upsert(it) }
         }
         if (added > 0) {
             db.vehicles().get(vehicleId)?.let { v -> raiseOdometer(v, items.maxOf { it.odometer }) }
@@ -540,7 +530,7 @@ class Repository(
             val existing = db.refuels().forVehicle(vehicleId)
             val t = now()
             for (r in items) {
-                val dup = existing.firstOrNull { it.odometer == r.odometer && kotlin.math.abs(it.amount - r.amount) < 0.01 }
+                val dup = existing.firstOrNull { ImportRules.same(it, r) }
                 if (dup != null) {
                     duplicates++
                     // Erneuter Import ergänzt fehlende Bordcomputer-Werte

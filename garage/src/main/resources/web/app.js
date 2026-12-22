@@ -308,11 +308,6 @@ function viewStats() {
   }).join('');
 }
 
-function viewImport() {
-  return `<div class="card"><p>Import von Spritmonitor-Dateien und Kontoauszügen kommt in einer späteren Stufe.</p>
-    <p class="muted">Bis dahin geht der Import wie gewohnt in der App.</p></div>`;
-}
-
 const KEEP = '\u0000keep';   // Passwort unverändert lassen
 function viewSettings() {
   const nc = S.sync.nextcloud;
@@ -489,10 +484,11 @@ const pad = n => String(n).padStart(2, '0');
 const toLocal = (ms, withTime) => { const d = new Date(ms || Date.now()); const s = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; return withTime ? `${s}T${pad(d.getHours())}:${pad(d.getMinutes())}` : s; };
 const parseNum = s => { const t = String(s).trim().replace(/\s/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isNaN(n) ? NaN : n; };
 
-function openForm(kind, id) {
+/** [preset]: Vorgaben für einen neuen Eintrag samt vehicleId; [done] läuft nach dem Speichern. */
+function openForm(kind, id, preset = {}, done = null) {
   const f = FORMS[kind];
-  const v = vehicle(route.v);
-  const rec = id ? S.data[f.list].find(x => x.id === id) : { id: uuid(), vehicleId: v.id, ...f.fresh(v) };
+  const v = vehicle(preset.vehicleId || route.v);
+  const rec = id ? S.data[f.list].find(x => x.id === id) : { id: uuid(), vehicleId: v.id, ...f.fresh(v), ...preset };
   const fields = f.fields(v);
   const input = ([k, label, type, req, opts, wide]) => {
     const val = rec[k];
@@ -519,7 +515,7 @@ function openForm(kind, id) {
   ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   form.querySelector('input,select')?.focus();
   const send = async r => {
-    try { await api('/api/web/save', { method: 'POST', body: JSON.stringify({ [f.list]: [r] }) }); close(); await reload(); }
+    try { await api('/api/web/save', { method: 'POST', body: JSON.stringify({ [f.list]: [r] }) }); close(); await reload(); done?.(); }
     catch (err) { ov.querySelector('#formErr').textContent = err.message; }
   };
   ov.querySelector('#del')?.addEventListener('click', e => {
@@ -620,6 +616,7 @@ function render() {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
     c.innerHTML = `<h1>${g[1]}${g[0] === 'auswertung' ? `<span class="buttons">${exportButton()}</span>` : ''}</h1>` + GVIEWS[g[0]]();
     if (g[0] === 'einstellungen') bindSettings();
+    if (g[0] === 'import') bindImport();
   }
   bindSort();
   bindThumbs();

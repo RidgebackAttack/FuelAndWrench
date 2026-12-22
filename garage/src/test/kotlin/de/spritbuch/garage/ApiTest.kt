@@ -212,4 +212,24 @@ class ApiTest {
         assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=fremd&format=pdf").status)
         assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=v&format=exe").status)
     }
+
+    @Test
+    fun importThroughTheBrowser() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("ida")
+        g.records.save(c.user.id, SyncData(vehicles = listOf(Vehicle(id = "v", updatedAt = 1))))
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        web.submitForm("/auth/local", parameters { append("name", "ida"); append("password", c.password); append("code", code) })
+        suspend fun post(path: String, body: String = "{}") = web.post("/api/web/import$path") { contentType(ContentType.Application.Json); setBody(body) }
+        val csv = java.util.Base64.getEncoder().encodeToString("Datum;Kostenart;Gesamtkosten\n01.02.2026;Parkgebühren;4,50\n".toByteArray())
+        val shown = post("/preview", """{"vehicleId":"v","data":"$csv"}""").bodyAsText()
+        assertTrue(g.records.all(c.user.id).expenses.isEmpty(), "Vorschau speichert nichts")
+        val items = Regex(""""items":(\[.*?\])""").find(shown)!!.groupValues[1]
+        assertEquals(HttpStatusCode.OK, post("", """{"items":$items}""").status)
+        assertEquals("Parken" to 4.5, g.records.all(c.user.id).expenses.single().let { it.category to it.amount })
+        assertEquals(HttpStatusCode.OK, post("/undo").status)
+        assertTrue(g.records.all(c.user.id).expenses.single().deleted)
+        assertEquals(HttpStatusCode.BadRequest, post("/undo").status)
+    }
 }

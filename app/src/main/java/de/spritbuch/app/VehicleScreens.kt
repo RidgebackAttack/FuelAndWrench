@@ -344,7 +344,7 @@ fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
             val res = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                    CsvImport.parse(CsvImport.decode(bytes), veh)
+                    CsvImport.parse(CsvImport.decode(bytes), veh, ImportText)
                 }
             }
             res.onSuccess { pendingImport = it }
@@ -456,7 +456,7 @@ fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
                             imp.codes[f].orEmpty().associate { it.raw to (mapping["${f.name}:${it.raw}"] ?: "") }
                         }
                         val rateValues = rates.mapValues { (_, txt) -> txt.toDoubleDe() }
-                        val (added, dups) = repo.importRefuels(vehicleId, imp.finalize(map, rateValues, extrasForAll))
+                        val (added, dups) = repo.importRefuels(vehicleId, imp.finalize(map, rateValues, extrasForAll, ImportText))
                         snackbar.showSnackbar(str(R.string.imported_n, added) + if (dups > 0) str(R.string.dups_skipped, plural(R.plurals.pl_duplicates, dups)) else "")
                     }
                 }) { Text(str(R.string.do_import)) }

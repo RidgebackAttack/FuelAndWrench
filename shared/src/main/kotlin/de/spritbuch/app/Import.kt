@@ -6,16 +6,32 @@ import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.text.SimpleDateFormat
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.roundToInt
 
 /** Spalten, die Spritmonitor als Zahlencode exportiert und die der Nutzer beim Import zuordnet. */
-enum class CodeField(private val labelRes: Int, val options: List<String>) {
-    FUEL(R.string.fuel_type, Options.fuelTypes),
-    TIRES(R.string.tires, listOf("") + Options.tireTypes),
-    STYLE(R.string.driving_style, listOf("") + Options.drivingStyles),
-    ROUTE(R.string.route, listOf("") + Options.routeTypes);
+enum class CodeField(val options: List<String>) {
+    FUEL(Options.fuelTypes),
+    TIRES(listOf("") + Options.tireTypes),
+    STYLE(listOf("") + Options.drivingStyles),
+    ROUTE(listOf("") + Options.routeTypes),
+}
 
-    val label: String get() = str(labelRes)
+/** Texte, die beim Import in Meldungen oder Notizen landen; die App gibt sie in ihrer Sprache vor. */
+interface ImportTexts {
+    val date: String get() = "Datum"
+    val odometer: String get() = "Kilometerstand"
+    val amount: String get() = "Menge"
+    val empty: String get() = "Die Datei ist leer."
+    val noEntries: String get() = "Keine Einträge gefunden."
+    val needDateTitle: String get() = "Die Spalten „Datum“ und „Titel“ fehlen."
+    val needDateAmount: String get() = "Die Spalten „Datum“ und „Betrag“ fehlen."
+    fun original(amount: Double, currency: String): String = "Original: %.2f %s".format(Locale.GERMANY, amount, currency)
+    fun repeat(x: String): String = "Wiederholung: $x"
+    fun category(key: String): String = key
+    fun distance(x: Int, unit: String): String = "%,d %s".format(Locale.GERMANY, x, unit)
+
+    companion object { val GERMAN = object : ImportTexts {} }
 }
 
 data class CodeInfo(val raw: String, val count: Int, val suggestion: String)
@@ -39,6 +55,7 @@ data class ImportResult(
         mapping: Map<CodeField, Map<String, String>>,
         rates: Map<String, Double?>,
         extrasForAll: Set<String>,
+        texts: ImportTexts = ImportTexts.GERMAN,
     ): List<Refuel> = refuels.map { r ->
         fun m(f: CodeField, raw: String) = if (raw.isNotEmpty() && raw.all { it.isDigit() }) mapping[f]?.get(raw) ?: raw else raw
         var total = r.totalPrice
@@ -46,7 +63,7 @@ data class ImportResult(
         val cur = rowCurrency[r.id]
         if (cur != null) {
             val rate = rates[cur]
-            val original = str(R.string.original_amount, r.totalPrice.fmt(2) + " " + cur)
+            val original = texts.original(r.totalPrice, cur)
             if (rate != null && rate > 0) total = r.totalPrice / rate
             note = listOf(note, original).filter { it.isNotBlank() }.joinToString(" · ")
         }
@@ -82,9 +99,9 @@ object CsvImport {
         return text.removePrefix("\uFEFF")
     }
 
-    fun parse(text: String, vehicle: Vehicle): ImportResult {
+    fun parse(text: String, vehicle: Vehicle, texts: ImportTexts = ImportTexts.GERMAN, zone: TimeZone = TimeZone.getDefault()): ImportResult {
         val lines = text.lines().filter { it.isNotBlank() }
-        if (lines.isEmpty()) return ImportResult(emptyList(), 0, listOf("Datei ist leer"))
+        if (lines.isEmpty()) return ImportResult(emptyList(), 0, listOf(texts.empty))
         val headerIdx = lines.indexOfFirst { l ->
             val n = l.lowercase()
             (n.contains("datum") || n.contains("date")) &&
@@ -129,9 +146,9 @@ object CsvImport {
         val cExtras = col("extras", "verbraucher", "zusatz", "attributes")
 
         val missing = buildList {
-            if (cDate < 0) add(str(R.string.col_date))
-            if (cOdo < 0 && cTrip < 0) add(str(R.string.odometer))
-            if (cAmount < 0) add(str(R.string.amount))
+            if (cDate < 0) add(texts.date)
+            if (cOdo < 0 && cTrip < 0) add(texts.odometer)
+            if (cAmount < 0) add(texts.amount)
         }
         if (missing.isNotEmpty()) return ImportResult(emptyList(), lines.size - headerIdx - 1, missing)
 
@@ -148,7 +165,7 @@ object CsvImport {
             val f = splitCsv(line, sep)
             fun v(i: Int) = if (i in f.indices) f[i].trim() else ""
 
-            val date = parseDate(v(cDate), v(cTime))
+            val date = parseDate(v(cDate), v(cTime), zone)
             val amount = parseNum(v(cAmount), false)
             val trip = if (cTrip >= 0) parseNum(v(cTrip), false)?.takeIf { it > 0 } else null
             val odo = if (cOdo >= 0) parseNum(v(cOdo), true)?.takeIf { it > 0 } else null
@@ -320,11 +337,14 @@ object CsvImport {
         "MM/dd/yyyy", "dd/MM/yyyy",
     )
 
-    fun parseDate(date: String, time: String): Long? {
+    fun parseDate(date: String, time: String, zone: TimeZone = TimeZone.getDefault()): Long? {
         val s = listOf(date, time).filter { it.isNotBlank() }.joinToString(" ").trim()
         if (s.isEmpty()) return null
+        // „02.01.26“ läse „yyyy“ sonst als Jahr 26
+        val shortYear = Regex("""\d{1,2}\.\d{1,2}\.\d{2}(\D.*)?""").matches(s)
         for (p in dateFormats) {
-            val fmt = SimpleDateFormat(p, Locale.GERMANY).apply { isLenient = false }
+            if (shortYear && "yyyy" in p) continue
+            val fmt = SimpleDateFormat(p, Locale.GERMANY).apply { isLenient = false; timeZone = zone }
             val pos = java.text.ParsePosition(0)
             val d = fmt.parse(s, pos)
             if (d != null && pos.index > 0) return d.time
@@ -430,11 +450,11 @@ object ServiceImport {
 
     data class Result(val entries: List<ServiceEntry>, val skipped: Int, val error: String?)
 
-    fun parse(text: String, vehicle: Vehicle): Result {
-        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return Result(emptyList(), 0, str(R.string.import_empty))
+    fun parse(text: String, vehicle: Vehicle, texts: ImportTexts = ImportTexts.GERMAN, zone: TimeZone = TimeZone.getDefault()): Result {
+        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return Result(emptyList(), 0, texts.empty)
         val sep = listOf(';', '\t', ',').maxBy { c -> firstLine.count { it == c } }
         val rows = parseCsv(text, sep)
-        if (rows.size < 2) return Result(emptyList(), 0, str(R.string.import_no_entries))
+        if (rows.size < 2) return Result(emptyList(), 0, texts.noEntries)
         val header = rows[0].map { it.trim().lowercase() }
         fun col(vararg c: String) = header.indexOfFirst { h -> c.any { h == it || h.contains(it) } }
         val cDate = col("datum", "date")
@@ -444,12 +464,12 @@ object ServiceImport {
         val cCost = col("kosten", "betrag", "cost", "preis")
         val cShop = col("werkstatt", "workshop", "garage")
         val cNote = col("notiz", "bemerkung", "note", "beschreibung")
-        if (cDate < 0 || cTitle < 0) return Result(emptyList(), rows.size - 1, str(R.string.import_need_date_title))
+        if (cDate < 0 || cTitle < 0) return Result(emptyList(), rows.size - 1, texts.needDateTitle)
 
         var skipped = 0
         val list = rows.drop(1).mapNotNull { f ->
             fun v(i: Int) = if (i in f.indices) f[i].trim() else ""
-            val date = CsvImport.parseDate(v(cDate), "")
+            val date = CsvImport.parseDate(v(cDate), "", zone)
             val title = v(cTitle)
             if (date == null || title.isBlank()) { skipped++; return@mapNotNull null }
             val cat = v(cCat).let { c -> Options.serviceCategories.firstOrNull { it.equals(c, true) } ?: if (c.isBlank()) "Sonstiges" else c }
@@ -501,11 +521,11 @@ object CostImport {
         }
     }
 
-    fun parse(text: String, vehicle: Vehicle): Result {
-        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return Result(emptyList(), emptyList(), 0, str(R.string.import_empty))
+    fun parse(text: String, vehicle: Vehicle, texts: ImportTexts = ImportTexts.GERMAN, zone: TimeZone = TimeZone.getDefault()): Result {
+        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return Result(emptyList(), emptyList(), 0, texts.empty)
         val sep = listOf(';', '\t', ',').maxBy { c -> firstLine.count { it == c } }
         val rows = ServiceImport.parseCsv(text, sep)
-        if (rows.size < 2) return Result(emptyList(), emptyList(), 0, str(R.string.import_no_entries))
+        if (rows.size < 2) return Result(emptyList(), emptyList(), 0, texts.noEntries)
         val header = rows[0].map { it.trim().trim('\uFEFF').lowercase() }
         fun col(vararg c: String) = header.indexOfFirst { h -> c.any { h == it } }
             .takeIf { it >= 0 } ?: header.indexOfFirst { h -> c.any { h.contains(it) } }
@@ -516,32 +536,32 @@ object CostImport {
         val cTitle = col("bezeichnung", "titel", "title", "betegnelse")
         val cNote = col("bemerkung", "notiz", "note", "beschreibung", "description")
         val cRepeat = col("wiederholung", "repeat")
-        if (cDate < 0 || cAmount < 0) return Result(emptyList(), emptyList(), rows.size - 1, str(R.string.import_need_date_amount))
+        if (cDate < 0 || cAmount < 0) return Result(emptyList(), emptyList(), rows.size - 1, texts.needDateAmount)
 
         var skipped = 0
         val expenses = mutableListOf<Expense>()
         val services = mutableListOf<ServiceEntry>()
         for (f in rows.drop(1)) {
             fun v(i: Int) = if (i in f.indices) f[i].trim() else ""
-            val date = CsvImport.parseDate(v(cDate), "")
+            val date = CsvImport.parseDate(v(cDate), "", zone)
             val amount = CsvImport.parseNum(v(cAmount), false)
             if (date == null || amount == null) { skipped++; continue }
             val type = v(cType)
             val (isService, cat) = classify(type)
             val title = v(cTitle).ifBlank { type }
             val repeat = v(cRepeat).takeIf { it.isNotBlank() && it != "0" }
-            val note = listOfNotNull(v(cNote).ifBlank { null }, repeat?.let { str(R.string.import_repeat_note, it) }).joinToString(" · ")
+            val note = listOfNotNull(v(cNote).ifBlank { null }, repeat?.let { texts.repeat(it) }).joinToString(" · ")
             val odo = CsvImport.parseNum(v(cOdo), true)?.toInt() ?: 0
             if (isService) {
                 services += ServiceEntry(
-                    vehicleId = vehicle.id, timestamp = date, odometer = odo, title = title.ifBlank { lbl(cat) },
+                    vehicleId = vehicle.id, timestamp = date, odometer = odo, title = title.ifBlank { texts.category(cat) },
                     category = cat, cost = amount, note = note,
                 )
             } else {
                 expenses += Expense(
                     vehicleId = vehicle.id, timestamp = date, category = cat,
-                    title = if (title.equals(lbl(cat), true) || title.equals(cat, true)) "" else title,
-                    amount = amount, note = listOfNotNull(note.ifBlank { null }, if (odo > 0) odo.dist(vehicle.distanceUnit) else null).joinToString(" · "),
+                    title = if (title.equals(texts.category(cat), true) || title.equals(cat, true)) "" else title,
+                    amount = amount, note = listOfNotNull(note.ifBlank { null }, if (odo > 0) texts.distance(odo, vehicle.distanceUnit) else null).joinToString(" · "),
                 )
             }
         }

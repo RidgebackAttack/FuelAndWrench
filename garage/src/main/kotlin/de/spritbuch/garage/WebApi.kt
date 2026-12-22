@@ -19,6 +19,9 @@ import de.spritbuch.garage.export.ExportFile
 import de.spritbuch.garage.export.Exporter
 import de.spritbuch.garage.export.Format
 import de.spritbuch.garage.export.Reports
+import de.spritbuch.garage.importing.ImportItem
+import de.spritbuch.garage.importing.ImportRequest
+import de.spritbuch.garage.importing.Imports
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -109,6 +112,10 @@ data class NextcloudForm(
 @Serializable
 data class SyncState(val seq: Long, val files: Int, val nextcloud: NextcloudStatus?)
 
+/** Zum Übernehmen ausgewählte Zeilen der Import-Vorschau. */
+@Serializable
+data class ImportSelection(val items: List<ImportItem>)
+
 @Serializable
 data class LoginStart(val loginUrl: String)
 
@@ -186,6 +193,34 @@ fun Route.webApi(g: Garage) = route("/api/web") {
             "Gespeichert."
         }
         call.respond(Message(true, msg))
+    }
+
+    // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
+    post("/import/preview") {
+        val u = call.webUser(g)
+        val r = call.receive<ImportRequest>()
+        call.respond(withContext(Dispatchers.IO) { Imports(g.records.all(u.id), r).preview() })
+    }
+    post("/import") {
+        val u = call.webUser(g)
+        val items = call.receive<ImportSelection>().items
+        withContext(Dispatchers.IO) {
+            val before = g.records.all(u.id)
+            val new = Imports.build(items, before, System.currentTimeMillis())
+            g.records.save(u.id, new)
+            g.lastImports[u.id] = new to before
+            g.nextcloud.changed(u.id)
+        }
+        call.respond(Message(true, if (items.size == 1) "1 Eintrag übernommen." else "${items.size} Einträge übernommen."))
+    }
+    post("/import/undo") {
+        val u = call.webUser(g)
+        val (saved, before) = requireNotNull(g.lastImports.remove(u.id)) { "Dieser Import lässt sich nicht mehr zurücknehmen." }
+        withContext(Dispatchers.IO) {
+            g.records.save(u.id, Imports.undo(saved, before, System.currentTimeMillis()))
+            g.nextcloud.changed(u.id)
+        }
+        call.respond(Message(true, "Import zurückgenommen."))
     }
 
     get("/sync-state") {

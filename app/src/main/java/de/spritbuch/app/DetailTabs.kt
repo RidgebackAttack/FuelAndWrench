@@ -116,7 +116,7 @@ fun rememberCostImporter(vehicleId: String, vehicle: Vehicle?, snackbar: Snackba
             val res = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                    CostImport.parse(CsvImport.decode(bytes), veh)
+                    CostImport.parse(CsvImport.decode(bytes), veh, ImportText)
                 }
             }
             res.onSuccess { pending = it }.onFailure { snackbar.showSnackbar(str(R.string.import_failed, it.message ?: "")) }
@@ -167,7 +167,7 @@ fun rememberServiceImporter(vehicleId: String, vehicle: Vehicle?, snackbar: Snac
             val res = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                    ServiceImport.parse(CsvImport.decode(bytes), veh)
+                    ServiceImport.parse(CsvImport.decode(bytes), veh, ImportText)
                 }
             }
             res.onSuccess { pending = it }.onFailure { snackbar.showSnackbar(str(R.string.import_failed, it.message ?: "")) }
