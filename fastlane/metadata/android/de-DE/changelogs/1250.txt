@@ -1,0 +1,1 @@
+• Nach einem Wechsel des Servers oder Ordners werden auch die Strecken des Fahrtenbuchs neu hochgeladen

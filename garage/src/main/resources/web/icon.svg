@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1A33"/><stop offset="1" stop-color="#1E4F8C"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".55" stop-color="#F2B544"/><stop offset="1" stop-color="#B8741A"/></linearGradient>
+<linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#C3CCD7"/><stop offset="1" stop-color="#8794A4"/></linearGradient>
+<radialGradient id="dial" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#1B2B45"/><stop offset="1" stop-color="#060D1A"/></radialGradient></defs><rect width="108" height="108" rx="24" fill="url(#bg)"/><path d="M12,96V44L54,12L96,44V96" fill="none" stroke="url(#steel)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><g transform="translate(54 97) scale(0.98) translate(-54 -83)"><path d="M54,19C54,19 33,45 33,62A21,21 0 0 0 75,62C75,45 54,19 54,19Z" fill="url(#gold)" stroke="#FFF4D0" stroke-width="1.4"/>
+<circle cx="54" cy="63" r="15" fill="url(#dial)"/>
+<path d="M44.8,72.2A13,13 0 1 1 63.2,72.2" fill="none" stroke="url(#steel)" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M58.6,58.7A8,8 0 0 1 62,66" fill="none" stroke="#E63946" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M52.6,63.9L61,53L55.6,65.6Z" fill="#FF4D5A"/><circle cx="54" cy="64" r="2.5" fill="url(#steel)"/></g></svg>

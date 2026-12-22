@@ -96,4 +96,17 @@ class DavTest {
         assertEquals("1", c.head("/dav/FuelAndWrench/photos/a.jpg") { basicAuth("martin", key) }.headers[HttpHeaders.ContentLength])
         assertEquals(HttpStatusCode.MethodNotAllowed, c.request("/dav/FuelAndWrench") { method = HttpMethod("MKCOL"); basicAuth("martin", key) }.status)
     }
+
+    @Test
+    fun nestedFolderFromNextcloudIsIgnored() = testApplication {
+        val c = dav()
+        val data = json(SyncData(refuels = listOf(Refuel(id = "r1", updatedAt = 1))))
+        assertEquals(HttpStatusCode.MethodNotAllowed, c.request("/dav/Fahrzeuge/FuelAndWrench/routes") { method = HttpMethod("MKCOL"); basicAuth("martin", key) }.status)
+        assertEquals(HttpStatusCode.Created, c.put("/dav/Fahrzeuge/FuelAndWrench/spritbuch.json") { basicAuth("martin", key); setBody(data) }.status)
+        assertEquals(HttpStatusCode.Created, c.put("/dav/Fahrzeuge/FuelAndWrench/routes/t.poly") { basicAuth("martin", key); setBody(byteArrayOf(1)) }.status)
+        assertTrue(c.get("/dav/spritbuch.json") { basicAuth("martin", key) }.readRawBytes().contentEquals(data))
+        assertEquals("1", c.head("/dav/routes/t.poly") { basicAuth("martin", key) }.headers[HttpHeaders.ContentLength])
+        // Auch ein Ordner, der wie einer von Garage heißt, geht
+        assertEquals(HttpStatusCode.OK, c.get("/dav/photos/spritbuch.json") { basicAuth("martin", key) }.status)
+    }
 }

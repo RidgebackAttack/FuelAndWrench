@@ -327,8 +327,7 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                             prefs.url = if (folder.isBlank()) root else root + "/" + encodePath(folder)
                             prefs.user = user
                             prefs.password = password
-                            prefs.uploadedPhotos = emptySet()
-                            prefs.uploadedAttachments = emptySet()
+                            prefs.forgetUploads()
                             SyncScheduler.schedulePeriodic(ctx)
                             SyncManager.sync(ctx)
                         }

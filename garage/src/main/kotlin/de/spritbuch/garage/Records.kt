@@ -108,6 +108,9 @@ class Records(private val db: Db) {
         return seq
     }
 
+    /** Änderungszähler des Kontos: steigt mit jedem gespeicherten Datensatz. */
+    fun seq(userId: String): Long = db.tx { c -> c.query("SELECT seq FROM users WHERE id = ?", userId) { it.next(); it.getLong(1) } }
+
     /** Gesamter Bestand eines Kontos (z. B. für die Weboberfläche). */
     fun all(userId: String): SyncData = db.tx { c -> changesSince(c, userId, 0) }
 

@@ -1,5 +1,6 @@
 package de.spritbuch.garage
 
+import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
@@ -41,6 +42,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
+import java.util.concurrent.ConcurrentHashMap
 
 /** Angemeldet im Browser. */
 @Serializable
@@ -60,6 +62,8 @@ class Garage(val cfg: Config, val db: Db) {
     val files = FileStore(cfg.dataDir)
     val nextcloudLinks = NextcloudLinks(db)
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
+    /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */
+    val nextcloudLogins = ConcurrentHashMap<String, NextcloudServer.Login>()
     val dav = DavStore(this)
     /** Schlüssel für die Sitzungs-Cookies; liegt in der Datenbank, damit Anmeldungen einen Neustart überstehen. */
     val sessionKey: ByteArray = Totp.unbase32(db.setting("session_key") { Totp.base32(randomBytes(32)) })
@@ -168,7 +172,10 @@ fun Application.garage(g: Garage) {
         }
 
         // ---- Weboberfläche (angemeldet): Seite im Browser, Daten über /api/web ----
-        staticResources("/static", "web")
+        staticResources("/static", "web") {
+            // Nach einem Update sofort die neue Oberfläche; nur fremde Bibliotheken dürfen liegen bleiben
+            cacheControl { url -> listOf(if ("/vendor/" in url.path) CacheControl.MaxAge(7 * 24 * 3600) else CacheControl.NoCache(null)) }
+        }
         authenticate("web") {
             get("/") { call.respondText(INDEX_HTML, ContentType.Text.Html) }
             webApi(g)

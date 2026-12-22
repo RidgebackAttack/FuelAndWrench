@@ -39,13 +39,11 @@ class DavStore(private val g: Garage) {
     class Snapshot(val seq: Long, val bytes: ByteArray)
     private val snapshots = ConcurrentHashMap<String, Snapshot>()
 
-    private fun seq(userId: String) = g.db.tx { c -> c.query("SELECT seq FROM users WHERE id = ?", userId) { it.next(); it.getLong(1) } }
-
     fun etag(seq: Long) = "\"s$seq\""
 
     /** Aktuelle Datendatei: die gemerkte Fassung, solange sich nichts geändert hat, sonst neu erzeugt. */
     fun dataFile(userId: String): Snapshot? {
-        val seq = seq(userId)
+        val seq = g.records.seq(userId)
         if (seq == 0L) return null
         snapshots[userId]?.takeIf { it.seq == seq }?.let { return it }
         val bytes = Records.json.encodeToString(SyncData.serializer(), g.records.all(userId)).toByteArray()
@@ -56,13 +54,13 @@ class DavStore(private val g: Garage) {
     fun putData(userId: String, body: ByteArray, ifMatch: String?, ifNoneMatch: Boolean): Pair<HttpStatusCode, String?> {
         if (SyncCrypto.isEncrypted(body)) return HttpStatusCode.Forbidden to null
         synchronized(lockFor(userId)) {
-            val current = seq(userId)
+            val current = g.records.seq(userId)
             if (ifNoneMatch && current > 0) return HttpStatusCode.PreconditionFailed to null
             if (ifMatch != null && ifMatch.removePrefix("W/") != etag(current)) return HttpStatusCode.PreconditionFailed to null
             val incoming = Records.json.decodeFromString(SyncData.serializer(), body.decodeToString().ifBlank { "{}" })
             val cutoff = System.currentTimeMillis() - TOMBSTONE_KEEP_MS
             val merged = g.records.mergeFull(userId, incoming, cutoff)
-            val seq = seq(userId)
+            val seq = g.records.seq(userId)
             // Normalfall: Die App hat vorher zusammengeführt, das Ergebnis ist genau ihre Datei → diese Bytes
             // ausliefern, damit die Größenprüfung der App passt.
             val same = setsEqual(merged, incoming.withoutTombstonesBefore(cutoff))
@@ -88,7 +86,18 @@ class DavStore(private val g: Garage) {
 }
 
 private val PROPFIND = HttpMethod("PROPFIND")
-private val KNOWN = FileStore.DIRS + listOf(DavStore.DATA, SyncCrypto.KEY_FILE, "spritbuch.check")
+private val ROOT_FILES = listOf(DavStore.DATA, SyncCrypto.KEY_FILE, "spritbuch.check")
+
+/**
+ * Der in der App gewählte Ordner (z. B. „Fahrzeuge/FuelAndWrench“ von Nextcloud) wird übergangen: Garage hat je
+ * Konto nur einen Ordner. Übrig bleibt, was darunter liegt; leer = der Ordner selbst.
+ */
+internal fun withoutBaseFolder(path: List<String>): List<String> = when {
+    path.lastOrNull() in ROOT_FILES -> path.takeLast(1)
+    path.size >= 2 && path[path.size - 2] in FileStore.DIRS -> path.takeLast(2)
+    path.lastOrNull() in FileStore.DIRS -> path.takeLast(1)
+    else -> emptyList()
+}
 private val MKCOL = HttpMethod("MKCOL")
 
 fun Route.dav(g: Garage) = route("/dav") {
@@ -96,8 +105,7 @@ fun Route.dav(g: Garage) = route("/dav") {
         handle {
             val userId = call.principal<DevicePrincipal>()!!.device.userId
             val raw = call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() }
-            // Ein Ordnername aus der App (z. B. „FuelAndWrench“ von Nextcloud) wird übergangen: Garage hat je Konto nur einen Ordner
-            val parts = if (raw.isNotEmpty() && raw[0] !in KNOWN) raw.drop(1) else raw
+            val parts = withoutBaseFolder(raw)
             withContext(Dispatchers.IO) { call.davRequest(g, userId, parts) }
         }
     }
@@ -140,7 +148,7 @@ private suspend fun ApplicationCall.davRequest(g: Garage, userId: String, parts:
         }
     }
     // Schlüssel- und Prüfdatei der Verschlüsselung: gibt es bei Garage nicht
-    if (parts.size == 1 && (parts[0] == SyncCrypto.KEY_FILE || parts[0] == "spritbuch.check")) {
+    if (parts.size == 1 && parts[0] in ROOT_FILES) {
         return if (m == HttpMethod.Put) {
             respondText("Garage speichert unverschlüsselt – bitte die Verschlüsselung in der App ausschalten.", status = HttpStatusCode.Forbidden)
         } else respond(HttpStatusCode.NotFound)

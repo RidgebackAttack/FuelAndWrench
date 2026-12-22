@@ -1,6 +1,7 @@
 package de.spritbuch.garage
 
 import java.io.File
+import java.io.IOException
 
 /**
  * Fotos, Belege und Strecken je Konto im Datenordner: `<dataDir>/files/<Konto>/<Ordner>/<Name>`.
@@ -9,7 +10,7 @@ import java.io.File
 class FileStore(dataDir: File) {
     private val root = File(dataDir, "files")
 
-    /** Ordner, die die App benutzt (fotos, Belege, Strecken). */
+    /** Ordner, die die App benutzt (Fotos, Belege, Strecken). */
     fun file(userId: String, dir: String, name: String): File {
         require(dir in DIRS) { "Unbekannter Ordner" }
         require(okName(name)) { "Ungültiger Dateiname" }
@@ -23,6 +24,7 @@ class FileStore(dataDir: File) {
     fun write(userId: String, dir: String, name: String, data: ByteArray) {
         val f = file(userId, dir, name)
         f.parentFile.mkdirs()
+        if (!f.parentFile.canWrite()) throw IOException(NOT_WRITABLE)
         // Erst vollständig schreiben, dann umbenennen: nie eine halbe Datei
         val tmp = File(f.parentFile, ".$name.tmp")
         tmp.writeBytes(data)
@@ -32,10 +34,14 @@ class FileStore(dataDir: File) {
         }
     }
 
+    /** Darf Garage in den Datenordner schreiben? (Beim Start geprüft, damit es nicht erst beim ersten Foto auffällt.) */
+    fun writable(): Boolean = (root.isDirectory || root.mkdirs()) && root.canWrite()
+
     fun deleteAll(userId: String) = File(root, userId).takeIf { okName(userId) }?.deleteRecursively()
 
     companion object {
         val DIRS = listOf("photos", "attachments", "routes")
+        const val NOT_WRITABLE = "Garage darf nicht in den Datenordner schreiben – er muss dem Benutzer 1000 gehören (chown -R 1000:1000 data)."
 
         /** Wie SafeName.ok in der App: Buchstaben, Ziffern, Punkt, Unterstrich, Bindestrich; nicht mit Punkt beginnend. */
         fun okName(n: String) = n.isNotEmpty() && n.length <= 200 && !n.startsWith(".") &&

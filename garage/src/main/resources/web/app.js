@@ -20,6 +20,11 @@ const ICON = {
   car: 'M5 17h14M6 17v2M18 17v2M3 13l2-6h14l2 6v4H3z M7 13h.01M17 13h.01',
   bike: 'M5 18a3 3 0 100-6 3 3 0 000 6zM19 18a3 3 0 100-6 3 3 0 000 6zM5 15l4-6h5l3 6M12 9l2-3h3',
   chev: 'M6 9l6 6 6-6',
+  sync: 'M20 11a8 8 0 00-14.3-3.9L3 10m0-6v6h6M4 13a8 8 0 0014.3 3.9L21 14m0 6v-6h-6',
+  check: 'M12 2a10 10 0 100 20 10 10 0 000-20zM8 12.5l2.7 2.7L16 9.5',
+  warn: 'M12 3L2 20h20zM12 10v4M12 17h.01',
+  folder: 'M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z',
+  back: 'M19 12H5m6-6l-6 6 6 6',
 };
 const svg = (d, size = 18) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -71,6 +76,8 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(body.message || ('Fehler ' + r.status));
   return body;
 }
+
+const post = (path, body) => api(path, { method: 'POST', body: body && JSON.stringify(body) });
 
 // ---------------- Navigation ----------------
 function parseHash() {
@@ -307,24 +314,25 @@ function viewImport() {
     <p class="muted">Bis dahin geht der Import wie gewohnt in der App.</p></div>`;
 }
 
+const KEEP = '\u0000keep';   // Passwort unverändert lassen
 function viewSettings() {
-  const nc = S.nextcloud;
-  const status = nc ? `<p class="${nc.lastOk ? 'ok' : 'err'}">${esc(nc.lastMessage || 'Noch nicht abgeglichen.')}
-      ${nc.lastSync ? `<span class="muted">· ${dateTime(nc.lastSync)}</span>` : ''}</p>` : '';
+  const nc = S.sync.nextcloud;
   const devices = S.devices.map(d => `<div class="row"><span>${esc(d.name)}
       <span class="muted">· ${d.lastSeen ? 'zuletzt ' + dateTime(d.lastSeen) : 'noch nicht verbunden'}</span></span>
       <button class="btn danger" data-del="${esc(d.id)}">Entfernen</button></div>`).join('');
   return `<h2>Nextcloud-Abgleich</h2>
     <div class="card">
-      <p class="muted">Dieselben Angaben wie in der App unter „Synchronisation“. Garage gleicht dann wie ein weiteres Gerät mit Nextcloud ab – die App kann parallel weiter direkt mit Nextcloud abgleichen.</p>
-      ${status}
+      <p class="muted">Derselbe Ordner wie in der App unter „Synchronisation“. Garage gleicht dann wie ein weiteres Gerät mit Nextcloud ab.</p>
+      <p id="ncStatus"></p>
       <form id="ncForm">
-        <label>WebDAV-Adresse des Ordners<input name="url" required placeholder="https://cloud.example.org/remote.php/dav/files/name/FuelAndWrench" value="${esc(nc?.url)}"></label>
+        <label>Server<input name="server" required inputmode="url" placeholder="cloud.example.org" value="${esc(nc?.server)}"></label>
+        <div class="actions"><button type="button" class="btn${nc ? '' : ' primary'}" id="ncLogin">Mit Nextcloud anmelden</button></div>
         <label>Benutzername<input name="username" required autocomplete="off" value="${esc(nc?.username)}"></label>
         <label>App-Passwort<input name="password" type="password" autocomplete="new-password" ${nc ? 'placeholder="unverändert"' : 'required'}></label>
+        <div class="row"><div><div class="muted">Ordner</div><b id="ncFolder"></b></div><button type="button" class="btn" id="ncPick">Ordner wählen</button></div>
         <label>Passwort der Verschlüsselung (nur wenn in der App eingeschaltet)<input name="e2ePassword" type="password" autocomplete="new-password" placeholder="${nc?.encrypted ? 'unverändert' : 'leer = keine Verschlüsselung'}"></label>
         <div class="actions"><button class="btn primary">${nc ? 'Speichern und abgleichen' : 'Einrichten'}</button>
-          ${nc ? '<button type="button" class="btn" id="ncSync">Jetzt abgleichen</button><button type="button" class="btn danger" id="ncRemove">Entfernen</button>' : ''}</div>
+          ${nc ? '<button type="button" class="btn danger" id="ncRemove">Entfernen</button>' : ''}</div>
       </form>
       <p id="ncMsg" aria-live="polite"></p>
     </div>
@@ -341,19 +349,42 @@ function viewSettings() {
 
 function bindSettings() {
   const msg = (t, ok) => { const m = document.getElementById('ncMsg'); m.className = ok ? 'ok' : 'err'; m.textContent = t; };
+  const nc = S.sync.nextcloud;
   const f = document.getElementById('ncForm');
-  f?.addEventListener('submit', async e => {
-    e.preventDefault();
+  let folder = nc?.folder || '';
+  const showFolder = () => { document.getElementById('ncFolder').textContent = '/' + folder; };
+  showFolder();
+  renderSync();
+  const values = () => {
     const d = Object.fromEntries(new FormData(f));
-    if (S.nextcloud && !d.password) d.password = '\u0000keep';
-    if (S.nextcloud?.encrypted && !d.e2ePassword) d.e2ePassword = '\u0000keep';
-    msg('Gleiche ab …', true);
-    try { const r = await api('/api/web/nextcloud', { method: 'POST', body: JSON.stringify(d) }); await reload(); msg(r.message, r.ok); }
-    catch (err) { msg(err.message, false); }
+    if (nc && !d.password) d.password = KEEP;
+    if (nc?.encrypted && !d.e2ePassword) d.e2ePassword = KEEP;
+    return { ...d, folder };
+  };
+  document.getElementById('ncLogin').addEventListener('click', async () => {
+    if (!f.server.value.trim()) return msg('Bitte zuerst den Server eintragen.', false);
+    // Fenster sofort öffnen – nach dem Warten auf den Server würde es der Browser blockieren
+    const win = window.open('', '_blank');
+    try {
+      const { loginUrl } = await post('/api/web/nextcloud/login', values());
+      if (win) { win.opener = null; win.location.href = loginUrl; } else { msg('Der Browser hat das Anmeldefenster blockiert – bitte Pop-ups für Garage erlauben.', false); return; }
+      msg('Bitte im neuen Fenster bei Nextcloud anmelden und den Zugriff erlauben …', true);
+      for (let i = 0; i < 300 && f.isConnected; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        const r = await post('/api/web/nextcloud/login/poll');
+        if (!r.loginName) continue;
+        f.username.value = r.loginName;
+        f.password.value = r.appPassword;
+        return msg(`Angemeldet als ${r.loginName}. Jetzt den Ordner wählen und speichern.`, true);
+      }
+      if (f.isConnected) msg('Die Anmeldung ist abgelaufen – bitte erneut versuchen.', false);
+    } catch (err) { if (win && !win.closed) win.close(); msg(err.message, false); }
   });
-  document.getElementById('ncSync')?.addEventListener('click', async () => {
+  document.getElementById('ncPick').addEventListener('click', () => pickFolder(values(), x => { folder = x; showFolder(); msg('Zum Übernehmen bitte speichern.', true); }));
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
     msg('Gleiche ab …', true);
-    try { const r = await api('/api/web/nextcloud/sync', { method: 'POST' }); await reload(); msg(r.message, r.ok); }
+    try { const r = await post('/api/web/nextcloud', values()); await reload(); msg(r.message, r.ok); }
     catch (err) { msg(err.message, false); }
   });
   document.getElementById('ncRemove')?.addEventListener('click', async () => {
@@ -374,6 +405,52 @@ function bindSettings() {
     catch (err) { alertInline(err.message); }
   }));
 }
+
+/** Ordnerauswahl wie in der App: hinein, zurück, neuen Ordner anlegen, übernehmen. */
+function pickFolder(access, done) {
+  let path = access.folder;
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="dialog picker" role="dialog" aria-label="Ordner wählen"><h2>Ordner wählen</h2><div class="path"></div><div class="list"></div>
+      <form class="new-folder"><input name="name" placeholder="Neuer Ordner" aria-label="Neuer Ordner"><button class="btn">Anlegen</button></form>
+      <p class="err" aria-live="polite"></p>
+      <div class="foot"><div class="right"><button type="button" class="btn cancel">Abbrechen</button><button type="button" class="btn primary use">Diesen Ordner verwenden</button></div></div></div>`;
+  document.body.appendChild(ov);
+  const el = c => ov.querySelector(c);
+  const close = () => ov.remove();
+  const join = n => (path ? path + '/' : '') + n;
+  const row = (icon, name, to) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `${svg(icon, 20)}<span>${esc(name)}</span>`; b.addEventListener('click', () => open(to)); return b; };
+  async function open(to) {
+    path = to;
+    el('.path').textContent = '/' + path;
+    el('.err').textContent = '';
+    el('.use').disabled = true;
+    const list = el('.list');
+    list.innerHTML = '<p class="muted">Wird geladen …</p>';
+    const back = path ? [row(ICON.back, 'Übergeordneter Ordner', path.split('/').slice(0, -1).join('/'))] : [];
+    try {
+      const { folders } = await post('/api/web/nextcloud/folders', { ...access, folder: to });
+      if (to !== path) return;   // inzwischen weitergeklickt
+      list.replaceChildren(...back, ...folders.map(n => row(ICON.folder, n, join(n))));
+      if (!folders.length) list.insertAdjacentHTML('beforeend', '<p class="muted">Keine Unterordner.</p>');
+      el('.use').disabled = false;
+    } catch (err) { if (to === path) { list.replaceChildren(...back); el('.err').textContent = err.message; } }
+  }
+  el('.new-folder').addEventListener('submit', async e => {
+    e.preventDefault();
+    const input = e.target.elements.name, name = input.value.replace(/\//g, '').trim();
+    if (!name) return;
+    try { await post('/api/web/nextcloud/folders/new', { ...access, folder: join(name) }); input.value = ''; open(join(name)); }
+    catch (err) { el('.err').textContent = err.message; }
+  });
+  el('.cancel').addEventListener('click', close);
+  el('.use').addEventListener('click', () => { close(); done(path); });
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  open(path);
+  el('.cancel').focus();
+}
+
 const alertInline = t => { document.getElementById('devToken').innerHTML = `<p class="err">${esc(t)}</p>`; };
 
 // ---------------- Bearbeiten ----------------
@@ -484,6 +561,7 @@ const GVIEWS = { auswertung: viewStats, import: viewImport, einstellungen: viewS
 
 function render() {
   renderSidebar();
+  renderSync();
   const c = document.getElementById('content');
   const v = route.v && vehicle(route.v);
   if (v && !v.deleted) {
@@ -512,6 +590,61 @@ function render() {
   document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
 }
 
+// ---------------- Abgleich-Anzeige ----------------
+/** Wie in der App: drehende Pfeile, grüner Haken, solange es klappt, rotes Dreieck nach einem Fehler. */
+let syncDoneUntil = 0;
+function renderSync() {
+  const nc = S.sync.nextcloud;
+  const b = document.getElementById('sync'), line = document.getElementById('syncLine');
+  b.hidden = !nc;
+  const failed = nc && !nc.running && nc.lastSync > 0 && !nc.lastOk;
+  const ok = nc && !nc.running && nc.lastSync > 0 && nc.lastOk;
+  b.className = 'sync' + (nc?.running ? ' running' : '') + (failed ? ' failed' : '');
+  b.title = !nc ? '' : nc.running ? 'Abgleich läuft' : 'Jetzt mit Nextcloud abgleichen' + (nc.lastSync ? ` (zuletzt ${dateTime(nc.lastSync)})` : '');
+  b.setAttribute('aria-label', b.title);
+  if (!b.firstChild) b.innerHTML = `<span class="arrows">${svg(ICON.sync, 22)}</span><span class="badge" hidden></span>`;
+  const badge = b.querySelector('.badge');
+  badge.hidden = !ok && !failed;
+  badge.className = 'badge ' + (ok ? 'ok' : 'bad');
+  badge.innerHTML = ok ? svg(ICON.check, 13) : failed ? svg(ICON.warn, 13) : '';
+  const [text, cls] = !nc ? ['', ''] : nc.running ? ['Gleicht mit Nextcloud ab …', ''] : failed ? [nc.lastMessage, 'err']
+    : Date.now() < syncDoneUntil ? ['Mit Nextcloud abgeglichen', 'ok'] : ['', ''];
+  line.className = 'sync-line ' + cls;
+  if (line.textContent !== text) line.textContent = text;
+  const st = document.getElementById('ncStatus');
+  if (st) {
+    st.className = nc?.running || !nc ? 'muted' : nc.lastOk ? 'ok' : 'err';
+    st.textContent = !nc ? 'Noch nicht eingerichtet.' : nc.running ? 'Abgleich läuft …'
+      : nc.lastSync ? `${nc.lastMessage} · ${dateTime(nc.lastSync)}` : 'Noch nicht abgeglichen.';
+  }
+}
+
+/** Zustand holen; gibt es neue Daten (z. B. von einem Gerät), die Ansicht auffrischen – nie mitten in einer Eingabe. */
+async function refreshSync() {
+  const before = S.sync;
+  const now = await api('/api/web/sync-state');
+  const editing = document.querySelector('.overlay') || document.activeElement?.matches('input, select') || route.view === 'einstellungen';
+  if (before.nextcloud?.running && now.nextcloud && !now.nextcloud.running && now.nextcloud.lastOk) syncDoneUntil = Date.now() + 5000;
+  if ((now.seq !== S.sync.seq || now.files !== S.sync.files) && !editing) return reload();
+  // Zähler nur beim Neuladen übernehmen, sonst ginge der Hinweis auf neue Daten verloren
+  S.sync.nextcloud = now.nextcloud;
+  renderSync();
+}
+async function syncLoop() {
+  if (!document.hidden) { try { await refreshSync(); } catch { /* beim nächsten Mal */ } }
+  setTimeout(syncLoop, S.sync.nextcloud?.running || Date.now() < syncDoneUntil ? 1000 : 10000);
+}
+document.getElementById('sync').addEventListener('click', async () => {
+  if (S.sync.nextcloud.running) return;
+  S.sync.nextcloud.running = true;
+  renderSync();
+  try {
+    const r = await post('/api/web/nextcloud/sync');
+    if (r.ok) { syncDoneUntil = Date.now() + 5000; setTimeout(renderSync, 5100); }
+  } catch { /* der Grund steht im Zustand */ }
+  await refreshSync().catch(() => { S.sync.nextcloud.running = false; renderSync(); });
+});
+
 async function reload() {
   S = await api('/api/web/state');
   render();
@@ -529,6 +662,7 @@ document.getElementById('menuToggle').addEventListener('click', () => {
     S = await api('/api/web/state');
     parseHash();
     render();
+    setTimeout(syncLoop, 3000);
   } catch (e) {
     if (e.message !== 'abgemeldet') document.getElementById('content').innerHTML = `<p class="err">${esc(e.message)}</p>`;
   }

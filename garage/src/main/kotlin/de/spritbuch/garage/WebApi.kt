@@ -20,6 +20,7 @@ import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.io.IOException
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
 @Serializable
@@ -40,7 +41,7 @@ data class WebState(
     val data: SyncData,
     val summaries: Map<String, VehicleSummary>,
     val devices: List<DeviceView>,
-    val nextcloud: NextcloudStatus?,
+    val sync: SyncState,
     /** Vorhandene Streckendatei je Fahrt (für die Karte). */
     val routeOf: Map<String, String>,
     /** Vorhandenes Hauptfoto je Fahrzeug. */
@@ -50,7 +51,24 @@ data class WebState(
 )
 
 @Serializable
-data class NextcloudForm(val url: String, val username: String, val password: String, val e2ePassword: String = "")
+data class NextcloudForm(
+    val server: String,
+    val username: String = "",
+    val password: String = "",
+    /** Beim Speichern der gewählte Ordner, in der Ordnerauswahl der angezeigte. */
+    val folder: String = "",
+    val e2ePassword: String = "",
+)
+
+/** Für die Anzeige zwischendurch: Zustand des Abgleichs und ob es neue Daten oder Dateien gibt. */
+@Serializable
+data class SyncState(val seq: Long, val files: Int, val nextcloud: NextcloudStatus?)
+
+@Serializable
+data class LoginStart(val loginUrl: String)
+
+@Serializable
+data class Folders(val folders: List<String>)
 
 @Serializable
 data class NewDevice(val name: String)
@@ -107,20 +125,55 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respond(Message(true, msg))
     }
 
+    get("/sync-state") {
+        val u = call.webUser(g)
+        call.respond(withContext(Dispatchers.IO) { syncState(g, u) })
+    }
+
+    // ---- Nextcloud: anmelden, Ordner wählen, speichern ----
+    post("/nextcloud/login") {
+        val u = call.webUser(g)
+        val server = NextcloudServer.normalize(call.receive<NextcloudForm>().server)
+        val login = withContext(Dispatchers.IO) { nextcloudCall { NextcloudServer.startLogin(server) } }
+        g.nextcloudLogins[u.id] = login
+        call.respond(LoginStart(login.loginUrl))
+    }
+    // 204 = im Browser noch nicht bestätigt
+    post("/nextcloud/login/poll") {
+        val u = call.webUser(g)
+        val login = requireNotNull(g.nextcloudLogins[u.id]) { "Keine Anmeldung offen." }
+        val r = withContext(Dispatchers.IO) { nextcloudCall { NextcloudServer.poll(login) } } ?: return@post call.respond(HttpStatusCode.NoContent)
+        g.nextcloudLogins.remove(u.id)
+        call.respond(r)
+    }
+    post("/nextcloud/folders") {
+        val u = call.webUser(g)
+        val f = call.receive<NextcloudForm>()
+        call.respond(withContext(Dispatchers.IO) {
+            nextcloudCall {
+                val a = access(g, u, f)
+                Folders(WebDavFiles(a.root, a.username, a.password).folders(NextcloudServer.encodePath(f.folder)) ?: throw IOException("Diesen Ordner gibt es nicht."))
+            }
+        })
+    }
+    post("/nextcloud/folders/new") {
+        val u = call.webUser(g)
+        val f = call.receive<NextcloudForm>()
+        withContext(Dispatchers.IO) {
+            nextcloudCall {
+                val a = access(g, u, f)
+                WebDavFiles(a.root, a.username, a.password).mkdir(NextcloudServer.encodePath(f.folder))
+            }
+        }
+        call.respond(Message(true, "Ordner angelegt."))
+    }
     post("/nextcloud") {
         val u = call.webUser(g)
         val f = call.receive<NextcloudForm>()
-        require(f.url.startsWith("https://") || f.url.startsWith("http://")) { "Die Adresse muss mit https:// beginnen." }
-        require(f.username.isNotBlank() && f.password.isNotBlank()) { "Benutzername und App-Passwort fehlen." }
-        val old = withContext(Dispatchers.IO) { g.nextcloudLinks.get(u.id) }
-        val link = NextcloudLink(
-            u.id, f.url.trim(), f.username.trim(),
-            // Leeres Feld beim Ändern: bisheriges Passwort behalten
-            f.password.takeIf { it != KEEP } ?: old?.password.orEmpty(),
-            (f.e2ePassword.takeIf { it != KEEP } ?: old?.e2ePassword)?.ifEmpty { null },
-        )
         val (ok, msg) = withContext(Dispatchers.IO) {
-            g.nextcloudLinks.save(link)
+            val a = access(g, u, f)
+            val e2e = if (f.e2ePassword == KEEP) g.nextcloudLinks.get(u.id)?.e2ePassword else f.e2ePassword
+            g.nextcloudLinks.save(NextcloudLink(u.id, NextcloudServer.url(a.root, f.folder), a.username, a.password, e2e?.ifEmpty { null }))
             g.nextcloud.run(u.id)
         }
         call.respond(Message(ok, msg))
@@ -152,9 +205,36 @@ fun Route.webApi(g: Garage) = route("/api/web") {
 /** Platzhalter für „Passwort unverändert lassen“ aus dem Formular. */
 const val KEEP = "\u0000keep"
 
+private class Access(val root: String, val username: String, val password: String)
+
+/** Zugangsdaten aus dem Formular; das gespeicherte Passwort geht nur an den Server, für den es eingetragen wurde. */
+private fun access(g: Garage, u: User, f: NextcloudForm): Access {
+    val server = NextcloudServer.normalize(f.server)
+    val user = f.username.trim()
+    require(user.isNotEmpty()) { "Benutzername fehlt – bitte zuerst anmelden." }
+    val old = g.nextcloudLinks.get(u.id)?.takeIf { NextcloudServer.split(it.url).first == server && it.username == user }
+    val password = if (f.password == KEEP) requireNotNull(old) { "Server oder Benutzer geändert – bitte neu anmelden." }.password else f.password
+    require(password.isNotEmpty()) { "App-Passwort fehlt – bitte zuerst anmelden." }
+    return Access(old?.let { NextcloudServer.rootOf(it.url) } ?: NextcloudServer.root(server, user), user, password)
+}
+
+/** Fehler der Verbindung als lesbare Meldung ans Formular statt „Interner Fehler“. */
+private inline fun <T> nextcloudCall(block: () -> T): T = try {
+    block()
+} catch (e: java.net.ConnectException) {
+    throw IllegalArgumentException("Der Server ist nicht erreichbar.")
+} catch (e: IOException) {
+    throw IllegalArgumentException(e.message ?: "Der Server ist nicht erreichbar.")
+}
+
+private fun syncState(g: Garage, u: User) =
+    SyncState(g.records.seq(u.id), FileStore.DIRS.sumOf { g.files.list(u.id, it).size }, g.nextcloud.status(u.id))
+
 private fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
 
 fun state(g: Garage, u: User): WebState {
+    // Vor den Daten gelesen: Was währenddessen dazukommt, bemerkt die Oberfläche beim nächsten Nachsehen
+    val sync = syncState(g, u)
     val data = g.records.all(u.id)
     val now = System.currentTimeMillis()
     val summaries = data.vehicles.filter { !it.deleted }.associate { v ->
@@ -172,7 +252,7 @@ fun state(g: Garage, u: User): WebState {
         data = data,
         summaries = summaries,
         devices = g.users.devices(u.id).map { it.view() },
-        nextcloud = g.nextcloudLinks.status(u.id),
+        sync = sync,
         routeOf = run {
             val have = g.files.list(u.id, SyncFiles.ROUTES).map { it.name }.toSet()
             data.trips.filter { !it.deleted && SyncFiles.routeName(it.id) in have }.associate { it.id to SyncFiles.routeName(it.id) }

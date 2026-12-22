@@ -125,13 +125,14 @@ kommt alles auch in Nextcloud an – Geräte, die weiter direkt mit Nextcloud ab
 
 ## Nextcloud-Abgleich
 
-Unter „Einstellungen“ in der Weboberfläche tragen Sie dieselben Angaben ein wie in der App unter „Synchronisation“
-(WebDAV-Adresse des Ordners, Benutzername, App-Passwort, bei eingeschalteter Verschlüsselung auch deren Passwort).
+In der Weboberfläche unter „Einstellungen“ den Server eintragen, „Mit Nextcloud anmelden“ und den Ordner wählen, den
+auch die App benutzt. Bei eingeschalteter Verschlüsselung zusätzlich deren Passwort eintragen.
 Garage gleicht dann wie ein weiteres Gerät ab: nach Änderungen über Garage nach etwa zehn Sekunden, sonst alle
-fünf Minuten. Fotos, Belege und Strecken werden in beide Richtungen ergänzt (nur, was der Bestand braucht).
+fünf Minuten. Das Symbol oben in der Seitenleiste zeigt wie in der App, ob es klappt; ein Klick gleicht sofort ab.
+Fotos, Belege und Strecken werden in beide Richtungen ergänzt (nur, was der Bestand braucht).
 
-Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt) – deshalb ein eigenes App-Passwort
-aus Nextcloud verwenden, das sich dort jederzeit widerrufen lässt.
+Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt). „Mit Nextcloud anmelden“ legt dafür ein
+eigenes App-Passwort an, das sich in Nextcloud jederzeit einzeln widerrufen lässt.
 
 ## Geräte
 

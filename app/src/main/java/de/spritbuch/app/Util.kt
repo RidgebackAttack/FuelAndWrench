@@ -213,6 +213,12 @@ class Prefs(ctx: Context) {
     var uploadedAttachments: Set<String>
         get() = sp.getStringSet("uploadedAttachments", emptySet())?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedAttachments", v).apply()
+    /** Nach einem Wechsel des Servers oder Ordners: beim nächsten Abgleich jede Datei dort neu prüfen und Fehlendes hochladen. */
+    fun forgetUploads() {
+        uploadedPhotos = emptySet()
+        uploadedAttachments = emptySet()
+        uploadedRoutes = emptySet()
+    }
     var notified: Set<String>
         get() = sp.getStringSet("notified", emptySet())?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("notified", v).apply()

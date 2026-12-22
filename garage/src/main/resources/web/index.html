@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Garage</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
 <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <div class="layout">
   <nav class="sidebar" id="sidebar" aria-label="Fahrzeuge und Bereiche">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Garage
+    <div class="brand"><img class="brand-mark" src="/static/icon.svg" alt="">Garage
+      <button class="sync" id="sync" hidden></button>
       <button class="menu-toggle" id="menuToggle" aria-label="Menü" aria-expanded="false">☰</button>
     </div>
+    <p class="sync-line" id="syncLine" aria-live="polite"></p>
     <div id="vehicles"></div>
     <div class="nav-bottom" id="navBottom"></div>
   </nav>

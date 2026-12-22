@@ -4,6 +4,7 @@ import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncCrypto
 import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,6 +41,7 @@ class FakeDav : DavFiles {
 
     val dirs = mutableSetOf<String>()
     override fun mkdir(dir: String) { dirs += dir }
+    override fun delete(name: String) = if (files.remove(name) != null) 204 else 404
 
     fun data(): SyncData = Records.json.decodeFromString(SyncData.serializer(), files.getValue(NextcloudSync.FILE).decodeToString())
     fun put(d: SyncData) = write(NextcloudSync.FILE, Records.json.encodeToString(SyncData.serializer(), d).toByteArray())
@@ -145,5 +147,18 @@ class NextcloudSyncTest {
         assertTrue(store.file(uid, "photos", "v1_7.jpg").readBytes().contentEquals(byteArrayOf(1, 2, 3)))
         assertTrue(dav.files.getValue("attachments/beleg.pdf").contentEquals(byteArrayOf(9)))
         assertFalse("attachments/verwaist.pdf" in dav.files)
+    }
+
+    @Test
+    fun routesOfDeletedTripsAreRemovedOnBothSides() {
+        link()
+        dav.put(SyncData(trips = listOf(Trip(id = "weg", route = true, deleted = true, updatedAt = System.currentTimeMillis()), Trip(id = "bleibt", route = true, updatedAt = 1))))
+        for (n in listOf("weg.poly", "weg.ptime", "bleibt.poly")) {
+            dav.write("routes/$n", byteArrayOf(1))
+            store.write(uid, "routes", n, byteArrayOf(1))
+        }
+        assertTrue(sync.run(uid).first)
+        assertEquals(setOf("routes/bleibt.poly"), dav.files.keys.filter { it.startsWith("routes/") }.toSet())
+        assertEquals(listOf("bleibt.poly"), store.list(uid, "routes").map { it.name })
     }
 }

@@ -2,6 +2,7 @@ package de.spritbuch.garage
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
+import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
 
 /**
@@ -13,6 +14,7 @@ fun main(args: Array<String>) {
     val db = Db.connect(cfg).apply { migrate() }
     if (args.isNotEmpty()) exitProcess(Cli(Users(db)).run(args.toList()))
     val g = Garage(cfg, db)
+    if (!g.files.writable()) LoggerFactory.getLogger("garage").error(FileStore.NOT_WRITABLE)
     g.nextcloud.start()
     embeddedServer(Netty, port = cfg.port, host = "0.0.0.0") { garage(g) }.start(wait = true)
 }

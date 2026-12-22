@@ -39,9 +39,11 @@ data class NextcloudLink(
 /** Was die Weboberfläche über den Abgleich anzeigt (ohne Passwörter). */
 @Serializable
 data class NextcloudStatus(
-    val url: String,
+    val server: String,
+    val folder: String,
     val username: String,
     val encrypted: Boolean,
+    val running: Boolean,
     val lastSync: Long,
     val lastOk: Boolean,
     val lastMessage: String,
@@ -77,10 +79,6 @@ class NextcloudLinks(private val db: Db) {
     fun result(userId: String, ok: Boolean, message: String) = db.tx { c ->
         c.update("UPDATE nextcloud_links SET last_sync = ?, last_ok = ?, last_message = ? WHERE user_id = ?", System.currentTimeMillis(), ok, message, userId)
     }
-
-    fun status(userId: String): NextcloudStatus? = get(userId)?.let {
-        NextcloudStatus(it.url, it.username, !it.e2ePassword.isNullOrEmpty(), it.lastSync, it.lastOk, it.lastMessage)
-    }
 }
 
 /** Minimaler WebDAV-Zugriff: eine Datei lesen und schreiben (mit ETag gegen gleichzeitiges Schreiben). */
@@ -91,6 +89,7 @@ interface DavFiles {
     /** Dateinamen in einem Unterordner; null = Ordner fehlt. */
     fun list(dir: String): List<String>?
     fun mkdir(dir: String)
+    fun delete(name: String): Int
 }
 
 class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
@@ -112,32 +111,41 @@ class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
         return http.send(b.build(), HttpResponse.BodyHandlers.discarding()).statusCode()
     }
 
-    override fun list(dir: String): List<String>? {
+    override fun list(dir: String): List<String>? = entries(dir)?.filter { !it.second }?.map { it.first }
+
+    /** Namen der Unterordner für die Ordnerauswahl; null = Ordner fehlt. [dir] ist bereits URL-kodiert. */
+    fun folders(dir: String): List<String>? =
+        entries(dir)?.filter { (n, isDir) -> isDir && !n.startsWith(".") }?.map { it.first }?.sortedBy { it.lowercase() }
+
+    /** Inhalt eines Ordners (PROPFIND, Tiefe 1) als Name und „ist Ordner“, ohne den Ordner selbst. */
+    private fun entries(dir: String): List<Pair<String, Boolean>>? {
         val xml = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
         val r = http.send(
-            req("$dir/").method("PROPFIND", HttpRequest.BodyPublishers.ofString(xml)).header("Depth", "1")
+            req(if (dir.isEmpty()) "" else "$dir/").method("PROPFIND", HttpRequest.BodyPublishers.ofString(xml)).header("Depth", "1")
                 .header("Content-Type", "application/xml; charset=utf-8").build(),
             HttpResponse.BodyHandlers.ofByteArray(),
         )
         if (r.statusCode() == 404) return null
-        if (r.statusCode() !in 200..299) throw IOException("Nextcloud antwortet mit Fehler ${r.statusCode()}.")
+        if (r.statusCode() !in 200..299) throw IOException(NextcloudServer.message(r.statusCode()))
         val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
             setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
         }.newDocumentBuilder().parse(r.body().inputStream())
         val responses = doc.getElementsByTagNameNS("DAV:", "response")
-        return (0 until responses.length).mapNotNull { i ->
+        // Erster Eintrag ist der Ordner selbst
+        return (1 until responses.length).mapNotNull { i ->
             val e = responses.item(i) as org.w3c.dom.Element
-            if (e.getElementsByTagNameNS("DAV:", "collection").length > 0) return@mapNotNull null
             val href = e.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent ?: return@mapNotNull null
-            java.net.URLDecoder.decode(href.trimEnd('/').substringAfterLast('/'), "UTF-8")
+            NextcloudServer.decode(href.trimEnd('/').substringAfterLast('/')) to (e.getElementsByTagNameNS("DAV:", "collection").length > 0)
         }
     }
 
     override fun mkdir(dir: String) {
         val code = http.send(req(dir).method("MKCOL", HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding()).statusCode()
-        if (code != 405 && code !in 200..299) throw IOException("Ordner $dir ließ sich nicht anlegen (Fehler $code).")
+        if (code != 405 && code !in 200..299) throw IOException("Ordner ließ sich nicht anlegen (Fehler $code).")
     }
+
+    override fun delete(name: String): Int = http.send(req(name).DELETE().build(), HttpResponse.BodyHandlers.discarding()).statusCode()
 }
 
 /**
@@ -159,6 +167,12 @@ class NextcloudSync(
     /** Nach einer Änderung über Garage: in Kürze an Nextcloud weitergeben. */
     fun changed(userId: String) {
         dirty.putIfAbsent(userId, System.currentTimeMillis())
+    }
+
+    /** Zustand für die Anzeige; null = nicht eingerichtet. */
+    fun status(userId: String): NextcloudStatus? = links.get(userId)?.let {
+        val (server, folder) = NextcloudServer.split(it.url)
+        NextcloudStatus(server, folder, it.username, !it.e2ePassword.isNullOrEmpty(), userId in running, it.lastSync, it.lastOk, it.lastMessage)
     }
 
     /** Abgleich jetzt; liefert das Ergebnis (auch gespeichert für die Anzeige). */
@@ -199,8 +213,7 @@ class NextcloudSync(
                     }
                     Records.json.decodeFromString(SyncData.serializer(), plain.decodeToString().ifBlank { "{}" })
                 }
-                remote.code == 401 -> throw IOException("Nextcloud lehnt die Anmeldung ab – Benutzername oder App-Passwort prüfen.")
-                else -> throw IOException("Nextcloud antwortet mit Fehler ${remote.code}.")
+                else -> throw IOException(NextcloudServer.message(remote.code))
             }
             val cutoff = System.currentTimeMillis() - TOMBSTONE_KEEP_MS
             val r = (data ?: SyncData()).withoutTombstonesBefore(cutoff)
@@ -221,6 +234,7 @@ class NextcloudSync(
                 previousEtag = remote.etag
                 return@repeat
             }
+            if (code == 404 || code == 409) throw IOException("Den gewählten Ordner gibt es in Nextcloud nicht – bitte neu wählen.")
             if (code !in 200..299) throw IOException("Hochladen fehlgeschlagen (Fehler $code).")
             return "Abgeglichen" + syncFiles(d, link.userId, key, merged) + "."
         }
@@ -229,18 +243,19 @@ class NextcloudSync(
 
     /**
      * Fotos, Belege und Strecken: was in Nextcloud fehlt, hochladen; was in Garage fehlt, holen. Gelöscht wird
-     * nur, was zu gelöschten Fahrten gehört (wie in der App); verwaiste Dateien räumt die App auf.
+     * auf beiden Seiten nur, was zu gelöschten Fahrten gehört (wie in der App); verwaiste Dateien räumt die App auf.
      */
     private fun syncFiles(d: DavFiles, userId: String, key: SecretKey?, data: SyncData): String {
         val needed = SyncFiles.referenced(data)
         var up = 0
         var down = 0
-        // Strecken gelöschter Fahrten auch in Garage entfernen
         val deletedTrips = data.trips.filter { it.deleted }.flatMap { listOf(SyncFiles.routeName(it.id), SyncFiles.routeTimeName(it.id)) }.toSet()
-        files.list(userId, SyncFiles.ROUTES).filter { it.name in deletedTrips }.forEach { it.delete() }
         for ((dir, names) in needed) {
-            if (names.isEmpty()) continue
+            val gone = if (dir == SyncFiles.ROUTES) deletedTrips - names else emptySet()
+            if (names.isEmpty() && gone.isEmpty()) continue
             val remote = d.list(dir)?.toSet() ?: emptySet<String>().also { d.mkdir(dir) }
+            gone.filter { it in remote }.forEach { d.delete("$dir/$it") }
+            files.list(userId, dir).filter { it.name in gone }.forEach { it.delete() }
             val local = files.list(userId, dir).map { it.name }.toSet()
             for (n in names) {
                 if (n in local && n !in remote) {
@@ -276,8 +291,7 @@ class NextcloudSync(
                     ?: throw IOException("Der Abgleich in Nextcloud ist verschlüsselt – bitte das Passwort der Verschlüsselung eintragen.")
                 SyncCrypto.derive(pw, salt)
             }
-            kf.code == 401 -> throw IOException("Nextcloud lehnt die Anmeldung ab – Benutzername oder App-Passwort prüfen.")
-            else -> throw IOException("Nextcloud antwortet mit Fehler ${kf.code}.")
+            else -> throw IOException(NextcloudServer.message(kf.code))
         }
     }
 
