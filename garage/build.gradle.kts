@@ -52,7 +52,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    testLogging { events("passed", "failed", "skipped") }
+    testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 // Sprachmodelle der App für die Texterkennung (Dockerfile setzt TESSDATA_PREFIX)
