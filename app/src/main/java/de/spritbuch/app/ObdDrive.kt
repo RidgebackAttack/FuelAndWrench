@@ -602,7 +602,7 @@ class ObdDriveService : Service() {
             val fix = st.startAt
             val wrong = fix != null && parkedAt != null && !TripStart.reachable(parkedAt, fix, fix.t - st.started)
             val from = (if (wrong) "" else withTimeoutOrNull(5_000) { st.startPlace?.await() } ?: "").ifBlank { parkedPlace }
-                .ifBlank { track.firstOrNull()?.takeIf { TripLog.placesOn(this) }?.let { p -> withTimeoutOrNull(10_000) { TripLog.place(this, p.toLocation()) } } ?: "" }
+                .ifBlank { track.firstOrNull()?.takeIf { TripLog.placesOn(this) }?.let { p -> withTimeoutOrNull(10_000) { TripLog.place(this@ObdDriveService, p.toLocation()) } } ?: "" }
             val to = withTimeoutOrNull(20_000) { st.endPlace?.await() } ?: ""
             val end = if (st.lastAt > st.started) st.lastAt else System.currentTimeMillis()
             TripLog.build(v, st.started, end, a, b, from, to, Prefs(this).tripDriver)?.let { t ->
