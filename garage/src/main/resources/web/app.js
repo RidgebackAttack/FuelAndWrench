@@ -68,8 +68,21 @@ const vehicle = id => S.data.vehicles.find(v => v.id === id);
 const of = (list, vid) => live(list).filter(x => x.vehicleId === vid);
 const fileUrl = (dir, name) => `/api/web/files/${dir}/${encodeURIComponent(name)}`;
 const photos = v => S.photosOf[v.id] || [];
-const attachmentLinks = names => (names || '').split('|').filter(n => n && S.attachments.includes(n))
-  .map((n, i) => `<a href="${fileUrl('attachments', n)}" target="_blank" rel="noopener">Beleg${i ? ' ' + (i + 1) : ''}</a>`).join(' ');
+/** Vorschau einer Belegdatei: Fotos selbst, bei PDFs die erste Seite vom Server, sonst der Dateityp. */
+function fileThumb(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return `<img src="${fileUrl('attachments', name)}" alt="" loading="lazy">`;
+  if (ext === 'pdf') return `<img src="/api/web/preview/${encodeURIComponent(name)}" alt="" loading="lazy" data-instead="PDF">`;
+  return esc(ext.toUpperCase());
+}
+/** Lässt sich ein PDF nicht darstellen, steht statt des Bildes der Dateityp da. */
+function bindThumbs() {
+  document.querySelectorAll('[data-instead]').forEach(i => i.addEventListener('error', () => i.replaceWith(i.dataset.instead)));
+}
+const receipts = names => (names || '').split('|').filter(n => n && S.attachments.includes(n));
+/** Spalte mit den Belegen eines Eintrags, klein und zum Öffnen. */
+const receiptColumn = ['Belege', x => receipts(x.attachments).length, x => `<div class="receipts">${receipts(x.attachments).map((n, i) =>
+  `<a class="receipt" href="${fileUrl('attachments', n)}" target="_blank" rel="noopener" title="Beleg ${i + 1} öffnen" aria-label="Beleg ${i + 1} öffnen">${fileThumb(n)}</a>`).join('')}</div>`];
 
 /** Google-Polyline (wie in der App, 1e5) → [[lat, lon], …] */
 function decodePolyline(s) {
@@ -205,9 +218,10 @@ function viewServices(v) {
     ['Datum', s => s.timestamp, s => date(s.timestamp)],
     [dist(v), s => s.odometer, s => nf(s.odometer), 'num'],
     ['Arbeit', s => s.title, s => esc(s.title) + (s.note ? `<br><span class="muted">${esc(s.note)}</span>` : '')],
+    receiptColumn,
     ['Kategorie', s => s.category, s => esc(s.category)],
     ['Werkstatt', s => s.workshop, s => esc(s.workshop)],
-    ['Kosten', s => s.cost, s => money(s.cost, v) + (attachmentLinks(s.attachments) ? '<br>' + attachmentLinks(s.attachments) : ''), 'num'],
+    ['Kosten', s => s.cost, s => money(s.cost, v), 'num'],
   ], null, 'service');
 }
 
@@ -283,7 +297,8 @@ function viewCosts(v) {
     ['Datum', e => e.timestamp, e => date(e.timestamp)],
     ['Kategorie', e => e.category, e => esc(e.category)],
     ['Bezeichnung', e => e.title, e => esc(e.title) + (e.note ? `<br><span class="muted">${esc(e.note)}</span>` : '')],
-    ['Betrag', e => e.amount, e => money(e.amount, v) + (attachmentLinks(e.attachments) ? '<br>' + attachmentLinks(e.attachments) : ''), 'num'],
+    receiptColumn,
+    ['Betrag', e => e.amount, e => money(e.amount, v), 'num'],
   ], null, 'expense');
 }
 
@@ -291,10 +306,7 @@ function viewDocs(v) {
   const page = (p, i, n) => {
     const label = n > 1 ? `Seite ${i + 1}` : 'Öffnen';
     if (!p.available) return `<span class="page missing"><span class="thumb">fehlt</span>${n > 1 ? label : 'Datei fehlt'}</span>`;
-    const ext = p.name.split('.').pop().toLowerCase(), url = fileUrl('attachments', p.name);
-    const inner = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? `<img src="${url}" alt="" loading="lazy">`
-      : ext === 'pdf' ? `<img src="/api/web/preview/${encodeURIComponent(p.name)}" alt="" loading="lazy" data-instead="PDF">` : esc(ext.toUpperCase());
-    return `<a class="page" href="${url}" target="_blank" rel="noopener"><span class="thumb">${inner}</span>${label}</a>`;
+    return `<a class="page" href="${fileUrl('attachments', p.name)}" target="_blank" rel="noopener"><span class="thumb">${fileThumb(p.name)}</span>${label}</a>`;
   };
   const docs = S.summaries[v.id].documents;
   if (!docs.length) return '<div class="card"><span class="muted">Keine Dokumente.</span></div>';
@@ -302,11 +314,6 @@ function viewDocs(v) {
   return (missing ? '<div class="note">Einige Dateien sind noch nicht in Garage angekommen. Gleichen Sie bitte das Gerät ab, auf dem das Dokument aufgenommen wurde.</div>' : '') +
     `<div class="cards">${docs.map(d => `<section class="card"><h3><span class="ic">${svg(SPEC_ICON.doc, 20)}</span><span>${esc(d.title)}${d.date ? `<br><span class="muted" style="font-weight:400">${date(d.date)}</span>` : ''}</span></h3>
       <div class="pages">${d.pages.map((p, i) => page(p, i, d.pages.length)).join('') || '<span class="muted">Keine Datei hinterlegt.</span>'}</div></section>`).join('')}</div>`;
-}
-
-/** Lässt sich ein PDF nicht darstellen, steht statt des Bildes wieder der Dateityp da. */
-function bindDocs() {
-  document.querySelectorAll('[data-instead]').forEach(i => i.addEventListener('error', () => i.replaceWith(i.dataset.instead)));
 }
 
 // ---------------- Übergreifende Ansichten ----------------
@@ -646,13 +653,13 @@ function render() {
     document.getElementById('view').innerHTML = VIEWS[route.view](v);
     if (home) bindOverview();
     if (route.view === 'steckbrief') bindSpecs();
-    if (route.view === 'dokumente') bindDocs();
   } else {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
     c.innerHTML = `<h1>${g[1]}${g[0] === 'auswertung' ? `<span class="buttons">${exportButton()}</span>` : ''}</h1>` + GVIEWS[g[0]]();
     if (g[0] === 'einstellungen') bindSettings();
   }
   bindSort();
+  bindThumbs();
   document.getElementById('export')?.addEventListener('click', () => openExport(v || null, route.view));
   document.querySelector('[data-new]')?.addEventListener('click', e => openForm(e.currentTarget.dataset.new, null));
   document.querySelectorAll('tr[data-edit]').forEach(tr => {
