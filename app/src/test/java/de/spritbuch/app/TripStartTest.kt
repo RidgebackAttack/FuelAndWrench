@@ -38,7 +38,9 @@ class TripStartTest {
     @Test fun lateGpsStartsAtParkingPlace() {
         // Erst nach zehn Minuten Empfang, 8 km weiter: Punkt ist möglich, die Linie beginnt am Abstellort
         val far = at(GeoPt(54.8500, 9.4500), 600)
-        assertEquals(listOf(garage.copy(t = start), far), TripStart.track(listOf(far), start, garage))
+        val t = TripStart.track(listOf(far), start, garage)
+        assertEquals(listOf(garage.lat, far.lat), t.map { it.lat })
+        assertEquals("fehlender Empfang ist keine Pause", emptyList<Pair<GeoPt, Long>>(), Route.pauses(t))
     }
 
     @Test fun wrongParkingPlaceChangesNothing() {

@@ -119,7 +119,7 @@ function costCard(v) {
     <div class="foot-line"><span class="muted">Insgesamt erfasst</span><b>${money(all.reduce((x, p) => x + sum(p[2]), 0), v)}</b></div></section>`;
 }
 
-const tripDuration = t => { const min = Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)); return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`; };
+const tripDuration = t => minutesText(Math.max(0, Math.round((t.endTime - t.startTime - t.pauseMs) / 60000)));
 const latestTrips = v => of(S.data.trips, v.id).sort((a, b) => b.startTime - a.startTime);
 const MINI = { w: 120, h: 80 };   // Größe der Streckenbilder, wie in app.css
 function tripsCard(v) {
@@ -147,7 +147,7 @@ function miniMap(points) {
   }
   const line = 'M' + pts.map(p => `${(p[0] * world - left).toFixed(1)} ${(p[1] * world - top).toFixed(1)}`).join('L');
   const stroke = (color, width) => `<path d="${line}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return tiles + stroke('#fff', 5) + stroke('#1d5fd0', 3);
+  return tiles + stroke('#fff', 5) + stroke(ROUTE_COLORS[0], 3);
 }
 /** Streckenbilder nachladen; eine Datei wird nur einmal geholt. */
 const miniRoutes = new Map();

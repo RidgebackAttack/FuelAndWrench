@@ -84,14 +84,6 @@ const receipts = names => (names || '').split('|').filter(n => n && S.attachment
 const receiptColumn = ['Belege', x => receipts(x.attachments).length, x => `<div class="receipts">${receipts(x.attachments).map((n, i) =>
   `<a class="receipt" href="${fileUrl('attachments', n)}" target="_blank" rel="noopener" title="Beleg ${i + 1} öffnen" aria-label="Beleg ${i + 1} öffnen">${fileThumb(n)}</a>`).join('')}</div>`];
 
-/** Google-Polyline (wie in der App, 1e5) → [[lat, lon], …] */
-function decodePolyline(s) {
-  const out = []; let i = 0, lat = 0, lon = 0;
-  const next = () => { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20); return r & 1 ? ~(r >> 1) : r >> 1; };
-  while (i < s.length) { lat += next(); lon += next(); out.push([lat / 1e5, lon / 1e5]); }
-  return out;
-}
-
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('garage.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('garage.' + k, JSON.stringify(v)); } catch { /* privat */ } },
@@ -256,70 +248,6 @@ function viewTrips(v) {
       ['Dauer', t => t.endTime - t.startTime, t => tripDuration(t)],
       ['Fahrer', t => t.driver, t => esc(t.driver)],
     ], null, 'trip');
-}
-
-/** Punkte einer Strecke; Fehler, wenn sie fehlt oder unlesbar ist. */
-async function routePoints(name) {
-  const r = await fetch(fileUrl('routes', name), { credentials: 'same-origin' });
-  if (!r.ok) throw new Error('Strecke fehlt');
-  const pts = decodePolyline((await r.text()).trim());
-  if (pts.length < 2) throw new Error('Strecke leer');
-  return pts;
-}
-
-let mapObj = null;
-async function showRoute() {
-  const el = document.getElementById('map');
-  if (!el || !tripSel || !window.L) return;
-  try {
-    const pts = await routePoints(S.routeOf[tripSel]);
-    if (!el.isConnected) return;
-    if (mapObj) mapObj.remove();
-    // Klein: Mausrad und Wischen gehören der Seite, sonst bliebe man beim Blättern in der Karte hängen
-    mapObj = L.map(el, { scrollWheelZoom: false, dragging: !L.Browser.mobile });
-    mapObj.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapObj);
-    const line = L.polyline(pts, { color: '#1d5fd0', weight: 5, interactive: false }).addTo(mapObj);
-    const end = (p, color) => L.circleMarker(p, { radius: 6, color, fillOpacity: 1, interactive: false }).addTo(mapObj);
-    end(pts[0], '#1f7a45');
-    end(pts[pts.length - 1], '#b3261e');
-    mapObj.fitBounds(line.getBounds(), { padding: [20, 20] });
-    mapObj.on('click', () => { if (!el.classList.contains('full')) enlargeMap(el, mapObj, line.getBounds()); });
-  } catch {
-    el.innerHTML = '<div class="empty">Strecke nicht lesbar.</div>';
-  }
-}
-
-/** Karte über das ganze Fenster, mit Mausrad und Wischen; zurück mit ✕, Esc oder der Zurück-Taste. */
-function enlargeMap(el, map, bounds) {
-  const t = S.data.trips.find(x => x.id === tripSel), v = vehicle(t.vehicleId);
-  const bar = document.createElement('div');
-  bar.className = 'map-bar';
-  bar.innerHTML = `<div><b>${esc(t.startPlace || '–')} → ${esc(t.endPlace || '–')}</b><br><span class="muted">${dateTime(t.startTime)} · ${tripDuration(t)} · ${nf(Math.max(0, t.endKm - t.startKm))} ${dist(v)}</span></div>
-    <button class="btn" aria-label="Karte verkleinern">✕</button>`;
-  L.DomEvent.disableClickPropagation(bar);
-  const size = full => {
-    el.classList.toggle('full', full);
-    map.scrollWheelZoom[full ? 'enable' : 'disable']();
-    if (full || !L.Browser.mobile) map.dragging.enable(); else map.dragging.disable();
-    map.invalidateSize({ animate: false });
-    map.fitBounds(bounds, full ? { paddingTopLeft: [40, 100], paddingBottomRight: [40, 40], animate: false } : { padding: [20, 20], animate: false });
-  };
-  const key = e => { if (e.key === 'Escape') history.back(); };
-  const close = () => {
-    removeEventListener('popstate', close);
-    removeEventListener('keydown', key);
-    bar.remove();
-    if (el.isConnected) size(false);
-  };
-  el.append(bar);
-  size(true);
-  history.pushState(null, '');   // damit die Zurück-Taste am Handy nur die Karte schließt
-  addEventListener('popstate', close);
-  addEventListener('keydown', key);
-  const button = bar.querySelector('button');
-  button.addEventListener('click', () => history.back());
-  button.focus();
 }
 
 function viewCosts(v) {

@@ -26,6 +26,7 @@ object TripStart {
         val real = points.dropWhile { it.t > 0 && !reachable(parked, it, it.t - started) }
         val first = real.firstOrNull() ?: return points
         if (first.t <= 0 || Route.meters(parked, first) < 30) return real
-        return listOf(parked.copy(t = minOf(started, first.t))) + real
+        // Fehlt der Empfang lange, soll die Lücke nicht als Pause gelten
+        return listOf(parked.copy(t = maxOf(minOf(started, first.t), first.t - Route.PAUSE_MS + 60_000))) + real
     }
 }
