@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -142,6 +144,8 @@ class UiFlowTest {
     /** Mit Garage verbunden: das Ziel steht deutlich da; ein anderes Ziel zeigt sein eigenes, leeres Formular; Trennen. */
     @Test fun syncTargetIsVisible() {
         seed(withHistory = false)
+        // Hintergrundabgleich annehmen, aber nicht ausführen
+        if (!WorkManager.isInitialized()) WorkManager.initialize(ctx, Configuration.Builder().setExecutor { }.setTaskExecutor { }.build())
         val prefs = Prefs(ctx)
         prefs.url = "https://garage.example.org/dav"
         prefs.server = "https://garage.example.org"
