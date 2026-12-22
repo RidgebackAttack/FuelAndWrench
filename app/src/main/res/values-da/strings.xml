@@ -104,7 +104,7 @@
     <string name="color_scheme">Farveskema</string>
     <string name="amoled">Helt sort i mørk tilstand (AMOLED)</string>
     <string name="sync">Synkronisering</string>
-    <string name="sync_help">Indtast adressen på din Nextcloud, log ind og vælg en mappe. Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.</string>
+    <string name="sync_help">Indtast adressen på din Nextcloud eller Garage-server, log ind og vælg en mappe (ikke nødvendigt med Garage). Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.</string>
     <string name="server_hint">Server (f.eks. https://cloud.example.dk)</string>
     <string name="login_browser">Log ind i browseren og tillad adgang, og vend så tilbage hertil …</string>
     <string name="logged_in_as">Logget ind som %1$s. Vælg nu en mappe.</string>
@@ -112,7 +112,8 @@
     <string name="login_failed">Login ikke muligt: %1$s</string>
     <string name="server_unreachable">Serveren kan ikke nås</string>
     <string name="login_waiting">Venter på login …</string>
-    <string name="login_nextcloud">Log ind med Nextcloud</string>
+    <string name="login_nextcloud">Log ind</string>
+    <string name="garage_no_encryption">Kryptering slået fra: Garage skal kunne læse dataene</string>
     <string name="user">Bruger</string>
     <string name="app_password">App-adgangskode</string>
     <string name="folder">Mappe</string>

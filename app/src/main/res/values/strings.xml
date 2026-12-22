@@ -104,7 +104,7 @@
     <string name="color_scheme">Color scheme</string>
     <string name="amoled">Pure black in dark mode (AMOLED)</string>
     <string name="sync">Synchronization</string>
-    <string name="sync_help">Enter the address of your Nextcloud, sign in and choose a folder. Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.</string>
+    <string name="sync_help">Enter the address of your Nextcloud or Garage server, sign in and choose a folder (Garage needs none). Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.</string>
     <string name="server_hint">Server (e.g. https://cloud.example.com)</string>
     <string name="login_browser">Please sign in via the browser and allow access, then return here …</string>
     <string name="logged_in_as">Signed in as %1$s. Now choose a folder.</string>
@@ -112,7 +112,8 @@
     <string name="login_failed">Sign-in not possible: %1$s</string>
     <string name="server_unreachable">Server not reachable</string>
     <string name="login_waiting">Waiting for sign-in …</string>
-    <string name="login_nextcloud">Sign in with Nextcloud</string>
+    <string name="login_nextcloud">Sign in</string>
+    <string name="garage_no_encryption">Encryption turned off: Garage has to be able to read the data</string>
     <string name="user">User</string>
     <string name="app_password">App password</string>
     <string name="folder">Folder</string>

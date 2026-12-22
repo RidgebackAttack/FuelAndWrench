@@ -1,0 +1,3 @@
+• Own server “Garage”: only changed entries are transferred instead of the whole file
+• Sign in to Garage in the browser: enter the address, confirm, done
+• Encryption turns itself off with Garage (previously error 403)

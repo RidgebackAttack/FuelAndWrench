@@ -1,0 +1,3 @@
+• Egen server “Garage”: kun ændrede poster overføres i stedet for hele filen
+• Log ind på Garage i browseren: indtast adressen, bekræft, færdig
+• Kryptering slås selv fra med Garage (før fejl 403)

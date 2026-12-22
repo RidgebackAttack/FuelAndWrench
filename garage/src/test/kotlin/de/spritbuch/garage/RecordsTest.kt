@@ -2,6 +2,7 @@ package de.spritbuch.garage
 
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.TemplateItem
 import de.spritbuch.app.Vehicle
 import kotlin.test.Test

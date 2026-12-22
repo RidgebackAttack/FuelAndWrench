@@ -213,11 +213,20 @@ class Prefs(ctx: Context) {
     var uploadedAttachments: Set<String>
         get() = sp.getStringSet("uploadedAttachments", emptySet())?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedAttachments", v).apply()
+    /** Für diese Adresse ist geprüft, ob dort Garage läuft ([isGarage]). */
+    var garageCheckedFor: String
+        get() = sp.getString("garageCheckedFor", "") ?: ""
+        set(v) = sp.edit().putString("garageCheckedFor", v).apply()
+    var isGarage: Boolean
+        get() = sp.getBoolean("isGarage", false)
+        set(v) = sp.edit().putBoolean("isGarage", v).apply()
+
     /** Nach einem Wechsel des Servers oder Ordners: beim nächsten Abgleich jede Datei dort neu prüfen und Fehlendes hochladen. */
     fun forgetUploads() {
         uploadedPhotos = emptySet()
         uploadedAttachments = emptySet()
         uploadedRoutes = emptySet()
+        garageCheckedFor = ""
     }
     var notified: Set<String>
         get() = sp.getStringSet("notified", emptySet())?.toSet() ?: emptySet()

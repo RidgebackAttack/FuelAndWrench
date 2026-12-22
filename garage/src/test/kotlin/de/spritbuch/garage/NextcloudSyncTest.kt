@@ -4,6 +4,7 @@ import de.spritbuch.app.Refuel
 import de.spritbuch.app.SyncCrypto
 import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
 import kotlin.test.Test

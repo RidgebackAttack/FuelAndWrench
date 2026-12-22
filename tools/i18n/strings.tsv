@@ -101,7 +101,7 @@ theme_dark	Dark	Dunkel	Mørk
 color_scheme	Color scheme	Farbschema	Farveskema
 amoled	Pure black in dark mode (AMOLED)	Reines Schwarz im dunklen Modus (AMOLED)	Helt sort i mørk tilstand (AMOLED)
 sync	Synchronization	Synchronisation	Synkronisering
-sync_help	Enter the address of your Nextcloud, sign in and choose a folder. Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse Ihrer Nextcloud eingeben, anmelden und Ordner wählen. Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud, log ind og vælg en mappe. Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
+sync_help	Enter the address of your Nextcloud or Garage server, sign in and choose a folder (Garage needs none). Other WebDAV servers: enter the full WebDAV address and fill in the credentials manually.	Adresse Ihrer Nextcloud oder Ihres Garage-Servers eingeben, anmelden und Ordner wählen (bei Garage nicht nötig). Andere WebDAV-Server: vollständige WebDAV-Adresse eingeben und Zugangsdaten von Hand eintragen.	Indtast adressen på din Nextcloud eller Garage-server, log ind og vælg en mappe (ikke nødvendigt med Garage). Andre WebDAV-servere: indtast den fulde WebDAV-adresse og udfyld loginoplysningerne manuelt.
 server_hint	Server (e.g. https://cloud.example.com)	Server (z. B. https://cloud.example.de)	Server (f.eks. https://cloud.example.dk)
 login_browser	Please sign in via the browser and allow access, then return here …	Bitte im Browser anmelden und den Zugriff erlauben, dann hierher zurückkehren …	Log ind i browseren og tillad adgang, og vend så tilbage hertil …
 logged_in_as	Signed in as %1$s. Now choose a folder.	Angemeldet als %1$s. Jetzt Ordner wählen.	Logget ind som %1$s. Vælg nu en mappe.
@@ -109,7 +109,8 @@ login_expired	Sign-in expired – please try again.	Anmeldung abgelaufen – bit
 login_failed	Sign-in not possible: %1$s	Anmeldung nicht möglich: %1$s	Login ikke muligt: %1$s
 server_unreachable	Server not reachable	Server nicht erreichbar	Serveren kan ikke nås
 login_waiting	Waiting for sign-in …	Warte auf Anmeldung …	Venter på login …
-login_nextcloud	Sign in with Nextcloud	Mit Nextcloud anmelden	Log ind med Nextcloud
+login_nextcloud	Sign in	Anmelden	Log ind
+garage_no_encryption	Encryption turned off: Garage has to be able to read the data	Verschlüsselung ausgeschaltet: Garage muss die Daten lesen können	Kryptering slået fra: Garage skal kunne læse dataene
 user	User	Benutzer	Bruger
 app_password	App password	App-Passwort	App-adgangskode
 folder	Folder	Ordner	Mappe

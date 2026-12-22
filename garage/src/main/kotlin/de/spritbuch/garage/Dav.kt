@@ -25,9 +25,9 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * WebDAV-Zugang für die App: Garage verhält sich wie der Nextcloud-Ordner der App. In der App genügt es,
- * als Server `https://garage…/dav` einzutragen, als Benutzer den eigenen Namen und als Passwort den
- * Geräteschlüssel – der vorhandene Abgleich der App läuft dann unverändert gegen Garage.
+ * WebDAV-Zugang für die App: Garage verhält sich wie der Nextcloud-Ordner der App. Neuere Fassungen (ab 1.30)
+ * holen hierüber nur Fotos, Belege und Strecken und gleichen die Daten über /api/v1/sync ab; ältere laden wie
+ * bei Nextcloud die ganze Datendatei.
  *
  * - `spritbuch.json` wird aus dem Bestand erzeugt (ETag = Änderungszähler des Kontos); Hochladen führt
  *   mit den Regeln aus `shared` zusammen.
@@ -110,12 +110,12 @@ internal fun withoutBaseFolder(path: List<String>): List<String> = when {
 }
 private val MKCOL = HttpMethod("MKCOL")
 
-fun Route.dav(g: Garage) = route("/dav") {
-    route("{path...}") {
+/** Erreichbar unter /dav und – für die App, die Garage wie eine Nextcloud ansieht – unter deren Pfad. */
+fun Route.dav(g: Garage) = listOf("/dav", "/remote.php/dav/files/{user}").forEach { base ->
+    route("$base/{path...}") {
         handle {
             val device = call.principal<DevicePrincipal>()!!.device
-            val raw = call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() }
-            val parts = withoutBaseFolder(raw)
+            val parts = withoutBaseFolder(call.parameters.getAll("path").orEmpty().filter { it.isNotEmpty() })
             withContext(Dispatchers.IO) { call.davRequest(g, device, parts) }
         }
     }

@@ -109,13 +109,16 @@ suspend fun mergeVehicles(local: List<Vehicle>, remote: List<Vehicle>, write: su
  * Führt zwei Datenstände zusammen: je Datensatz gewinnt die neuere Änderung (updatedAt).
  * Gelöschte Einträge sind nur markiert und setzen sich so ebenfalls durch.
  * Liefert den zusammengeführten Stand und die Einträge, die lokal übernommen werden müssen.
+ * [remoteWinsTies]: Bei gleichem Zeitstempel und anderem Inhalt gilt die Gegenseite (sonst die eigene Fassung).
  */
-fun <T> mergeRecords(local: List<T>, remote: List<T>, id: (T) -> String, ts: (T) -> Long): Pair<List<T>, List<T>> {
+fun <T> mergeRecords(
+    local: List<T>, remote: List<T>, id: (T) -> String, ts: (T) -> Long, remoteWinsTies: Boolean = false,
+): Pair<List<T>, List<T>> {
     val result = local.associateBy(id).toMutableMap()
     val changed = mutableListOf<T>()
     for (item in remote) {
         val l = result[id(item)]
-        if (l == null || ts(item) > ts(l)) {
+        if (l == null || ts(item) > ts(l) || (remoteWinsTies && ts(item) == ts(l) && item != l)) {
             result[id(item)] = item
             changed += item
         }

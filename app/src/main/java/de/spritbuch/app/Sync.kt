@@ -11,6 +11,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import de.spritbuch.app.garage.GarageApi
+import de.spritbuch.app.garage.GarageClient
+import de.spritbuch.app.garage.GarageState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,6 +137,8 @@ object SyncManager {
     private fun phase(id: Int) { phase.value = str(id) }
     /** Verbindung zum Server; Tests setzen hier einen Speicher-Server ein. */
     internal var connect: (Prefs) -> Dav = { WebDavClient(it.url, it.user, it.password) }
+    /** Garage-Server, falls die Gegenstelle einer ist. */
+    internal var garage: (Dav, Prefs) -> GarageApi? = { dav, prefs -> if (dav is WebDavClient) GarageClient.detect(prefs) else null }
 
     suspend fun sync(ctx: Context): SyncResult = mutex.withLock {
         val app = ctx.applicationContext
@@ -185,6 +190,9 @@ object SyncManager {
     /** Fotos/Belege, die sich nicht entschlüsseln ließen – werden übersprungen statt den ganzen Sync abzubrechen. */
     private val unreadable = mutableListOf<String>()
 
+    /** Ergebnis des Datenaustauschs: Bestand danach, gesendete und endgültig gelöschte Einträge. */
+    private class Exchange(val data: SyncData, val up: Int, val purged: Int, val crypt: Crypt)
+
     private suspend fun doSync(ctx: Context, prefs: Prefs): String {
         down = 0
         details = ""
@@ -192,6 +200,67 @@ object SyncManager {
         lastCrypt = null
         phase(R.string.sync_phase_connect)
         val dav = connect(prefs)
+        val x = garage(dav, prefs)?.let { exchangeChanges(ctx, it, dav, prefs) } ?: exchangeFile(ctx, dav, prefs)
+        val merged = x.data
+        val crypt = x.crypt
+
+        val reupload = prefs.reuploadFiles
+        phase(R.string.sync_phase_photos)
+        val photos = syncPhotos(ctx, dav, prefs, crypt, reupload, merged.vehicles)
+        phase(R.string.sync_phase_files)
+        val files = syncAttachments(
+            ctx, dav, prefs, crypt, reupload,
+            merged.services.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
+                merged.expenses.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
+                merged.vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.documentList().flatMap { it.files } },
+        )
+        phase(R.string.sync_phase_routes)
+        val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
+        if (reupload) prefs.reuploadFiles = false
+        details = str(R.string.sync_log_details, down, x.up, photos.second + files.second + routes.second, photos.first + files.first + routes.first) +
+            (if (x.purged > 0) " · " + str(R.string.sync_log_purged, x.purged) else "") +
+            (if (unreadable.isNotEmpty()) " · " + str(R.string.e2e_unreadable, unreadable.joinToString(", ")) else "")
+        ReminderChecker.checkAll(ctx)
+        // TÜV-Berichte von Geräten mit älterer Version in den Service übernehmen (beim nächsten Sync hochgeladen)
+        runCatching { ctx.repo.convertInspectionDocs() }
+        FuelWidget.refresh(ctx)
+        val v = merged.vehicles.count { !it.deleted }
+        val t = merged.refuels.count { !it.deleted }
+        prefs.syncKeyId = if (crypt.enabled) crypt.keyId else ""
+        runCatching { crypt.ensureCheck() }
+        val ok = str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
+        return if (unreadable.isEmpty()) ok else ok + " " + str(R.string.e2e_unreadable, unreadable.joinToString(", "))
+    }
+
+    /** Garage: nur geänderte Einträge senden und holen; der gemerkte Stand sagt, was der Server schon kennt. */
+    private suspend fun exchangeChanges(ctx: Context, api: GarageApi, dav: Dav, prefs: Prefs): Exchange {
+        // Garage muss die Daten lesen können: Verschlüsselung (z. B. noch von Nextcloud eingeschaltet) gilt hier nicht
+        if (prefs.syncEncrypt || prefs.syncEncryptChanged) {
+            prefs.syncEncrypt = false
+            prefs.syncEncryptChanged = false
+            SyncLog.add(ctx, "${now().dateTime()} – ${str(R.string.garage_no_encryption)}")
+        }
+        val db = ctx.repo.db
+        val purged = db.withTransaction { Purge.local(db, Purge.cutoff()) }
+        var state = GarageState.load(ctx)
+        phase(R.string.sync_phase_merge)
+        var sent = state.changes(localData(db, prefs))
+        var response = api.sync(SyncRequest(state.seq, sent))
+        if (response.reset || (state.account.isNotEmpty() && response.account != state.account)) {
+            // Anderes Konto oder zurückgesetzter Server: einmal vollständig
+            state = DeltaState()
+            sent = localData(db, prefs)
+            response = api.sync(SyncRequest(0, sent))
+        }
+        takeTemplates(prefs, response.changes)
+        val merged = db.withTransaction { mergeIntoDb(db, response.changes, remoteWinsTies = true) }
+            .copy(reminderTemplates = templates(prefs), templatesUpdatedAt = prefs.templatesUpdatedAt)
+        GarageState.save(ctx, state.after(sent, response, merged))
+        return Exchange(merged, sent.count(), purged, Crypt(dav, prefs))
+    }
+
+    /** Alle anderen Server: gemeinsame Datendatei holen, zusammenführen, zurückschreiben. */
+    private suspend fun exchangeFile(ctx: Context, dav: Dav, prefs: Prefs): Exchange {
         dav.ensureDir("")
         dav.ensureDir("photos")
         dav.ensureDir(AttachmentStore.DIR)
@@ -231,29 +300,15 @@ object SyncManager {
             val r = Purge.remote(rAll, cutoff)
             val remotePurged = r != rAll
 
-            // Vorlagen für Standard-Erinnerungen: die zuletzt geänderte Liste gewinnt
-            val remoteTplNewer = r.templatesUpdatedAt > prefs.templatesUpdatedAt
-            if (remoteTplNewer) {
-                prefs.setTemplatesFromSync(r.reminderTemplates.map { ReminderTemplate(it.title, it.km, it.months) }, r.templatesUpdatedAt)
-            }
-            val tplList = prefs.reminderTemplates.map { TemplateItem(it.title, it.km, it.months) }
+            takeTemplates(prefs, r)
+            val tplList = templates(prefs)
             val tplTs = prefs.templatesUpdatedAt
 
             var purged = 0
             phase(R.string.sync_phase_merge)
             val merged = db.withTransaction {
                 purged = Purge.local(db, cutoff)
-                SyncData(
-                    reminderTemplates = tplList,
-                    templatesUpdatedAt = tplTs,
-                    vehicles = mergeVehicles(db.vehicles().getAllRaw(), r.vehicles) { db.vehicles().upsert(it); down++ },
-                    refuels = mergeInto(db.refuels().getAllRaw(), r.refuels, { it.id }, { it.updatedAt }) { db.refuels().upsert(it) },
-                    reminders = mergeInto(db.reminders().getAllRaw(), r.reminders, { it.id }, { it.updatedAt }) { db.reminders().upsert(it) },
-                    services = mergeInto(db.services().getAllRaw(), r.services, { it.id }, { it.updatedAt }) { db.services().upsert(it) },
-                    tireSets = mergeInto(db.tireSets().getAllRaw(), r.tireSets, { it.id }, { it.updatedAt }) { db.tireSets().upsert(it) },
-                    expenses = mergeInto(db.expenses().getAllRaw(), r.expenses, { it.id }, { it.updatedAt }) { db.expenses().upsert(it) },
-                    trips = mergeInto(db.trips().getAllRaw(), r.trips, { it.id }, { it.updatedAt }) { db.trips().upsert(it) },
-                )
+                mergeIntoDb(db, r).copy(reminderTemplates = tplList, templatesUpdatedAt = tplTs)
             }
 
             val remoteChanged = remoteData == null || remoteEncrypted != crypt.enabled || remotePurged ||
@@ -292,34 +347,44 @@ object SyncManager {
                     (merged.tireSets.toSet() - r.tireSets.toSet()).size + (merged.expenses.toSet() - r.expenses.toSet()).size +
                     (merged.trips.toSet() - r.trips.toSet()).size
 
-            val reupload = prefs.reuploadFiles
-            phase(R.string.sync_phase_photos)
-            val photos = syncPhotos(ctx, dav, prefs, crypt, reupload, merged.vehicles)
-            phase(R.string.sync_phase_files)
-            val files = syncAttachments(
-                ctx, dav, prefs, crypt, reupload,
-                merged.services.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
-                    merged.expenses.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
-                    merged.vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.documentList().flatMap { it.files } },
-            )
-            phase(R.string.sync_phase_routes)
-            val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
-            if (reupload) prefs.reuploadFiles = false
-            details = str(R.string.sync_log_details, down, up, photos.second + files.second + routes.second, photos.first + files.first + routes.first) +
-                (if (purged > 0) " · " + str(R.string.sync_log_purged, purged) else "") +
-                (if (unreadable.isNotEmpty()) " · " + str(R.string.e2e_unreadable, unreadable.joinToString(", ")) else "")
-            ReminderChecker.checkAll(ctx)
-            // TÜV-Berichte von Geräten mit älterer Version in den Service übernehmen (beim nächsten Sync hochgeladen)
-            runCatching { ctx.repo.convertInspectionDocs() }
-            FuelWidget.refresh(ctx)
-            val v = merged.vehicles.count { !it.deleted }
-            val t = merged.refuels.count { !it.deleted }
-            prefs.syncKeyId = if (crypt.enabled) crypt.keyId else ""
-            runCatching { crypt.ensureCheck() }
-            val ok = str(R.string.sync_ok, plural(R.plurals.pl_vehicles, v), plural(R.plurals.pl_refuels, t))
-            return if (unreadable.isEmpty()) ok else ok + " " + str(R.string.e2e_unreadable, unreadable.joinToString(", "))
+            return Exchange(merged, up, purged, crypt)
         }
         throw IOException(str(R.string.sync_conflict))
+    }
+
+    private suspend fun localData(db: AppDatabase, prefs: Prefs) = SyncData(
+        vehicles = db.vehicles().getAllRaw(),
+        refuels = db.refuels().getAllRaw(),
+        reminders = db.reminders().getAllRaw(),
+        services = db.services().getAllRaw(),
+        tireSets = db.tireSets().getAllRaw(),
+        expenses = db.expenses().getAllRaw(),
+        trips = db.trips().getAllRaw(),
+        reminderTemplates = templates(prefs),
+        templatesUpdatedAt = prefs.templatesUpdatedAt,
+    )
+
+    /**
+     * Einträge vom Server übernehmen (in einer Transaktion aufrufen); liefert den Bestand danach, ohne Vorlagen.
+     * [remoteWinsTies]: Garage entscheidet bei gleichem Zeitstempel, sonst würde das Gerät den Eintrag immer wieder senden.
+     */
+    private suspend fun mergeIntoDb(db: AppDatabase, r: SyncData, remoteWinsTies: Boolean = false) = SyncData(
+        vehicles = mergeVehicles(db.vehicles().getAllRaw(), r.vehicles) { db.vehicles().upsert(it); down++ },
+        refuels = mergeInto(db.refuels().getAllRaw(), r.refuels, { it.id }, { it.updatedAt }, remoteWinsTies) { db.refuels().upsert(it) },
+        reminders = mergeInto(db.reminders().getAllRaw(), r.reminders, { it.id }, { it.updatedAt }, remoteWinsTies) { db.reminders().upsert(it) },
+        services = mergeInto(db.services().getAllRaw(), r.services, { it.id }, { it.updatedAt }, remoteWinsTies) { db.services().upsert(it) },
+        tireSets = mergeInto(db.tireSets().getAllRaw(), r.tireSets, { it.id }, { it.updatedAt }, remoteWinsTies) { db.tireSets().upsert(it) },
+        expenses = mergeInto(db.expenses().getAllRaw(), r.expenses, { it.id }, { it.updatedAt }, remoteWinsTies) { db.expenses().upsert(it) },
+        trips = mergeInto(db.trips().getAllRaw(), r.trips, { it.id }, { it.updatedAt }, remoteWinsTies) { db.trips().upsert(it) },
+    )
+
+    private fun templates(prefs: Prefs) = prefs.reminderTemplates.map { TemplateItem(it.title, it.km, it.months) }
+
+    /** Vorlagen für Standard-Erinnerungen: die zuletzt geänderte Liste gewinnt. */
+    private fun takeTemplates(prefs: Prefs, r: SyncData) {
+        if (r.templatesUpdatedAt > prefs.templatesUpdatedAt) {
+            prefs.setTemplatesFromSync(r.reminderTemplates.map { ReminderTemplate(it.title, it.km, it.months) }, r.templatesUpdatedAt)
+        }
     }
 
     /**
@@ -345,10 +410,10 @@ object SyncManager {
 
     private suspend fun <T> mergeInto(
         local: List<T>, remote: List<T>,
-        id: (T) -> String, ts: (T) -> Long,
+        id: (T) -> String, ts: (T) -> Long, remoteWinsTies: Boolean,
         write: suspend (T) -> Unit,
     ): List<T> {
-        val (merged, changed) = mergeRecords(local, remote, id, ts)
+        val (merged, changed) = mergeRecords(local, remote, id, ts, remoteWinsTies)
         for (item in changed) write(item)
         down += changed.size
         return merged

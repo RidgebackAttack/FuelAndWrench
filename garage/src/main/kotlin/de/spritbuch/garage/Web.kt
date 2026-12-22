@@ -18,6 +18,7 @@ import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receive
+import io.ktor.server.request.path
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
@@ -35,6 +36,8 @@ import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import io.ktor.serialization.kotlinx.json.json
+import de.spritbuch.app.GarageInfo
+import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.isEmpty
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,6 +50,10 @@ import java.util.concurrent.ConcurrentHashMap
 /** Angemeldet im Browser. */
 @Serializable
 data class WebSession(val userId: String)
+
+/** Wohin es nach der Anmeldung im Browser weitergeht (Seite „Gerät verbinden“). */
+@Serializable
+data class LoginNext(val path: String)
 
 /** Angemeldetes Gerät (App) mit Geräteschlüssel. */
 data class DevicePrincipal(val device: Device)
@@ -64,6 +71,7 @@ class Garage(val cfg: Config, val db: Db) {
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
     /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */
     val nextcloudLogins = ConcurrentHashMap<String, NextcloudServer.Login>()
+    val deviceLogins = DeviceLogins()
     val dav = DavStore(this)
     /** Schlüssel für die Sitzungs-Cookies; liegt in der Datenbank, damit Anmeldungen einen Neustart überstehen. */
     val sessionKey: ByteArray = Totp.unbase32(db.setting("session_key") { Totp.base32(randomBytes(32)) })
@@ -98,11 +106,24 @@ fun Application.garage(g: Garage) {
             cookie.extensions["SameSite"] = "Lax"
             transform(SessionTransportTransformerMessageAuthentication(g.sessionKey))
         }
+        cookie<LoginNext>("garage_next") {
+            serializer = jsonSession(LoginNext.serializer())
+            cookie.path = "/"
+            cookie.httpOnly = true
+            cookie.secure = g.cfg.secureCookies
+            cookie.maxAgeInSeconds = 1200
+            cookie.extensions["SameSite"] = "Lax"
+            transform(SessionTransportTransformerMessageAuthentication(g.sessionKey))
+        }
     }
     install(Authentication) {
         session<WebSession>("web") {
             validate { s -> g.users.byId(s.userId)?.let { s } }
-            challenge { call.respondRedirect("/login") }
+            challenge {
+                val path = call.request.path()
+                if (path.startsWith(FLOW_PATH)) call.sessions.set(LoginNext(path))
+                call.respondRedirect("/login")
+            }
         }
         bearer("device") {
             authenticate { cred -> withContext(Dispatchers.IO) { g.users.deviceByToken(cred.token) }?.let { DevicePrincipal(it) } }
@@ -143,8 +164,7 @@ fun Application.garage(g: Garage) {
             val user = withContext(Dispatchers.IO) { g.users.fromOidc(info.sub, info.accountName, g.cfg.oidc!!.autoCreate) }
                 ?: return@get call.respondRedirect("/login?error=" + enc("Für „${info.accountName}“ gibt es kein Konto in Garage."))
             log.info("Anmeldung über OIDC: ${user.name} von ${call.request.origin.remoteHost}")
-            call.sessions.set(WebSession(user.id))
-            call.respondRedirect("/")
+            call.signedIn(user)
         }
         post("/auth/local") {
             if (!g.cfg.localLogin) return@post call.respond(HttpStatusCode.NotFound)
@@ -163,8 +183,7 @@ fun Application.garage(g: Garage) {
             }
             g.throttle.success("user:$name")
             log.info("Anmeldung mit eigenem Konto: ${user.name} von $ip")
-            call.sessions.set(WebSession(user.id))
-            call.respondRedirect("/")
+            call.signedIn(user)
         }
         post("/logout") {
             call.sessions.clear<WebSession>()
@@ -181,6 +200,8 @@ fun Application.garage(g: Garage) {
             webApi(g)
         }
 
+        deviceLogin(g)
+
         // ---- WebDAV für die App (wie der Nextcloud-Ordner) ----
         authenticate("dav") { dav(g) }
 
@@ -189,8 +210,8 @@ fun Application.garage(g: Garage) {
             route("/api/v1") {
                 get("/me") {
                     val d = call.principal<DevicePrincipal>()!!.device
-                    val u = g.users.byId(d.userId)!!
-                    call.respond(mapOf("user" to u.name, "device" to d.name))
+                    val u = withContext(Dispatchers.IO) { g.users.byId(d.userId)!! }
+                    call.respond(GarageInfo(VERSION, u.name, d.name, u.id))
                 }
                 post("/sync") {
                     val d = call.principal<DevicePrincipal>()!!.device
@@ -206,6 +227,17 @@ fun Application.garage(g: Garage) {
 
 /** Startseite der Weboberfläche (lädt /static/app.js). */
 private val INDEX_HTML: String by lazy { Garage::class.java.getResource("/web/index.html")!!.readText() }
+
+/** Version des Servers aus dem Programmpaket (garage/build.gradle.kts). */
+val VERSION: String = Garage::class.java.`package`.implementationVersion ?: "dev"
+
+/** Nach erfolgreicher Anmeldung: Sitzung setzen und dorthin, wo der Nutzer hinwollte. */
+private suspend fun ApplicationCall.signedIn(user: User) {
+    val next = sessions.get<LoginNext>()?.path
+    sessions.clear<LoginNext>()
+    sessions.set(WebSession(user.id))
+    respondRedirect(next ?: "/")
+}
 
 suspend fun ApplicationCall.webUser(g: Garage): User =
     withContext(Dispatchers.IO) { g.users.byId(principal<WebSession>()!!.userId)!! }

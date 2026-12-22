@@ -1,11 +1,21 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.HU_CATEGORY
 import de.spritbuch.app.Refuel
+import de.spritbuch.app.ServiceEntry
+import de.spritbuch.app.SpecField
+import de.spritbuch.app.Specs
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncRequest
+import de.spritbuch.app.SyncResponse
+import de.spritbuch.app.Vehicle
+import de.spritbuch.app.VehicleDoc
+import io.ktor.client.request.basicAuth
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -90,5 +100,54 @@ class ApiTest {
             setBody(body(SyncData(refuels = listOf(Refuel(id = "x", vehicleId = "fremd")))))
         }
         assertEquals(HttpStatusCode.BadRequest, bad.status)
+    }
+
+    @Test
+    fun appSignsInThroughTheBrowser() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("robert")
+        assertTrue("\"installed\":true" in client.get("/status.php").bodyAsText())
+        val start = client.post("/index.php/login/v2").bodyAsText()
+        val token = Regex("\"token\":\"([^\"]+)").find(start)!!.groupValues[1]
+        val page = Regex("\"login\":\"http://localhost([^\"]+)").find(start)!!.groupValues[1]
+        suspend fun poll() = client.submitForm("/login/v2/poll", parameters { append("token", token) })
+        assertEquals(HttpStatusCode.NotFound, poll().status)
+
+        // Browser: noch nicht angemeldet → Anmeldung → zurück zur Seite „Gerät verbinden“
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies); followRedirects = false }
+        assertEquals("/login", web.get(page).headers["Location"])
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        val back = web.submitForm("/auth/local", parameters { append("name", "robert"); append("password", c.password); append("code", code) })
+        assertEquals(page, back.headers["Location"])
+        assertTrue("Zugriff erlauben" in web.get(page).bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, poll().status)
+        web.submitForm(page, parameters { append("name", "Headunit") })
+
+        val key = Regex("\"appPassword\":\"([^\"]+)").find(poll().bodyAsText())!!.groupValues[1]
+        assertEquals(HttpStatusCode.NotFound, poll().status, "Schlüssel gibt es nur einmal")
+        val me = client.get("/api/v1/me") { bearerAuth(key) }.bodyAsText()
+        assertTrue("\"garage\":" in me && "\"device\":\"Headunit\"" in me)
+        // Unter dem Nextcloud-Pfad liegt der Ordner der App
+        val put = client.put("/remote.php/dav/files/robert/FuelAndWrench/photos/a.jpg") { basicAuth("robert", key); setBody(byteArrayOf(1)) }
+        assertEquals(HttpStatusCode.Created, put.status)
+        assertTrue("abgelaufen" in web.get(page).bodyAsText())
+    }
+
+    @Test
+    fun documentsAndSpecsLikeInTheApp() {
+        val uid = g.users.createLocal("doris").user
+        val docs = VehicleDoc.encodeList(listOf(VehicleDoc(files = listOf("schein.jpg")), VehicleDoc(type = VehicleDoc.TYPE_OTHER, title = "Garantie", files = listOf("g.pdf"))))
+        val specs = Specs.encode(listOf(SpecField(Specs.SECTION, "Motor"), SpecField("oil_spec", "5W-30"), SpecField(Specs.CUSTOM, "42", "Teil")))
+        g.records.save(uid.id, SyncData(
+            vehicles = listOf(Vehicle(id = "v", documents = docs, specs = specs, updatedAt = 1)),
+            services = listOf(ServiceEntry(id = "hu", vehicleId = "v", category = HU_CATEGORY, attachments = "bericht.pdf", updatedAt = 1)),
+        ))
+        g.files.write(uid.id, "attachments", "schein.jpg", byteArrayOf(1))
+        val s = state(g, uid).summaries.getValue("v")
+        assertEquals(listOf("Fahrzeugschein", "Garantie", "TÜV-Bericht"), s.documents.map { it.title })
+        assertEquals(listOf(true, false, false), s.documents.map { it.pages.single().available })
+        val group = s.specs.single()
+        assertEquals("Motor" to "engine", group.title to group.kind)
+        assertEquals(listOf("Ölsorte" to "5W-30", "Teil" to "42"), group.fields.map { it.name.take(7).trimEnd() to it.value })
     }
 }

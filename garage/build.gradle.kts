@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version des Servers (unabhängig von der App); ein neues Docker-Image entsteht, wenn sie sich ändert. */
-version = "0.5.1"
+version = "0.6.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -49,3 +49,8 @@ tasks.test {
     useJUnitPlatform()
     testLogging { events("passed", "failed", "skipped") }
 }
+
+tasks.jar { manifest { attributes("Implementation-Version" to project.version) } }
+
+// Die deutschen Bezeichnungen (z. B. der Steckbrief-Felder) kommen aus derselben Tabelle wie in der App
+tasks.processResources { from(rootProject.file("tools/i18n/strings.tsv")) { into("i18n") } }

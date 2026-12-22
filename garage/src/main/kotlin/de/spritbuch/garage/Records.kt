@@ -5,27 +5,21 @@ import de.spritbuch.app.Refuel
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncRequest
+import de.spritbuch.app.SyncResponse
 import de.spritbuch.app.TemplateItem
 import de.spritbuch.app.TireSet
 import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
+import de.spritbuch.app.filterRecords
 import de.spritbuch.app.mergeRecords
 import de.spritbuch.app.mergeVehicles
 import de.spritbuch.app.withoutTombstonesBefore
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.sql.Connection
-
-/** Anfrage eines Geräts: alles, was sich bei ihm geändert hat, und bis wohin es den Server schon kennt. */
-@Serializable
-data class SyncRequest(val since: Long = 0, val changes: SyncData = SyncData())
-
-/** Antwort: was sich seit [SyncRequest.since] auf dem Server geändert hat, und der neue Stand. */
-@Serializable
-data class SyncResponse(val seq: Long, val changes: SyncData)
 
 /**
  * Datenbestand je Konto. Jeder Datensatz liegt als JSON in `records`; beim Speichern gelten genau
@@ -33,10 +27,30 @@ data class SyncResponse(val seq: Long, val changes: SyncData)
  */
 class Records(private val db: Db) {
 
-    /** Übernimmt die Änderungen eines Geräts und liefert alles, was es noch nicht kennt. */
+    /**
+     * Übernimmt die Änderungen eines Geräts und liefert alles, was es noch nicht kennt: Neues seit seinem letzten
+     * Stand und zu jedem gesendeten Eintrag die hiesige Fassung, falls sie eine andere ist.
+     */
     fun sync(userId: String, req: SyncRequest): SyncResponse = db.tx { c ->
+        val reset = req.since > currentSeq(c, userId)
         val seq = apply(c, userId, req.changes)
-        SyncResponse(seq, changesSince(c, userId, req.since))
+        val sent = HashMap<String, Any>()
+        req.changes.filterRecords { key, record -> sent[key] = record; false }
+        val newer = changesSince(c, userId, if (reset) 0 else req.since).filterRecords { key, record -> sent[key] != record }
+        // Unterlegene Einträge, deren gültige Fassung das Gerät eigentlich schon haben müsste (z. B. nach einer alten Sicherung)
+        val returned = HashSet<String>()
+        newer.filterRecords { key, _ -> returned += key; false }
+        val kept = if (sent.isEmpty()) SyncData() else
+            changesSince(c, userId, 0).filterRecords { key, record -> key in sent && key !in returned && sent[key] != record }
+        SyncResponse(
+            seq,
+            newer.copy(
+                vehicles = newer.vehicles + kept.vehicles, refuels = newer.refuels + kept.refuels, reminders = newer.reminders + kept.reminders,
+                services = newer.services + kept.services, tireSets = newer.tireSets + kept.tireSets,
+                expenses = newer.expenses + kept.expenses, trips = newer.trips + kept.trips,
+            ),
+            userId, reset,
+        )
     }
 
     /**
@@ -110,7 +124,10 @@ class Records(private val db: Db) {
     }
 
     /** Änderungszähler des Kontos: steigt mit jedem gespeicherten Datensatz. */
-    fun seq(userId: String): Long = db.tx { c -> c.query("SELECT seq FROM users WHERE id = ?", userId) { it.next(); it.getLong(1) } }
+    fun seq(userId: String): Long = db.tx { c -> currentSeq(c, userId) }
+
+    private fun currentSeq(c: Connection, userId: String): Long =
+        c.query("SELECT seq FROM users WHERE id = ?", userId) { it.next(); it.getLong(1) }
 
     /** Gesamter Bestand eines Kontos (z. B. für die Weboberfläche). */
     fun all(userId: String): SyncData = db.tx { c -> changesSince(c, userId, 0) }

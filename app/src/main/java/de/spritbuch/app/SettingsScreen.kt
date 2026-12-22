@@ -330,6 +330,8 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
                             prefs.forgetUploads()
                             SyncScheduler.schedulePeriodic(ctx)
                             SyncManager.sync(ctx)
+                            // Der Abgleich kann sie umgestellt haben (anderes Gerät, Garage)
+                            e2e = prefs.syncEncrypt
                         }
                     },
                     enabled = !running && e2eOk && server.isNotBlank() && user.isNotBlank() && password.isNotBlank(),

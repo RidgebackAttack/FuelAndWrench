@@ -1,0 +1,3 @@
+• Eigener Server „Garage“: Es gehen nur noch geänderte Einträge hin und her statt der ganzen Datei
+• Anmelden bei Garage im Browser: Adresse eingeben, bestätigen, fertig
+• Verschlüsselung schaltet sich bei Garage selbst aus (vorher Fehler 403)

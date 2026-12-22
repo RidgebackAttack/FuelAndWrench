@@ -249,6 +249,7 @@ class NextcloudSync(
         val needed = SyncFiles.referenced(data)
         var up = 0
         var down = 0
+        val missing = mutableListOf<String>()
         val deletedTrips = data.trips.filter { it.deleted }.flatMap { listOf(SyncFiles.routeName(it.id), SyncFiles.routeTimeName(it.id)) }.toSet()
         for ((dir, names) in needed) {
             val gone = if (dir == SyncFiles.ROUTES) deletedTrips - names else emptySet()
@@ -263,21 +264,25 @@ class NextcloudSync(
                     val code = d.put("$dir/$n", if (key != null) SyncCrypto.encrypt(key, plain) else plain,
                         if (key != null) "application/octet-stream" else FileStore.contentType(n), null, false)
                     if (code in 200..299) up++
-                } else if (n in remote && n !in local) {
-                    val got = d.get("$dir/$n")
-                    val body = got.body ?: continue
-                    if (got.code !in 200..299) continue
-                    val plain = when {
-                        !SyncCrypto.isEncrypted(body) -> body
-                        key != null -> runCatching { SyncCrypto.decrypt(key, body) }.getOrNull() ?: continue
-                        else -> continue
-                    }
-                    files.write(userId, dir, n, plain)
-                    down++
+                } else if (n !in local) {
+                    val plain = if (n in remote) d.get("$dir/$n").takeIf { it.code in 200..299 }?.body?.let { open(it, key) } else null
+                    if (plain != null) {
+                        files.write(userId, dir, n, plain)
+                        down++
+                    } else if (!n.endsWith(".ptime")) missing += "$dir/$n" // Uhrzeiten fehlen bei älteren Fahrten zu Recht
                 }
             }
         }
-        return if (up + down == 0) "" else ", Dateien: $down geholt, $up hochgeladen"
+        if (missing.isNotEmpty()) log.warn("Weder in Garage noch in Nextcloud lesbar: ${missing.joinToString()}")
+        return (if (up + down == 0) "" else ", Dateien: $down geholt, $up hochgeladen") +
+            (if (missing.isEmpty()) "" else ", ${missing.size} fehlen noch (auf keinem der beiden Server lesbar)")
+    }
+
+    /** Dateiinhalt, bei Bedarf entschlüsselt; null = nicht lesbar. */
+    private fun open(body: ByteArray, key: SecretKey?): ByteArray? = when {
+        !SyncCrypto.isEncrypted(body) -> body
+        key != null -> runCatching { SyncCrypto.decrypt(key, body) }.getOrNull()
+        else -> null
     }
 
     /** Schlüssel, wenn die App die Verschlüsselung eingeschaltet hat (Schlüsseldatei vorhanden). */

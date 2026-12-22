@@ -1,9 +1,16 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.HU_CATEGORY
 import de.spritbuch.app.Reminder
+import de.spritbuch.app.ReminderState
+import de.spritbuch.app.ServiceEntry
+import de.spritbuch.app.SpecGroups
+import de.spritbuch.app.Specs
 import de.spritbuch.app.Stats
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
+import de.spritbuch.app.Vehicle
+import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.odometer
 import io.ktor.http.HttpHeaders
@@ -24,11 +31,32 @@ import java.io.IOException
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
 @Serializable
-data class ReminderView(val id: String, val title: String, val remainingKm: Int?, val remainingDays: Int?, val overdue: Boolean, val warn: Boolean)
+data class ReminderView(val id: String, val title: String, val remainingKm: Int?, val remainingDays: Int?, val overdue: Boolean, val warn: Boolean, /** Wie weit das Intervall abgelaufen ist, 0 bis 1. */ val progress: Double)
+
+/** Dokument mit seinen Seiten; TÜV-Berichte stammen wie in der App aus den Service-Einträgen. */
+@Serializable
+data class DocumentView(val title: String, val date: Long?, val pages: List<PageView>)
+
+@Serializable
+data class PageView(val name: String, val available: Boolean)
+
+/** Abschnitt des Steckbriefs; [kind] bestimmt das Symbol ([SpecGroups.kind]). */
+@Serializable
+data class SpecGroupView(val title: String?, val kind: String, val fields: List<SpecView>)
+
+/** Feld des Steckbriefs; [heading] = Zwischenüberschrift (nur [value]). */
+@Serializable
+data class SpecView(val name: String, val value: String, val heading: Boolean)
 
 /** Kennzahlen eines Fahrzeugs: Verbrauch nach Voll-zu-voll, Kilometerstand, Erinnerungen. */
 @Serializable
-data class VehicleSummary(val odometer: Int, val stats: Stats, val reminders: List<ReminderView>)
+data class VehicleSummary(
+    val odometer: Int,
+    val stats: Stats,
+    val reminders: List<ReminderView>,
+    val documents: List<DocumentView>,
+    val specs: List<SpecGroupView>,
+)
 
 @Serializable
 data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long)
@@ -237,14 +265,16 @@ fun state(g: Garage, u: User): WebState {
     val sync = syncState(g, u)
     val data = g.records.all(u.id)
     val now = System.currentTimeMillis()
+    val attachments = g.files.list(u.id, SyncFiles.ATTACHMENTS).map { it.name }.toSet()
     val summaries = data.vehicles.filter { !it.deleted }.associate { v ->
         val refuels = data.refuels.filter { it.vehicleId == v.id && !it.deleted }
         val odo = v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0)
         val reminders = data.reminders.filter { it.vehicleId == v.id && !it.deleted }
             .map { it to it.state(odo, now) }
             .sortedBy { it.second.urgency }
-            .map { (r: Reminder, s) -> ReminderView(r.id, r.title, s.remainingKm, s.remainingDays, s.overdue, s.warn) }
-        v.id to VehicleSummary(odo, computeStats(refuels, v.batteryCapacity), reminders)
+            .map { (r: Reminder, s) -> ReminderView(r.id, r.title, s.remainingKm, s.remainingDays, s.overdue, s.warn, progress(r, s)) }
+        val services = data.services.filter { it.vehicleId == v.id && !it.deleted }
+        v.id to VehicleSummary(odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v))
     }
     return WebState(
         user = u.name,
@@ -263,6 +293,32 @@ fun state(g: Garage, u: User): WebState {
                 v.images().firstOrNull()?.let { SyncFiles.photoName(v.id, it.version) }?.takeIf { it in have }?.let { v.id to it }
             }.toMap()
         },
-        attachments = g.files.list(u.id, SyncFiles.ATTACHMENTS).map { it.name },
+        attachments = attachments.toList(),
+    )
+}
+
+/** Anteil des abgelaufenen Intervalls – nach Kilometern oder Zeit, je nachdem, was weiter ist. */
+private fun progress(r: Reminder, s: ReminderState): Double {
+    val km = s.remainingKm?.let { 1 - it.toDouble() / r.intervalKm }
+    // Festes Ablaufdatum hat kein Intervall: über das letzte Jahr zeigen
+    val time = s.remainingDays?.let { 1 - it / (if (r.byExpiry) 365.0 else r.intervalMonths * 30.44) }
+    return maxOf(km ?: 0.0, time ?: 0.0).coerceIn(0.0, 1.0)
+}
+
+private fun documents(v: Vehicle, services: List<ServiceEntry>, available: Set<String>): List<DocumentView> {
+    fun pages(files: List<String>) = files.map { PageView(it, it in available) }
+    val own = VehicleDoc.parseList(v.documents).sortedWith(compareBy({ VehicleDoc.types.indexOf(it.type) }, { -(it.date ?: 0L) })).map {
+        val name = if (it.type == VehicleDoc.TYPE_OTHER) it.title.ifBlank { it.type } else it.type + if (it.title.isNotBlank()) " – ${it.title}" else ""
+        DocumentView(name, it.date, pages(it.files))
+    }
+    val inspections = services.filter { it.category == HU_CATEGORY && it.attachments.isNotBlank() }.sortedByDescending { it.timestamp }
+        .map { DocumentView(VehicleDoc.TYPE_INSPECTION, it.timestamp, pages(it.attachmentList())) }
+    return own + inspections
+}
+
+private fun specs(v: Vehicle): List<SpecGroupView> = SpecGroups.of(Specs.of(v)).map { g ->
+    SpecGroupView(
+        g.title, SpecGroups.kind(g.title.orEmpty()),
+        g.fields.map { SpecView(if (it.k == Specs.CUSTOM) it.label else Texts.german("spec_" + it.k) ?: it.k, it.v, it.isSub) },
     )
 }
