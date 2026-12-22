@@ -21,12 +21,23 @@ class FileStore(dataDir: File) {
     fun list(userId: String, dir: String): List<File> =
         file(userId, dir, "x").parentFile.listFiles()?.filter { it.isFile && !it.name.startsWith(".") }.orEmpty()
 
-    fun write(userId: String, dir: String, name: String, data: ByteArray) {
-        val f = file(userId, dir, name)
+    fun write(userId: String, dir: String, name: String, data: ByteArray) = write(file(userId, dir, name), data)
+
+    /** Vorschaubild zu einem Beleg; der Ordner gehört nicht zu [DIRS] und geht deshalb an kein Gerät. */
+    fun preview(userId: String, name: String): File = File(File(file(userId, "attachments", name).parentFile.parentFile, "previews"), "$name.jpg")
+
+    fun writePreview(userId: String, name: String, data: ByteArray) {
+        val f = preview(userId, name)
+        write(f, data)
+        // Bilder zu inzwischen gelöschten Belegen gleich mit entfernen
+        f.parentFile.listFiles()?.filter { !file(userId, "attachments", it.name.removeSuffix(".jpg").trimStart('.')).isFile }?.forEach { it.delete() }
+    }
+
+    private fun write(f: File, data: ByteArray) {
         f.parentFile.mkdirs()
         if (!f.parentFile.canWrite()) throw IOException(NOT_WRITABLE)
         // Erst vollständig schreiben, dann umbenennen: nie eine halbe Datei
-        val tmp = File(f.parentFile, ".$name.tmp")
+        val tmp = File(f.parentFile, ".${f.name}.tmp")
         tmp.writeBytes(data)
         if (!tmp.renameTo(f)) {
             f.delete()

@@ -200,6 +200,13 @@ class ApiTest {
         // Verbrauch der ersten Betankung im Jahr rechnet mit der letzten davor
         assertTrue(";1500;30,50;" in lines[1] && ";55,25;6,10;" in lines[1], lines[1])
         assertTrue("<trkpt lat=\"38.5\"" in web.get("/api/web/export/fahrtenbuch?vehicle=v&format=gpx").bodyAsText())
+        // Vorschau: erste Seite eines echten PDF als Bild; beschädigte Datei ohne Vorschau
+        g.files.write(c.user.id, "attachments", "akte.pdf", web.get("/api/web/export/akte?vehicle=v&format=pdf").readRawBytes())
+        val preview = web.get("/api/web/preview/akte.pdf")
+        assertEquals(ContentType.Image.JPEG, preview.contentType())
+        assertEquals(560, javax.imageio.ImageIO.read(preview.readRawBytes().inputStream()).height)
+        assertEquals(HttpStatusCode.NotFound, web.get("/api/web/preview/schein.pdf").status)
+        assertEquals(listOf("akte.pdf.jpg"), g.files.preview(c.user.id, "akte.pdf").parentFile.list()?.toList())
         assertEquals(HttpStatusCode.OK, web.get("/api/web/export/dokumente?vehicle=v&format=zip").status)
         assertEquals(HttpStatusCode.OK, web.get("/api/web/export/auswertung?format=pdf").status)
         assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=fremd&format=pdf").status)

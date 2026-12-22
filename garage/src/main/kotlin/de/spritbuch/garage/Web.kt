@@ -67,6 +67,7 @@ class Garage(val cfg: Config, val db: Db) {
     val throttle = LoginThrottle()
     val oidc = cfg.oidc?.let { Oidc(it, cfg.publicUrl + "/auth/callback") }
     val files = FileStore(cfg.dataDir)
+    val previews = Previews(files)
     val nextcloudLinks = NextcloudLinks(db)
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
     /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */

@@ -292,7 +292,8 @@ function viewDocs(v) {
     const label = n > 1 ? `Seite ${i + 1}` : 'Öffnen';
     if (!p.available) return `<span class="page missing"><span class="thumb">fehlt</span>${n > 1 ? label : 'Datei fehlt'}</span>`;
     const ext = p.name.split('.').pop().toLowerCase(), url = fileUrl('attachments', p.name);
-    const inner = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? `<img src="${url}" alt="" loading="lazy">` : esc(ext.toUpperCase());
+    const inner = ['jpg', 'jpeg', 'png', 'webp'].includes(ext) ? `<img src="${url}" alt="" loading="lazy">`
+      : ext === 'pdf' ? `<img src="/api/web/preview/${encodeURIComponent(p.name)}" alt="" loading="lazy" data-instead="PDF">` : esc(ext.toUpperCase());
     return `<a class="page" href="${url}" target="_blank" rel="noopener"><span class="thumb">${inner}</span>${label}</a>`;
   };
   const docs = S.summaries[v.id].documents;
@@ -301,6 +302,11 @@ function viewDocs(v) {
   return (missing ? '<div class="note">Einige Dateien sind noch nicht in Garage angekommen. Gleichen Sie bitte das Gerät ab, auf dem das Dokument aufgenommen wurde.</div>' : '') +
     `<div class="cards">${docs.map(d => `<section class="card"><h3><span class="ic">${svg(SPEC_ICON.doc, 20)}</span><span>${esc(d.title)}${d.date ? `<br><span class="muted" style="font-weight:400">${date(d.date)}</span>` : ''}</span></h3>
       <div class="pages">${d.pages.map((p, i) => page(p, i, d.pages.length)).join('') || '<span class="muted">Keine Datei hinterlegt.</span>'}</div></section>`).join('')}</div>`;
+}
+
+/** Lässt sich ein PDF nicht darstellen, steht statt des Bildes wieder der Dateityp da. */
+function bindDocs() {
+  document.querySelectorAll('[data-instead]').forEach(i => i.addEventListener('error', () => i.replaceWith(i.dataset.instead)));
 }
 
 // ---------------- Übergreifende Ansichten ----------------
@@ -640,6 +646,7 @@ function render() {
     document.getElementById('view').innerHTML = VIEWS[route.view](v);
     if (home) bindOverview();
     if (route.view === 'steckbrief') bindSpecs();
+    if (route.view === 'dokumente') bindDocs();
   } else {
     const g = GLOBAL.find(x => x[0] === route.view) || GLOBAL[2];
     c.innerHTML = `<h1>${g[1]}${g[0] === 'auswertung' ? `<span class="buttons">${exportButton()}</span>` : ''}</h1>` + GVIEWS[g[0]]();

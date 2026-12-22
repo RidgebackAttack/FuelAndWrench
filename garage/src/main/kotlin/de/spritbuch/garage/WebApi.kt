@@ -137,6 +137,15 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respondFile(f)
     }
 
+    get("/preview/{name}") {
+        val u = call.webUser(g)
+        val name = call.parameters["name"].orEmpty()
+        val f = if (FileStore.okName(name)) withContext(Dispatchers.IO) { g.previews.of(u.id, name) } else null
+        if (f == null) return@get call.respond(HttpStatusCode.NotFound)
+        call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
+        call.respondFile(f)
+    }
+
     // Export: Inhalt in der Adresse, Fahrzeug (fehlt = alle), Format, Jahr und Zeitzone des Browsers als Angaben dahinter
     get("/export/{content}") {
         val u = call.webUser(g)

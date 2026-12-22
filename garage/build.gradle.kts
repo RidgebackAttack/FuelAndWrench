@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version des Servers (unabhängig von der App); ein neues Docker-Image entsteht, wenn sie sich ändert. */
-version = "0.7.0"
+version = "0.7.1"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -39,6 +39,7 @@ dependencies {
     implementation("com.zaxxer:HikariCP:6.3.0")
     implementation("at.favre.lib:bcrypt:0.10.2")
     implementation("org.apache.pdfbox:pdfbox:3.0.5")
+    implementation("org.apache.pdfbox:jbig2-imageio:3.0.4") // Schwarz-Weiß-Scans in PDFs
     implementation("ch.qos.logback:logback-classic:1.5.18")
 
     testImplementation(kotlin("test"))
