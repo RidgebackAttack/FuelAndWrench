@@ -10,6 +10,7 @@ import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.SyncResponse
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
+import de.spritbuch.app.VehicleImage
 import io.ktor.client.request.basicAuth
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.forms.submitForm
@@ -132,6 +133,15 @@ class ApiTest {
         val put = client.put("/remote.php/dav/files/robert/FuelAndWrench/photos/a.jpg") { basicAuth("robert", key); setBody(byteArrayOf(1)) }
         assertEquals(HttpStatusCode.Created, put.status)
         assertTrue("abgelaufen" in web.get(page).bodyAsText())
+    }
+
+    @Test
+    fun photosWithChosenCrop() {
+        val uid = g.users.createLocal("paula").user
+        val extra = VehicleImage.encodeList(listOf(VehicleImage(2, largePos = "0,1,1.5"), VehicleImage(3)))
+        g.records.save(uid.id, SyncData(vehicles = listOf(Vehicle(id = "v", photoVersion = 1, extraPhotos = extra, updatedAt = 1))))
+        listOf("v_1.jpg", "v_2.jpg").forEach { g.files.write(uid.id, "photos", it, byteArrayOf(1)) }
+        assertEquals(listOf(PhotoView("v_1.jpg", 50, 50), PhotoView("v_2.jpg", 50, 0)), state(g, uid).photosOf["v"])
     }
 
     @Test

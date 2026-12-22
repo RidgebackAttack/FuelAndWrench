@@ -67,6 +67,7 @@ const vehicles = () => live(S.data.vehicles).sort((a, b) => Number(a.archived) -
 const vehicle = id => S.data.vehicles.find(v => v.id === id);
 const of = (list, vid) => live(list).filter(x => x.vehicleId === vid);
 const fileUrl = (dir, name) => `/api/web/files/${dir}/${encodeURIComponent(name)}`;
+const photos = v => S.photosOf[v.id] || [];
 const attachmentLinks = names => (names || '').split('|').filter(n => n && S.attachments.includes(n))
   .map((n, i) => `<a href="${fileUrl('attachments', n)}" target="_blank" rel="noopener">Beleg${i ? ' ' + (i + 1) : ''}</a>`).join(' ');
 
@@ -112,7 +113,8 @@ function renderSidebar() {
   document.getElementById('vehicles').innerHTML = vehicles().map(v => {
     const exp = open.has(v.id);
     const bike = v.vehicleType === 'Motorrad';
-    const thumb = S.photoOf[v.id] ? `<img class="thumb" src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
+    const photo = photos(v)[0];
+    const thumb = photo ? `<img class="thumb" src="${fileUrl('photos', photo.name)}" alt="">` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
     return `<button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
         <span class="chev">${svg(ICON.chev, 14)}</span>${thumb}
         <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
@@ -580,6 +582,21 @@ function openForm(kind, id) {
 const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
 const GVIEWS = { auswertung: viewStats, import: viewImport, einstellungen: viewSettings };
 
+/** Foto im Kopf: beginnt mit dem Hauptbild und wechselt mit jeder Ansicht, nicht beim bloßen Auffrischen. */
+let photoTurn = { v: null, i: 0 };
+function nextPhoto() {
+  photoTurn = { v: route.v, i: photoTurn.v === route.v ? photoTurn.i + 1 : 0 };
+}
+function hero(v, view, add) {
+  const list = photos(v), p = list[photoTurn.i % list.length], next = list[(photoTurn.i + 1) % list.length];
+  if (next && next !== p) new Image().src = fileUrl('photos', next.name);   // schon laden, damit der Wechsel nicht flackert
+  const img = p ? `<img src="${fileUrl('photos', p.name)}" alt="" style="object-position:${p.x}% ${p.y}%">` : '';
+  const plate = v.plate ? `<span class="plate">${esc(v.plate)}</span>` : '';
+  const name = esc(v.name || 'Fahrzeug');
+  return view === 'uebersicht' ? `<header class="hero">${img}<h1>${name} ${plate}${add}</h1></header>`
+    : `<header class="hero low">${img}<h1><span class="crumb">${name} ${plate}</span>${CATS.find(x => x[0] === view)[1]}${add}</h1></header>`;
+}
+
 function render() {
   renderSidebar();
   renderSync();
@@ -590,10 +607,7 @@ function render() {
     const home = route.view === 'uebersicht';
     const kind = home ? 'refuel' : Object.keys(FORMS).find(k => FORMS[k].view === route.view);
     const add = kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].title}</button>` : '';
-    const plate = v.plate ? `<span class="plate">${esc(v.plate)}</span>` : '';
-    c.innerHTML = (home
-      ? `<header class="hero">${S.photoOf[v.id] ? `<img src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : ''}<h1>${esc(v.name || 'Fahrzeug')} ${plate}${add}</h1></header>`
-      : `<h1><span class="crumb">${esc(v.name || 'Fahrzeug')}</span>${CATS.find(x => x[0] === route.view)[1]}${add}</h1>`) + VIEWS[route.view](v);
+    c.innerHTML = hero(v, route.view, add) + VIEWS[route.view](v);
     if (home) bindOverview();
     if (route.view === 'steckbrief') bindSpecs();
   } else {
@@ -677,7 +691,7 @@ async function reload() {
   render();
 }
 
-window.addEventListener('hashchange', () => { parseHash(); render(); });
+window.addEventListener('hashchange', () => { parseHash(); nextPhoto(); render(); });
 document.getElementById('menuToggle').addEventListener('click', () => {
   const sb = document.getElementById('sidebar');
   const open = sb.classList.toggle('open');
@@ -688,6 +702,7 @@ document.getElementById('menuToggle').addEventListener('click', () => {
   try {
     S = await api('/api/web/state');
     parseHash();
+    nextPhoto();
     render();
     setTimeout(syncLoop, 3000);
   } catch (e) {

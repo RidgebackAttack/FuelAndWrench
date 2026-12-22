@@ -11,6 +11,7 @@ import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
+import de.spritbuch.app.VehicleImage
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.odometer
 import io.ktor.http.HttpHeaders
@@ -28,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.IOException
+import kotlin.math.roundToInt
 
 /** Fällige Erinnerung, wie sie die App anzeigt (Rechnung aus `shared`). */
 @Serializable
@@ -58,6 +60,10 @@ data class VehicleSummary(
     val specs: List<SpecGroupView>,
 )
 
+/** Foto mit dem in der App gewählten Ausschnitt: [x]/[y] = Lage in Prozent (0 = links bzw. oben). */
+@Serializable
+data class PhotoView(val name: String, val x: Int, val y: Int)
+
 @Serializable
 data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long)
 
@@ -72,8 +78,8 @@ data class WebState(
     val sync: SyncState,
     /** Vorhandene Streckendatei je Fahrt (für die Karte). */
     val routeOf: Map<String, String>,
-    /** Vorhandenes Hauptfoto je Fahrzeug. */
-    val photoOf: Map<String, String>,
+    /** Vorhandene Fotos je Fahrzeug, Hauptbild zuerst. */
+    val photosOf: Map<String, List<PhotoView>>,
     /** Vorhandene Belege und Dokumentseiten. */
     val attachments: List<String>,
 )
@@ -287,14 +293,19 @@ fun state(g: Garage, u: User): WebState {
             val have = g.files.list(u.id, SyncFiles.ROUTES).map { it.name }.toSet()
             data.trips.filter { !it.deleted && SyncFiles.routeName(it.id) in have }.associate { it.id to SyncFiles.routeName(it.id) }
         },
-        photoOf = run {
+        photosOf = run {
             val have = g.files.list(u.id, SyncFiles.PHOTOS).map { it.name }.toSet()
-            data.vehicles.filter { !it.deleted }.mapNotNull { v ->
-                v.images().firstOrNull()?.let { SyncFiles.photoName(v.id, it.version) }?.takeIf { it in have }?.let { v.id to it }
-            }.toMap()
+            data.vehicles.filter { !it.deleted }.associate { v -> v.id to v.images().map { photo(v.id, it) }.filter { it.name in have } }
         },
         attachments = attachments.toList(),
     )
+}
+
+private fun photo(vehicleId: String, image: VehicleImage): PhotoView {
+    // In der App: -1 bis 1, positiv = Bild nach rechts bzw. unten verschoben
+    val shift = image.largePos.split(',').map { it.trim().toFloatOrNull() ?: 0f }
+    fun percent(i: Int) = ((1 - (shift.getOrElse(i) { 0f }).coerceIn(-1f, 1f)) * 50).roundToInt()
+    return PhotoView(SyncFiles.photoName(vehicleId, image.version), percent(0), percent(1))
 }
 
 /** Anteil des abgelaufenen Intervalls – nach Kilometern oder Zeit, je nachdem, was weiter ist. */
