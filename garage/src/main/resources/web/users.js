@@ -49,11 +49,11 @@ function editUser(u) {
     fields: [
       field('name', 'Name', 'text', { req: true, wide: true }),
       field('admin', 'Verwalter', 'bool', { show: () => !u.self }),
-      field('self', 'Die Verwaltung können Sie sich nicht selbst entziehen und Ihr eigenes Konto hier nicht löschen.', 'note', { show: () => u.self }),
+      field('self', 'Die Verwaltung können Sie sich nicht selbst entziehen und Ihr eigenes Konto hier nicht löschen.', 'note', { plain: true, show: () => u.self }),
       field('login', `Eigenes Passwort mit Code: <b>${u.local ? 'vorhanden' : 'keines'}</b><span class="actions"><button type="button" class="btn" data-act="reset">${u.local ? 'Neue Zugangsdaten erzeugen' : 'Passwort und Code erzeugen'}</button>
-        ${u.local && accounts.oidc ? '<button type="button" class="btn danger" data-act="nolocal">Passwort entfernen</button>' : ''}</span>`, 'note', { show: () => accounts.local }),
+        ${u.local && accounts.oidc ? '<button type="button" class="btn danger" data-act="nolocal">Passwort entfernen</button>' : ''}</span>`, 'note', { plain: true, show: () => accounts.local }),
       ...(u.devices.length ? [field('devices', `<b>Geräte</b>${u.devices.map(d => `<div class="row"><span>${esc(d.name)} <span class="muted">· ${d.lastSeen ? 'zuletzt ' + dateTime(d.lastSeen) : 'noch nicht verbunden'}</span></span>
-        <button type="button" class="btn danger small" data-device="${esc(d.id)}">Entfernen</button></div>`).join('')}`, 'note')] : []),
+        <button type="button" class="btn danger small" data-device="${esc(d.id)}">Entfernen</button></div>`).join('')}`, 'note', { plain: true })] : []),
     ],
     save: x => post(path, { name: x.name, admin: x.admin }), done: r => toast(r?.message),
   });

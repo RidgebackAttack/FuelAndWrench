@@ -209,6 +209,7 @@ tr.editable:hover td, tr.editable:focus td { background: var(--hover); }
 .fld textarea { resize: vertical; }
 .fld .check input { margin: 0; }
 .dialog .note { font-size: 14px; }
+.box { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
 .hint { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
 .hint:empty { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -248,6 +249,7 @@ tr.editable:hover td, tr.editable:focus td { background: var(--hover); }
 .tire details { margin-top: 8px; font-size: 14px; } .tire summary { cursor: pointer; color: var(--link); }
 .tire .actions { margin-top: 14px; }
 .tire .actions .btn { padding: 6px 12px; font-size: 14px; }
+.tire td:nth-child(2), .tire td:nth-child(3) { white-space: nowrap; }
 .tread { display: grid; gap: 4px; } .tread b { font-weight: 600; } .tread .muted { font-size: 13px; }
 .tread .bar { height: 6px; border-radius: 9px; background: var(--well); overflow: hidden; } .tread .bar i { display: block; height: 100%; border-radius: 9px; background: var(--green); }
 .tread.warn .bar i { background: var(--gold); } .tread.over .bar i { background: var(--red); } .tread.over b { color: var(--danger); }

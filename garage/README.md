@@ -58,6 +58,12 @@ vorhandene Einträge sind markiert und nicht ausgewählt. Der letzte Import läs
 Aus dem Kontoauszug sucht Garage Abbuchungen heraus, die nach Fahrzeug aussehen, und gleicht sie mit dem Bestand ab. Der
 Auszug wird nur im Speicher gelesen; gespeichert werden allein die übernommenen Einträge.
 
+## Reifen, Service und Erinnerungen
+
+Radsätze anlegen, montieren, einlagern, Profil messen, Reifen erneuern und Achsen tauschen; Erinnerungen anlegen und abhaken;
+Belege als Foto oder PDF anhängen. Laufleistung, Abrieb und was ein Service-Eintrag nach sich zieht (Erinnerung erledigt,
+nächste HU, „Radschrauben nachziehen“, Kilometerstand) rechnet derselbe Code wie in der App (`shared`).
+
 ## Export
 
 „Exportieren“ in jeder Ansicht eines Fahrzeugs und in der Auswertung: PDF, OpenDocument (Text und Tabelle), Word, Excel und
@@ -103,6 +109,12 @@ Authelia, Client-Eintrag (Beispiel):
   pkce_challenge_method: S256
   token_endpoint_auth_method: client_secret_basic
 ```
+
+## Benutzer verwalten
+
+Verwalter finden in der Seitenleiste „Benutzer“: anlegen (für Authelia vorbereiten oder mit eigenem Passwort und QR-Code für die
+Authenticator-App), umbenennen, zum Verwalter machen, Zugangsdaten neu vergeben, Geräte entfernen und löschen. Löschen entfernt
+auch alle Daten und Dateien des Kontos. Sich selbst kann ein Verwalter weder löschen noch die Verwaltung entziehen.
 
 ## Konten von Hand verwalten
 

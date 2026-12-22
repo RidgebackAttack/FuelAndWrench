@@ -57,7 +57,7 @@ function viewTires(v) {
 }
 
 function bindTires(v) {
-  const change = preset => openForm('service', null, { category: 'Reifen', title: 'Radwechsel', ...wheelChange(v), ...preset });
+  const change = preset => openForm('service', null, { category: 'Reifen', title: 'Radwechsel', ...wheelChange(v), ...preset }, null, 'Radwechsel');
   const actions = {
     change: () => change({}),
     // Ein anderer Satz geht herunter, dieser kommt drauf

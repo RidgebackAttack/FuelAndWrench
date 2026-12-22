@@ -11,7 +11,7 @@ const plain = (x, digits) => x == null || x === 0 || isNaN(x) ? '' : nf(x, digit
 
 /**
  * Feld eines Formulars. type: text, area, int, dec, date, datetime, bool, select, combo (mit Vorschlägen), multi, set (Radsatz),
- * tread (Profiltiefe), files (Belege), note (nur Hinweis). Weitere Angaben: req (Pflicht), opts (Auswahl), wide (ganze Breite),
+ * tread (Profiltiefe), files (Belege), note (nur Hinweis, mit plain ohne Signalfarbe). Weitere Angaben: req (Pflicht), opts (Auswahl), wide (ganze Breite),
  * digits, empty (Wert eines leeren Zahlenfelds, sonst 0), hint, show(Werte) = nur dann sichtbar.
  * label und hint dürfen von den Werten abhängen.
  */
@@ -56,7 +56,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     const foot = (f.hint ? `<span class="hint" data-hint="${f.key}"></span>` : '') + `<span class="field-err" data-err="${f.key}"></span>`;
     const tag = ['multi', 'tread', 'files'].includes(f.type) ? 'div' : 'label';
     const body = f.type === 'note' ? '' : control(f, rec[f.key], v);
-    return `<div class="${wide(f) ? 'wide' : ''} ${f.type === 'note' ? 'note' : 'fld'}" data-field="${f.key}">` +
+    return `<div class="${wide(f) ? 'wide' : ''} ${f.type === 'note' ? (f.plain ? 'box' : 'note') : 'fld'}" data-field="${f.key}">` +
       (f.type === 'bool' ? `<label class="check">${body} ${head}</label>${foot}` : f.type === 'note' ? head : `<${tag}>${head}${body}${foot}</${tag}>`) + '</div>';
   };
   const ov = document.createElement('div');
@@ -123,6 +123,8 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
         if (f.req && !n) { err('Größer als 0 bitte'); continue; }
         out[f.key] = n == null ? ('empty' in f ? f.empty : 0) : f.type === 'int' ? Math.round(n) : n;
       } else if (f.type === 'date' || f.type === 'datetime') {
+        // Unverändert: Uhrzeit des Eintrags behalten (Reihenfolge am selben Tag)
+        if (s && rec[f.key] && s === toLocal(rec[f.key], f.type === 'datetime')) continue;
         const t = new Date(f.type === 'date' ? s + 'T12:00' : s).getTime();
         if (!s) out[f.key] = 0; else if (isNaN(t)) err('Kein gültiges Datum'); else out[f.key] = t;
       } else out[f.key] = s;
@@ -254,7 +256,7 @@ const FORMS = {
       return [
         field('timestamp', 'Datum', 'date', { req: true }), field('odometer', `Kilometerstand (${dist(v)})`, 'int'),
         field('category', 'Kategorie', 'select', { req: true, opts: S.options.serviceCategories }), field('title', 'Arbeit', 'combo', { req: true, opts: S.options.serviceTitles }),
-        field('huResult', 'Ergebnis', 'select', { opts: S.options.huResults, req: true, wide: true, show: cat('HU/AU'),
+        field('huResult', 'Ergebnis', 'select', { opts: S.options.huResults, wide: true, show: cat('HU/AU'),
           hint: x => x.huResult === 'erhebliche Mängel' ? 'Keine neue Plakette – die Erinnerung bleibt, bis die Nachprüfung als bestanden eingetragen ist.'
             : 'Beim Speichern wird die nächste HU eingetragen, außer es gibt schon eine neuere.' }),
         field('oilChange', 'Ist ein Ölwechsel', 'bool', { show: oil }),
@@ -268,7 +270,7 @@ const FORMS = {
       ];
     },
     fresh: v => ({ category: 'Wartung', timestamp: Date.now(), odometer: odoOf(v), ...wheelChange(v) }),
-    load: s => ({ ...s, treadDepth: parseTread(s.treadDepth), oilChange: isOilChange(s), huResult: s.huResult || 'bestanden' }),
+    load: (s, v, isNew) => ({ ...s, treadDepth: parseTread(s.treadDepth), oilChange: isOilChange(s), huResult: s.huResult || (isNew ? 'bestanden' : '') }),
     store: s => {
       const tires = s.category === 'Reifen', oil = s.category === 'Öl', change = !oil && !tires && s.category !== 'HU/AU' && s.oilChange;
       return { ...s, treadDepth: tires ? encodeTread(s.treadDepth) : '', huResult: s.category === 'HU/AU' ? s.huResult : '', oilChange: change, oilAmount: oil || change ? s.oilAmount : null,
@@ -369,14 +371,14 @@ function wheelChange(v) {
   return { removedTireSetId: on?.id || '', tireSetId: (others.find(t => t.season === S.season) || others[0])?.id || '' };
 }
 
-/** [preset]: Vorgaben für einen neuen Eintrag samt vehicleId; [done] läuft nach dem Speichern. */
-function openForm(kind, id, preset = {}, done = null) {
+/** [preset]: Vorgaben für einen neuen Eintrag samt vehicleId; [done] läuft nach dem Speichern; [heading] statt der üblichen Überschrift. */
+function openForm(kind, id, preset = {}, done = null, heading = '') {
   const f = FORMS[kind];
   const v = vehicle(preset.vehicleId || route.v);
   const rec = id ? S.data[f.list].find(x => x.id === id) : { id: uuid(), vehicleId: v.id, ...f.fresh(v), ...preset };
   const send = r => post('/api/web/save', { [f.list]: [r] });
   formDialog({
-    title: `${f.title} ${id ? 'bearbeiten' : 'anlegen'}`, v, rec: f.load ? f.load(rec, v, !id) : rec, fields: f.fields(v), check: f.check, changed: f.changed,
+    title: heading || `${f.title} ${id ? 'bearbeiten' : 'anlegen'}`, v, rec: f.load ? f.load(rec, v, !id) : rec, fields: f.fields(v), check: f.check, changed: f.changed,
     save: out => send(f.store ? f.store(out, v) : out),
     remove: id && (() => send({ ...rec, deleted: true })), removeNote: f.removeNote,
     done: r => { f.done?.(r); done?.(); },
