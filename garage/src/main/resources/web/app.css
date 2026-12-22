@@ -196,8 +196,8 @@ tr.editable:hover td, tr.editable:focus td { background: var(--hover); }
 .dialog h2 { margin: 0 0 6px; font-size: 18px; }
 .dialog .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
 .dialog .wide { grid-column: 1 / -1; }
-.dialog .check { display: flex; align-items: center; gap: 8px; }
-.dialog .check input { width: auto; margin: 0; }
+.check { display: flex; align-items: center; gap: 8px; }
+.check input { width: auto; margin: 0; }
 .field-err { display: block; color: var(--danger); font-size: 13px; min-height: 0; }
 .foot { display: flex; gap: 8px; margin-top: 10px; }
 .foot .right { margin-left: auto; display: flex; gap: 8px; }

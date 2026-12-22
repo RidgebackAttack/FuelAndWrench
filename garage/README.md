@@ -43,6 +43,21 @@ docker compose pull
 docker compose up -d
 ```
 
+## Import
+
+Unter „Import“ eine Datei hineinziehen; Garage erkennt die Art und zeigt jede Zeile, bevor etwas gespeichert wird. Schon
+vorhandene Einträge sind markiert und nicht ausgewählt. Der letzte Import lässt sich zurücknehmen (bis zum Neustart).
+
+| Datei | Formate |
+|---|---|
+| Betankungen | CSV von Spritmonitor und anderen Tank-Apps |
+| Kosten | Kostenexport von Spritmonitor, eigene CSV mit Datum, Kostenart, Betrag |
+| Service | CSV mit Datum, Titel, dazu Km-Stand, Kategorie, Kosten, Werkstatt, Notiz |
+| Kontoauszug | CSV (Banken, Banking-Programme), CAMT.052/053 (.xml), MT940 (.sta) |
+
+Aus dem Kontoauszug sucht Garage Abbuchungen heraus, die nach Fahrzeug aussehen, und gleicht sie mit dem Bestand ab. Der
+Auszug wird nur im Speicher gelesen; gespeichert werden allein die übernommenen Einträge.
+
 ## Export
 
 „Exportieren“ in jeder Ansicht eines Fahrzeugs und in der Auswertung: PDF, OpenDocument (Text und Tabelle), Word, Excel und
