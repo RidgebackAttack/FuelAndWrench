@@ -57,7 +57,7 @@ class MailTest {
         g.users.setEmail(c.user.id, "paula@example.org")
         val old = fresh().also { it.signIn("paula", c.password, c.totpSecret) }
         assertTrue(old.signedIn())
-        assertTrue("Passwort vergessen?" in client.get("/login").bodyAsText())
+        client.get("/login").bodyAsText().let { assertTrue("Passwort vergessen?" in it, it) }
 
         // Unbekannt oder bekannt: dieselbe Antwort
         val unknown = client.submitForm("/vergessen", parameters { append("name", "niemand") }).bodyAsText()
@@ -88,7 +88,7 @@ class MailTest {
         val chef = g.users.createLocal("chef", admin = true)
         val web = fresh().also { it.signIn("chef", chef.password, chef.totpSecret) }
         val r = web.json("users", """{"name":"gast","admin":false,"local":true,"email":"gast@example.org","invite":true}""").bodyAsText()
-        assertTrue("verschickt" in r && chef.password !in r)
+        assertTrue("verschickt" in r && chef.password !in r, r)
         assertFalse(g.users.byName("gast")!!.hasLocalLogin, "erst nach dem Einrichten")
         val page = link(0)
         val secret = client.get(page).bodyAsText().let { Regex("secret=([A-Z2-7]+)").find(it)!!.groupValues[1] }
