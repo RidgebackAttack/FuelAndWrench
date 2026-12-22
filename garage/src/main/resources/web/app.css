@@ -91,7 +91,7 @@ svg text { fill: var(--muted); font-family: inherit; }
 .due.over .bar i { background: var(--red); }
 .due.over span { color: var(--danger); font-weight: 600; }
 .ring { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-.ring svg { width: 112px; flex: none; }
+.ring svg { width: 104px; flex: none; }
 .legend { flex: 1; min-width: 126px; display: grid; gap: 9px; font-variant-numeric: tabular-nums; }
 .legend div { display: flex; align-items: center; gap: 9px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; }
