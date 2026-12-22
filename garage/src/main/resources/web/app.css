@@ -59,7 +59,7 @@ button, input, select { font: inherit; color: inherit; }
 .content { padding: 24px 32px 40px; max-width: 1240px; }
 .content h1 { font-size: 26px; font-weight: 680; letter-spacing: -.3px; margin: 0 0 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .content h2 { font-size: 16px; font-weight: 600; margin: 24px 0 10px; }
-.crumb { flex-basis: 100%; font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: -10px; }
+.crumb { flex-basis: 100%; font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: -5px; }
 .crumb .plate { font-size: 12px; margin-left: 6px; }
 
 /* Kopf jeder Fahrzeugansicht: Foto des Fahrzeugs, sonst Landschaft; außerhalb der Übersicht niedriger */
@@ -141,7 +141,7 @@ td a { color: var(--link); }
 .table-wrap { background: var(--panel); border-radius: 16px; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 500; color: var(--muted); padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; user-select: none; }
-th.num, td.num { text-align: right; }
+th.num, td.num { text-align: right; white-space: nowrap; }
 td { font-variant-numeric: tabular-nums; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: none; }
 th[aria-sort] .arrow { opacity: .7; }
@@ -207,7 +207,7 @@ body.login { display: grid; place-items: center; min-height: 100vh; background: 
 
 /* Schmale Bildschirme: Seitenleiste oben, aufklappbar */
 @media (max-width: 760px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
   .menu-toggle { display: block; }
   .sidebar:not(.open) #vehicles, .sidebar:not(.open) .nav-bottom { display: none; }
