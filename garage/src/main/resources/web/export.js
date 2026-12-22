@@ -22,6 +22,7 @@ const EXPORTS = {
   fahrtenbuch: { title: 'Fahrtenbuch', times: v => of(S.data.trips, v.id).map(t => t.startTime), formats: [...OFFICE, 'gpx'] },
   kosten: { title: 'Kosten', times: v => of(S.data.expenses, v.id).map(e => e.timestamp) },
   dokumente: { title: 'Dokumente', formats: ['zip'] },
+  auswertung: { title: 'Auswertung', times: v => allTimes(v) },
 };
 const allTimes = v => ['betankungen', 'service', 'fahrtenbuch', 'kosten'].flatMap(k => EXPORTS[k].times(v));
 /** Übersicht: zur Wahl steht die Akte wie in der App oder der ganze Bestand. */

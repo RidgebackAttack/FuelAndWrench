@@ -121,3 +121,12 @@ private fun computeGroup(refuels: List<Refuel>): Stats {
         obcCount = dev.size,
     )
 }
+
+/**
+ * Gefahrene Strecke seit der vorherigen Betankung bzw. Ladung (nach Kilometerstand sortiert).
+ * Die erste Betankung hat keinen Vorgänger und fehlt in der Liste.
+ */
+fun distancesSincePrevious(refuels: List<Refuel>): Map<String, Int> {
+    val sorted = refuels.filter { !it.deleted }.sortedWith(compareBy({ it.odometer }, { it.timestamp }))
+    return sorted.zipWithNext().mapNotNull { (a, b) -> (b.odometer - a.odometer).takeIf { it > 0 }?.let { b.id to it } }.toMap()
+}

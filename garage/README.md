@@ -83,6 +83,12 @@ Radsätze anlegen, montieren, einlagern, Profil messen, Reifen erneuern und Achs
 Belege als Foto oder PDF anhängen. Laufleistung, Abrieb und was ein Service-Eintrag nach sich zieht (Erinnerung erledigt,
 nächste HU, „Radschrauben nachziehen“, Kilometerstand) rechnet derselbe Code wie in der App (`shared`).
 
+## Auswertung
+
+Übergreifend und je Fahrzeug: Ausgaben als Säulen mit wählbarem Zeitraum, Fahrzeugen und Ausgabenarten; je nach Länge des
+Zeitraums nach Monaten, Quartalen oder Jahren. Darunter übergreifend die Tabellen je Jahr, beim Fahrzeug Verbrauchs- und
+Preisverlauf, Hochrechnung, Gesamtkosten, Vergleiche und die Jahre mit Monatstabelle wie in der App.
+
 ## Export
 
 „Exportieren“ in jeder Ansicht eines Fahrzeugs und in der Auswertung: PDF, OpenDocument (Text und Tabelle), Word, Excel und

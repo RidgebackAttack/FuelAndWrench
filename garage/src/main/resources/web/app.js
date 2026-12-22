@@ -11,6 +11,7 @@ const CATS = [
   ['fahrtenbuch', 'Fahrtenbuch'],
   ['kosten', 'Kosten'],
   ['dokumente', 'Dokumente'],
+  ['auswertung', 'Auswertung'],
 ];
 const GLOBAL = [
   ['auswertung', 'Auswertung', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
@@ -278,35 +279,7 @@ function viewDocs(v) {
       <div class="pages">${d.pages.map((p, i) => page(p, i, d.pages.length)).join('') || '<span class="muted">Keine Datei hinterlegt.</span>'}</div></section>`).join('')}</div>`;
 }
 
-// ---------------- Übergreifende Ansichten ----------------
-function viewStats() {
-  const years = {};
-  for (const v of vehicles()) {
-    const add = (ts, kind, x) => {
-      const y = new Date(ts).getFullYear();
-      years[y] = years[y] || {};
-      const k = v.id;
-      years[y][k] = years[y][k] || { fuel: 0, service: 0, other: 0 };
-      years[y][k][kind] += x;
-    };
-    of(S.data.refuels, v.id).forEach(r => add(r.timestamp, 'fuel', r.totalPrice));
-    of(S.data.services, v.id).forEach(s => add(s.timestamp, 'service', s.cost));
-    of(S.data.expenses, v.id).forEach(e => add(e.timestamp, 'other', e.amount));
-  }
-  const ys = Object.keys(years).sort().reverse();
-  if (!ys.length) return '<div class="table-wrap"><div class="empty">Noch keine Daten.</div></div>';
-  return ys.map(y => {
-    const rows = Object.entries(years[y]).map(([vid, c]) => ({ v: vehicle(vid), ...c, sum: c.fuel + c.service + c.other }));
-    return `<h2>${y}</h2>` + table('y' + y, rows, [
-      ['Fahrzeug', r => r.v.name, r => esc(r.v.name)],
-      ['Kraftstoff', r => r.fuel, r => money(r.fuel, r.v), 'num'],
-      ['Service', r => r.service, r => money(r.service, r.v), 'num'],
-      ['Sonstiges', r => r.other, r => money(r.other, r.v), 'num'],
-      ['Summe', r => r.sum, r => `<b>${money(r.sum, r.v)}</b>`, 'num'],
-    ], { i: 4, dir: -1 });
-  }).join('');
-}
-
+// ---------------- Einstellungen ----------------
 const KEEP = '\u0000keep';   // Passwort unverändert lassen
 function viewSettings() {
   const nc = S.sync.nextcloud;
@@ -471,7 +444,7 @@ function pickFolder(access, done) {
 const alertInline = t => { document.getElementById('devToken').innerHTML = `<p class="err">${esc(t)}</p>`; };
 
 // ---------------- Ablauf ----------------
-const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs };
+const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs, auswertung: viewVehicleStats };
 const GVIEWS = { auswertung: viewStats, import: viewImport, benutzer: viewUsers, einstellungen: viewSettings };
 
 /** Foto im Kopf: beginnt mit dem Hauptbild und wechselt mit jeder Ansicht, nicht beim bloßen Auffrischen. */
@@ -536,11 +509,13 @@ function render() {
     if (route.view === 'steckbrief') bindSpecs();
     if (route.view === 'reifen') bindTires(v);
     if (route.view === 'dokumente') bindDocs(v);
+    if (route.view === 'auswertung') bindStats();
     document.querySelector('[data-open]')?.addEventListener('click', e => ({ vehicle: () => openVehicle(v.id), specs: () => editSpecs(v), document: () => editDocument(v) })[e.currentTarget.dataset.open]());
   } else {
     const g = globals().find(x => x[0] === route.view) || globals().at(-1);
     const buttons = { auswertung: exportButton(), benutzer: '<button class="btn primary" id="newUser">+ Benutzer</button>' }[g[0]];
     c.innerHTML = `<h1>${g[1]}${buttons ? `<span class="buttons">${buttons}</span>` : ''}</h1><div id="view">${GVIEWS[g[0]]()}</div>`;
+    if (g[0] === 'auswertung') bindStats();
     if (g[0] === 'einstellungen') bindSettings();
     if (g[0] === 'import') bindImport();
     if (g[0] === 'benutzer') bindUsers();

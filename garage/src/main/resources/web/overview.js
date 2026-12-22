@@ -8,12 +8,12 @@ const arc = (cx, cy, r, from, to) => `M${polar(cx, cy, r, from)}A${r} ${r} 0 ${t
 
 /** Verbrauch in der eingestellten Schreibweise als Zahl (l/100 km oder km/l). */
 const inFormat = (v, per100) => v.consumptionFormat === 'perUnit' ? 100 / per100 : per100;
-const formatUnit = v => consumption(v, v.defaultFuelType, 1).replace(/^\S+ /, '');
+const formatUnit = (v, fuel = v.defaultFuelType) => consumption(v, fuel, 1).replace(/^\S+ /, '');
 
-/** Verbrauch je Betankung mit dem Standardkraftstoff, älteste zuerst. */
-function consumptionPoints(v) {
+/** Verbrauch je Betankung oder Ladung ([charge]), älteste zuerst; wie in der App nach Kraftstoff und Strom getrennt. */
+function consumptionPoints(v, charge = v.defaultFuelType === 'Strom') {
   const per = S.summaries[v.id].stats.perRefuel || {};
-  return of(S.data.refuels, v.id).filter(r => r.fuelType === v.defaultFuelType && per[r.id] > 0)
+  return of(S.data.refuels, v.id).filter(r => (r.fuelType === 'Strom') === charge && per[r.id] > 0)
     .sort((a, b) => a.timestamp - b.timestamp).map(r => ({ t: r.timestamp, y: inFormat(v, per[r.id]) }));
 }
 
@@ -100,21 +100,27 @@ function bindReminders(v) {
 
 function curveCard(v) {
   const pts = consumptionPoints(v).slice(-24);
-  const head = `<section class="card s8"><h2 class="cap">Verbrauch je Betankung, ${formatUnit(v)}</h2>`;
-  if (pts.length < 2) return head + '<p class="muted">Ab zwei berechneten Verbräuchen erscheint hier die Kurve.</p></section>';
+  return `<section class="card s8"><h2 class="cap">Verbrauch je Betankung, ${formatUnit(v)}</h2>${pts.length < 2 ? '<p class="muted">Ab zwei berechneten Verbräuchen erscheint hier die Kurve.</p>'
+    : curve(pts, 2, `Verbrauch der letzten ${pts.length} Betankungen`)}</section>`;
+}
+/** Verlauf als Kurve; [pts] = [{ t, y }] in zeitlicher Folge, mindestens zwei; [width] passend zur Breite der Karte. */
+function curve(pts, digits, label, width = 620) {
+  const end = width - 10;
   const ys = pts.map(p => p.y), span = Math.max(...ys) - Math.min(...ys);
-  const step = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20].find(s => span / s <= 4) || 50;
+  const step = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20].filter(s => digits > 2 || s >= 0.1).find(s => span / s <= 4) || 50;
   const lo = Math.floor(Math.min(...ys) / step) * step, hi = Math.max(lo + step, Math.ceil(Math.max(...ys) / step) * step);
-  const X = i => 38 + i * 572 / (pts.length - 1), Y = y => +(232 - 216 * (y - lo) / (hi - lo)).toFixed(1);
+  const X = i => 38 + i * (end - 38) / (pts.length - 1), Y = y => +(232 - 216 * (y - lo) / (hi - lo)).toFixed(1);
   let grid = '';
-  for (let y = lo; y <= hi + step / 2; y += step) grid += `<path d="M38 ${Y(y)}H610" stroke="var(--line)"/><text x="30" y="${Y(y) + 4}" text-anchor="end" font-size="11">${nf(y, 1)}</text>`;
+  for (let y = lo; y <= hi + step / 2; y += step) grid += `<path d="M38 ${Y(y)}H${end}" stroke="var(--line)"/><text x="30" y="${Y(y) + 4}" text-anchor="end" font-size="11">${nf(y, digits - 1)}</text>`;
   let line = `M${X(0)} ${Y(ys[0])}`;
   for (let i = 1; i < pts.length; i++) { const m = (X(i - 1) + X(i)) / 2; line += `C${m} ${Y(ys[i - 1])} ${m} ${Y(ys[i])} ${X(i)} ${Y(ys[i])}`; }
-  const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="4.5" fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"><title>${date(p.t)}: ${nf(p.y, 2)}</title></circle>`).join('');
-  return head + `<svg class="chart" viewBox="0 0 620 256" role="img" aria-label="Verbrauch der letzten ${pts.length} Betankungen">
+  // Bei vielen Werten nur die Linie; die Punkte bleiben unsichtbar für die Anzeige beim Zeigen
+  const many = pts.length > 40;
+  const dots = pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="${many ? 8 : 4.5}" ${many ? 'fill="transparent"' : 'fill="var(--panel)" stroke="var(--gold)" stroke-width="2.5"'}><title>${date(p.t)}: ${nf(p.y, digits)}</title></circle>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${width} 256" role="img" aria-label="${esc(label)}">
     <defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--gold)" stop-opacity=".38"/><stop offset="1" stop-color="var(--gold)" stop-opacity="0"/></linearGradient></defs>
-    ${grid}<path d="${line}V232H38Z" fill="url(#fade)"/><path d="${line}" fill="none" stroke="var(--gold)" stroke-width="3"/>${dots}
-    <text x="38" y="252" font-size="11">${date(pts[0].t)}</text><text x="610" y="252" text-anchor="end" font-size="11">${date(pts[pts.length - 1].t)}</text></svg></section>`;
+    ${grid}<path d="${line}V232H38Z" fill="url(#fade)"/><path d="${line}" fill="none" stroke="var(--gold)" stroke-width="${many ? 2 : 3}"/>${dots}
+    <text x="38" y="252" font-size="11">${date(pts[0].t)}</text><text x="${end}" y="252" text-anchor="end" font-size="11">${date(pts[pts.length - 1].t)}</text></svg>`;
 }
 
 function costCard(v) {

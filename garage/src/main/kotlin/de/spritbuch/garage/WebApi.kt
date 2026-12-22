@@ -1,7 +1,12 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.CostForecast
+import de.spritbuch.app.Expense
 import de.spritbuch.app.HU_CATEGORY
+import de.spritbuch.app.OilStats
 import de.spritbuch.app.Options
+import de.spritbuch.app.Refuel
+import de.spritbuch.app.Registration
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.ReminderState
 import de.spritbuch.app.ServiceEntry
@@ -15,6 +20,7 @@ import de.spritbuch.app.TireSeason
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.computeStats
+import de.spritbuch.app.distancesSincePrevious
 import de.spritbuch.app.odometer
 import de.spritbuch.garage.export.Content
 import de.spritbuch.garage.export.ExportFile
@@ -43,6 +49,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.IOException
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.ZoneId
 import java.util.Date
 
@@ -84,7 +91,12 @@ data class VehicleSummary(
     val tires: List<TireSetView>,
     /** Fällige Umrüstung („Zeit für Winterreifen …“) oder null. */
     val tiresDue: String?,
+    val analysis: AnalysisView,
 )
+
+/** Für die Auswertung: Strecke je Betankung, Hochrechnung fürs laufende Jahr und Nachfüllungen von Öl. */
+@Serializable
+data class AnalysisView(val distances: Map<String, Int>, val forecast: CostForecast.Result?, val oil: List<OilStats.Year>)
 
 /** Foto mit den gewählten Ausschnitten „x,y,Zoom“ wie in der App ([VehicleImage]). */
 @Serializable
@@ -403,6 +415,23 @@ private fun export(g: Garage, u: User, content: String, vehicleId: String?, ext:
     return exporter.vehicle(requireNotNull(Content.of(content)) { "Diesen Export gibt es nicht." }, v, format)
 }
 
+private fun analysis(v: Vehicle, refuels: List<Refuel>, services: List<ServiceEntry>, expenses: List<Expense>, now: Long): AnalysisView {
+    val distances = distancesSincePrevious(refuels)
+    fun yearOf(ts: Long) = Instant.ofEpochMilli(ts).atZone(ZoneId.systemDefault()).year
+    fun costs(year: Int): CostForecast.Year? {
+        val r = refuels.filter { yearOf(it.timestamp) == year }
+        val s = services.filter { yearOf(it.timestamp) == year }
+        val e = expenses.filter { yearOf(it.timestamp) == year }
+        if (r.isEmpty() && s.isEmpty() && e.isEmpty()) return null
+        return CostForecast.Year(r.sumOf { it.totalPrice }, s.sumOf { it.cost }, e.sumOf { it.amount }, r.sumOf { distances[it.id] ?: 0 })
+    }
+    val current = costs(yearOf(now))
+    val previous = costs(yearOf(now) - 1)
+    val forecast = if (current == null && previous == null) null
+    else CostForecast.compute(current ?: CostForecast.Year(0.0, 0.0, 0.0, 0), previous, CostForecast.elapsedFraction(now, Registration.parse(v.registration)))
+    return AnalysisView(distances, forecast, OilStats.perYear(services, refuels))
+}
+
 fun state(g: Garage, u: User): WebState {
     // Vor den Daten gelesen: Was währenddessen dazukommt, bemerkt die Oberfläche beim nächsten Nachsehen
     val sync = syncState(g, u)
@@ -421,6 +450,7 @@ fun state(g: Garage, u: User): WebState {
         v.id to VehicleSummary(
             odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v), Specs.of(v),
             Options.fuelsFor(v), tireViews(v, sets, services, odo, now), tiresDue(v, sets, services, now),
+            analysis(v, refuels, services, data.expenses.filter { it.vehicleId == v.id && !it.deleted }, now),
         )
     }
     return WebState(

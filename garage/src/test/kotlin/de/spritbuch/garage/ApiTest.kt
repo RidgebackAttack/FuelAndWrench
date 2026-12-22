@@ -1,6 +1,8 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.Expense
 import de.spritbuch.app.HU_CATEGORY
+import de.spritbuch.app.OIL_TOPUP
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SpecField
@@ -164,6 +166,28 @@ class ApiTest {
         val group = s.specs.single()
         assertEquals("Motor" to "engine", group.title to group.kind)
         assertEquals(listOf("Motoröl" to "5W-30", "Teil" to "42"), group.fields.map { it.name to it.value })
+    }
+
+    @Test
+    fun analysisLikeInTheApp() {
+        val uid = g.users.createLocal("rosa").user
+        val now = System.currentTimeMillis()
+        g.records.save(uid.id, SyncData(
+            vehicles = listOf(Vehicle(id = "v", updatedAt = 1), Vehicle(id = "leer", updatedAt = 1)),
+            refuels = listOf(
+                Refuel(id = "a", vehicleId = "v", timestamp = now - 2, odometer = 1_000, amount = 40.0, totalPrice = 60.0, updatedAt = 1),
+                Refuel(id = "b", vehicleId = "v", timestamp = now - 1, odometer = 1_600, amount = 40.0, totalPrice = 70.0, updatedAt = 1),
+            ),
+            services = listOf(ServiceEntry(id = "oel", vehicleId = "v", timestamp = now, odometer = 1_600, category = OIL_TOPUP, oilAmount = 0.6, cost = 10.0, updatedAt = 1)),
+            expenses = listOf(Expense(id = "e", vehicleId = "v", timestamp = now, amount = 30.0, updatedAt = 1)),
+        ))
+        val summaries = state(g, uid).summaries
+        val a = summaries.getValue("v").analysis
+        assertEquals(mapOf("b" to 600), a.distances)
+        assertEquals(170.0, a.forecast!!.soFar)
+        assertEquals(170.0 / 600, a.forecast!!.perKm)
+        assertEquals(1.0, a.oil.single().per1000)
+        assertEquals(null, summaries.getValue("leer").analysis.forecast)
     }
 
     @Test
