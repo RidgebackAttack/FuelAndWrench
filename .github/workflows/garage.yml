@@ -59,6 +59,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Image zum Ausprobieren
+        uses: docker/build-push-action@v6
+        with:
+          context: garage
+          load: true
+          tags: garage:probe
+
+      - name: Texterkennung im Image
+        run: docker run --rm --entrypoint tesseract garage:probe --list-langs | tee /dev/stderr | grep -qx deu
+
       # Gebaut wird immer (Prüfung), veröffentlicht nur auf main bei neuer Version
       - name: Docker-Image
         uses: docker/build-push-action@v6
