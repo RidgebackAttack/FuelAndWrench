@@ -349,7 +349,7 @@ function viewSettings() {
       <p id="ncStatus"></p>
       <form id="ncForm">
         <label>Server<input name="server" required inputmode="url" placeholder="cloud.example.org" value="${esc(nc?.server)}"></label>
-        <div class="actions"><button type="button" class="btn${nc ? '' : ' primary'}" id="ncLogin">Anmelden</button></div>
+        <div class="actions"><button type="button" class="btn${nc ? '' : ' primary'}" id="ncLogin">Bei Nextcloud anmelden</button></div>
         <label>Benutzername<input name="username" required autocomplete="off" value="${esc(nc?.username)}"></label>
         <label>App-Passwort<input name="password" type="password" autocomplete="new-password" ${nc ? 'placeholder="unverändert"' : 'required'}></label>
         <div class="row"><div><div class="muted">Ordner</div><b id="ncFolder"></b></div><button type="button" class="btn" id="ncPick">Ordner wählen</button></div>

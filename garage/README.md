@@ -123,7 +123,7 @@ kommt alles auch in Nextcloud an – Geräte, die weiter direkt mit Nextcloud ab
 
 ## Nextcloud-Abgleich
 
-In der Weboberfläche unter „Einstellungen“ den Server eintragen, auf „Anmelden“ klicken und den Ordner wählen, den
+In der Weboberfläche unter „Einstellungen“ den Server eintragen, auf „Bei Nextcloud anmelden“ klicken und den Ordner wählen, den
 auch die App benutzt. Bei eingeschalteter Verschlüsselung zusätzlich deren Passwort eintragen.
 Garage gleicht dann wie ein weiteres Gerät ab: nach Änderungen über Garage nach etwa zehn Sekunden, sonst alle
 fünf Minuten. Das Symbol oben in der Seitenleiste zeigt wie in der App, ob es klappt; ein Klick gleicht sofort ab.
