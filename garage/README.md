@@ -51,7 +51,6 @@ docker compose up -d
 | `GARAGE_DB_URL`, `GARAGE_DB_USER`, `GARAGE_DB_PASSWORD` | Datenbank |
 | `GARAGE_OIDC_ISSUER`, `GARAGE_OIDC_CLIENT_ID`, `GARAGE_OIDC_CLIENT_SECRET` | Anmeldung über OpenID Connect (z. B. Authelia); weglassen = aus |
 | `GARAGE_OIDC_AUTO_CREATE` | Unbekannte Nutzer beim ersten Login anlegen (Standard `true`) |
-| `GARAGE_OIDC_BUTTON` | Beschriftung des Anmeldeknopfs (Standard „Mit Authelia anmelden“) |
 | `GARAGE_LOCAL_LOGIN` | Eigene Konten mit Passwort und TOTP (Standard `true`) |
 | `GARAGE_PORT` | Port im Container (Standard 8080) |
 | `GARAGE_DATA_DIR` | Ordner für Fotos, Belege und Strecken (Standard `/data`) |
@@ -124,13 +123,13 @@ kommt alles auch in Nextcloud an – Geräte, die weiter direkt mit Nextcloud ab
 
 ## Nextcloud-Abgleich
 
-In der Weboberfläche unter „Einstellungen“ den Server eintragen, „Mit Nextcloud anmelden“ und den Ordner wählen, den
+In der Weboberfläche unter „Einstellungen“ den Server eintragen, auf „Anmelden“ klicken und den Ordner wählen, den
 auch die App benutzt. Bei eingeschalteter Verschlüsselung zusätzlich deren Passwort eintragen.
 Garage gleicht dann wie ein weiteres Gerät ab: nach Änderungen über Garage nach etwa zehn Sekunden, sonst alle
 fünf Minuten. Das Symbol oben in der Seitenleiste zeigt wie in der App, ob es klappt; ein Klick gleicht sofort ab.
 Fotos, Belege und Strecken werden in beide Richtungen ergänzt (nur, was der Bestand braucht).
 
-Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt). „Mit Nextcloud anmelden“ legt dafür ein
+Die Zugangsdaten liegen in der Datenbank von Garage (nicht verschlüsselt). Die Anmeldung legt dafür ein
 eigenes App-Passwort an, das sich in Nextcloud jederzeit einzeln widerrufen lässt.
 
 ## Geräte

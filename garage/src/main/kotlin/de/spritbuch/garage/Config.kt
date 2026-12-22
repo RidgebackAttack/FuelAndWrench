@@ -26,7 +26,6 @@ data class Config(
         val clientSecret: String,
         /** Unbekannte Nutzer beim ersten Login anlegen (sonst nur vorhandene Konten). */
         val autoCreate: Boolean,
-        val buttonLabel: String,
     )
 
     /** Cookies nur über HTTPS – außer bei Tests auf http://localhost. */
@@ -44,7 +43,6 @@ data class Config(
                     clientId = need("GARAGE_OIDC_CLIENT_ID"),
                     clientSecret = need("GARAGE_OIDC_CLIENT_SECRET"),
                     autoCreate = get("GARAGE_OIDC_AUTO_CREATE")?.toBooleanStrictOrNull() ?: true,
-                    buttonLabel = get("GARAGE_OIDC_BUTTON") ?: "Mit Authelia anmelden",
                 )
             }
             val local = get("GARAGE_LOCAL_LOGIN")?.toBooleanStrictOrNull() ?: true

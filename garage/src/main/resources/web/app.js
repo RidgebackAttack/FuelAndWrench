@@ -347,12 +347,12 @@ function viewSettings() {
       <p id="ncStatus"></p>
       <form id="ncForm">
         <label>Server<input name="server" required inputmode="url" placeholder="cloud.example.org" value="${esc(nc?.server)}"></label>
-        <div class="actions"><button type="button" class="btn${nc ? '' : ' primary'}" id="ncLogin">Mit Nextcloud anmelden</button></div>
+        <div class="actions"><button type="button" class="btn${nc ? '' : ' primary'}" id="ncLogin">Anmelden</button></div>
         <label>Benutzername<input name="username" required autocomplete="off" value="${esc(nc?.username)}"></label>
         <label>App-Passwort<input name="password" type="password" autocomplete="new-password" ${nc ? 'placeholder="unverändert"' : 'required'}></label>
         <div class="row"><div><div class="muted">Ordner</div><b id="ncFolder"></b></div><button type="button" class="btn" id="ncPick">Ordner wählen</button></div>
         <label>Passwort der Verschlüsselung (nur wenn in der App eingeschaltet)<input name="e2ePassword" type="password" autocomplete="new-password" placeholder="${nc?.encrypted ? 'unverändert' : 'leer = keine Verschlüsselung'}"></label>
-        <div class="actions"><button class="btn primary">${nc ? 'Speichern und abgleichen' : 'Einrichten'}</button>
+        <div class="actions"><button class="btn primary">Speichern und abgleichen</button>
           ${nc ? '<button type="button" class="btn danger" id="ncRemove">Entfernen</button>' : ''}</div>
       </form>
       <p id="ncMsg" aria-live="polite"></p>
@@ -361,7 +361,7 @@ function viewSettings() {
     <div class="card">
       <p class="muted">Jedes Gerät bekommt einen eigenen Schlüssel. Ein entferntes Gerät kommt sofort nicht mehr hinein.</p>
       ${devices || '<p class="muted">Noch kein Gerät verbunden.</p>'}
-      <form id="devForm" class="actions"><input name="name" required placeholder="Name, z. B. Headunit" style="flex:1;max-width:280px"><button class="btn">Gerät hinzufügen</button></form>
+      <form id="devForm" class="actions"><input name="name" required placeholder="Name, z. B. Headunit" style="flex:1;max-width:280px"><button class="btn">+ Gerät</button></form>
       <div id="devToken" aria-live="polite"></div>
     </div>
     <h2>Konto</h2>
@@ -480,7 +480,7 @@ const SERVICE_CATS = ['Wartung', 'Reparatur', 'Reifen', 'HU/AU', 'Öl', 'Pflege'
 const EXPENSE_CATS = ['Versicherung', 'Steuer', 'Parken', 'Maut', 'Wäsche', 'Finanzierung', 'Gebühren', 'Sonstiges'];
 /** Felder je Art: [Schlüssel, Bezeichnung, Typ, Pflicht?, Auswahl] */
 const FORMS = {
-  refuel: { list: 'refuels', view: 'betankungen', title: 'Betankung', newLabel: 'Neue Betankung', fields: v => [
+  refuel: { list: 'refuels', view: 'betankungen', title: 'Betankung', fields: v => [
     ['timestamp', 'Datum', 'datetime', true], ['odometer', 'Kilometerstand', 'int', true],
     ['amount', `Menge (${amountUnit(v, v.defaultFuelType)})`, 'dec', true], ['totalPrice', `Betrag (${v.currency || '€'})`, 'dec', true],
     ['fuelType', 'Kraftstoff', 'select', true, FUELS], ['stationBrand', 'Tankstelle', 'text'],
@@ -488,16 +488,16 @@ const FORMS = {
     ['fullTank', 'Vollgetankt', 'bool'], ['missedPrevious', 'Vorherige Betankung fehlt', 'bool'],
     ['note', 'Notiz', 'text', false, null, true],
   ], fresh: v => ({ fuelType: v.defaultFuelType, fullTank: true, timestamp: Date.now(), odometer: S.summaries[v.id]?.odometer || 0 }) },
-  service: { list: 'services', view: 'service', title: 'Service-Eintrag', newLabel: 'Neuer Eintrag', fields: () => [
+  service: { list: 'services', view: 'service', title: 'Service-Eintrag', fields: () => [
     ['timestamp', 'Datum', 'date', true], ['odometer', 'Kilometerstand', 'int', true],
     ['title', 'Arbeit', 'text', true], ['category', 'Kategorie', 'select', true, SERVICE_CATS],
     ['cost', 'Kosten', 'dec'], ['workshop', 'Werkstatt', 'text'], ['note', 'Notiz', 'text', false, null, true],
   ], fresh: v => ({ category: 'Wartung', timestamp: Date.now(), odometer: S.summaries[v.id]?.odometer || 0 }) },
-  expense: { list: 'expenses', view: 'kosten', title: 'Kosten', newLabel: 'Neue Kosten', fields: () => [
+  expense: { list: 'expenses', view: 'kosten', title: 'Kosten', fields: () => [
     ['timestamp', 'Datum', 'date', true], ['category', 'Kategorie', 'select', true, EXPENSE_CATS],
     ['title', 'Bezeichnung', 'text'], ['amount', 'Betrag', 'dec', true], ['note', 'Notiz', 'text', false, null, true],
   ], fresh: () => ({ category: 'Sonstiges', timestamp: Date.now() }) },
-  trip: { list: 'trips', view: 'fahrtenbuch', title: 'Fahrt', newLabel: 'Neue Fahrt', fields: () => [
+  trip: { list: 'trips', view: 'fahrtenbuch', title: 'Fahrt', fields: () => [
     ['startTime', 'Beginn', 'datetime', true], ['endTime', 'Ende', 'datetime', true],
     ['startKm', 'km am Beginn', 'int', true], ['endKm', 'km am Ende', 'int', true],
     ['startPlace', 'Von', 'text'], ['endPlace', 'Nach', 'text'], ['driver', 'Fahrer', 'text', false, null, true],
@@ -589,7 +589,7 @@ function render() {
     if (!VIEWS[route.view]) route.view = 'uebersicht';
     const home = route.view === 'uebersicht';
     const kind = home ? 'refuel' : Object.keys(FORMS).find(k => FORMS[k].view === route.view);
-    const add = kind ? `<button class="btn primary new" data-new="${kind}">+ ${home ? FORMS[kind].title : FORMS[kind].newLabel}</button>` : '';
+    const add = kind ? `<button class="btn primary new" data-new="${kind}">+ ${FORMS[kind].title}</button>` : '';
     const plate = v.plate ? `<span class="plate">${esc(v.plate)}</span>` : '';
     c.innerHTML = (home
       ? `<header class="hero">${S.photoOf[v.id] ? `<img src="${fileUrl('photos', S.photoOf[v.id])}" alt="">` : ''}<h1>${esc(v.name || 'Fahrzeug')} ${plate}${add}</h1></header>`

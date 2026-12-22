@@ -6,7 +6,7 @@ object Pages {
         "Anmelden",
         listOfNotNull(
             error?.let { "<p class=\"err\">${esc(it)}</p>" },
-            cfg.oidc?.let { "<a class=\"btn primary wide\" href=\"/auth/oidc\">${esc(it.buttonLabel)}</a>" },
+            cfg.oidc?.let { "<a class=\"btn primary wide\" href=\"/auth/oidc\">Anmelden</a>" },
             if (cfg.localLogin) localForm(cfg.oidc != null) else null,
         ).joinToString("\n"),
     )
