@@ -44,7 +44,7 @@ object Secrets {
         }
     }
 
-    /** Der Schlüsselspeicher ist langsam (bis zu 50 ms je Zugriff) und wird bei jedem Streckenpunkt gebraucht. */
+    /** Jeder Zugriff auf den Schlüsselspeicher fragt einen Systemdienst; der Schlüssel wird aber bei jedem Streckenpunkt gebraucht. */
     private val opened = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun open(stored: String): String {
