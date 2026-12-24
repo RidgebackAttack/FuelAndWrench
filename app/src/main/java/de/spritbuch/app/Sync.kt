@@ -699,6 +699,8 @@ private class Crypt(private val dav: Dav, private val prefs: Prefs, private val 
 
 class SyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
+        // Festeinbau: Hat das Gerät die App im Stand beendet, läuft die Fahrterkennung damit wieder an
+        FixedInstall.ensure(applicationContext)
         val res = SyncManager.sync(applicationContext)
         return if (res.ok) Result.success() else if (runAttemptCount < 3) Result.retry() else Result.failure()
     }

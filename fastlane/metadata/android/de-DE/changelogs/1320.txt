@@ -1,0 +1,3 @@
+• Fest verbautes Gerät: Hängt die Bluetooth-Verbindung zum OBD2-Adapter, bricht die App nach 15 Sekunden ab und verbindet neu – bisher half nur ein Neustart
+• Fest verbautes Gerät: Fahrten erscheinen nicht mehr doppelt im Fahrtenbuch
+• Fest verbautes Gerät: Nach dem Aufwachen wird die Verbindung neu aufgebaut

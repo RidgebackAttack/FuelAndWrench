@@ -265,6 +265,18 @@ class TripStoreTest {
         TripStore.clear(ctx)
         assertNull(TripStore.load(ctx))
     }
+
+    @Test fun savedTripIsNotAddedTwice() {
+        val t0 = 1_800_000_000_000L
+        fun stored(start: Long) = TripStore.Saved("v1", start, 100, 107, t0 + 700_000, emptyList(), "")
+        val trip = Trip(id = "a", vehicleId = "v1", startTime = t0, endTime = t0 + 600_000, startKm = 100, endKm = 107)
+        assertTrue("dieselbe Fahrt", TripStore.isKnown(stored(t0), listOf(trip)))
+        assertTrue("an die vorige angehängt", TripStore.isKnown(stored(t0 + 300_000), listOf(trip)))
+        assertTrue("gelöscht bleibt gelöscht", TripStore.isKnown(stored(t0), listOf(trip.copy(deleted = true))))
+        assertTrue("Stand ohne Fahrt", TripStore.isKnown(stored(0), emptyList()))
+        assertFalse("nächste Fahrt", TripStore.isKnown(stored(t0 + 600_000), listOf(trip)))
+        assertFalse("anderes Fahrzeug", TripStore.isKnown(stored(t0), listOf(trip.copy(vehicleId = "v2"))))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

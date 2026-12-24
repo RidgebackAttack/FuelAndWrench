@@ -3,11 +3,19 @@ package de.spritbuch.app
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.UUID
 
@@ -18,9 +26,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
 
     /** Befehl senden und bis zur Eingabeaufforderung „>“ lesen. */
     suspend fun cmd(c: String, timeoutMs: Long = 1500): String = withContext(Dispatchers.IO) {
-        while (input.available() > 0) input.read()
-        output.write((c + "\r").toByteArray())
-        output.flush()
+        send(c)
         val sb = StringBuilder()
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {
@@ -33,6 +39,13 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
             } else delay(5)
         }
         sb.toString().trim() + " [timeout]"
+    }
+
+    /** Alte Antworten verwerfen und Befehl senden – nimmt der Adapter nichts mehr an, bricht das Senden ab. */
+    private suspend fun send(c: String) = BtGuard.run(SEND_MS, { socket.close() }) {
+        while (input.available() > 0) input.read()
+        output.write((c + "\r").toByteArray())
+        output.flush()
     }
 
     /** Bis zur Eingabeaufforderung „>“ lesen, höchstens [ms]; true, wenn sie kam. */
@@ -55,9 +68,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
      * Ein Zeilenende an der Eingabeaufforderung würde den letzten Befehl wiederholen.
      */
     suspend fun sendListen(c: String, ms: Long): String = withContext(Dispatchers.IO) {
-        while (input.available() > 0) input.read()
-        output.write((c + "\r").toByteArray())
-        output.flush()
+        send(c)
         val sb = StringBuilder()
         if (!readPrompt(sb, ms)) {
             output.write(" ".toByteArray())
@@ -76,16 +87,62 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
     companion object {
         private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
+        private const val CONNECT_MS = 15_000L
+        private const val SEND_MS = 5_000L
+
         @SuppressLint("MissingPermission")
-        suspend fun connect(device: BluetoothDevice): Elm327 = withContext(Dispatchers.IO) {
-            val s = runCatching {
-                device.createRfcommSocketToServiceRecord(SPP).also { it.connect() }
-            }.recoverCatching {
+        suspend fun connect(device: BluetoothDevice): Elm327 = Elm327(
+            try {
+                open(device.createRfcommSocketToServiceRecord(SPP))
+            } catch (e: BtGuard.HungException) {
+                throw e
+            } catch (e: IOException) {
                 // Manche Adapter melden den SPP-Dienst nicht sauber – direkter Kanal 1 als Ausweg
-                (device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType).invoke(device, 1) as BluetoothSocket)
-                    .also { it.connect() }
-            }.getOrThrow()
-            Elm327(s)
+                open(device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType).invoke(device, 1) as BluetoothSocket)
+            },
+        )
+
+        /** Verbinden; ein gescheiterter Versuch wird immer geschlossen, sonst blockiert er den nächsten. */
+        @SuppressLint("MissingPermission")
+        private suspend fun open(s: BluetoothSocket): BluetoothSocket {
+            try {
+                BtGuard.run(CONNECT_MS, { s.close() }) { s.connect() }
+            } catch (e: IOException) {
+                runCatching { s.close() }
+                throw e
+            }
+            return s
         }
+    }
+}
+
+/**
+ * Bluetooth-Aufrufe mit Zeitgrenze. Android blockiert beim Verbinden und Senden mitunter ohne Ende (etwa kurz nach dem
+ * Hochfahren oder nach dem Tiefschlaf) und lässt sich dabei nicht unterbrechen. Deshalb läuft der Aufruf losgelöst:
+ * Nach Ablauf wird die Verbindung geschlossen und der Aufruf aufgegeben.
+ */
+object BtGuard {
+    class HungException(ms: Long) : IOException("Bluetooth hängt seit ${ms / 1000} s – Versuch abgebrochen")
+
+    /** Eigene, begrenzte Threads: Hängende Aufrufe nehmen der übrigen App nichts weg. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(8))
+
+    suspend fun run(ms: Long, abort: () -> Unit, call: () -> Unit) {
+        val job = scope.async { call() }
+        var done = false
+        try {
+            withTimeoutOrNull(ms) { job.await(); done = true }
+        } catch (e: CancellationException) {
+            giveUp(job, abort)
+            throw e
+        }
+        if (!done) { giveUp(job, abort); throw HungException(ms) }
+    }
+
+    private fun giveUp(job: Job, abort: () -> Unit) {
+        job.cancel()
+        // Auch das Schließen kann blockieren
+        scope.launch { runCatching { abort() } }
     }
 }

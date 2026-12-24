@@ -1,0 +1,3 @@
+• Built-in device: if the Bluetooth connection to the OBD2 adapter hangs, the app gives up after 15 seconds and reconnects – previously only a restart helped
+• Built-in device: trips no longer appear twice in the logbook
+• Built-in device: the connection is re-established after the device wakes up

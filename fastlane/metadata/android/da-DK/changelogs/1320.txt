@@ -1,0 +1,3 @@
+• Fastmonteret enhed: hvis Bluetooth-forbindelsen til OBD2-adapteren hænger, afbryder appen efter 15 sekunder og forbinder igen – før hjalp kun en genstart
+• Fastmonteret enhed: ture vises ikke længere dobbelt i kørebogen
+• Fastmonteret enhed: forbindelsen genoprettes, når enheden vågner

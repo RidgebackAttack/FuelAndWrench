@@ -259,12 +259,15 @@ class ObdDriveService : Service() {
 
     private suspend fun pauseSession() {
         paused = true
-        lock.withLock { session?.close(); session = null }
+        dropSession()
     }
 
+    private suspend fun dropSession() = lock.withLock { session?.close(); session = null }
 
     // Fahrtenbuch: Zustand der laufenden Fahrt (geschützt durch tripLock)
     private val tripLock = Any()
+    /** Fahrt läuft; davor und danach gelesene Stände (Verbindungsprobe im Stand) gehören zu keiner Fahrt. */
+    private var tripOpen = false
     private var started = 0L
     private var firstKm: Int? = null
     private var lastKm: Int? = null
@@ -287,13 +290,19 @@ class ObdDriveService : Service() {
         val startAt: GeoPt? = null,
     )
 
+    /** Fahrt abschließen: Was danach gelesen wird, zählt nicht mehr dazu. */
     private fun snapshot(): TripSnap {
         val pts = track.toList() + (recorder?.stop().orEmpty())
         recorder = null
-        return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace, startAt)
+        return TripSnap(vehicleId, started, firstKm, lastKm, lastAt, pts, startPlace, endPlace, startAt).also {
+            tripOpen = false
+            firstKm = null; lastKm = null
+            track.clear()
+        }
     }
 
     private fun resetTrip() = synchronized(tripLock) {
+        tripOpen = true
         started = System.currentTimeMillis()
         firstKm = null; lastKm = null; lastAt = 0L
         track.clear()
@@ -335,6 +344,7 @@ class ObdDriveService : Service() {
     private suspend fun recoverStored() {
         val s = TripStore.load(this) ?: return
         TripStore.clear(this)
+        if (TripStore.isKnown(s, repo.db.trips().getAllRaw())) return
         DebugLog.info("Fahrtenbuch: unterbrochene Fahrt von ${s.started.dateTime()} wird nachgetragen")
         val end = s.track.lastOrNull()
         val to = if (TripLog.placesOn(this) && end != null) scope.async { TripLog.place(this@ObdDriveService, end.toLocation()) } else null
@@ -360,6 +370,7 @@ class ObdDriveService : Service() {
         var silentSince = android.os.SystemClock.elapsedRealtime()
         var renewals = 0
         var missing = 0
+        var asleep = deepSleepMs()
         DebugLog.info("Festeinbau: Akku-Optimierung " + if (PowerHelp.exempt(this)) "ausgenommen" else "AKTIV – Android kann die App beenden")
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
         // Lesepunkt: richtet den Adapter auf bewährtem Weg ein (wie „jetzt lesen“) und liefert gleich einen Stand
@@ -367,12 +378,19 @@ class ObdDriveService : Service() {
         while (scope.isActive) {
             // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
             if (paused) { delay(PAUSE_POLL_MS); continue }
+            // Nach dem Tiefschlaf des Geräts ist die alte Verbindung wertlos
+            val slept = deepSleepMs() - asleep
+            if (slept > SLEPT_MS) {
+                asleep += slept
+                DebugLog.info("Festeinbau: Gerät hat ${slept / 60_000} min geschlafen – verbinde neu")
+                dropSession()
+            }
             // Bluetooth aus oder Adapter nicht gekoppelt: melden statt still weiterzuversuchen; läuft eine Fahrt, bleibt sie offen
-            if (!bluetoothOk()) { lock.withLock { session?.close(); session = null }; delay(RPM_MS); continue }
+            if (!bluetoothOk()) { dropSession(); delay(RPM_MS); continue }
             val rpm = lock.withLock {
                 runCatching { connect(bike)?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
-                    if (fails++ < 3) DebugLog.info("OBD: Drehzahl nicht lesbar: ${it.javaClass.simpleName} ${it.message}")
+                    if (fails++ < 3 || it is BtGuard.HungException) DebugLog.info("OBD: Drehzahl nicht lesbar: ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }.getOrNull()
             }
@@ -382,10 +400,10 @@ class ObdDriveService : Service() {
             val nowMs = android.os.SystemClock.elapsedRealtime()
             if (rpm != null || engine) { silentSince = nowMs; renewals = 0 }
             else if (nowMs - silentSince >= renewAfter(renewals)) {
-                lock.withLock {
-                    if (renewals < 3) DebugLog.info("Festeinbau: keine Drehzahl seit ${renewAfter(renewals) / 1000} s (${session?.lastRaw ?: "keine Verbindung"}) – Adapter neu eingerichtet")
-                    session?.close(); session = null
-                }
+                if (renewals < 3) DebugLog.info("Festeinbau: keine Drehzahl seit ${renewAfter(renewals) / 1000} s (${session?.lastRaw ?: "keine Verbindung"}) – Adapter neu eingerichtet")
+                dropSession()
+                // Der Adapter braucht einen Moment, bis er die nächste Verbindung annimmt (sonst „Broken pipe“)
+                delay(REOPEN_MS)
                 renewals++
                 if (!counting) readKm(bike)
                 silentSince = android.os.SystemClock.elapsedRealtime()
@@ -395,6 +413,8 @@ class ObdDriveService : Service() {
             if (on && !engine) {
                 engine = true
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
+                // Offene Fahrt (Gerät kurz aus und wieder an) zuerst sichern
+                synchronized(tripLock) { if (tripOpen) snapshot() else null }?.let { withContext(NonCancellable) { saveTrip(it) } }
                 resetTrip()
                 startRecorder()
                 if (counting) countStart()
@@ -417,6 +437,9 @@ class ObdDriveService : Service() {
 
     private suspend fun connect(bike: Boolean): ObdSession? =
         session ?: ObdReader.device(this, vehicleId)?.let { ObdSession(Elm327.connect(it), bike, ObdPrefs.method(this, vehicleId)) }?.also { session = it }
+
+    /** Zeit im Tiefschlaf seit dem Hochfahren. */
+    private fun deepSleepMs() = android.os.SystemClock.elapsedRealtime() - android.os.SystemClock.uptimeMillis()
 
     private suspend fun readKm(bike: Boolean) {
         val km = lock.withLock {
@@ -462,6 +485,7 @@ class ObdDriveService : Service() {
     }
 
     private fun onKm(km: Int) = synchronized(tripLock) {
+        if (!tripOpen) return@synchronized
         if (firstKm == null) firstKm = km
         lastKm = km
         lastAt = System.currentTimeMillis()
@@ -493,9 +517,7 @@ class ObdDriveService : Service() {
             }
             val km = lock.withLock {
                 runCatching {
-                    val s = session ?: ObdReader.device(this, vehicleId)?.let {
-                        ObdSession(Elm327.connect(it), bike, ObdPrefs.method(this, vehicleId))
-                    }?.also { session = it }
+                    val s = connect(bike)
                     s?.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) }
                 }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
@@ -708,6 +730,9 @@ class ObdDriveService : Service() {
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
         private const val RETRY_MS = 30_000L
+        private const val REOPEN_MS = 1_500L
+        /** Ab dieser Dauer gilt das Gerät als eingeschlafen (kurze Aussetzer schaden der Verbindung nicht). */
+        private const val SLEPT_MS = 60_000L
         private const val MAX_MS = 8 * 3_600_000L
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
@@ -840,4 +865,8 @@ object TripStore {
     }.getOrNull()
 
     fun clear(ctx: Context) { file(ctx).delete() }
+
+    /** Schon im Fahrtenbuch (auch zusammengeführt oder gelöscht) oder gar keine Fahrt (ohne Beginn gesichert). */
+    fun isKnown(s: Saved, trips: List<Trip>) =
+        s.started <= 0 || trips.any { it.vehicleId == s.vehicleId && s.started >= it.startTime && s.started < it.endTime }
 }
