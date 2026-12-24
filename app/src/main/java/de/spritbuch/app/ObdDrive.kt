@@ -412,13 +412,7 @@ class ObdDriveService : Service() {
                 if (!counting) readKm(bike)
                 silentSince = android.os.SystemClock.elapsedRealtime()
             }
-            // Drehzahl 0 = Motor aus (sofort); fehlt nur die Antwort, erst nach drei Abfragen hintereinander. Ist die
-            // Verbindung zum Adapter abgerissen, läuft die Fahrt weiter, solange sich das Fahrzeug bewegt.
-            val on = when {
-                rpm != null -> rpm > 0
-                !engine -> false
-                else -> missing < MISSING_END || (read.isFailure && recorder?.moving == true)
-            }
+            val on = engineOn(rpm, engine, missing, lost = read.isFailure, moving = recorder?.moving == true)
             if (on && !engine) {
                 engine = true
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
@@ -755,6 +749,16 @@ class ObdDriveService : Service() {
         /** So lange darf die Bluetooth-Verbindung weg sein, ohne dass die Fahrt endet. */
         private const val GRACE_MS = 120_000L
         private const val PAUSE_POLL_MS = 2_000L
+        /**
+         * Läuft der Motor? Drehzahl 0 = aus (sofort); fehlt nur die Antwort, erst nach [MISSING_END] Abfragen hintereinander.
+         * Ist die Verbindung zum Adapter abgerissen ([lost]), läuft die Fahrt weiter, solange sich das Fahrzeug bewegt.
+         */
+        fun engineOn(rpm: Int?, before: Boolean, missing: Int, lost: Boolean, moving: Boolean): Boolean = when {
+            rpm != null -> rpm > 0
+            !before -> false
+            else -> missing < MISSING_END || (lost && moving)
+        }
+
         /** So viele Abfragen ohne Antwort hintereinander gelten als „Motor aus“ (eine einzelne kann verloren gehen). */
         private const val MISSING_END = 3
         /**

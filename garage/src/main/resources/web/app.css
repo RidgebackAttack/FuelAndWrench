@@ -157,7 +157,7 @@ a.page:hover .thumb { outline: 2px solid var(--gold); }
 .speed svg polyline { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .speed svg .cursor { stroke: var(--text); }
 .speed svg circle { fill: var(--text); stroke: var(--panel); stroke-width: 2; }
-.speed-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; padding: 5px 10px; border-radius: 8px; background: var(--panel); color: var(--text); font-size: 11.5px; box-shadow: 0 1px 5px #0003; }
+.speed-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; padding: 5px 10px; border-radius: 8px; background: #fff; color: #1b1b1f; font-size: 11.5px; box-shadow: 0 1px 5px #0003; } /* hell wie die Karte, auch im dunklen Design */
 .speed-legend span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .speed-legend i { width: 14px; height: 5px; border-radius: 3px; }
 a.sel { font-weight: 600; }

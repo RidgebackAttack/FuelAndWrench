@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -20,6 +21,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -257,7 +259,13 @@ class ManualScreenshots {
             waitText(ctx.getString(R.string.trip_drive, "").trim(), true)
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
-
+        step("24f-trip-speed") {
+            go("tripMap/demo-trip-5")
+            val chart = SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(s(R.string.speed_chart)))
+            rule.waitUntil(10_000) { rule.onAllNodes(chart).fetchSemanticsNodes().isNotEmpty() }
+            rule.onNode(chart).performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.3f, height / 2f)) }
+            rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        }
         step("24e-gpx-import", idle = false) {
             Prefs(ctx).tripDayView = false
             // Beispiel-GPX (wie ein Dawarich-Export) an einem Tag ohne andere Fahrten
@@ -340,6 +348,8 @@ class ManualScreenshots {
                             a.lat + (b.lat - a.lat) * f + 0.006 * kotlin.math.sin(f * 9),
                             a.lon + (b.lon - a.lon) * f + 0.004 * kotlin.math.cos(f * 7),
                             start + ((dur - if (i == 5) 6 * 60_000L else 0L) * f).toLong() + stop,
+                            // Ortsdurchfahrten, Landstraße, Halt in der Mitte der zweiten Fahrt
+                            (minOf(1.0, k / 2.0, (m - k) / 2.0, if (i == 5) kotlin.math.abs(k - m / 2) / 2.0 else 1.0) * (68 + 38 * kotlin.math.sin(f * 11 - 1))).toInt(),
                         )
                     })
                 } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })

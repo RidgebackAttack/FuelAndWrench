@@ -219,7 +219,7 @@ fun Application.garage(g: Garage) {
         // ---- Weboberfläche (angemeldet): Seite im Browser, Daten über /api/web ----
         route("/static") {
             // Der Browser fragt jedes Mal nach, bekommt die Datei aber nur, wenn es eine neue Version gibt
-            install(ConditionalHeaders) { version { _, _ -> if (VERSION == "dev") emptyList() else listOf(EntityTagVersion(VERSION)) } }
+            install(ConditionalHeaders) { version { _, _ -> listOf(ASSETS) } }
             staticResources("", "web") {
                 // Nach einem Update sofort die neue Oberfläche; nur fremde Bibliotheken dürfen liegen bleiben
                 cacheControl { url -> listOf(if ("/vendor/" in url.path) CacheControl.MaxAge(7 * 24 * 3600) else CacheControl.NoCache(null)) }
@@ -260,6 +260,9 @@ private val INDEX_HTML: String by lazy { Garage::class.java.getResource("/web/in
 
 /** Version des Servers aus dem Programmpaket (garage/build.gradle.kts). */
 val VERSION: String = Garage::class.java.`package`.implementationVersion ?: "dev"
+
+/** Kennung der ausgelieferten Oberfläche: neu mit jeder Version, bei der Entwicklung mit jedem Start. */
+private val ASSETS = EntityTagVersion(if (VERSION == "dev") "dev-${System.currentTimeMillis()}" else VERSION)
 
 /** Nach erfolgreicher Anmeldung: Sitzung setzen und dorthin, wo der Nutzer hinwollte. */
 private suspend fun ApplicationCall.signedIn(user: User) {

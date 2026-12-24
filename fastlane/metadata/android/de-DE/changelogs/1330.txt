@@ -1,0 +1,5 @@
+• Neu: Geschwindigkeit im Streckenverlauf – farbig auf der Karte und als Verlauf zum Antippen
+• Fahrterkennung: Während eine Fahrt gespeichert wird, geht der Beginn der nächsten nicht mehr verloren
+• Bricht die Verbindung zum Adapter während der Fahrt ab, läuft die Aufzeichnung weiter
+• Abgleich macht nach einem Abbruch dort weiter, wo er stehen blieb
+• Schnellerer Start, flüssigere Listen, weniger Akkuverbrauch

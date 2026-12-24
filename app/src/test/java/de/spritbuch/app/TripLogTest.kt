@@ -310,6 +310,18 @@ class TripStoreTest {
         assertNull(ObdParse.mode01("NO DATA", 0x0C))
     }
 
+    @Test fun engineStateSurvivesLostConnection() {
+        fun on(rpm: Int?, before: Boolean, missing: Int = 0, lost: Boolean = false, moving: Boolean = false) =
+            ObdDriveService.engineOn(rpm, before, missing, lost, moving)
+        assertTrue(on(800, before = false))
+        assertFalse("Drehzahl 0 beendet sofort", on(0, before = true, moving = true))
+        assertTrue("eine Antwort darf fehlen", on(null, before = true, missing = 2))
+        assertFalse("Steuergerät schweigt: Zündung aus", on(null, before = true, missing = 3, moving = true))
+        assertTrue("Adapter weg, Auto fährt", on(null, before = true, missing = 30, lost = true, moving = true))
+        assertFalse("Adapter weg, Auto steht", on(null, before = true, missing = 3, lost = true))
+        assertFalse(on(null, before = false, missing = 3, lost = true, moving = true))
+    }
+
     @Test fun saveLoadClear() {
         val t0 = 1_800_000_000_000L
         val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.01, t0 + 30_000))

@@ -32,6 +32,17 @@ class TripApiTest {
         assertFailsWith<IllegalArgumentException> { mergeWithPrevious(base.copy(trips = listOf(a)), tracks, "a", 9) }
     }
 
+    @Test
+    fun speedStaysWithTheTrack() {
+        tracks.save("t", (0..20).map { GeoPt(54.0 + it * 0.001, 9.0, t0 + it * 5_000L, if (it < 10) 50 else 100) })
+        val p = tracks.load("t")
+        assertEquals(listOf(50, 100), listOf(p.first().kmh, p.last().kmh))
+        val out = de.spritbuch.garage.export.Plain.gpx(listOf(Trip(id = "t", startTime = t0) to p))
+        assertEquals(p.map { it.kmh }, de.spritbuch.app.GpxImport.parse(out).map { it.kmh })
+        tracks.delete("t")
+        assertEquals(emptyList(), tracks.load("t"))
+    }
+
     private fun gpx(points: List<GeoPt>) = Base64.getEncoder().encodeToString(
         ("<?xml version=\"1.0\"?><gpx xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>" +
             points.joinToString("") { """<trkpt lat="${it.lat}" lon="${it.lon}"><time>${Instant.ofEpochMilli(it.t)}</time></trkpt>""" } + "</trkseg></trk></gpx>").toByteArray(),

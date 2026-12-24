@@ -36,21 +36,22 @@ import kotlin.math.abs
 
 /** Farben der Stufen aus [RouteSpeed.limits], langsam (hell) nach schnell (dunkel). */
 val SPEED_COLORS = listOf(0xFF86B6EF, 0xFF5598E7, 0xFF2A78D6, 0xFF1C5CAB, 0xFF0D366B).map { Color(it) }
+private val LEGEND_TEXT = Color(0xFF1B1B1F)
 
-/** Farberklärung auf der Karte. */
+/** Farberklärung auf der Karte; hell wie diese, auch im dunklen Design. */
 @Composable
 fun SpeedLegend(miles: Boolean, modifier: Modifier = Modifier) {
     val limits = RouteSpeed.limits(miles)
     val labels = listOf(str(R.string.speed_upto, limits.first())) + limits.drop(1).map { it.toString() } + str(R.string.speed_over, limits.last())
     Row(
-        modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+        modifier.background(Color.White.copy(alpha = 0.94f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(speedUnit(miles), style = MaterialTheme.typography.labelSmall)
+        Text(speedUnit(miles), style = MaterialTheme.typography.labelSmall, color = LEGEND_TEXT)
         labels.forEachIndexed { i, l ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(12.dp, 5.dp).background(SPEED_COLORS[i], RoundedCornerShape(3.dp)))
-                Text(l, style = MaterialTheme.typography.labelSmall)
+                Text(l, style = MaterialTheme.typography.labelSmall, color = LEGEND_TEXT)
             }
         }
     }

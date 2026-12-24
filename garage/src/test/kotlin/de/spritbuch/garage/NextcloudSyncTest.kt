@@ -154,7 +154,7 @@ class NextcloudSyncTest {
     fun routesOfDeletedTripsAreRemovedOnBothSides() {
         link()
         dav.put(SyncData(trips = listOf(Trip(id = "weg", route = true, deleted = true, updatedAt = System.currentTimeMillis()), Trip(id = "bleibt", route = true, updatedAt = 1))))
-        for (n in listOf("weg.poly", "weg.ptime", "bleibt.poly")) {
+        for (n in listOf("weg.poly", "weg.ptime", "weg.pspeed", "bleibt.poly")) {
             dav.write("routes/$n", byteArrayOf(1))
             store.write(uid, "routes", n, byteArrayOf(1))
         }

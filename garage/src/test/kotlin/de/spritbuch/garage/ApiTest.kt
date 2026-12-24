@@ -25,6 +25,8 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.parameters
@@ -70,6 +72,18 @@ class ApiTest {
         assertTrue("Anmelden" in login.bodyAsText())
         assertEquals("ok", client.get("/health").bodyAsText())
         assertEquals(HttpStatusCode.OK, client.get("/static/app.js").status)
+    }
+
+    @Test
+    fun assetsAreCompressedAndOnlySentWhenNew() = testApplication {
+        application { garage(g) }
+        val gz = client.get("/static/app.js") { header(HttpHeaders.AcceptEncoding, "gzip") }
+        assertEquals("gzip", gz.headers[HttpHeaders.ContentEncoding])
+        val plain = client.get("/static/app.js")
+        assertTrue("async function reload()" in plain.bodyAsText())
+        val again = client.get("/static/app.js") { header(HttpHeaders.IfNoneMatch, plain.headers[HttpHeaders.ETag]!!) }
+        assertEquals(HttpStatusCode.NotModified, again.status)
+        assertEquals(HttpStatusCode.OK, client.get("/static/app.js") { header(HttpHeaders.IfNoneMatch, "\"alt\"") }.status)
     }
 
     @Test

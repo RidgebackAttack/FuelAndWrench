@@ -36,6 +36,16 @@ class DavTest {
 
     private fun json(d: SyncData) = Records.json.encodeToString(SyncData.serializer(), d).toByteArray()
 
+    /** Die App vergleicht Größe und ETag: Hier darf nichts komprimiert werden. */
+    @Test
+    fun davStaysUncompressed() = testApplication {
+        val c = dav()
+        g.records.save(uid, SyncData(refuels = (1..50).map { Refuel(id = "r$it", updatedAt = 1) }))
+        val r = c.get("/dav/spritbuch.json") { basicAuth("martin", key); header(HttpHeaders.AcceptEncoding, "gzip") }
+        assertEquals(null, r.headers[HttpHeaders.ContentEncoding])
+        assertTrue(r.headers[HttpHeaders.ETag]!!.startsWith("\"s"))
+    }
+
     @Test
     fun appLikeRoundTrip() = testApplication {
         val c = dav()
