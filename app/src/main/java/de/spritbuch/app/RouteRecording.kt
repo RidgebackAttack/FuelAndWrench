@@ -8,18 +8,17 @@ import android.location.LocationManager
 import android.os.Looper
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.roundToInt
 
 // Streckendateien auf dem Gerät; Format und Rechnung stehen in [Route] (gemeinsam mit Garage).
 
 fun Route.dir(ctx: Context) = File(ctx.filesDir, DIR).apply { mkdirs() }
-fun Route.file(ctx: Context, tripId: String) = File(dir(ctx), name(tripId))
-fun Route.timeFile(ctx: Context, tripId: String) = File(dir(ctx), timeName(tripId))
+/** Linie, Uhrzeiten und Geschwindigkeiten einer Fahrt; die letzten beiden fehlen bei älteren Fahrten. */
+fun Route.files(ctx: Context, tripId: String) = SyncFiles.routeNames(tripId).map { File(dir(ctx), it) }
 
 fun Route.save(ctx: Context, tripId: String, points: List<GeoPt>) {
-    val pts = simplify(points)
-    file(ctx, tripId).writeText(encode(pts))
-    val tf = timeFile(ctx, tripId)
-    if (pts.isNotEmpty() && pts.all { it.t > 0 }) tf.writeText(encodeTimes(pts.map { it.t })) else tf.delete()
+    val text = pack(simplify(points))
+    files(ctx, tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (f, s) -> if (s != null) f.writeText(s) else f.delete() }
     routeCache.remove(tripId)
 }
 
@@ -28,22 +27,21 @@ private val routeCache = android.util.LruCache<String, List<GeoPt>>(64)
 /** Gespeicherte Strecke; null = keine. */
 fun Route.load(ctx: Context, tripId: String): List<GeoPt>? {
     routeCache.get(tripId)?.let { return it }
-    val f = file(ctx, tripId)
-    if (!f.isFile) return null
-    val pts = runCatching { decode(f.readText()) }.getOrNull()?.takeIf { it.size >= 2 } ?: return null
-    val times = timeFile(ctx, tripId).takeIf { it.isFile }?.let { runCatching { decodeTimes(it.readText()) }.getOrNull() }
-    val out = if (times != null && times.size == pts.size) pts.mapIndexed { i, p -> p.copy(t = times[i]) } else pts
-    return out.also { routeCache.put(tripId, it) }
+    val (line, times, speeds) = files(ctx, tripId).map { f -> f.takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() } }
+    val pts = line?.let { runCatching { unpack(it, times, speeds) }.getOrNull() }?.takeIf { it.size >= 2 } ?: return null
+    return pts.also { routeCache.put(tripId, it) }
 }
 
-/** Zwischenspeicher verwerfen (z. B. nachdem der Abgleich die Zeiten nachgeliefert hat). */
+/** Zwischenspeicher verwerfen (z. B. nachdem der Abgleich Zeiten und Geschwindigkeiten nachgeliefert hat). */
 fun Route.forget(tripId: String) { routeCache.remove(tripId) }
 
 fun Route.delete(ctx: Context, tripId: String) {
-    file(ctx, tripId).delete()
-    timeFile(ctx, tripId).delete()
+    files(ctx, tripId).forEach { it.delete() }
     routeCache.remove(tripId)
 }
+
+/** Ortung als Streckenpunkt; die Geschwindigkeit misst das GPS selbst (genauer als aus dem Abstand der Punkte). */
+fun Location.toPoint(at: Long = time) = GeoPt(latitude, longitude, at, if (hasSpeed()) (speed * 3.6f).roundToInt() else null)
 
 /** Stufen der Streckenaufzeichnung: Punktabstand (m) und Ortungsintervall (s). */
 enum class GpsPreset(val distM: Int, val sec: Int) {
@@ -113,7 +111,7 @@ class RouteRecorder(
     override fun onLocationChanged(l: Location) {
         // Ungenaue Ortungen (z. B. nur Funkzelle) verwerfen
         if (l.hasAccuracy() && l.accuracy > 60f) return
-        val p = GeoPt(l.latitude, l.longitude, l.time)
+        val p = l.toPoint()
         synchronized(points) {
             // Ohne Empfang (Parkhaus) meldet Android zuerst gern eine gespeicherte, alte Position
             val old = TripStart.ageMs(l) > TripStart.FRESH_MS || (before != null && before.t > 0 && !TripStart.reachable(before, p, p.t - before.t))
@@ -153,13 +151,13 @@ class RouteRecorder(
  */
 object RouteThumbs {
     private fun dir(ctx: Context) = File(ctx.cacheDir, "routethumbs").apply { mkdirs() }
-    private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), Route.name(tripId) + "_${px}_c2.png")
+    private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), SyncFiles.routeName(tripId) + "_${px}_c2.png")
 
     fun cached(ctx: Context, tripId: String, px: Int): android.graphics.Bitmap? =
         file(ctx, tripId, px).takeIf { it.isFile }?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path) }.getOrNull() }
 
     fun delete(ctx: Context, tripId: String) {
-        dir(ctx).listFiles()?.filter { it.name.startsWith(Route.name(tripId) + "_") }?.forEach { it.delete() }
+        dir(ctx).listFiles()?.filter { it.name.startsWith(SyncFiles.routeName(tripId) + "_") }?.forEach { it.delete() }
     }
 
     private fun wx(lon: Double, z: Int) = (lon + 180.0) / 360.0 * (256.0 * (1 shl z))

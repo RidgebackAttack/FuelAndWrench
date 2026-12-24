@@ -60,6 +60,12 @@ object SyncFiles {
     fun routeName(tripId: String) = SafeName.part(tripId) + ".poly"
     /** Uhrzeiten der Punkte in eigener Datei – ältere App-Versionen lesen die .poly-Datei unverändert. */
     fun routeTimeName(tripId: String) = SafeName.part(tripId) + ".ptime"
+    /** Geschwindigkeiten der Punkte, ebenso. */
+    fun routeSpeedName(tripId: String) = SafeName.part(tripId) + ".pspeed"
+    /** Alle Dateien einer Strecke. */
+    fun routeNames(tripId: String) = listOf(routeName(tripId), routeTimeName(tripId), routeSpeedName(tripId))
+    /** Bei älteren Fahrten fehlen Uhrzeiten und Geschwindigkeiten zu Recht. */
+    fun routeOptional(name: String) = name.endsWith(".ptime") || name.endsWith(".pspeed")
 
     /** Belege und Dokumente aller nicht gelöschten Einträge der Fahrzeuge, für die [shown] gilt. */
     fun attachments(d: SyncData, shown: (String) -> Boolean = { true }): Set<String> = (
@@ -75,7 +81,7 @@ object SyncFiles {
         return mapOf(
             PHOTOS to vehicles.flatMap { v -> v.images().map { photoName(v.id, it.version) } }.toSet(),
             ATTACHMENTS to attachments(d).filter { SafeName.ok(it) }.toSet(),
-            ROUTES to d.trips.filter { !it.deleted && it.route }.flatMap { listOf(routeName(it.id), routeTimeName(it.id)) }.toSet(),
+            ROUTES to d.trips.filter { !it.deleted && it.route }.flatMap { routeNames(it.id) }.toSet(),
         )
     }
 }

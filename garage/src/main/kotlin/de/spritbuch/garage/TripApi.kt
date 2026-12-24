@@ -40,21 +40,21 @@ data class GpxTrips(val trips: List<GpxTrip>)
 
 /** Streckendateien eines Kontos. */
 class Tracks(private val files: FileStore, private val userId: String) {
-    private fun file(name: String) = files.file(userId, SyncFiles.ROUTES, name)
+    private fun files(tripId: String) = SyncFiles.routeNames(tripId).map { files.file(userId, SyncFiles.ROUTES, it) }
 
     fun load(tripId: String): List<GeoPt> {
-        val pts = file(SyncFiles.routeName(tripId)).takeIf { it.isFile }?.let { runCatching { Track.decode(it.readText().trim()) }.getOrNull() } ?: return emptyList()
-        val times = file(SyncFiles.routeTimeName(tripId)).takeIf { it.isFile }?.let { runCatching { Track.decodeTimes(it.readText().trim()) }.getOrNull() }
-        return if (times?.size == pts.size) pts.mapIndexed { i, p -> p.copy(t = times[i]) } else pts
+        val (line, times, speeds) = files(tripId).map { f -> f.takeIf { it.isFile }?.readText() }
+        return line?.let { runCatching { Track.unpack(it, times, speeds) }.getOrNull() }.orEmpty()
     }
 
     fun save(tripId: String, points: List<GeoPt>) {
-        val pts = Track.simplify(points)
-        files.write(userId, SyncFiles.ROUTES, SyncFiles.routeName(tripId), Track.encode(pts).toByteArray())
-        if (Track.timed(pts)) files.write(userId, SyncFiles.ROUTES, SyncFiles.routeTimeName(tripId), Track.encodeTimes(pts.map { it.t }).toByteArray())
+        val text = Track.pack(Track.simplify(points))
+        SyncFiles.routeNames(tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (name, s) ->
+            if (s != null) files.write(userId, SyncFiles.ROUTES, name, s.toByteArray())
+        }
     }
 
-    fun delete(tripId: String) { file(SyncFiles.routeName(tripId)).delete(); file(SyncFiles.routeTimeName(tripId)).delete() }
+    fun delete(tripId: String) = files(tripId).forEach { it.delete() }
 }
 
 /** Fahrt mit der zeitlich vorigen desselben Fahrzeugs vereinen; Strecken werden aneinandergesetzt. */

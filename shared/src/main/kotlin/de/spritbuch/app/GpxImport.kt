@@ -26,6 +26,7 @@ object GpxImport {
         var lat: Double? = null
         var lon: Double? = null
         var time = 0L
+        var kmh: Int? = null
         var inPoint = false
         val chars = StringBuilder()
         val handler = object : DefaultHandler() {
@@ -33,7 +34,7 @@ object GpxImport {
             override fun startElement(uri: String?, local: String?, q: String, a: Attributes) {
                 chars.setLength(0)
                 if (name(local, q) in POINTS) {
-                    inPoint = true; time = 0L
+                    inPoint = true; time = 0L; kmh = null
                     lat = a.getValue("lat")?.toDoubleOrNull()
                     lon = a.getValue("lon")?.toDoubleOrNull()
                 }
@@ -42,9 +43,11 @@ object GpxImport {
             override fun endElement(uri: String?, local: String?, q: String) {
                 when (name(local, q)) {
                     "time" -> if (inPoint) time = parseTime(chars.toString().trim()) ?: 0L
+                    // m/s: GPX 1.0 direkt am Punkt, sonst als Garmin-Erweiterung
+                    "speed" -> if (inPoint) kmh = chars.toString().trim().toDoubleOrNull()?.takeIf { it in 0.0..150.0 }?.let { (it * 3.6).roundToInt() }
                     in POINTS -> {
                         val la = lat; val lo = lon
-                        if (la != null && lo != null && time > 0) out += GeoPt(la, lo, time)
+                        if (la != null && lo != null && time > 0) out += GeoPt(la, lo, time, kmh)
                         inPoint = false
                     }
                 }
@@ -58,6 +61,12 @@ object GpxImport {
         factory.newSAXParser().parse(InputSource(StringReader(text.removePrefix("\uFEFF"))), handler)
         return out.sortedBy { it.t }
     }
+
+    /** Geschwindigkeit eines Punkts fürs GPX (Garmin-Erweiterung, m/s); leer, wenn nicht gemessen. */
+    fun speedTag(kmh: Int?): String = kmh?.let {
+        "<extensions><gpxtpx:TrackPointExtension><gpxtpx:speed>${String.format(java.util.Locale.ROOT, "%.2f", it / 3.6)}</gpxtpx:speed></gpxtpx:TrackPointExtension></extensions>"
+    }.orEmpty()
+    const val SPEED_NS = "xmlns:gpxtpx=\"http://www.garmin.com/xmlschemas/TrackPointExtension/v2\""
 
     private val POINTS = setOf("trkpt", "rtept")
 

@@ -250,7 +250,7 @@ class NextcloudSync(
         var up = 0
         var down = 0
         val missing = mutableListOf<String>()
-        val deletedTrips = data.trips.filter { it.deleted }.flatMap { listOf(SyncFiles.routeName(it.id), SyncFiles.routeTimeName(it.id)) }.toSet()
+        val deletedTrips = data.trips.filter { it.deleted }.flatMap { SyncFiles.routeNames(it.id) }.toSet()
         for ((dir, names) in needed) {
             val gone = if (dir == SyncFiles.ROUTES) deletedTrips - names else emptySet()
             if (names.isEmpty() && gone.isEmpty()) continue
@@ -269,7 +269,7 @@ class NextcloudSync(
                     if (plain != null) {
                         files.write(userId, dir, n, plain)
                         down++
-                    } else if (!n.endsWith(".ptime")) missing += "$dir/$n" // Uhrzeiten fehlen bei älteren Fahrten zu Recht
+                    } else if (!SyncFiles.routeOptional(n)) missing += "$dir/$n"
                 }
             }
         }

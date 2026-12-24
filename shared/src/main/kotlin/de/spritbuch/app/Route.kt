@@ -5,8 +5,14 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToLong
 
-/** Punkt einer Streckenaufzeichnung (Grad); [t] = Zeitpunkt in ms (0 = unbekannt, ältere Aufzeichnungen). */
-data class GeoPt(val lat: Double, val lon: Double, val t: Long = 0L)
+/**
+ * Punkt einer Streckenaufzeichnung (Grad); [t] = Zeitpunkt in ms (0 = unbekannt, ältere Aufzeichnungen),
+ * [kmh] = dort gemessene Geschwindigkeit (null = nicht gemessen).
+ */
+data class GeoPt(val lat: Double, val lon: Double, val t: Long = 0L, val kmh: Int? = null)
+
+/** Strecke in der gespeicherten Form: Linie sowie – falls aufgezeichnet – Uhrzeiten und Geschwindigkeiten der Punkte. */
+class RouteText(val line: String, val times: String?, val speeds: String?)
 
 /**
  * Streckenverlauf einer Fahrt: wird während der OBD-Fahrt alle ~100 m aufgezeichnet, vereinfacht und als
@@ -16,10 +22,8 @@ object Route {
     const val DIR = SyncFiles.ROUTES
     /** Toleranz der Vereinfachung in Metern (gerade Abschnitte brauchen kaum Punkte). */
     private const val SIMPLIFY_M = 15.0
-
-    fun name(tripId: String) = SyncFiles.routeName(tripId)
-    /** Uhrzeiten der Punkte in eigener Datei – ältere App-Versionen lesen die .poly-Datei unverändert. */
-    fun timeName(tripId: String) = SyncFiles.routeTimeName(tripId)
+    /** Ebenso für die Geschwindigkeit: Beschleunigen und Bremsen auf gerader Straße bleibt erhalten. */
+    private const val SIMPLIFY_KMH = 5.0
 
     /** Hat die Strecke echte Uhrzeiten (ab Version 1.26)? */
     fun timed(points: List<GeoPt>) = points.isNotEmpty() && points.all { it.t > 0 }
@@ -69,66 +73,76 @@ object Route {
         return out
     }
 
-    // Uhrzeiten: Sekunden, als Differenzen im selben Zeichenformat wie die Polyline
-    fun encodeTimes(times: List<Long>): String {
-        val sb = StringBuilder()
-        var prev = 0L
-        for (ms in times) {
-            val s = ms / 1000
-            val v = s - prev
-            prev = s
-            var x = if (v < 0) (v shl 1).inv() else v shl 1
-            while (x >= 0x20) { sb.append(((0x20 or (x and 0x1f).toInt()) + 63).toChar()); x = x shr 5 }
-            sb.append((x + 63).toInt().toChar())
-        }
-        return sb.toString()
+    // --- Speicherform: Zahlenfolgen als Differenzen im Zeichenformat der Google-Polyline ---
+
+    fun pack(points: List<GeoPt>) = RouteText(
+        encode(points),
+        if (timed(points)) encodeTimes(points.map { it.t }) else null,
+        if (points.any { it.kmh != null }) encodeSpeeds(points.map { it.kmh }) else null,
+    )
+
+    /** Gegenstück zu [pack]; Uhrzeiten und Geschwindigkeiten, die nicht zur Linie passen, bleiben weg. */
+    fun unpack(line: String, times: String?, speeds: String?): List<GeoPt> {
+        val pts = decode(line.trim())
+        fun <T> fitting(s: String?, read: (String) -> List<T>) = s?.let { runCatching { read(it.trim()) }.getOrNull() }?.takeIf { it.size == pts.size }
+        val t = fitting(times, ::decodeTimes)
+        val v = fitting(speeds, ::decodeSpeeds)
+        return if (t == null && v == null) pts else pts.mapIndexed { i, p -> p.copy(t = t?.get(i) ?: 0L, kmh = v?.get(i)) }
     }
 
-    fun decodeTimes(s: String): List<Long> {
-        val out = ArrayList<Long>()
-        var i = 0
-        var acc = 0L
-        while (i < s.length) {
-            var shift = 0
-            var result = 0L
-            while (true) {
-                val b = s[i++].code - 63
-                result = result or ((b and 0x1f).toLong() shl shift)
-                shift += 5
-                if (b < 0x20) break
-            }
-            acc += if (result and 1L != 0L) (result shr 1).inv() else result shr 1
-            out += acc * 1000
-        }
-        return out
-    }
+    /** Uhrzeiten (ms), auf Sekunden genau. */
+    fun encodeTimes(times: List<Long>) = differences(times.map { it / 1000 })
+    fun decodeTimes(s: String) = sums(s).map { it * 1000 }
 
-    // --- Google-Polyline (5 Nachkommastellen ≈ 1 m) ---
+    /** Geschwindigkeiten, um 1 erhöht; 0 = nicht gemessen. */
+    fun encodeSpeeds(kmh: List<Int?>) = differences(kmh.map { it?.plus(1L) ?: 0L })
+    fun decodeSpeeds(s: String): List<Int?> = sums(s).map { v -> (v - 1).toInt().takeIf { it >= 0 } }
 
+    /** Google-Polyline (5 Nachkommastellen ≈ 1 m). */
     fun encode(points: List<GeoPt>): String {
         val sb = StringBuilder()
         var pLat = 0L
         var pLon = 0L
-        fun put(v: Long) {
-            var x = if (v < 0) (v shl 1).inv() else v shl 1
-            while (x >= 0x20) { sb.append(((0x20 or (x and 0x1f).toInt()) + 63).toChar()); x = x shr 5 }
-            sb.append((x + 63).toInt().toChar())
-        }
         for (p in points) {
             val lat = (p.lat * 1e5).roundToLong()
             val lon = (p.lon * 1e5).roundToLong()
-            put(lat - pLat); put(lon - pLon)
+            sb.number(lat - pLat); sb.number(lon - pLon)
             pLat = lat; pLon = lon
         }
         return sb.toString()
     }
 
     fun decode(s: String): List<GeoPt> {
-        val out = ArrayList<GeoPt>()
-        var i = 0
         var lat = 0L
         var lon = 0L
-        fun next(): Long {
+        return numbers(s).chunked(2).map { (a, b) ->
+            lat += a; lon += b
+            GeoPt(lat / 1e5, lon / 1e5)
+        }
+    }
+
+    private fun differences(values: List<Long>): String {
+        val sb = StringBuilder()
+        var prev = 0L
+        for (v in values) { sb.number(v - prev); prev = v }
+        return sb.toString()
+    }
+
+    private fun sums(s: String): List<Long> {
+        var acc = 0L
+        return numbers(s).map { d -> acc += d; acc }
+    }
+
+    private fun StringBuilder.number(v: Long) {
+        var x = if (v < 0) (v shl 1).inv() else v shl 1
+        while (x >= 0x20) { append(((0x20 or (x and 0x1f).toInt()) + 63).toChar()); x = x shr 5 }
+        append((x + 63).toInt().toChar())
+    }
+
+    private fun numbers(s: String): List<Long> {
+        val out = ArrayList<Long>()
+        var i = 0
+        while (i < s.length) {
             var shift = 0
             var result = 0L
             while (true) {
@@ -137,16 +151,12 @@ object Route {
                 shift += 5
                 if (b < 0x20) break
             }
-            return if (result and 1L != 0L) (result shr 1).inv() else result shr 1
-        }
-        while (i < s.length) {
-            lat += next(); lon += next()
-            out += GeoPt(lat / 1e5, lon / 1e5)
+            out += if (result and 1L != 0L) (result shr 1).inv() else result shr 1
         }
         return out
     }
 
-    // --- Vereinfachung (Douglas-Peucker in einer lokalen Ebene, Meter) ---
+    // --- Vereinfachung (Douglas-Peucker in einer lokalen Ebene, Meter; dazu die Geschwindigkeit) ---
 
     fun simplify(points: List<GeoPt>, tol: Double = SIMPLIFY_M): List<GeoPt> {
         if (points.size <= 2) return points
@@ -155,6 +165,9 @@ object Route {
         val my = 110_540.0
         fun x(p: GeoPt) = p.lon * mx
         fun y(p: GeoPt) = p.lat * my
+        // Weg bis zum Punkt: daran wird abgelesen, welche Geschwindigkeit die Vereinfachung dort ergäbe
+        val way = DoubleArray(points.size)
+        for (i in 1 until points.size) way[i] = way[i - 1] + kotlin.math.hypot(x(points[i]) - x(points[i - 1]), y(points[i]) - y(points[i - 1]))
         val keep = BooleanArray(points.size)
         keep[0] = true; keep[points.lastIndex] = true
         val stack = ArrayDeque<Pair<Int, Int>>().apply { add(0 to points.lastIndex) }
@@ -164,14 +177,24 @@ object Route {
             val ax = x(points[a]); val ay = y(points[a]); val bx = x(points[b]); val by = y(points[b])
             val dx = bx - ax; val dy = by - ay
             val len = kotlin.math.sqrt(dx * dx + dy * dy)
+            val va = points[a].kmh; val vb = points[b].kmh
+            val part = way[b] - way[a]
             var best = -1.0
             var idx = -1
             for (k in a + 1 until b) {
                 val px = x(points[k]); val py = y(points[k])
                 val d = if (len < 1e-6) kotlin.math.hypot(px - ax, py - ay) else abs(dy * px - dx * py + bx * ay - by * ax) / len
-                if (d > best) { best = d; idx = k }
+                val v = points[k].kmh
+                val dv = when {
+                    v == null || va == null || vb == null -> 0.0
+                    part < 1e-6 -> abs(v - va).toDouble()
+                    else -> abs(v - (va + (vb - va) * (way[k] - way[a]) / part))
+                }
+                // Abweichung in Vielfachen der Toleranz – die größere von Lage und Geschwindigkeit zählt
+                val off = maxOf(d / tol, dv / SIMPLIFY_KMH)
+                if (off > best) { best = off; idx = k }
             }
-            if (best > tol) { keep[idx] = true; stack.add(a to idx); stack.add(idx to b) }
+            if (best > 1) { keep[idx] = true; stack.add(a to idx); stack.add(idx to b) }
         }
         return points.filterIndexed { i, _ -> keep[i] }
     }

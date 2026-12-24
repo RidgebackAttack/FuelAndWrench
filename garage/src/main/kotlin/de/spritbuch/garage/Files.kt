@@ -71,7 +71,7 @@ class FileStore(dataDir: File) {
             "png" -> "image/png"
             "webp" -> "image/webp"
             "pdf" -> "application/pdf"
-            "poly", "ptime" -> "text/plain"
+            "poly", "ptime", "pspeed" -> "text/plain"
             else -> "application/octet-stream"
         }
     }

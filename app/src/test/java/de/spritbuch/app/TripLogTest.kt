@@ -190,15 +190,54 @@ class RouteTimesTest {
     @Test fun saveLoadWithTimes() {
         val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.02, t0 + 60_000), GeoPt(54.03, 9.0, t0 + 120_000))
         Route.save(ctx, "timed", pts)
-        assertTrue(Route.timeFile(ctx, "timed").isFile)
+        assertEquals("Linie und Uhrzeiten, keine Geschwindigkeit", listOf(true, true, false), Route.files(ctx, "timed").map { it.isFile })
         assertEquals(pts, Route.load(ctx, "timed"))
         Route.delete(ctx, "timed")
-        assertFalse(Route.timeFile(ctx, "timed").exists())
+        assertTrue(Route.files(ctx, "timed").none { it.exists() })
+    }
+
+    /** Gerade Straße: 50 km/h, dann 100 km/h, dann Halt. */
+    private fun straight(): List<GeoPt> = (0..60).map { i ->
+        GeoPt(54.0 + i * 0.001, 9.0, t0 + i * 5_000L, when { i < 20 -> 50; i < 50 -> 100; else -> 100 - (i - 50) * 10 })
+    }
+
+    @Test fun speedSurvivesSavingAndSimplifying() {
+        val pts = straight()
+        Route.save(ctx, "tempo", pts)
+        val r = Route.load(ctx, "tempo")!!
+        assertTrue("gleichmäßige Fahrt braucht kaum Punkte: ${r.size}", r.size in 4..12)
+        assertEquals(100, r.maxOf { it.kmh!! })
+        assertEquals(0, r.last().kmh)
+        // An jedem ursprünglichen Punkt stimmt die abgelesene Geschwindigkeit auf 5 km/h
+        for (p in pts) {
+            val (a, b) = r.zipWithNext().first { (a, b) -> p.t in a.t..b.t }
+            val v = a.kmh!! + (b.kmh!! - a.kmh!!) * (p.t - a.t).toDouble() / (b.t - a.t)
+            assertEquals(p.kmh!!.toDouble(), v, 6.0)
+        }
+        Route.delete(ctx, "tempo")
+        assertTrue(Route.files(ctx, "tempo").none { it.exists() })
+    }
+
+    @Test fun missingSpeedStaysUnknown() {
+        val v = listOf(0, null, 87, 130, null)
+        assertEquals(v, Route.decodeSpeeds(Route.encodeSpeeds(v)))
+        // Datei passt nicht zur Linie: Strecke bleibt lesbar
+        val pts = listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.02))
+        assertEquals(pts, Route.unpack(Route.encode(pts), null, Route.encodeSpeeds(v)))
+    }
+
+    @Test fun speedInRunningTripAndGpx() {
+        val pts = straight()
+        TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 107, t0 + 300_000, pts, ""))
+        assertEquals(pts, TripStore.load(ctx)!!.track)
+        TripStore.clear(ctx)
+        val t = Trip(id = "g", vehicleId = "v", startTime = t0, endTime = t0 + 300_000, startKm = 100, endKm = 107)
+        assertEquals(pts.map { it.kmh }, GpxImport.parse(Gpx.build(null, TripGroup(listOf(t), mapOf("g" to pts)))).map { it.kmh })
     }
 
     @Test fun oldRoutesWithoutTimesStillLoad() {
         Route.save(ctx, "old", listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.02)))
-        assertFalse(Route.timeFile(ctx, "old").exists())
+        assertEquals(listOf(true, false, false), Route.files(ctx, "old").map { it.isFile })
         val pts = Route.load(ctx, "old")!!
         assertFalse(Route.timed(pts))
         // Zeiten gleichmäßig verteilt

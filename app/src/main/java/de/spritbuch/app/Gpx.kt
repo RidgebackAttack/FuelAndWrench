@@ -63,7 +63,7 @@ object Gpx {
         val fmt = iso()
         val sb = StringBuilder()
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        sb.append("<gpx version=\"1.1\" creator=\"Fuel &amp; Wrench\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        sb.append("<gpx version=\"1.1\" creator=\"Fuel &amp; Wrench\" xmlns=\"http://www.topografix.com/GPX/1/1\" ").append(GpxImport.SPEED_NS).append(">\n")
         sb.append("  <metadata><name>").append(esc(v?.name ?: "Fuel & Wrench")).append("</name><time>")
             .append(fmt.format(java.util.Date(g.start))).append("</time></metadata>\n")
         for (p in g.pins()) {
@@ -83,6 +83,7 @@ object Gpx {
             for (p in pts) {
                 sb.append("    <trkpt lat=\"").append(c(p.lat)).append("\" lon=\"").append(c(p.lon)).append("\">")
                 if (p.t > 0) sb.append("<time>").append(fmt.format(java.util.Date(p.t))).append("</time>")
+                sb.append(GpxImport.speedTag(p.kmh))
                 sb.append("</trkpt>\n")
             }
             sb.append("  </trkseg></trk>\n")

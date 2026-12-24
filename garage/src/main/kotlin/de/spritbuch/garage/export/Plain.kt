@@ -1,5 +1,7 @@
 package de.spritbuch.garage.export
 
+import de.spritbuch.app.GeoPt
+import de.spritbuch.app.GpxImport
 import de.spritbuch.app.Trip
 import java.time.Instant
 
@@ -26,48 +28,15 @@ object Plain {
         }
     }
 
-    /** Aufgezeichneter Punkt; [t] fehlt bei Strecken aus älteren App-Versionen. */
-    class Point(val lat: Double, val lon: Double, val t: Long?)
-
     /** Eine Datei mit einer Spur je Fahrt. */
-    fun gpx(trips: List<Pair<Trip, List<Point>>>): String = buildString {
-        append("""<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fuel &amp; Wrench Garage" xmlns="http://www.topografix.com/GPX/1/1">""")
+    fun gpx(trips: List<Pair<Trip, List<GeoPt>>>): String = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Fuel &amp; Wrench Garage" xmlns="http://www.topografix.com/GPX/1/1" ${GpxImport.SPEED_NS}>""")
         trips.forEach { (t, points) ->
             val name = listOf(t.startPlace, t.endPlace).filter { it.isNotBlank() }.joinToString(" → ").ifEmpty { "Fahrt" }
             append("<trk><name>${xml(name)}</name><desc>${Instant.ofEpochMilli(t.startTime)}</desc><trkseg>")
-            points.forEach { p -> append("""<trkpt lat="${p.lat}" lon="${p.lon}">${p.t?.let { "<time>${Instant.ofEpochMilli(it)}</time>" }.orEmpty()}</trkpt>""") }
+            points.forEach { p -> append("""<trkpt lat="${p.lat}" lon="${p.lon}">${if (p.t > 0) "<time>${Instant.ofEpochMilli(p.t)}</time>" else ""}${GpxImport.speedTag(p.kmh)}</trkpt>""") }
             append("</trkseg></trk>")
         }
         append("</gpx>")
-    }
-
-    /** Streckendateien der App: Google-Polyline und, wenn vorhanden, die Uhrzeiten dazu. */
-    fun route(polyline: String, times: String?): List<Point> {
-        val steps = differences(polyline.trim())
-        val at = times?.let { t -> differences(t.trim()).runningReduce(Long::plus).map { it * 1000 } }?.takeIf { it.size == steps.size / 2 }
-        var lat = 0L
-        var lon = 0L
-        return List(steps.size / 2) { i ->
-            lat += steps[2 * i]
-            lon += steps[2 * i + 1]
-            Point(lat / 1e5, lon / 1e5, at?.get(i))
-        }
-    }
-
-    private fun differences(s: String): List<Long> {
-        val out = mutableListOf<Long>()
-        var value = 0L
-        var shift = 0
-        for (c in s) {
-            val b = c.code - 63
-            value = value or ((b and 0x1f).toLong() shl shift)
-            shift += 5
-            if (b < 0x20) {
-                out += if (value and 1L != 0L) (value shr 1).inv() else value shr 1
-                value = 0
-                shift = 0
-            }
-        }
-        return out
     }
 }

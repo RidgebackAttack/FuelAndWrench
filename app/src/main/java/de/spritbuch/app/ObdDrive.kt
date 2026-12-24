@@ -191,7 +191,7 @@ class ObdDriveService : Service() {
                         recorder?.let { r ->
                             track += r.stop()
                             fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let {
-                                track += GeoPt(it.latitude, it.longitude, System.currentTimeMillis())
+                                track += it.toPoint(System.currentTimeMillis())
                                 Dawarich.onFix(ctx, it, System.currentTimeMillis())
                             }
                         }
@@ -310,7 +310,7 @@ class ObdDriveService : Service() {
         startAt = null
         startPlace = if (TripLog.placesOn(this)) scope.async {
             val fix = locate() ?: return@async ""
-            startAt = GeoPt(fix.latitude, fix.longitude, System.currentTimeMillis())
+            startAt = fix.toPoint(System.currentTimeMillis())
             TripLog.place(this@ObdDriveService, fix)
         } else null
     }
@@ -469,7 +469,7 @@ class ObdDriveService : Service() {
             recorder?.let { r ->
                 track += r.stop()
                 fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let {
-                    track += GeoPt(it.latitude, it.longitude, System.currentTimeMillis())
+                    track += it.toPoint(System.currentTimeMillis())
                     Dawarich.onFix(ctx, it, System.currentTimeMillis())
                 }
             }
@@ -841,12 +841,11 @@ object TripStore {
 
     fun save(ctx: Context, s: Saved) {
         runCatching {
-            val timed = Route.timed(s.track)
+            val route = Route.pack(s.track)
             val o = org.json.JSONObject()
                 .put("v", s.vehicleId).put("start", s.started).put("a", s.firstKm).put("b", s.lastKm).put("at", s.lastAt)
                 .put("from", s.startPlace)
-                .put("poly", Route.encode(s.track))
-                .put("times", if (timed) Route.encodeTimes(s.track.map { it.t }) else "")
+                .put("poly", route.line).put("times", route.times).put("speeds", route.speeds)
             val f = file(ctx)
             val tmp = java.io.File(f.parentFile, f.name + ".tmp")
             tmp.writeText(o.toString())
@@ -858,9 +857,7 @@ object TripStore {
         val f = file(ctx)
         if (!f.isFile) return null
         val o = org.json.JSONObject(f.readText())
-        val pts = Route.decode(o.optString("poly"))
-        val times = o.optString("times").takeIf { it.isNotEmpty() }?.let { Route.decodeTimes(it) }
-        val track = if (times != null && times.size == pts.size) pts.mapIndexed { i, p -> p.copy(t = times[i]) } else pts
+        val track = Route.unpack(o.optString("poly"), o.optString("times"), o.optString("speeds"))
         Saved(o.getString("v"), o.getLong("start"), o.getInt("a"), o.getInt("b"), o.getLong("at"), track, o.optString("from"))
     }.getOrNull()
 

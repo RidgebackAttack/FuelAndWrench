@@ -466,8 +466,8 @@ object SyncManager {
         val uploaded = prefs.uploadedRoutes.toMutableSet()
         for (t in trips) {
             if (!t.route || !prefs.shows(t.vehicleId)) continue
-            // Strecke (.poly) und – ab 1.26 – die Uhrzeiten der Punkte (.ptime, fehlt bei älteren Fahrten)
-            val parts = listOf(Route.name(t.id) to Route.file(ctx, t.id), Route.timeName(t.id) to Route.timeFile(ctx, t.id))
+            // Linie, Uhrzeiten (ab 1.26) und Geschwindigkeiten (ab 1.33)
+            val parts = Route.files(ctx, t.id).map { it.name to it }
             if (t.deleted) {
                 parts.forEach { (name, _) -> if (name in uploaded) { dav.delete(Route.DIR + "/" + name); uploaded -= name } }
                 Route.delete(ctx, t.id)
@@ -475,7 +475,7 @@ object SyncManager {
             }
             for ((name, file) in parts) {
                 val remote = Route.DIR + "/" + name
-                val times = name.endsWith(".ptime")
+                val optional = SyncFiles.routeOptional(name)
                 if (file.exists()) {
                     if (name in uploaded && !reupload) continue
                     if (reupload || dav.head(remote) == 404) {
@@ -485,7 +485,7 @@ object SyncManager {
                     }
                     uploaded += name
                 } else {
-                    if (times && name in uploaded) continue
+                    if (optional && name in uploaded) continue
                     val got = dav.get(remote)
                     val body = got.body
                     if (got.code in 200..299 && body != null) {
@@ -499,8 +499,8 @@ object SyncManager {
                         Route.forget(t.id)
                         uploaded += name
                         nDown++
-                    } else if (times && got.code == 404 && System.currentTimeMillis() - t.updatedAt > 3_600_000L) {
-                        // Ältere Fahrt ohne Uhrzeiten: nicht bei jedem Abgleich erneut nachfragen
+                    } else if (optional && got.code == 404 && System.currentTimeMillis() - t.updatedAt > 3_600_000L) {
+                        // Ältere Fahrt ohne diese Angaben: nicht bei jedem Abgleich erneut nachfragen
                         uploaded += name
                     }
                 }

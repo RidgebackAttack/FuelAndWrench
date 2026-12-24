@@ -1,5 +1,6 @@
 package de.spritbuch.garage.export
 
+import de.spritbuch.app.Route
 import de.spritbuch.app.SafeName
 import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.Vehicle
@@ -72,9 +73,8 @@ class Exporter(private val reports: Reports, private val zone: ZoneId, private v
 
     private fun routes(v: Vehicle): ExportFile {
         val trips = reports.trips(v).mapNotNull { t ->
-            val poly = file(SyncFiles.ROUTES, SyncFiles.routeName(t.id)).takeIf { it.isFile } ?: return@mapNotNull null
-            val times = file(SyncFiles.ROUTES, SyncFiles.routeTimeName(t.id)).takeIf { it.isFile }
-            (t to Plain.route(poly.readText(), times?.readText())).takeIf { it.second.size > 1 }
+            val (line, times, speeds) = SyncFiles.routeNames(t.id).map { n -> file(SyncFiles.ROUTES, n).takeIf { it.isFile }?.readText() }
+            line?.let { t to Route.unpack(it, times, speeds) }?.takeIf { it.second.size > 1 }
         }
         require(trips.isNotEmpty()) { "Im gewählten Zeitraum gibt es keine aufgezeichneten Strecken." }
         return ExportFile(fileName(v.name, "Strecken", "gpx"), Format.GPX.mime, Plain.gpx(trips).toByteArray())
