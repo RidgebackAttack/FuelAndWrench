@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory
 data class UserView(
     val id: String, val name: String, val admin: Boolean, val self: Boolean, val oidc: Boolean, val local: Boolean,
     val email: String?, val createdAt: Long, val vehicles: Int, val devices: List<DeviceView>,
+    /** Version des Profilbilds; null = keines. */
+    val photo: Long?,
 )
 
 /** [oidc]/[local]: Welche Anmeldungen dieser Server überhaupt anbietet. */
@@ -64,6 +66,10 @@ fun Route.userApi(g: Garage) = route("/users") {
             UserSaved(sent, credentials?.view())
         })
         log.info("Benutzer ${f.name.trim()} angelegt von ${me.name}")
+    }
+    get("/{id}/photo") {
+        call.admin(g) ?: return@get
+        call.respondAvatar(g, withContext(Dispatchers.IO) { call.target(g).id })
     }
     post("/{id}") {
         val me = call.admin(g) ?: return@post
@@ -137,7 +143,7 @@ private fun ApplicationCall.target(g: Garage): User = requireNotNull(g.users.byI
 
 private fun User.view(g: Garage, me: User) = UserView(
     id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, email, createdAt,
-    g.records.all(id).vehicles.count { !it.deleted }, g.users.devices(id).map { it.view() },
+    g.records.all(id).vehicles.count { !it.deleted }, g.users.devices(id).map { it.view() }, g.files.avatarVersion(id),
 )
 
 private fun LocalCredentials.view(): CredentialsView = Qr.of(Totp.uri(user.name, totpSecret)).let { CredentialsView(user.name, password, totpSecret, it.path, it.size) }

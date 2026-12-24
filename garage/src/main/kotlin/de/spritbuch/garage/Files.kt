@@ -26,6 +26,14 @@ class FileStore(dataDir: File) {
     /** Vorschaubild zu einem Beleg; der Ordner gehört nicht zu [DIRS] und geht deshalb an kein Gerät. */
     fun preview(userId: String, name: String): File = File(File(file(userId, "attachments", name).parentFile.parentFile, "previews"), "$name.jpg")
 
+    /** Profilbild des Kontos; liegt außerhalb von [DIRS] und geht deshalb an kein Gerät. */
+    private fun avatar(userId: String) = File(file(userId, "photos", "x").parentFile.parentFile, "profile.jpg")
+    fun avatarFile(userId: String): File? = avatar(userId).takeIf { it.isFile }
+    /** Zeitpunkt der letzten Änderung (macht die Adresse des Bildes eindeutig); null = kein Bild. */
+    fun avatarVersion(userId: String): Long? = avatarFile(userId)?.lastModified()
+    fun writeAvatar(userId: String, data: ByteArray) = write(avatar(userId), data)
+    fun deleteAvatar(userId: String) { avatar(userId).delete() }
+
     fun writePreview(userId: String, name: String, data: ByteArray) {
         val f = preview(userId, name)
         write(f, data)

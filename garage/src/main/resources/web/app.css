@@ -263,7 +263,11 @@ p.warn, td.warn { color: var(--warn); } td.err { color: var(--danger); }
 .users { display: grid; gap: 10px; }
 .user { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0; border: none; text-align: left; cursor: pointer; }
 .user:hover { box-shadow: inset 0 0 0 1px var(--gold); }
-.avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--mark); color: var(--mark-text); font-size: 18px; font-weight: 650; }
+.avatar { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--mark); color: var(--mark-text); font-size: 18px; font-weight: 650; overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.who a { display: flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; } .who .avatar { width: 28px; height: 28px; font-size: 13px; }
+.account .me { display: flex; align-items: center; gap: 14px; } .account .avatar { width: 64px; height: 64px; font-size: 26px; } .account input[type=file] { display: none; }
+.crop.round { width: 240px; margin: 0 auto; } .round .frame { aspect-ratio: 1; border-radius: 50%; }
 .facts { margin-left: auto; text-align: right; font-size: 14px; }
 .creds { display: flex; flex-wrap: wrap; gap: 18px; } .creds svg { width: 190px; border-radius: 10px; flex: none; } .creds > div { flex: 1; min-width: 220px; } .creds code { font-size: 15px; }
 @media (max-width: 560px) { .facts { display: none; } .tread-in { grid-template-columns: 1fr; } }

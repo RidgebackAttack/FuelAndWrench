@@ -1,6 +1,11 @@
 package de.spritbuch.garage
 
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receive
+import io.ktor.server.response.header
+import io.ktor.server.response.respondFile
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
@@ -22,7 +27,16 @@ data class PasswordForm(val old: String, val new: String)
 @Serializable
 data class MailView(val config: MailConfig?)
 
-/** Eigenes Konto (Mailadresse, Passwort) und, für Verwalter, der Mailversand. */
+private const val MAX_AVATAR = 1_000_000
+
+/** Profilbild ausliefern; die Adresse enthält die Version, deshalb darf der Browser es behalten. */
+suspend fun ApplicationCall.respondAvatar(g: Garage, userId: String) {
+    val f = withContext(Dispatchers.IO) { g.files.avatarFile(userId) } ?: return respond(HttpStatusCode.NotFound)
+    response.header(HttpHeaders.CacheControl, "private, max-age=86400")
+    respondFile(f)
+}
+
+/** Eigenes Konto (Mailadresse, Profilbild, Passwort) und, für Verwalter, der Mailversand. */
 fun Route.accountApi(g: Garage) {
     post("/account/email") {
         val u = call.webUser(g)
@@ -32,6 +46,22 @@ fun Route.accountApi(g: Garage) {
             g.letters.notice(u.email, u, if (email == null) "Ihre Mailadresse wurde aus dem Konto entfernt." else "Für Ihr Konto ist jetzt eine andere Mailadresse eingetragen. An diese hier schickt Garage nichts mehr.")
         }
         call.respond(Message(true, if (email == null) "Mailadresse entfernt." else "Mailadresse gespeichert."))
+    }
+    // Profilbild: Den Ausschnitt schneidet der Browser zu, gespeichert wird nur das kleine Bild
+    get("/account/photo") { call.respondAvatar(g, call.webUser(g).id) }
+    post("/account/photo") {
+        val u = call.webUser(g)
+        withContext(Dispatchers.IO) {
+            val data = call.upload()
+            require(data.size <= MAX_AVATAR && fileType(data) == "jpg") { "Bitte ein Foto wählen." }
+            g.files.writeAvatar(u.id, data)
+        }
+        call.respond(Message(true, "Profilbild gespeichert."))
+    }
+    delete("/account/photo") {
+        val u = call.webUser(g)
+        withContext(Dispatchers.IO) { g.files.deleteAvatar(u.id) }
+        call.respond(Message(true, "Profilbild entfernt."))
     }
     post("/account/password") {
         val u = call.webUser(g)

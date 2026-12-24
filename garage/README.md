@@ -146,6 +146,7 @@ auch alle Daten und Dateien des Kontos. Sich selbst kann ein Verwalter weder lö
 Verwalter richten ihn unter „Einstellungen → Mailversand“ ein (SMTP mit STARTTLS oder SSL/TLS) und prüfen ihn mit einer Testmail.
 Die Zugangsdaten liegen in der Datenbank. Garage verschickt damit:
 
+- **Profilbild:** in den Einstellungen unter „Konto“. Es bleibt in Garage und ist nur für den Benutzer selbst und die Verwalter sichtbar.
 - **Passwort vergessen:** Link auf der Anmeldeseite, eine Stunde und einmal gültig. Der Code aus der Authenticator-App bleibt Pflicht;
   wer nur das Postfach hat, kommt nicht hinein. Konten ohne eigenes Passwort werden auf den OIDC-Anbieter verwiesen.
 - **Einladungen:** Neue Benutzer legen Passwort und Code selbst fest (drei Tage gültig). Hilft auch, wenn die Authenticator-App verloren ist.

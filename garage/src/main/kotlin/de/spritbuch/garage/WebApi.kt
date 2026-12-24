@@ -115,6 +115,8 @@ data class WebState(
     val email: String?,
     /** Eigenes Passwort in Garage vorhanden. */
     val ownPassword: Boolean,
+    /** Version des Profilbilds; null = keines. */
+    val photo: Long?,
     val data: SyncData,
     val summaries: Map<String, VehicleSummary>,
     val devices: List<DeviceView>,
@@ -459,6 +461,7 @@ fun state(g: Garage, u: User): WebState {
         admin = u.admin,
         email = u.email,
         ownPassword = u.hasLocalLogin,
+        photo = g.files.avatarVersion(u.id),
         data = data,
         summaries = summaries,
         devices = g.users.devices(u.id).map { it.view() },

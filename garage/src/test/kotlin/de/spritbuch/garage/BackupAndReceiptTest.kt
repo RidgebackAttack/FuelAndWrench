@@ -5,6 +5,7 @@ import de.spritbuch.app.ServiceEntry
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.Vehicle
 import io.ktor.client.HttpClient
+import io.ktor.client.request.delete
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -92,6 +93,23 @@ class BackupAndReceiptTest {
         assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
         val x = Records.json.decodeFromString(ReceiptView.serializer(), r.bodyAsText())
         assertEquals(listOf(40.0, 65.16, "Diesel", "Shell", "EUR", "$year-01-05"), listOf(x.amount, x.total, x.fuelType, x.station, x.currency, x.date))
+    }
+
+    @Test
+    fun profilePhotoIsPrivate() = testApplication {
+        application { garage(g) }
+        val (rita, web) = browser("rita")
+        val (_, other) = browser("tom")
+        assertEquals(HttpStatusCode.NotFound, web.get("/api/web/account/photo").status)
+        assertEquals(HttpStatusCode.BadRequest, web.send("account/photo", "%PDF-1.4".toByteArray()).status)
+        val image = photo(listOf("Rita"))
+        assertEquals(HttpStatusCode.OK, web.send("account/photo", image).status)
+        assertTrue(image.contentEquals(web.get("/api/web/account/photo").readRawBytes()))
+        assertNotNull(state(g, rita).photo)
+        assertEquals(HttpStatusCode.NotFound, other.get("/api/web/account/photo").status)
+        assertEquals(HttpStatusCode.Forbidden, other.get("/api/web/users/${rita.id}/photo").status)
+        assertEquals(HttpStatusCode.OK, web.delete("/api/web/account/photo").status)
+        assertNull(state(g, rita).photo)
     }
 
     /** Digitaler Bon als PDF: Text wird direkt gelesen, ohne Texterkennung. */

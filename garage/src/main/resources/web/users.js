@@ -8,7 +8,7 @@ function viewUsers() {
   const card = u => {
     const seen = Math.max(0, ...u.devices.map(d => d.lastSeen));
     const how = [u.oidc && 'über Authelia', u.local && 'eigenes Passwort mit Code'].filter(Boolean).join(' · ') || (accounts.oidc ? 'wartet auf die erste Anmeldung über Authelia' : 'noch keine Anmeldung möglich');
-    return `<button type="button" class="card user" data-user="${esc(u.id)}"><span class="avatar">${esc(u.name[0].toUpperCase())}</span>
+    return `<button type="button" class="card user" data-user="${esc(u.id)}">${avatar(u.name, u.photo && `/api/web/users/${encodeURIComponent(u.id)}/photo?v=${u.photo}`)}
       <span class="who-is"><b>${esc(u.name)}</b> ${u.admin ? '<span class="pill on">Verwalter</span>' : ''} ${u.self ? '<span class="pill">Sie</span>' : ''}<br><span class="muted">${u.email ? esc(u.email) + '<br>' : ''}Anmeldung: ${how}</span></span>
       <span class="muted facts">${nf(u.vehicles)} ${u.vehicles === 1 ? 'Fahrzeug' : 'Fahrzeuge'} · ${nf(u.devices.length)} ${u.devices.length === 1 ? 'Gerät' : 'Geräte'}<br>${seen ? 'zuletzt ' + dateTime(seen) : 'noch nie abgeglichen'}</span></button>`;
   };

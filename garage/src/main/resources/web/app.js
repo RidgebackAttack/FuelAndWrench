@@ -133,7 +133,7 @@ function renderSidebar() {
   document.getElementById('newVehicle').addEventListener('click', () => openVehicle());
   document.getElementById('navBottom').innerHTML = globals().map(([k, t, ic]) =>
     `<a class="cat${!route.v && route.view === k ? ' on' : ''}" href="${href(null, k)}">${svg(ic, 16)} ${t}</a>`).join('') +
-    `<div class="who"><span>${esc(S.user)}</span><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>`;
+    `<div class="who"><a href="${href(null, 'einstellungen')}" title="Mein Konto">${myAvatar()}<span>${esc(S.user)}</span></a><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>`;
   document.querySelectorAll('.veh').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.veh, now = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', String(now));
@@ -315,7 +315,8 @@ function viewSettings() {
       Beim Wiederherstellen gewinnt je Eintrag die neuere Fassung, es geht also nichts Neueres verloren.</p>
       <div class="actions"><a class="btn" href="/api/web/backup" download>Sicherung herunterladen</a><label class="btn">Wiederherstellen …<input type="file" id="restore" accept=".zip" class="hidden-input"></label></div><p id="restoreMsg" aria-live="polite"></p></div>
     <h2>Konto</h2>
-    <div class="card"><div class="row"><span class="muted">Angemeldet als</span><span>${esc(S.user)}${S.admin ? ' <span class="pill">Verwalter</span>' : ''}</span></div>
+    <div class="card account"><div class="row"><span class="me">${myAvatar()}<span><b>${esc(S.user)}</b>${S.admin ? ' <span class="pill">Verwalter</span>' : ''}<br><span class="muted">Angemeldet</span></span></span>
+        <span class="actions"><label class="btn">${S.photo ? 'Bild ändern' : 'Profilbild wählen'}<input type="file" id="myPhoto" accept="image/*"></label>${S.photo ? '<button class="btn danger" id="noPhoto">Entfernen</button>' : ''}</span></div>
       <div class="row"><span><span class="muted">Mailadresse</span><br>${S.email ? esc(S.email) : 'keine eingetragen'}</span><button class="btn" id="myMail">Ändern</button></div>
       ${S.ownPassword ? '<div class="row"><span class="muted">Eigenes Passwort</span><button class="btn" id="myPassword">Ändern</button></div>' : ''}</div>
     ${S.admin ? '<h2>Mailversand</h2><div class="card" id="mailCard"><p class="muted">Wird geladen …</p></div>' : ''}`;
