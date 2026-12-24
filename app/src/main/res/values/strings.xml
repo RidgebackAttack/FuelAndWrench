@@ -1032,7 +1032,7 @@
     <string name="trip_merge_gap">%1$s before</string>
     <string name="trip_merge_min">Breaks belong to the trip up to</string>
     <string name="trip_merge_info">If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.</string>
-    <string name="obd_synced_ago">Latest reading from your other device %1$s – please check</string>
+    <string name="odo_known">Last known reading: %1$s – please check</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Break %1$s</string>
     <string name="pin_end">Arrival %1$s</string>

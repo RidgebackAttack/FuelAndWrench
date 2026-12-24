@@ -669,7 +669,14 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
                 }
             }
             scanInfo = str(R.string.scan_applied)
-            if (odometer.isBlank()) { odoInput = ""; askOdo = OdoPrompt.AFTER_RECEIPT }
+            // Nachfragen, wenn der Stand fehlt oder schon älter ist
+            scope.launch {
+                val known = repo.knownOdometer(vehicleId)
+                if (odometer.isBlank() || (known != null && known.old && odometer == known.km.toString())) {
+                    odoInput = odometer
+                    askOdo = OdoPrompt.AFTER_RECEIPT
+                }
+            }
         }
     }
 

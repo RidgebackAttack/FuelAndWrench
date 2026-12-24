@@ -1071,7 +1071,7 @@ trip_merge_prev	Merge with previous trip	Mit vorheriger Fahrt vereinen	Sammenlæ
 trip_merge_gap	%1$s before	%1$s davor	%1$s før
 trip_merge_min	Breaks belong to the trip up to	Pausen gehören zur Fahrt bis	Pauser hører til turen op til
 trip_merge_info	If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.	Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.	Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.
-obd_synced_ago	Latest reading from your other device %1$s – please check	Letzter Stand vom anderen Gerät %1$s – bitte prüfen	Seneste stand fra din anden enhed %1$s – kontrollér venligst
+odo_known	Last known reading: %1$s – please check	Zuletzt bekannter Stand: %1$s – bitte prüfen	Senest kendte stand: %1$s – kontrollér venligst
 pin_start	Start %1$s	Start %1$s	Start %1$s
 pin_pause	Break %1$s	Pause %1$s	Pause %1$s
 pin_end	Arrival %1$s	Ziel %1$s	Mål %1$s

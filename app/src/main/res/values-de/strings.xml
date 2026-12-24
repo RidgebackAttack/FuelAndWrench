@@ -1032,7 +1032,7 @@
     <string name="trip_merge_gap">%1$s davor</string>
     <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
     <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
-    <string name="obd_synced_ago">Letzter Stand vom anderen Gerät %1$s – bitte prüfen</string>
+    <string name="odo_known">Zuletzt bekannter Stand: %1$s – bitte prüfen</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Pause %1$s</string>
     <string name="pin_end">Ziel %1$s</string>

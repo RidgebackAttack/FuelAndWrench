@@ -1032,7 +1032,7 @@
     <string name="trip_merge_gap">%1$s før</string>
     <string name="trip_merge_min">Pauser hører til turen op til</string>
     <string name="trip_merge_info">Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.</string>
-    <string name="obd_synced_ago">Seneste stand fra din anden enhed %1$s – kontrollér venligst</string>
+    <string name="odo_known">Senest kendte stand: %1$s – kontrollér venligst</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Pause %1$s</string>
     <string name="pin_end">Mål %1$s</string>

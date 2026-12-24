@@ -396,8 +396,8 @@ fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm
 fun Int.toUnitOf(v: Vehicle?): Int = (this / Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
 
 /**
- * Kilometerfeld mit OBD: Bei neuen Einträgen trägt es den Stand vom Fahrzeug ein, solange
- * man das Feld noch nicht selbst geändert hat. „Neu lesen“ fragt bei eingeschalteter Zündung frisch ab.
+ * Kilometerfeld: Bei neuen Einträgen trägt es den zuletzt bekannten Stand und mit OBD den Stand vom Fahrzeug ein,
+ * solange man das Feld noch nicht selbst geändert hat. „Neu lesen“ fragt bei eingeschalteter Zündung frisch ab.
  */
 @Composable
 fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String, onChange: (String) -> Unit) {
@@ -408,6 +408,9 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
     var touched by rememberSaveable(id) { mutableStateOf(false) }
     var obdValue by rememberSaveable(id) { mutableStateOf("") }
     var obdAt by rememberSaveable(id) { mutableLongStateOf(0L) }
+    var knownValue by rememberSaveable(id) { mutableStateOf("") }
+    var knownAt by rememberSaveable(id) { mutableLongStateOf(0L) }
+    var knownOld by rememberSaveable(id) { mutableStateOf(false) }
     var reading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
 
@@ -415,8 +418,8 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
     val current by androidx.compose.runtime.rememberUpdatedState(value)
     fun apply(km: Int, at: Long, force: Boolean, before: String) {
         val text = km.toUnitOf(v).toString()
-        // Nur eintragen, wenn sich das Feld seit Beginn des Lesens nicht geändert hat – Eingaben haben Vorrang
-        if (force || (!touched && current == before)) { obdValue = text; obdAt = at; onChange(text) }
+        // Nur eintragen, wenn seit Beginn des Lesens niemand etwas eingegeben hat (der zuletzt bekannte Stand zählt nicht)
+        if (force || (!touched && (current == before || current == knownValue))) { obdValue = text; obdAt = at; onChange(text) }
     }
     fun readNow(force: Boolean) {
         if (reading) return
@@ -435,39 +438,26 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
         if (System.currentTimeMillis() - at < FRESH_MS) apply(ObdPrefs.lastKm(ctx, id), at, false, current) else readNow(false)
     }
 
-    // Stand vom anderen Gerät (Navi am Motorrad, Headunit im Auto – getankt wird mit dem Handy):
-    // frischen, per Sync angekommenen Stand eintragen. Auch wenn dieses Gerät selbst einen Adapter kennt – den
-    // hält dann meist das Headunit belegt. Nach dem Öffnen kurz auf den Sync warten.
-    var syncedValue by rememberSaveable(id) { mutableStateOf("") }
-    var syncedAt by rememberSaveable(id) { mutableLongStateOf(0L) }
-    LaunchedEffect(id, ready, loaded) {
-        if (!isNew || !loaded || id.isEmpty() || syncedValue.isNotEmpty()) return@LaunchedEffect
-        repeat(4) { i ->
-            if (i > 0) kotlinx.coroutines.delay(5_000)
-            if (touched || current.isNotBlank()) return@LaunchedEffect
-            val fresh = ctx.repo.db.vehicles().get(id) ?: return@LaunchedEffect
-            val maxRefuel = ctx.repo.db.refuels().maxOdometer(id) ?: 0
-            // Eigene Lesung ist frischer: die gilt
-            val ownNewer = ready && ObdPrefs.lastAt(ctx, id) >= fresh.updatedAt
-            if (!ownNewer && fresh.manualOdometer > maxRefuel && System.currentTimeMillis() - fresh.updatedAt < SYNCED_FRESH_MS) {
-                val text = fresh.manualOdometer.toString()
-                syncedValue = text; syncedAt = fresh.updatedAt; onChange(text)
-                return@LaunchedEffect
-            }
+    // Zuletzt bekannter Stand, auch vom anderen Gerät (Navi am Motorrad, Headunit im Auto – getankt wird mit dem Handy).
+    // Kommt während der Eingabe per Abgleich ein neuerer an, rückt er nach, solange niemand das Feld geändert hat.
+    LaunchedEffect(id, loaded) {
+        if (!isNew || !loaded || id.isEmpty()) return@LaunchedEffect
+        ctx.repo.db.vehicles().observe(id).collect {
+            val k = ctx.repo.knownOdometer(id) ?: return@collect
+            if (touched || (current.isNotBlank() && current != knownValue)) return@collect
+            knownValue = k.km.toString(); knownAt = k.at; knownOld = k.old
+            if (current != knownValue) onChange(knownValue)
         }
     }
 
     NumberField(
         str(R.string.odometer), value, { touched = true; onChange(it) }, suffix = Units.dist(v), decimal = false,
     )
-    val fromSync = syncedValue.isNotEmpty() && syncedValue == value
-    if (!ready || fromSync) {
-        if (fromSync) Text(
-            str(R.string.obd_synced_ago, ago(syncedAt)), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
+    if (knownValue.isNotEmpty() && knownValue == value && obdValue != value) Text(
+        str(R.string.odo_known, if (knownOld) knownAt.dateTime() else ago(knownAt)), style = MaterialTheme.typography.bodySmall,
+        color = if (knownOld) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (!ready) return
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (obdValue.isNotEmpty() && obdValue == value) {
             AssistChip(
@@ -496,8 +486,6 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
 }
 
 private const val FRESH_MS = 30 * 60_000L
-/** Per Sync angekommener Stand gilt beim Tanken als frisch (z. B. vom Navi am Motorrad). */
-private const val SYNCED_FRESH_MS = 3 * 60 * 60_000L
 
 private fun ago(at: Long): String {
     val min = ((System.currentTimeMillis() - at) / 60_000L).toInt()

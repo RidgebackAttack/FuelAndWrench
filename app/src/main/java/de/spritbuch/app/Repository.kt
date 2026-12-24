@@ -270,6 +270,24 @@ class Repository(
         return v.odometer(db.refuels().maxOdometer(vehicleId) ?: 0, obdOdometer(v))
     }
 
+    /** Kilometerstand mit dem Zeitpunkt, zu dem er festgestellt wurde. */
+    data class KnownOdometer(val km: Int, val at: Long) {
+        /** Seitdem kann das Fahrzeug bewegt worden sein, ohne dass der Stand hier angekommen ist. */
+        val old: Boolean get() = System.currentTimeMillis() - at > 3 * 60 * 60_000L
+    }
+
+    /**
+     * Zuletzt festgestellter Stand: per OBD gelesen, abgeglichen oder von Hand eingetragen. Null, wenn die letzte
+     * Betankung höher liegt – dann ist über die Strecke seitdem nichts bekannt.
+     */
+    suspend fun knownOdometer(vehicleId: String): KnownOdometer? {
+        val v = db.vehicles().get(vehicleId) ?: return null
+        return listOf(
+            KnownOdometer(v.manualOdometer, if (v.odoUpdatedAt > 0) v.odoUpdatedAt else v.updatedAt),
+            KnownOdometer(obdOdometer(v), ObdPrefs.lastAt(ctx, v.id)),
+        ).filter { it.km > 0 && it.km >= (db.refuels().maxOdometer(vehicleId) ?: 0) }.maxWithOrNull(compareBy({ it.km }, { it.at }))
+    }
+
     /**
      * Vorne und hinten eines Radsatzes tauschen (ohne neue Reifen): Service-Eintrag, Reifenangaben und DOT tauschen,
      * das bisherige Profil zieht mit (gleiche Seite).

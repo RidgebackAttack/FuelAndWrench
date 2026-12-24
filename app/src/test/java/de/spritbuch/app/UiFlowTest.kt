@@ -108,6 +108,25 @@ class UiFlowTest {
         assertEquals(70.0, r.totalPrice, 0.001)
     }
 
+    /** Der zuletzt bekannte Stand steht im Formular, auch wenn er Tage alt ist; ein neuerer aus dem Abgleich rückt nach. */
+    @Test fun knownOdometerIsFilledIn() {
+        seed(withHistory = true)
+        val old = System.currentTimeMillis() - 3 * 24 * 3600_000L
+        runBlocking { db.vehicles().upsert(db.vehicles().get("v1")!!.copy(manualOdometer = 2950, odoUpdatedAt = old)) }
+        launch(Intent(ctx, MainActivity::class.java).putExtra(Shortcuts.EXTRA_ACTION, Shortcuts.REFUEL).putExtra(Shortcuts.EXTRA_VEHICLE, "v1"))
+        waitForText("2950")
+        waitForText(ctx.getString(R.string.odo_known, old.dateTime()))
+        runBlocking { db.vehicles().upsert(db.vehicles().get("v1")!!.copy(manualOdometer = 3010, odoUpdatedAt = System.currentTimeMillis())) }
+        waitForText("3010")
+    }
+
+    /** Nach einer Betankung mit höherem Stand ist nichts Neueres bekannt: Das Feld bleibt leer. */
+    @Test fun odometerBelowLastRefuelIsNotUsed() = runBlocking {
+        seed(withHistory = true)
+        db.vehicles().upsert(db.vehicles().get("v1")!!.copy(manualOdometer = 2600, odoUpdatedAt = 1))
+        assertEquals(null, ctx.repo.knownOdometer("v1"))
+    }
+
     /** Geteilter Bon: Das offene Formular bleibt samt Eingaben stehen, der Bon hängt an der gespeicherten Betankung. */
     @Test fun sharedReceiptGoesToTheOpenForm() {
         seed(withHistory = false)

@@ -1,0 +1,1 @@
+• New refuel and service entries: the last known odometer is filled in even if it is older than three hours – with its time so you can check it
