@@ -692,6 +692,8 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     if (askOdo != OdoPrompt.NONE) {
         val before = askOdo == OdoPrompt.BEFORE_PHOTO
         fun next() { askOdo = OdoPrompt.NONE; if (before) scanPhoto() }
+        // Kommt der Stand per OBD oder Abgleich erst jetzt an, erscheint er auch hier
+        LaunchedEffect(odometer) { if (odoInput.isBlank()) odoInput = odometer }
         AlertDialog(
             onDismissRequest = { askOdo = OdoPrompt.NONE },
             title = { Text(str(if (before) R.string.scan_prompt_title else R.string.scan_after_title)) },
