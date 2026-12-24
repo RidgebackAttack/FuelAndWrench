@@ -1103,7 +1103,7 @@
     <string name="trips_delete_title">Slet %1$s?</string>
     <string name="trips_delete_text">I alt %1$s inklusive ruter. Turene fjernes også på dine andre enheder.</string>
     <string name="trips_deleted">%1$s slettet</string>
-    <string name="scan_qr">Scan QR-kode</string>
+    <string name="scan_qr">QR-kode</string>
     <string name="qr_prompt">Ret kameraet mod QR-koden på terminalen</string>
     <string name="qr_no_link">Denne QR-kode indeholder ikke et link til en kvittering.</string>
     <string name="qr_fiscal">Denne kode på den trykte kvittering er til skattevæsenet og indeholder hverken liter eller brændstoftype. Brug „Scan kvittering“.</string>

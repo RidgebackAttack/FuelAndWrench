@@ -1,4 +1,4 @@
-• Digital receipts: “Scan QR code” when refuelling – the app fetches the receipt, reads and attaches it
+• Digital receipts: tap “QR code” when refuelling and scan the code on the terminal – the app fetches the receipt, reads and attaches it
 • If that fails: save the receipt as a PDF in the browser and share it with Fuel & Wrench
 • Refuels can now have receipts (photo or PDF)
 • New: camera permission, needed for scanning

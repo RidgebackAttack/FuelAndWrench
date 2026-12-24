@@ -87,7 +87,7 @@ Klappt es nicht auf Anhieb, können Sie den **Bereich eingrenzen**. Der Ausschni
 
 ### Digitaler Bon (QR-Code am Terminal)
 
-Viele Kassen zeigen nach dem Bezahlen einen QR-Code an, z. B. bei Team und Nordoel. Tippen Sie in der neuen Betankung auf **QR-Code scannen** und richten Sie die Kamera darauf. Die App ruft den Bon ab, liest ihn und fragt „Stimmt das?“. Danach ergänzen Sie den Kilometerstand; der Bon hängt als PDF an der Betankung.
+Viele Kassen zeigen nach dem Bezahlen einen QR-Code an, z. B. bei Team und Nordoel. Tippen Sie in der neuen Betankung auf **QR-Code** und richten Sie die Kamera darauf. Die App ruft den Bon ab, liest ihn und fragt „Stimmt das?“. Danach ergänzen Sie den Kilometerstand; der Bon hängt als PDF an der Betankung.
 
 - Lässt sich der Bon nicht direkt laden, öffnet sich ein **Browserfenster in der App**. Es übernimmt den Bon von selbst, sobald er erscheint. Läuft die Zahlung noch, wartet es darauf. Erkennt es nichts, tippen Sie auf **Übernehmen** oder auf das PDF auf der Seite.
 - Als letzter Weg bleibt das Browser-Symbol oben rechts: Speichern Sie den Bon dort als PDF und wählen Sie **Teilen → Fuel & Wrench**. Eine offene Betankung bleibt dabei erhalten. So lassen sich auch Bons übernehmen, die Sie per E-Mail bekommen.

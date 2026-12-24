@@ -117,7 +117,6 @@ class ManualScreenshots {
         step("04-refuels") { click(s(R.string.tab_refuels_short)); waitText("2026", true) }
         step("05-service") { click(s(R.string.tab_service)); waitText(s(R.string.filter_all)) }
         step("06-costs") { click(s(R.string.tab_costs)) }
-        step("07-refuel-new") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_receipt)) }
         // Betankung mit digitalem Bon: Belege am Ende des Formulars
         step("07b-refuel-receipt") {
             val r = kotlinx.coroutines.runBlocking {
@@ -127,7 +126,7 @@ class ManualScreenshots {
             go("refuelEdit/${DemoData.CAR}/${r.id}"); waitText(s(R.string.scan_receipt)); scrollTo(s(R.string.take_photo))
         }
         step("07c-refuel-list") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_refuels_short)); waitText("📎", true) }
-        step("07-refuel-new-2") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_receipt)) }
+        step("07-refuel-new") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_receipt)) }
         step("08-odometer-prompt", idle = false) {
             rule.onAllNodes(hasText(s(R.string.scan_receipt), substring = true) and hasClickAction()).onFirst()
                 .performSemanticsAction(SemanticsActions.OnClick)
@@ -140,7 +139,30 @@ class ManualScreenshots {
                 looper.idleFor(java.time.Duration.ofMillis(100))
             }
             repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-            val d = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            dialogShot = true
+        }
+        // QR-Code gescannt, Seite ohne direktes PDF: das Browserfenster der App (Inhalt bleibt hier leer)
+        step("08b-receipt-window", idle = false) {
+            org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
+            DigitalReceipt.calls = okhttp3.OkHttpClient.Builder().addInterceptor { c ->
+                okhttp3.Response.Builder().request(c.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(404).message("x")
+                    .body(okhttp3.ResponseBody.create(null, "")).build()
+            }.build()
+            go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_qr))
+            rule.onAllNodes(hasText(s(R.string.scan_qr)) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            rule.waitForIdle()
+            scenario?.onActivity { a ->
+                val sa = org.robolectric.Shadows.shadowOf(a)
+                sa.nextStartedActivityForResult?.let { req ->
+                    sa.receiveResult(req.intent, android.app.Activity.RESULT_OK, Intent().putExtra("SCAN_RESULT", "https://bon.example.org/de/4711"))
+                }
+            }
+            val deadline = System.currentTimeMillis() + 10_000
+            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
+                Thread.sleep(50); rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100))
+            }
+            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
             dialogShot = true
         }
         step("09-refuel-foreign") { go("refuelEdit/${DemoData.CAR}/${DemoData.DK_REFUEL}"); waitText(s(R.string.fx_currency)) }

@@ -1,4 +1,4 @@
-• Digital kvittering: „Scan QR-kode“ ved tankning – appen henter kvitteringen, læser og vedhæfter den
+• Digital kvittering: tryk på „QR-kode“ ved tankning, og scan koden på terminalen – appen henter kvitteringen, læser og vedhæfter den
 • Hvis det ikke lykkes: gem kvitteringen som PDF i browseren, og del den med Fuel & Wrench
 • Tankninger kan nu have kvitteringer (foto eller PDF)
 • Nyt: kameratilladelse, nødvendig for scanning

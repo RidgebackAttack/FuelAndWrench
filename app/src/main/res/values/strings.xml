@@ -1103,7 +1103,7 @@
     <string name="trips_delete_title">Delete %1$s?</string>
     <string name="trips_delete_text">%1$s in total, including their routes. The drives will also be removed on your other devices.</string>
     <string name="trips_deleted">%1$s deleted</string>
-    <string name="scan_qr">Scan QR code</string>
+    <string name="scan_qr">QR code</string>
     <string name="qr_prompt">Point the camera at the QR code on the payment terminal</string>
     <string name="qr_no_link">This QR code does not contain a link to a receipt.</string>
     <string name="qr_fiscal">This code on the printed receipt is for the tax office and contains neither litres nor fuel type. Please use “Scan receipt”.</string>

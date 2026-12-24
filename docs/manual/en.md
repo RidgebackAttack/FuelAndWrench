@@ -87,7 +87,7 @@ If it doesn't work right away, **narrow the area**. The selected part is then re
 
 ### Digital receipt (QR code on the terminal)
 
-Many tills show a QR code after payment. In a new refuel, tap **Scan QR code** and point the camera at it. The app fetches the receipt, reads it and asks “Is this correct?”. Then add the odometer; the receipt is attached to the refuel as a PDF.
+Many tills show a QR code after payment. In a new refuel, tap **QR code** and point the camera at it. The app fetches the receipt, reads it and asks “Is this correct?”. Then add the odometer; the receipt is attached to the refuel as a PDF.
 
 - If the receipt cannot be loaded directly, a **browser window inside the app** opens. It picks up the receipt by itself as soon as it appears, also when the payment is still running. If nothing is recognised, tap **Apply** or the PDF on the page.
 - As a last resort use the browser icon at the top right: save the receipt as a PDF there and choose **Share → Fuel & Wrench**. An open refuel form is kept. This also works for receipts you get by e-mail.

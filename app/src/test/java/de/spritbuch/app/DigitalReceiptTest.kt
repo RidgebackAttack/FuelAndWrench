@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
@@ -20,7 +19,7 @@ import org.robolectric.annotation.Config
 
 /** Direkter Abruf eines digitalen Bons mit vorgegebenen Antworten (ohne Netz). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [34])
 class DigitalReceiptTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val before = DigitalReceipt.calls

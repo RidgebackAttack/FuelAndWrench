@@ -1103,7 +1103,7 @@
     <string name="trips_delete_title">%1$s löschen?</string>
     <string name="trips_delete_text">Zusammen %1$s mit ihren Strecken. Die Fahrten werden auch auf Ihren anderen Geräten entfernt.</string>
     <string name="trips_deleted">%1$s gelöscht</string>
-    <string name="scan_qr">QR-Code scannen</string>
+    <string name="scan_qr">QR-Code</string>
     <string name="qr_prompt">Kamera auf den QR-Code am Kassenterminal richten</string>
     <string name="qr_no_link">In diesem QR-Code steht kein Link zu einem Bon.</string>
     <string name="qr_fiscal">Dieser Code auf dem gedruckten Bon ist fürs Finanzamt und enthält weder Liter noch Sorte. Bitte nehmen Sie „Beleg scannen“.</string>
