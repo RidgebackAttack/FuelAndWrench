@@ -88,6 +88,9 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
         <receiver
+            android:name=".FixedWatchReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".FixedBootReceiver"
             android:exported="true">
             <intent-filter>
