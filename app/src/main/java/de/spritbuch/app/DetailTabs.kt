@@ -319,6 +319,7 @@ fun VehicleDetailContent(
     val lineColor = MaterialTheme.colorScheme.outlineVariant
     val dotColor = MaterialTheme.colorScheme.primary
     val distances = remember(refuels) { distancesSincePrevious(refuels) }
+    val tripMonths = remember(trips) { tripMonths(trips) }
     val refuelYears = remember(v, refuels, stats, distances) { if (v == null) emptyList() else groupRefuelsByYear(v, refuels, stats, distances) }
     var serviceFilter by remember(vehicleId) { mutableStateOf(ServiceFilter.load(ctx, vehicleId)) }
     // Suchbegriffe je Reiter (nur für diese Sitzung, nicht gespeichert)
@@ -550,7 +551,7 @@ fun VehicleDetailContent(
                             }
                         }
                         Tabs.COSTS -> expenseItems(nav, v, expenses, expenseQuery)
-                        Tabs.TRIPS -> tripItems(v, trips, Prefs(ctx).tripDayView, sel = tripSel, onSel = { tripSel = it }, onOpenDay = { nav.navigate("tripDay/$vehicleId/$it") }) { nav.navigate("tripMap/$it") }
+                        Tabs.TRIPS -> tripItems(v, tripMonths, Prefs(ctx).tripDayView, sel = tripSel, onSel = { tripSel = it }, onOpenDay = { nav.navigate("tripDay/$vehicleId/$it") }) { nav.navigate("tripMap/$it") }
                     }
                 }
                 val pagePad = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp)

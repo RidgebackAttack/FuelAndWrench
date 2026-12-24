@@ -194,31 +194,34 @@ data class NewDeviceResult(val device: DeviceView, val token: String)
 @Serializable
 data class Message(val ok: Boolean, val message: String)
 
+/** Dateinamen sind eindeutig, ihr Inhalt ändert sich nie: Der Browser braucht sie nur einmal zu holen. */
+private const val FILE_CACHE = "private, max-age=31536000, immutable"
+
 /** JSON-Schnittstelle der Weboberfläche (angemeldet im Browser). */
 fun Route.webApi(g: Garage) = route("/api/web") {
     get("/files/{dir}/{name}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val dir = call.parameters["dir"].orEmpty()
         val name = call.parameters["name"].orEmpty()
         if (dir !in FileStore.DIRS || !FileStore.okName(name)) return@get call.respond(HttpStatusCode.NotFound)
         val f = g.files.file(u.id, dir, name)
         if (!f.isFile) return@get call.respond(HttpStatusCode.NotFound)
-        call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
+        call.response.header(HttpHeaders.CacheControl, FILE_CACHE)
         call.respondFile(f)
     }
 
     get("/preview/{name}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val name = call.parameters["name"].orEmpty()
         val f = if (FileStore.okName(name)) withContext(Dispatchers.IO) { g.previews.of(u.id, name) } else null
         if (f == null) return@get call.respond(HttpStatusCode.NotFound)
-        call.response.header(HttpHeaders.CacheControl, "private, max-age=86400")
+        call.response.header(HttpHeaders.CacheControl, FILE_CACHE)
         call.respondFile(f)
     }
 
     // Export: Inhalt in der Adresse, Fahrzeug (fehlt = alle), Format, Jahr und Zeitzone des Browsers als Angaben dahinter
     get("/export/{content}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val q = call.request.queryParameters
         val f = withContext(Dispatchers.IO) { export(g, u, call.parameters["content"].orEmpty(), q["vehicle"], q["format"].orEmpty(), q["year"], q["zone"]) }
         call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileNameAsterisk, f.name).toString())
@@ -226,13 +229,13 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     }
 
     get("/state") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         call.respond(withContext(Dispatchers.IO) { state(g, u) })
     }
 
     // Bearbeiten im Browser: ein oder mehrere Einträge (auch Löschvermerke), Zeitstempel setzt der Server
     post("/save") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val d = call.receive<SyncData>()
         require(d.vehicles.isEmpty() && d.templatesUpdatedAt == 0L) { "Fahrzeuge haben eine eigene Adresse." }
         val now = System.currentTimeMillis()
@@ -268,12 +271,12 @@ fun Route.webApi(g: Garage) = route("/api/web") {
 
     // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
     post("/import/preview") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val r = call.receive<ImportRequest>()
         call.respond(withContext(Dispatchers.IO) { Imports(g.records.all(u.id), r).preview() })
     }
     post("/import") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val items = call.receive<ImportSelection>().items
         withContext(Dispatchers.IO) {
             val before = g.records.all(u.id)
@@ -285,7 +288,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respond(Message(true, if (items.size == 1) "1 Eintrag übernommen." else "${items.size} Einträge übernommen."))
     }
     post("/import/undo") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val (saved, before) = requireNotNull(g.lastImports.remove(u.id)) { "Dieser Import lässt sich nicht mehr zurücknehmen." }
         withContext(Dispatchers.IO) {
             g.records.save(u.id, Imports.undo(saved, before, System.currentTimeMillis()))
@@ -295,13 +298,13 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     }
 
     get("/sync-state") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         call.respond(withContext(Dispatchers.IO) { syncState(g, u) })
     }
 
     // ---- Nextcloud: anmelden, Ordner wählen, speichern ----
     post("/nextcloud/login") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val server = NextcloudServer.normalize(call.receive<NextcloudForm>().server)
         val login = withContext(Dispatchers.IO) { nextcloudCall { NextcloudServer.startLogin(server) } }
         g.nextcloudLogins[u.id] = login
@@ -309,14 +312,14 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     }
     // 204 = im Browser noch nicht bestätigt
     post("/nextcloud/login/poll") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val login = requireNotNull(g.nextcloudLogins[u.id]) { "Keine Anmeldung offen." }
         val r = withContext(Dispatchers.IO) { nextcloudCall { NextcloudServer.poll(login) } } ?: return@post call.respond(HttpStatusCode.NoContent)
         g.nextcloudLogins.remove(u.id)
         call.respond(r)
     }
     post("/nextcloud/folders") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val f = call.receive<NextcloudForm>()
         call.respond(withContext(Dispatchers.IO) {
             nextcloudCall {
@@ -326,7 +329,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         })
     }
     post("/nextcloud/folders/new") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val f = call.receive<NextcloudForm>()
         withContext(Dispatchers.IO) {
             nextcloudCall {
@@ -337,7 +340,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respond(Message(true, "Ordner angelegt."))
     }
     post("/nextcloud") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val f = call.receive<NextcloudForm>()
         val (ok, msg) = withContext(Dispatchers.IO) {
             val a = access(g, u, f)
@@ -348,24 +351,24 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         call.respond(Message(ok, msg))
     }
     post("/nextcloud/sync") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val (ok, msg) = withContext(Dispatchers.IO) { g.nextcloud.run(u.id) }
         call.respond(Message(ok, msg))
     }
     delete("/nextcloud") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         withContext(Dispatchers.IO) { g.nextcloudLinks.remove(u.id) }
         call.respond(Message(true, "Nextcloud-Abgleich entfernt. Die Daten bleiben in Garage und in Nextcloud."))
     }
 
     post("/devices") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val name = call.receive<NewDevice>().name
         val (d, token) = withContext(Dispatchers.IO) { g.users.addDevice(u.id, name) }
         call.respond(NewDeviceResult(d.view(), token))
     }
     delete("/devices/{id}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val ok = withContext(Dispatchers.IO) { g.users.removeDevice(u.id, call.parameters["id"].orEmpty()) }
         call.respond(if (ok) HttpStatusCode.OK else HttpStatusCode.NotFound, Message(ok, if (ok) "Gerät entfernt." else "Gerät nicht gefunden."))
     }

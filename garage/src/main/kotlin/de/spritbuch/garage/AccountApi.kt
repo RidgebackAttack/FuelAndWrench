@@ -39,7 +39,7 @@ suspend fun ApplicationCall.respondAvatar(g: Garage, userId: String) {
 /** Eigenes Konto (Mailadresse, Profilbild, Passwort) und, für Verwalter, der Mailversand. */
 fun Route.accountApi(g: Garage) {
     post("/account/email") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val email = call.receive<EmailForm>().email.trim().ifEmpty { null }?.let(Mailer::address)
         withContext(Dispatchers.IO) { g.users.setEmail(u.id, email) }
         if (u.email != null && u.email != email) {
@@ -48,9 +48,9 @@ fun Route.accountApi(g: Garage) {
         call.respond(Message(true, if (email == null) "Mailadresse entfernt." else "Mailadresse gespeichert."))
     }
     // Profilbild: Den Ausschnitt schneidet der Browser zu, gespeichert wird nur das kleine Bild
-    get("/account/photo") { call.respondAvatar(g, call.webUser(g).id) }
+    get("/account/photo") { call.respondAvatar(g, call.webUser().id) }
     post("/account/photo") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         withContext(Dispatchers.IO) {
             val data = call.upload()
             require(data.size <= MAX_AVATAR && fileType(data) == "jpg") { "Bitte ein Foto wählen." }
@@ -59,12 +59,12 @@ fun Route.accountApi(g: Garage) {
         call.respond(Message(true, "Profilbild gespeichert."))
     }
     delete("/account/photo") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         withContext(Dispatchers.IO) { g.files.deleteAvatar(u.id) }
         call.respond(Message(true, "Profilbild entfernt."))
     }
     post("/account/password") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val f = call.receive<PasswordForm>()
         withContext(Dispatchers.IO) {
             val hash = requireNotNull(u.passwordHash) { "Sie haben in Garage kein eigenes Passwort." }

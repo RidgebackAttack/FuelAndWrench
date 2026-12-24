@@ -125,13 +125,14 @@ fun StatsScreen(nav: NavController, vehicleId: String) {
         val distances = remember(refuels) { distancesSincePrevious(refuels) }
         // Kosten je Jahr mit allen Einträgen für die aufklappbaren Details
         val years = remember(refuels, services, expenses, distances) {
-            val ys = (refuels.map { cal(it.timestamp).get(Calendar.YEAR) } +
-                services.map { cal(it.timestamp).get(Calendar.YEAR) } +
-                expenses.map { cal(it.timestamp).get(Calendar.YEAR) }).distinct().sortedDescending()
-            ys.map { y ->
-                val r = refuels.filter { cal(it.timestamp).get(Calendar.YEAR) == y }
-                val sv = services.filter { cal(it.timestamp).get(Calendar.YEAR) == y }
-                val ex = expenses.filter { cal(it.timestamp).get(Calendar.YEAR) == y }
+            fun year(ts: Long) = cal(ts).get(Calendar.YEAR)
+            val rs = refuels.groupBy { year(it.timestamp) }
+            val svs = services.groupBy { year(it.timestamp) }
+            val exs = expenses.groupBy { year(it.timestamp) }
+            (rs.keys + svs.keys + exs.keys).sortedDescending().map { y ->
+                val r = rs[y].orEmpty()
+                val sv = svs[y].orEmpty()
+                val ex = exs[y].orEmpty()
                 YearRow(
                     y, r.sumOf { it.totalPrice }, sv.sumOf { it.cost }, ex.sumOf { it.amount },
                     r.sumOf { distances[it.id] ?: 0 }, r, sv, ex,
@@ -144,14 +145,17 @@ fun StatsScreen(nav: NavController, vehicleId: String) {
         val months = remember(refuels, services, expenses) {
             val nowKey = monthKey(now())
             val fmt = SimpleDateFormat("MMM", appLocale())
+            val rs = refuels.groupBy { monthKey(it.timestamp) }
+            val svs = services.groupBy { monthKey(it.timestamp) }
+            val exs = expenses.groupBy { monthKey(it.timestamp) }
             (11 downTo 0).map { back ->
                 val key = nowKey - back
                 val c = Calendar.getInstance().apply { clear(); set(key / 12, key % 12, 1) }
                 MonthBar(
                     fmt.format(Date(c.timeInMillis)).take(3),
-                    refuels.filter { monthKey(it.timestamp) == key }.sumOf { it.totalPrice },
-                    services.filter { monthKey(it.timestamp) == key }.sumOf { it.cost },
-                    expenses.filter { monthKey(it.timestamp) == key }.sumOf { it.amount },
+                    rs[key].orEmpty().sumOf { it.totalPrice },
+                    svs[key].orEmpty().sumOf { it.cost },
+                    exs[key].orEmpty().sumOf { it.amount },
                 )
             }
         }

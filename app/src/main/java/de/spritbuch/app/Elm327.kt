@@ -3,6 +3,7 @@ package de.spritbuch.app
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
+import android.os.SystemClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,17 +29,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
     suspend fun cmd(c: String, timeoutMs: Long = 1500): String = withContext(Dispatchers.IO) {
         send(c)
         val sb = StringBuilder()
-        val end = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < end) {
-            ensureActive()
-            if (input.available() > 0) {
-                val ch = input.read()
-                if (ch < 0) throw IOException("closed")
-                if (ch.toChar() == '>') return@withContext sb.toString().trim()
-                sb.append(ch.toChar())
-            } else delay(5)
-        }
-        sb.toString().trim() + " [timeout]"
+        if (readPrompt(sb, timeoutMs)) sb.toString().trim() else sb.toString().trim() + " [timeout]"
     }
 
     /** Alte Antworten verwerfen und Befehl senden – nimmt der Adapter nichts mehr an, bricht das Senden ab. */
@@ -50,8 +41,9 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
 
     /** Bis zur Eingabeaufforderung „>“ lesen, höchstens [ms]; true, wenn sie kam. */
     private suspend fun readPrompt(sb: StringBuilder, ms: Long): Boolean {
-        val end = System.currentTimeMillis() + ms
-        while (System.currentTimeMillis() < end) {
+        // Nicht die Uhrzeit: Ein Headunit stellt sie nach dem Hochfahren noch um
+        val end = SystemClock.elapsedRealtime() + ms
+        while (SystemClock.elapsedRealtime() < end) {
             currentCoroutineContext().ensureActive()
             if (input.available() > 0) {
                 val ch = input.read()

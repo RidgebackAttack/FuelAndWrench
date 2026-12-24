@@ -72,11 +72,11 @@ fun Route.deviceLogin(g: Garage) {
     authenticate("web") {
         get("$FLOW_PATH{page}") {
             val f = g.deviceLogins.open(call.parameters["page"].orEmpty())
-            call.html(if (f == null) Pages.connectExpired() else Pages.connect(call.webUser(g), f))
+            call.html(if (f == null) Pages.connectExpired() else Pages.connect(call.webUser(), f))
         }
         post("$FLOW_PATH{page}") {
             val f = g.deviceLogins.open(call.parameters["page"].orEmpty()) ?: return@post call.html(Pages.connectExpired())
-            val u = call.webUser(g)
+            val u = call.webUser()
             val name = call.receiveParameters()["name"].orEmpty()
             val (device, key) = withContext(Dispatchers.IO) { g.users.addDevice(u.id, name) }
             f.result = DeviceLogins.Granted(u.name, key)

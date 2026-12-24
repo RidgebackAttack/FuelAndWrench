@@ -218,6 +218,26 @@ class RouteTimesTest {
         assertTrue(Route.files(ctx, "tempo").none { it.exists() })
     }
 
+    @Test fun speedLevelsAndPauses() {
+        val pts = straight()
+        val s = RouteSpeed.of(pts)!!
+        assertTrue(s.measured)
+        assertEquals(100, s.max)
+        // 50 → 100 → Ausrollen: Stufen steigen und fallen, die Stücke schließen aneinander an
+        assertEquals(listOf(1, 3), s.runs.map { it.level }.filter { it == 1 || it == 3 }.take(2))
+        assertTrue(s.runs.zipWithNext().all { (a, b) -> a.points.last() == b.points.first() })
+        // Meilen: eigene Stufen, 100 km/h = 62 mph
+        assertEquals(4, RouteSpeed.of(pts, miles = true)!!.runs.maxOf { it.level })
+        // Zehn Minuten Pause teilen den Verlauf
+        val late = pts.map { it.copy(t = it.t + 900_000) }
+        assertEquals(2, RouteSpeed.of(pts + late)!!.sections.size)
+        // Ältere Fahrt: aus Weg und Zeit, 111 m in 5 s = 80 km/h
+        val old = RouteSpeed.of(pts.map { it.copy(kmh = null) })!!
+        assertFalse(old.measured)
+        assertEquals(80, old.max)
+        assertNull(RouteSpeed.of(pts.map { GeoPt(it.lat, it.lon) }))
+    }
+
     @Test fun missingSpeedStaysUnknown() {
         val v = listOf(0, null, 87, 130, null)
         assertEquals(v, Route.decodeSpeeds(Route.encodeSpeeds(v)))
@@ -229,8 +249,8 @@ class RouteTimesTest {
     @Test fun speedInRunningTripAndGpx() {
         val pts = straight()
         TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 107, t0 + 300_000, pts, ""))
-        assertEquals(pts, TripStore.load(ctx)!!.track)
-        TripStore.clear(ctx)
+        assertEquals(pts, TripStore.all(ctx).single().track)
+        TripStore.clear(ctx, t0)
         val t = Trip(id = "g", vehicleId = "v", startTime = t0, endTime = t0 + 300_000, startKm = 100, endKm = 107)
         assertEquals(pts.map { it.kmh }, GpxImport.parse(Gpx.build(null, TripGroup(listOf(t), mapOf("g" to pts)))).map { it.kmh })
     }
@@ -294,15 +314,33 @@ class TripStoreTest {
         val t0 = 1_800_000_000_000L
         val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.01, t0 + 30_000))
         TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 112, t0 + 600_000, pts, "Zuhause"))
-        val s = TripStore.load(ctx)!!
+        val s = TripStore.all(ctx).single()
         assertEquals("v1", s.vehicleId)
         assertEquals(100, s.firstKm)
         assertEquals(112, s.lastKm)
         assertEquals(t0 + 600_000, s.lastAt)
         assertEquals("Zuhause", s.startPlace)
         assertEquals(pts, s.track)
-        TripStore.clear(ctx)
-        assertNull(TripStore.load(ctx))
+        TripStore.clear(ctx, t0)
+        assertTrue(TripStore.all(ctx).isEmpty())
+    }
+
+    @Test fun tripsAreBackedUpSeparately() {
+        val t0 = 1_800_000_000_000L
+        fun stored(start: Long) = TripStore.Saved("v1", start, 100, 107, start + 60_000, emptyList(), "")
+        // Neue Fahrt beginnt, bevor die vorige gespeichert ist
+        TripStore.save(ctx, stored(t0 + 600_000)); TripStore.save(ctx, stored(t0))
+        assertEquals(listOf(t0, t0 + 600_000), TripStore.all(ctx).map { it.started })
+        TripStore.clear(ctx, t0)
+        assertEquals(listOf(t0 + 600_000), TripStore.all(ctx).map { it.started })
+        TripStore.clear(ctx, t0 + 600_000)
+        // Sicherung unter dem früheren Namen und eine beschädigte
+        java.io.File(ctx.filesDir, "running_trip.json").writeText("""{"v":"v1","start":$t0,"a":100,"b":107,"at":${t0 + 60_000},"from":"","poly":"","times":""}""")
+        java.io.File(ctx.filesDir, "running_trip_5.json").writeText("{")
+        assertEquals(listOf(t0), TripStore.all(ctx).map { it.started })
+        assertEquals(listOf(t0), TripStore.all(ctx).map { it.started })
+        TripStore.clear(ctx, t0)
+        assertTrue(TripStore.all(ctx).isEmpty())
     }
 
     @Test fun savedTripIsNotAddedTwice() {

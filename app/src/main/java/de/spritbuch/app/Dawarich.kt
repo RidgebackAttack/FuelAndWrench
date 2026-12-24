@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -41,6 +42,12 @@ object Dawarich {
     private val sending = Mutex()
     @Volatile private var again = false
     @Volatile private var lastTry = 0L
+    /** Nach einem Fehlschlag so lange nicht bei jedem Punkt neu versuchen; die Punkte sammeln sich in der Warteschlange. */
+    private const val PAUSE_MS = 30_000L
+    @Volatile private var pausedUntil = 0L
+    /** Schreibt die Punkte nacheinander, ohne die Ortung (Haupt-Thread) aufzuhalten. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val writer = Dispatchers.IO.limitedParallelism(1)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private fun queue(ctx: Context) = File(File(ctx.filesDir, DIR).apply { mkdirs() }, QUEUE)
@@ -77,7 +84,11 @@ object Dawarich {
 
     /** Neuer Punkt der laufenden Fahrt (vom aufzeichnenden Gerät). */
     fun onFix(ctx: Context, l: Location, time: Long = l.time) {
-        if (!enabled(ctx)) return
+        if (!Prefs(ctx).dawarichOn) return
+        scope.launch(writer) { if (enabled(ctx)) queue(ctx, l, time) }
+    }
+
+    private fun queue(ctx: Context, l: Location, time: Long) {
         val f = feature(
             l.latitude, l.longitude, time,
             if (l.hasAccuracy()) l.accuracy else null,
@@ -88,6 +99,7 @@ object Dawarich {
         synchronized(lock) { runCatching { queue(ctx).appendText(f.toString() + "\n") } }
         val every = Prefs(ctx).dawarichEvery
         val now = System.currentTimeMillis()
+        if (now in pausedUntil - PAUSE_MS until pausedUntil) return
         when {
             every == 0 -> kick(ctx)
             every > 0 && now - lastTry >= every * 1000L -> kick(ctx)
@@ -96,9 +108,11 @@ object Dawarich {
 
     /** Fahrt vorbei: Rest senden; ohne Netz übernimmt Android das später. */
     fun tripEnded(ctx: Context) {
-        if (!enabled(ctx) || pending(ctx) == 0) return
-        kick(ctx)
-        schedule(ctx, delaySec = 60)
+        scope.launch(writer) {
+            if (!enabled(ctx) || pending(ctx) == 0) return@launch
+            kick(ctx)
+            schedule(ctx, delaySec = 60)
+        }
     }
 
     fun pending(ctx: Context): Int = synchronized(lock) {
@@ -131,6 +145,7 @@ object Dawarich {
                         val p = Prefs(ctx)
                         p.dawarichLastError = if (code < 0) str(R.string.dw_err_network) else str(R.string.dw_err_http, code)
                         DebugLog.info("Dawarich: Senden fehlgeschlagen ($code), ${lines.size} Punkte warten")
+                        pausedUntil = System.currentTimeMillis() + PAUSE_MS
                         if (!fromWorker) schedule(ctx)
                         return false
                     }

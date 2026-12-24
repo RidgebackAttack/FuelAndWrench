@@ -97,6 +97,17 @@ fun toUtcDate(localMillis: Long): Long {
     }.timeInMillis
 }
 
+/**
+ * Datei als Ganzes schreiben: Wird die App dabei beendet oder der Strom abgeschaltet, bleibt der alte Inhalt stehen
+ * statt einer halben Datei.
+ */
+fun File.writeSafely(data: ByteArray) {
+    parentFile?.mkdirs()
+    val tmp = File(parentFile, "$name.tmp")
+    java.io.FileOutputStream(tmp).use { it.write(data); it.fd.sync() }
+    if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw java.io.IOException("$name nicht geschrieben") }
+}
+
 object PhotoStore {
     fun name(vehicleId: String, version: Long) = SyncFiles.photoName(vehicleId, version)
     fun file(ctx: Context, vehicleId: String, version: Long) =
@@ -167,12 +178,12 @@ class Prefs(ctx: Context) {
     var syncPassphrase: String
         get() = Secrets.open(sp.getString("syncPassphrase", "") ?: "")
         set(v) = sp.edit().putString("syncPassphrase", Secrets.seal(v)).apply()
-    /** Kennung des zuletzt benutzten Sync-Schlüssels (zum Vergleichen zwischen Geräten), leer = unverschlüsselt. */
     /** Schlüssel-Kennung, für die die Prüfdatei auf dem Server angelegt ist. */
     var syncCheckFor: String
         get() = sp.getString("syncCheckFor", "") ?: ""
         set(v) = sp.edit().putString("syncCheckFor", v).apply()
-        var syncKeyId: String
+    /** Kennung des zuletzt benutzten Sync-Schlüssels (zum Vergleichen zwischen Geräten), leer = unverschlüsselt. */
+    var syncKeyId: String
         get() = sp.getString("syncKeyId", "") ?: ""
         set(v) = sp.edit().putString("syncKeyId", v).apply()
     /** Auf diesem Gerät umgeschaltet, beim nächsten Sync auf dem Server umsetzen. */
@@ -320,7 +331,6 @@ class Prefs(ctx: Context) {
     var uploadedRoutes: Set<String>
         get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedRoutes", v).apply()
-    /** Fahrtenbuch: beginnt innerhalb so vieler Minuten eine neue Fahrt, wird sie an die vorige angehängt (0 = nie). */
     /** Streckenaufzeichnung: Mindestabstand zwischen zwei Punkten (m). Standard = bisheriges Verhalten. */
     var tripGpsDist: Int
         get() = sp.getInt("tripGpsDist", GpsPreset.BALANCED.distM)
@@ -362,6 +372,7 @@ class Prefs(ctx: Context) {
     var fixedVehicle: String
         get() = sp.getString("fixedVehicle", "") ?: ""
         set(v) = sp.edit().putString("fixedVehicle", v).apply()
+    /** Fahrtenbuch: beginnt innerhalb so vieler Minuten eine neue Fahrt, wird sie an die vorige angehängt (0 = nie). */
     var tripMergeMin: Int
         get() = sp.getInt("tripMergeMin", 30)
         set(v) = sp.edit().putInt("tripMergeMin", v.coerceIn(0, 24 * 60)).apply()

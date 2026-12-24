@@ -25,7 +25,7 @@ fun Route.backupApi(g: Garage) = route("/backup") {
     fun part(userId: String) = File(File(g.cfg.dataDir, "tmp").apply { mkdirs() }, "$userId.zip")
 
     get {
-        val u = call.webUser(g)
+        val u = call.webUser()
         call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "FuelAndWrench-${LocalDate.now()}.zip").toString())
         val data = withContext(Dispatchers.IO) { g.records.all(u.id) }
         call.respondOutputStream(ContentType.Application.Zip) { BackupZip.write(this, data) { dir, name -> g.files.file(u.id, dir, name) } }
@@ -33,7 +33,7 @@ fun Route.backupApi(g: Garage) = route("/backup") {
 
     // Nächstes Stück; [offset] 0 beginnt von vorn
     post("/part/{offset}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val offset = call.parameters["offset"]?.toLongOrNull() ?: -1
         withContext(Dispatchers.IO) {
             val f = part(u.id)
@@ -47,7 +47,7 @@ fun Route.backupApi(g: Garage) = route("/backup") {
 
     // Zusammenführen wie beim Abgleich: Je Eintrag gewinnt die neuere Fassung, vorhandene Dateien bleiben
     post("/restore") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val message = withContext(Dispatchers.IO) {
             val f = part(u.id)
             try {

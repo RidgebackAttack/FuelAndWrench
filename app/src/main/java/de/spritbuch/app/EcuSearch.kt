@@ -490,10 +490,10 @@ class EcuSearch(
     }
 
     private companion object {
-        /** Kennungen, unter denen manche Hersteller den km-Stand führen (UDS 22). */
         /** Übliche Absenderadressen von Testgeräten außer F1 (ISO 15765 / J1939). */
         val TESTERS = listOf(0xF0, 0xF2, 0xF3, 0xF4, 0xF8, 0xF9, 0xFA, 0xFB)
 
+        /** Kennungen, unter denen manche Hersteller den km-Stand führen (UDS 22). */
         val ODO_DIDS = listOf(0xDD01, 0xDD00, 0xF4A6, 0x1700, 0xD107, 0x2203, 0xE101, 0x0295, 0xF15B, 0x200D)
     }
 }

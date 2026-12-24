@@ -146,14 +146,14 @@ object Rates {
 
 fun Route.receiptApi(g: Garage) {
     post("/receipt/{vehicle}") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val (data, image) = withContext(Dispatchers.IO) { g.records.all(u.id) to call.upload() }
         val pdf = fileType(image) == "pdf"
         val v = Fleet(data).vehicle(call.parameters["vehicle"].orEmpty())
         call.respond(readReceipt(if (pdf) Ocr.readPdf(image) else Ocr.read(image), v, data.refuels.filter { !it.deleted }.map { it.stationBrand }.distinct()))
     }
     get("/rate") {
-        call.webUser(g)
+        call.webUser()
         val q = call.request.queryParameters
         val r = withContext(Dispatchers.IO) {
             try { Rates.of(q["of"].orEmpty(), q["own"].orEmpty(), minOf(q["at"]?.toLongOrNull() ?: 0, System.currentTimeMillis())) }

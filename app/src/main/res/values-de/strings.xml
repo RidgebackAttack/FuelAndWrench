@@ -1033,6 +1033,13 @@
     <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
     <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
     <string name="odo_known">Zuletzt bekannter Stand: %1$s – bitte prüfen</string>
+    <string name="speed_at">um %1$s</string>
+    <string name="speed_hint">Verlauf antippen</string>
+    <string name="speed_max">Höchstwert %1$s</string>
+    <string name="speed_derived">Aus Strecke und Zeit berechnet</string>
+    <string name="speed_upto">bis %1$d</string>
+    <string name="speed_over">über %1$d</string>
+    <string name="speed_chart">Geschwindigkeit im Verlauf der Fahrt</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Pause %1$s</string>
     <string name="pin_end">Ziel %1$s</string>

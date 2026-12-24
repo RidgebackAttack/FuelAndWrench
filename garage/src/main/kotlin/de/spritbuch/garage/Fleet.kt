@@ -129,7 +129,7 @@ class Fleet(private val data: SyncData) {
 
 /** Änderung auf dem Bestand des angemeldeten Kontos berechnen, speichern und an Nextcloud weitergeben. */
 suspend fun ApplicationCall.change(g: Garage, message: String = "Gespeichert.", action: (SyncData, Long) -> SyncData) {
-    val u = webUser(g)
+    val u = webUser()
     withContext(Dispatchers.IO) {
         g.records.save(u.id, action(g.records.all(u.id), System.currentTimeMillis()))
         g.nextcloud.changed(u.id)
@@ -147,7 +147,7 @@ fun Route.fleetApi(g: Garage) = route("/vehicles") {
 
     // Foto ablegen, noch ehe das Fahrzeug gespeichert ist; die Kennung (Zeitpunkt) kommt danach ins Fahrzeug
     post("/{id}/photos") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val version = withContext(Dispatchers.IO) {
             val data = call.upload()
             require(fileType(data) == "jpg") { "Bitte ein Foto wählen." }

@@ -95,7 +95,6 @@ interface DavFiles {
 class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
     private val base = baseUrl.trimEnd('/') + "/"
     private val auth = "Basic " + Base64.getEncoder().encodeToString("$user:$password".toByteArray())
-    private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
 
     private fun req(name: String) = HttpRequest.newBuilder(URI.create(base + name)).timeout(Duration.ofSeconds(60)).header("Authorization", auth)
 
@@ -147,6 +146,9 @@ class WebDavFiles(baseUrl: String, user: String, password: String) : DavFiles {
 
     override fun delete(name: String): Int = http.send(req(name).DELETE().build(), HttpResponse.BodyHandlers.discarding()).statusCode()
 }
+
+/** Eine Verbindungsverwaltung für alle Abgleiche: hält Verbindungen offen, statt je Durchlauf neue Threads zu starten. */
+private val http: HttpClient by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build() }
 
 /**
  * Garage als weiteres Gerät am Nextcloud-Abgleich: Datei lesen, mit dem Bestand in Garage zusammenführen
@@ -313,13 +315,18 @@ class NextcloudSync(
      */
     fun start(scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) = scope.launch {
         while (isActive) {
-            val now = System.currentTimeMillis()
-            for (uid in links.all()) {
-                val since = dirty[uid]
-                val last = links.get(uid)?.lastSync ?: 0
-                if ((since != null && now - since >= DEBOUNCE_MS) || now - last >= INTERVAL_MS) run(uid)
-            }
+            // Ein Fehler (z. B. Datenbank kurz nicht erreichbar) darf den Abgleich nicht bis zum Neustart anhalten
+            runCatching { tick() }.onFailure { log.warn("Nextcloud-Abgleich übersprungen: ${it.message}") }
             delay(TICK_MS)
+        }
+    }
+
+    private fun tick() {
+        val now = System.currentTimeMillis()
+        for (uid in links.all()) {
+            val since = dirty[uid]
+            val last = links.get(uid)?.lastSync ?: 0
+            if ((since != null && now - since >= DEBOUNCE_MS) || now - last >= INTERVAL_MS) run(uid)
         }
     }
 

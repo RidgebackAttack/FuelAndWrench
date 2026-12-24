@@ -44,13 +44,17 @@ object Secrets {
         }
     }
 
+    /** Der Schlüsselspeicher ist langsam (bis zu 50 ms je Zugriff) und wird bei jedem Streckenpunkt gebraucht. */
+    private val opened = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     fun open(stored: String): String {
         if (!stored.startsWith(PREFIX)) return stored
+        opened[stored]?.let { return it }
         return runCatching {
             val all = Base64.decode(stored.removePrefix(PREFIX), Base64.NO_WRAP)
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, all, 0, 12))
-            String(c.doFinal(all, 12, all.size - 12))
+            String(c.doFinal(all, 12, all.size - 12)).also { opened[stored] = it }
         }.getOrElse {
             DebugLog.error("Gespeichertes Passwort nicht lesbar", it)
             ""

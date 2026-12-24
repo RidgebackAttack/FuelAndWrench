@@ -144,9 +144,12 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     try { const r = await action(); close(); await reload(); done?.(r); }
     catch (err) { fail(err.message); buttons.forEach(b => { b.disabled = false; }); }
   };
-  ov.addEventListener('mousedown', e => { if (e.target === ov) close(); });
+  // Danebentippen oder Esc verwirft keine angefangenen Eingaben
+  let touched = false;
+  const leave = () => touched ? fail('Noch nicht gespeichert – bitte „Speichern“ oder „Abbrechen“ wählen.') : close();
+  ov.addEventListener('mousedown', e => { if (e.target === ov) leave(); });
   form.querySelector('#cancel').addEventListener('click', close);
-  ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  ov.addEventListener('keydown', e => { if (e.key === 'Escape') leave(); });
   form.querySelector('#del')?.addEventListener('click', e => {
     if (e.currentTarget.dataset.sure) return run(remove);
     e.currentTarget.dataset.sure = '1';
@@ -154,6 +157,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     if (removeNote) fail(removeNote);
   });
   form.addEventListener('input', e => {
+    touched = true;
     const k = e.target.name || e.target.closest('[data-field]')?.dataset.field;
     if (errAt(k)) errAt(k).textContent = '';
     changed?.(form, e.target.name, raw(), refresh);

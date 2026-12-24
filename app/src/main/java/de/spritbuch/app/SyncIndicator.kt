@@ -34,8 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,9 +63,6 @@ fun SyncAction(snackbar: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     val running by SyncManager.running.collectAsStateWithLifecycle()
     val ok = lastSyncOk()
-    val angle by rememberInfiniteTransition(label = "sync").animateFloat(
-        0f, 360f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "spin",
-    )
     fun syncNow() = scope.launch {
         val r = SyncManager.sync(ctx)
         if (!r.ok && snackbar.showSnackbar(r.message, str(R.string.sync_retry)) == SnackbarResult.ActionPerformed) SyncManager.sync(ctx)
@@ -82,7 +79,7 @@ fun SyncAction(snackbar: SnackbarHostState) {
         Box {
             Icon(
                 Icons.Default.Sync, contentDescription = str(R.string.sync_now),
-                modifier = Modifier.rotate(if (running) -angle else 0f).alpha(if (ok == false && !running) 0.45f else 1f),
+                modifier = (if (running) Modifier.spinning() else Modifier).alpha(if (ok == false && !running) 0.45f else 1f),
             )
             val badge = when {
                 running -> null
@@ -99,6 +96,15 @@ fun SyncAction(snackbar: SnackbarHostState) {
             }
         }
     }
+}
+
+/** Dreht sich, solange es angezeigt wird – nur dann läuft die Animation (sonst zeichnete die App pausenlos neu). */
+@Composable
+private fun Modifier.spinning(): Modifier {
+    val angle = rememberInfiniteTransition(label = "sync").animateFloat(
+        0f, 360f, infiniteRepeatable(tween(1200, easing = LinearEasing), RepeatMode.Restart), label = "spin",
+    )
+    return graphicsLayer { rotationZ = -angle.value }
 }
 
 /**

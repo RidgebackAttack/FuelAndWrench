@@ -144,6 +144,22 @@ a.page:hover .thumb { outline: 2px solid var(--gold); }
 .pin span { position: absolute; bottom: 12px; transform: translateX(-50%); padding: 3px 9px 3px 7px; border-left: 4px solid; border-radius: 6px; background: var(--panel); color: var(--text); font-size: 12px; font-weight: 650; white-space: nowrap; box-shadow: 0 1px 5px #0005; }
 .pin.end span { bottom: auto; top: 12px; }
 .map-bar { position: absolute; top: 10px; left: 56px; right: 10px; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--panel); color: var(--text); font-size: 15px; box-shadow: 0 4px 18px #0005; cursor: default; }
+/* Geschwindigkeitsverlauf unter der Karte; im Vollbild am unteren Rand */
+.speed { height: 196px; padding: 12px 16px; margin: -4px 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.map.full + .speed { position: fixed; inset: auto 0 0; z-index: 901; margin: 0; border-width: 1px 0 0; border-radius: 0; }
+.map.full:has(+ .speed:not([hidden])) { bottom: 196px; }
+.speed-head { display: flex; justify-content: space-between; align-items: flex-end; height: 44px; margin-bottom: 6px; font-size: 13px; line-height: 1.45; }
+.speed-head > :last-child { text-align: right; }
+.speed-now b { font-size: 21px; font-weight: 600; }
+.speed svg { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.speed svg line { stroke: var(--line); }
+.speed svg text { font-size: 11px; fill: var(--muted); }
+.speed svg polyline { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.speed svg .cursor { stroke: var(--text); }
+.speed svg circle { fill: var(--text); stroke: var(--panel); stroke-width: 2; }
+.speed-legend { display: flex; flex-wrap: wrap; gap: 3px 10px; align-items: center; padding: 5px 10px; border-radius: 8px; background: var(--panel); color: var(--text); font-size: 11.5px; box-shadow: 0 1px 5px #0003; }
+.speed-legend span { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.speed-legend i { width: 14px; height: 5px; border-radius: 3px; }
 a.sel { font-weight: 600; }
 td a { color: var(--link); }
 

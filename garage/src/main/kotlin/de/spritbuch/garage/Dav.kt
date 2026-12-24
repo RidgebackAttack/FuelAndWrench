@@ -10,6 +10,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.principal
+import io.ktor.server.request.contentLength
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
@@ -121,6 +122,12 @@ fun Route.dav(g: Garage) = listOf("/dav", "/remote.php/dav/files/{user}").forEac
     }
 }
 
+/** Inhalt eines Uploads; bricht die Übertragung ab (Funkloch), wird keine halbe Datei gespeichert. */
+private suspend fun ApplicationCall.wholeBody(): ByteArray = receiveChannel().toByteArray().also { b ->
+    val announced = request.contentLength()
+    require(announced == null || announced == b.size.toLong()) { "Die Übertragung ist unvollständig angekommen." }
+}
+
 private suspend fun ApplicationCall.davRequest(g: Garage, device: Device, parts: List<String>) {
     val userId = device.userId
     val m = request.httpMethod
@@ -146,7 +153,7 @@ private suspend fun ApplicationCall.davRequest(g: Garage, device: Device, parts:
                 } else respondBytes(s.bytes, ContentType.Application.Json)
             }
             HttpMethod.Put -> {
-                val body = receiveChannel().toByteArray()
+                val body = wholeBody()
                 val (status, etag) = g.dav.putData(
                     userId, body, request.headers[HttpHeaders.IfMatch], request.headers[HttpHeaders.IfNoneMatch] == "*",
                 )
@@ -175,7 +182,7 @@ private suspend fun ApplicationCall.davRequest(g: Garage, device: Device, parts:
                 respond(HttpStatusCode.OK)
             } else respond(HttpStatusCode.NotFound)
             HttpMethod.Put -> {
-                val body = receiveChannel().toByteArray()
+                val body = wholeBody()
                 if (SyncCrypto.isEncrypted(body)) {
                     respondText("Garage speichert unverschlüsselt – bitte die Verschlüsselung in der App ausschalten.", status = HttpStatusCode.Forbidden)
                 } else {

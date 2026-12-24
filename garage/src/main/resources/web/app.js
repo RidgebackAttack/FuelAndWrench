@@ -166,6 +166,16 @@ function bindSort() {
   }));
 }
 
+function bindTables() {
+  bindSort();
+  bindThumbs();
+  document.querySelectorAll('tr[data-edit]').forEach(tr => {
+    const open = e => { if (e.target.closest('a')) return; openForm(tr.dataset.edit, tr.dataset.id); };
+    tr.addEventListener('click', open);
+    tr.addEventListener('keydown', e => { if (e.key === 'Enter') open(e); });
+  });
+}
+
 // ---------------- Ansichten je Fahrzeug ----------------
 /** Antippen kopiert den Wert, wie in der App. */
 const specRow = (name, value) => `<button type="button" class="spec" data-copy="${esc(value)}" title="Kopieren"><span>${esc(name)}</span><b>${esc(value)}</b></button>`;
@@ -193,12 +203,14 @@ function bindSpecs() {
 }
 
 function viewRefuels(v) {
+  return `<div class="filter"><input id="q" placeholder="Suchen: Tankstelle, Ort, Notiz …" value="${esc(store.get('q.ref', ''))}"></div><div id="refuels">${refuelTable(v)}</div>`;
+}
+function refuelTable(v) {
   const per = S.summaries[v.id].stats.perRefuel || {};
   const rows = of(S.data.refuels, v.id);
   const q = (store.get('q.ref', '') || '').toLowerCase();
   const filtered = q ? rows.filter(r => [r.stationBrand, r.stationAddress, r.note, r.fuelType].join(' ').toLowerCase().includes(q)) : rows;
-  return `<div class="filter"><input id="q" placeholder="Suchen: Tankstelle, Ort, Notiz …" value="${esc(q)}"></div>` +
-    table('ref', filtered, [
+  return table('ref', filtered, [
       ['Datum', r => r.timestamp, r => date(r.timestamp)],
       [dist(v), r => r.odometer, r => nf(r.odometer), 'num'],
       ['Menge', r => r.amount, r => nf(r.amount, 2) + ' ' + amountUnit(v, r.fuelType) + (r.fullTank ? '' : ' <span class="pill">Teil</span>'), 'num'],
@@ -239,7 +251,7 @@ function viewTrips(v) {
   const km = trips.reduce((a, t) => a + Math.max(0, t.endKm - t.startKm), 0);
   if (!tripSel || !trips.some(t => t.id === tripSel)) tripSel = latestTrips(v).find(t => S.routeOf[t.id])?.id || null;
   return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>
-    <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div>` +
+    <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div><div id="speed" class="speed" hidden></div>` +
     table('trip', trips, [
       ['Beginn', t => t.startTime, t => S.routeOf[t.id]
         ? `<a href="#" data-trip="${esc(t.id)}" class="${t.id === tripSel ? 'sel' : ''}">${dateTime(t.startTime)}</a>`
@@ -522,21 +534,19 @@ function render() {
     if (g[0] === 'import') bindImport();
     if (g[0] === 'benutzer') bindUsers();
   }
-  bindSort();
-  bindThumbs();
+  bindTables();
   document.getElementById('export')?.addEventListener('click', () => openExport(v || null, route.view));
   document.querySelectorAll('[data-new]').forEach(b => b.addEventListener('click', () => openForm(b.dataset.new, null)));
   if (v) bindReminders(v);
-  document.querySelectorAll('tr[data-edit]').forEach(tr => {
-    const open = e => { if (e.target.closest('a')) return; openForm(tr.dataset.edit, tr.dataset.id); };
-    tr.addEventListener('click', open);
-    tr.addEventListener('keydown', e => { if (e.key === 'Enter') open(e); });
-  });
   if (mapObj && !document.getElementById('map')?.contains(mapObj.getContainer())) { mapObj.remove(); mapObj = null; }
   document.querySelectorAll('[data-trip]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); tripSel = x.dataset.trip; render(); }));
   if (route.view === 'fahrtenbuch') showRoute();
-  const q = document.getElementById('q');
-  q?.addEventListener('input', () => { store.set('q.ref', q.value); const pos = q.selectionStart; render(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(pos, pos); });
+  // Nur die Tabelle neu: Das Suchfeld bleibt stehen, sonst bricht die Wischeingabe am Handy ab
+  document.getElementById('q')?.addEventListener('input', e => {
+    store.set('q.ref', e.target.value);
+    document.getElementById('refuels').innerHTML = refuelTable(v);
+    bindTables();
+  });
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
 }

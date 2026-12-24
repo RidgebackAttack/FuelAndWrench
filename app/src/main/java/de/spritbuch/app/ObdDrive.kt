@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -167,11 +168,7 @@ class ObdDriveService : Service() {
                 val myGen = gen
                 synchronized(tripLock) { inGrace = true }
                 // Festeinbau: wach bleiben, bis Stand und Fahrt gespeichert und abgeglichen sind
-                val wake = if (now) runCatching {
-                    getSystemService(android.os.PowerManager::class.java)
-                        .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "fuelwrench:tripend")
-                        .apply { setReferenceCounted(false); acquire(120_000L) }
-                }.getOrNull() else null
+                val wake = if (now) wakeLock() else null
                 pendingStop = scope.launch {
                   try {
                     loop?.cancel(); loop = null
@@ -199,7 +196,7 @@ class ObdDriveService : Service() {
                     }
                     DebugLog.info("Strecke: Endpunkt " + if (fix != null) "erfasst" else "nicht erfasst")
                     Dawarich.tripEnded(ctx)
-                    endPlace = placeAtEnd(fix)
+                    endPlace = placeAt(fix?.toPoint() ?: synchronized(tripLock) { track.lastOrNull() })
                     // Kurze Aussetzer der Bluetooth-Verbindung sollen die Fahrt nicht teilen: erst nach der Wartezeit beenden
                     if (!now) delay(GRACE_MS)
                     val snap = synchronized(tripLock) { if (!inGrace) null else { inGrace = false; snapshot() } } ?: return@launch
@@ -211,7 +208,7 @@ class ObdDriveService : Service() {
                     // Nur beenden, wenn inzwischen keine neue Fahrt begonnen hat
                     if (gen == myGen) stopService()
                   } finally {
-                    wake?.let { w -> runCatching { if (w.isHeld) w.release() } }
+                    wake.free()
                   }
                 }
             }
@@ -262,6 +259,14 @@ class ObdDriveService : Service() {
         dropSession()
     }
 
+    /** Hält das Gerät wach, bis Stand und Fahrt gespeichert und abgeglichen sind – höchstens zwei Minuten. */
+    private fun wakeLock() = runCatching {
+        getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "fuelwrench:tripend")
+            .apply { setReferenceCounted(false); acquire(120_000L) }
+    }.getOrNull()
+
+    private fun PowerManager.WakeLock?.free() { runCatching { if (this?.isHeld == true) release() } }
+
     private suspend fun dropSession() = lock.withLock { session?.close(); session = null }
 
     // Fahrtenbuch: Zustand der laufenden Fahrt (geschützt durch tripLock)
@@ -284,7 +289,7 @@ class ObdDriveService : Service() {
     /** Zählt jeden Start; ein später beendeter Stopp darf eine neuere Fahrt nicht beenden. */
     @Volatile private var gen = 0
 
-    private class TripSnap(
+    private data class TripSnap(
         val vehicleId: String, val started: Long, val firstKm: Int?, val lastKm: Int?, val lastAt: Long,
         val track: List<GeoPt>, val startPlace: kotlinx.coroutines.Deferred<String>?, val endPlace: kotlinx.coroutines.Deferred<String>?,
         val startAt: GeoPt? = null,
@@ -319,12 +324,9 @@ class ObdDriveService : Service() {
     private suspend fun locate(): android.location.Location? =
         runCatching { LocationHelper.current(this, TripStart.FRESH_MS) }.getOrNull()
 
-    /** Ort des Fahrtendes: die letzte Ortung, sonst der letzte Punkt der Strecke (Einfahrt ins Parkhaus). */
-    private fun placeAtEnd(fix: android.location.Location?): kotlinx.coroutines.Deferred<String>? {
-        if (!TripLog.placesOn(this)) return null
-        val at = fix ?: synchronized(tripLock) { track.lastOrNull() }?.toLocation() ?: return null
-        return scope.async { TripLog.place(this@ObdDriveService, at) }
-    }
+    /** Ort eines Punkts, im Hintergrund ermittelt; null, wenn Orte ausgeschaltet sind oder der Punkt fehlt. */
+    private fun placeAt(p: GeoPt?): kotlinx.coroutines.Deferred<String>? =
+        if (p == null || !TripLog.placesOn(this)) null else scope.async { TripLog.place(this@ObdDriveService, p.toLocation()) }
 
     private fun GeoPt.toLocation() = android.location.Location("store").also { it.latitude = lat; it.longitude = lon }
 
@@ -340,16 +342,17 @@ class ObdDriveService : Service() {
         TripStore.save(this, TripStore.Saved(vehicleId, started, a, lastKm ?: a, lastAt, track + recorder?.peek().orEmpty(), from))
     }
 
-    /** Gesicherte, nicht beendete Fahrt ins Fahrtenbuch übernehmen (Ende = letzte Lesung). */
-    private suspend fun recoverStored() {
-        val s = TripStore.load(this) ?: return
-        TripStore.clear(this)
-        if (TripStore.isKnown(s, repo.db.trips().getAllRaw())) return
-        DebugLog.info("Fahrtenbuch: unterbrochene Fahrt von ${s.started.dateTime()} wird nachgetragen")
-        val end = s.track.lastOrNull()
-        val to = if (TripLog.placesOn(this) && end != null) scope.async { TripLog.place(this@ObdDriveService, end.toLocation()) } else null
-        withContext(NonCancellable) {
-            saveTrip(TripSnap(s.vehicleId, s.started, s.firstKm, s.lastKm, s.lastAt, s.track, kotlinx.coroutines.CompletableDeferred(s.startPlace), to))
+    /** Gesicherte, nicht beendete Fahrten ins Fahrtenbuch übernehmen (Ende = letzte Lesung). */
+    private suspend fun recover(left: List<TripStore.Saved>) = saving.withLock {
+        for (s in left) {
+            if (TripStore.isKnown(s, repo.db.trips().getAllRaw())) { TripStore.clear(this, s.started); continue }
+            DebugLog.info("Fahrtenbuch: unterbrochene Fahrt von ${s.started.dateTime()} wird nachgetragen")
+            store(
+                TripSnap(
+                    s.vehicleId, s.started, s.firstKm, s.lastKm, s.lastAt, s.track,
+                    kotlinx.coroutines.CompletableDeferred(s.startPlace), placeAt(s.track.lastOrNull()),
+                ),
+            )
         }
     }
 
@@ -387,13 +390,14 @@ class ObdDriveService : Service() {
             }
             // Bluetooth aus oder Adapter nicht gekoppelt: melden statt still weiterzuversuchen; läuft eine Fahrt, bleibt sie offen
             if (!bluetoothOk()) { dropSession(); delay(RPM_MS); continue }
-            val rpm = lock.withLock {
+            val read = lock.withLock {
                 runCatching { connect(bike)?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     if (fails++ < 3 || it is BtGuard.HungException) DebugLog.info("OBD: Drehzahl nicht lesbar: ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
-                }.getOrNull()
+                }
             }
+            val rpm = read.getOrNull()
             if (rpm != null) fails = 0
             missing = if (rpm == null) missing + 1 else 0
             // Lange keine Drehzahl, obwohl verbunden: Adapter neu einrichten (verhakter Zustand, falsches Verfahren)
@@ -408,13 +412,18 @@ class ObdDriveService : Service() {
                 if (!counting) readKm(bike)
                 silentSince = android.os.SystemClock.elapsedRealtime()
             }
-            // Drehzahl 0 = Motor aus (sofort); fehlt nur die Antwort, erst nach drei Abfragen hintereinander
-            val on = if (rpm == null && engine) missing < MISSING_END else (rpm ?: 0) > 0
+            // Drehzahl 0 = Motor aus (sofort); fehlt nur die Antwort, erst nach drei Abfragen hintereinander. Ist die
+            // Verbindung zum Adapter abgerissen, läuft die Fahrt weiter, solange sich das Fahrzeug bewegt.
+            val on = when {
+                rpm != null -> rpm > 0
+                !engine -> false
+                else -> missing < MISSING_END || (read.isFailure && recorder?.moving == true)
+            }
             if (on && !engine) {
                 engine = true
                 DebugLog.info("Festeinbau: Motor an ($rpm 1/min) – Fahrt beginnt")
-                // Offene Fahrt (Gerät kurz aus und wieder an) zuerst sichern
-                synchronized(tripLock) { if (tripOpen) snapshot() else null }?.let { withContext(NonCancellable) { saveTrip(it) } }
+                // Offene Fahrt (Gerät kurz aus und wieder an) sichern
+                synchronized(tripLock) { if (tripOpen) snapshot() else null }?.let { repo.launch { saveTrip(it) } }
                 resetTrip()
                 startRecorder()
                 if (counting) countStart()
@@ -454,33 +463,34 @@ class ObdDriveService : Service() {
     }
 
     /**
-     * Festeinbau: Fahrt sofort beenden. Zuerst der Kilometerstand zum Server (getankt wird mit dem Handy),
-     * danach Endpunkt und Fahrt mit einem zweiten Abgleich – falls das Headunit die App vorher beendet,
-     * ist der Stand schon draußen und die Fahrt wird beim nächsten Start nachgetragen.
+     * Festeinbau: Fahrt sofort beenden. Gespeichert und abgeglichen wird im Hintergrund, damit eine neue Fahrt gleich
+     * erkannt wird: der Kilometerstand sofort (getankt wird mit dem Handy), die Fahrt, sobald der Endpunkt feststeht.
+     * Beendet das Headunit die App vorher, wird die Fahrt beim nächsten Start aus der Sicherung nachgetragen.
      */
-    private suspend fun endFixedTrip() {
-        val ctx = this
-        withContext(NonCancellable) {
-            runCatching { repo.takeObdOdometer(vehicleId) }
-            syncOrLater("Kilometerstand")
-        }
-        val fix = if (recorder != null || TripLog.placesOn(ctx)) withTimeoutOrNull(15_000) { locate() } else null
-        synchronized(tripLock) {
-            recorder?.let { r ->
-                track += r.stop()
-                fix?.takeIf { !it.hasAccuracy() || it.accuracy <= 60f }?.let {
-                    track += it.toPoint(System.currentTimeMillis())
-                    Dawarich.onFix(ctx, it, System.currentTimeMillis())
-                }
-            }
-            recorder = null
-        }
-        endPlace = placeAtEnd(fix)
-        Dawarich.tripEnded(ctx)
+    private fun endFixedTrip() {
+        persist()
+        val recorded = recorder != null
         val snap = synchronized(tripLock) { snapshot() }
-        withContext(NonCancellable) {
-            saveTrip(snap)
-            syncOrLater("Fahrt")
+        val wake = wakeLock()
+        repo.launch {
+            try {
+                val km = launch {
+                    runCatching { repo.takeObdOdometer(snap.vehicleId) }
+                    syncOrLater("Kilometerstand")
+                }
+                val fix = if (recorded || TripLog.placesOn(this@ObdDriveService)) withTimeoutOrNull(15_000) { locate() } else null
+                val end = fix?.toPoint(System.currentTimeMillis())
+                val track = if (end == null || !recorded || (fix.hasAccuracy() && fix.accuracy > 60f)) snap.track else {
+                    Dawarich.onFix(this@ObdDriveService, fix, end.t)
+                    snap.track + end
+                }
+                Dawarich.tripEnded(this@ObdDriveService)
+                saveTrip(snap.copy(track = track, endPlace = placeAt(end ?: track.lastOrNull())))
+                km.join()
+                syncOrLater("Fahrt")
+            } finally {
+                wake.free()
+            }
         }
     }
 
@@ -493,7 +503,7 @@ class ObdDriveService : Service() {
 
     private suspend fun drive(resume: Boolean) {
         // Unterbrochene Fahrt (App beendet, Gerät hart abgeschaltet) zuerst nachtragen
-        if (!resume) recoverStored()
+        if (!resume) TripStore.all(this).takeIf { it.isNotEmpty() }?.let { left -> repo.launch { recover(left) } }
         if (FixedInstall.vehicle(this) == vehicleId) { driveFixed(); return }
         if (!resume) resetTrip()
         startRecorder()
@@ -609,12 +619,12 @@ class ObdDriveService : Service() {
         }
     }
 
-    /** Fahrt ins Fahrtenbuch und Kilometerstand übernehmen. */
-    private suspend fun saveTrip(st: TripSnap) {
-        // Diese Fahrt ist jetzt erledigt – Sicherung verwerfen
-        TripStore.clear(this)
+    /** Fahrt ins Fahrtenbuch und Kilometerstand übernehmen – eine nach der anderen, jede baut auf der vorigen auf. */
+    private suspend fun saveTrip(st: TripSnap) = saving.withLock { store(st) }
+
+    private suspend fun store(st: TripSnap) {
         // Fahrtende: Stand als Kilometerstand des Fahrzeugs übernehmen (einmal synchronisieren statt alle 90 s)
-        CoroutineScope(Dispatchers.IO).launch { runCatching { repo.takeObdOdometer(st.vehicleId) } }
+        repo.launch { runCatching { repo.takeObdOdometer(st.vehicleId) } }
         val a = st.firstKm; val b = st.lastKm
         if (TripLog.on(this) && a != null && b != null && b > a) runCatching {
             val v = repo.db.vehicles().get(st.vehicleId)
@@ -623,9 +633,8 @@ class ObdDriveService : Service() {
             if (track.firstOrNull() != st.track.firstOrNull()) DebugLog.info("Strecke: beginnt am letzten Abstellort (GPS kam später oder war veraltet)")
             val fix = st.startAt
             val wrong = fix != null && parkedAt != null && !TripStart.reachable(parkedAt, fix, fix.t - st.started)
-            val from = (if (wrong) "" else withTimeoutOrNull(5_000) { st.startPlace?.await() } ?: "").ifBlank { parkedPlace }
-                .ifBlank { track.firstOrNull()?.takeIf { TripLog.placesOn(this) }?.let { p -> withTimeoutOrNull(10_000) { TripLog.place(this@ObdDriveService, p.toLocation()) } } ?: "" }
-            val to = withTimeoutOrNull(20_000) { st.endPlace?.await() } ?: ""
+            val from = (if (wrong) "" else st.startPlace.within(5_000)).ifBlank { parkedPlace }.ifBlank { placeAt(track.firstOrNull()).within(10_000) }
+            val to = st.endPlace.within(20_000)
             val end = if (st.lastAt > st.started) st.lastAt else System.currentTimeMillis()
             TripLog.build(v, st.started, end, a, b, from, to, Prefs(this).tripDriver)?.let { t ->
                 val withRoute = track.size >= 2
@@ -634,8 +643,17 @@ class ObdDriveService : Service() {
                 repo.db.trips().get(t.id)?.let { repo.autoMergeTrip(it, Prefs(this).tripMergeMin) }
                 DebugLog.info("Fahrtenbuch: Fahrt gespeichert (${t.distance} km, ${track.size} Streckenpunkte)")
             }
-        }.onFailure { DebugLog.info("Fahrtenbuch: ${it.javaClass.simpleName}") }
+        }.onFailure {
+            // Sicherung bleibt liegen: nächster Versuch beim nächsten Start
+            DebugLog.error("Fahrtenbuch: Fahrt nicht gespeichert", it)
+            return
+        }
+        TripStore.clear(this, st.started)
     }
+
+    /** Ergebnis der Ortssuche; leer, wenn sie nicht rechtzeitig fertig wird oder scheitert. */
+    private suspend fun kotlinx.coroutines.Deferred<String>?.within(ms: Long): String =
+        runCatching { withTimeoutOrNull(ms) { this@within?.await() } }.getOrNull().orEmpty()
 
     /**
      * Wo das Fahrzeug vor dieser Fahrt stand: Ende der vorigen Fahrt, aber nur, wenn der Kilometerstand lückenlos
@@ -746,6 +764,8 @@ class ObdDriveService : Service() {
         private fun renewAfter(done: Int) = when (done) { 0 -> 15_000L; 1 -> 30_000L; else -> 60_000L }
 
         @Volatile private var running: ObdDriveService? = null
+        /** Gilt über den Dienst hinaus: Das Speichern läuft weiter, wenn er beendet und neu gestartet wird. */
+        private val saving = Mutex()
 
         /** Fahrterkennung gibt den Adapter frei (für die Testseite); true, wenn sie lief. */
         suspend fun pause(): Boolean = running?.pauseSession()?.let { true } ?: false
@@ -830,14 +850,15 @@ object TripLog {
     }
 }
 
-/** Sicherung der laufenden Fahrt in einer Datei (eine Fahrt je Gerät). */
+/** Sicherung der laufenden Fahrt, je Fahrt eine Datei: bleibt liegen, bis die Fahrt im Fahrtenbuch steht. */
 object TripStore {
     class Saved(
         val vehicleId: String, val started: Long, val firstKm: Int, val lastKm: Int, val lastAt: Long,
         val track: List<GeoPt>, val startPlace: String,
     )
 
-    private fun file(ctx: Context) = java.io.File(ctx.filesDir, "running_trip.json")
+    private const val PREFIX = "running_trip"
+    private fun file(ctx: Context, started: Long) = java.io.File(ctx.filesDir, "${PREFIX}_$started.json")
 
     fun save(ctx: Context, s: Saved) {
         runCatching {
@@ -846,22 +867,28 @@ object TripStore {
                 .put("v", s.vehicleId).put("start", s.started).put("a", s.firstKm).put("b", s.lastKm).put("at", s.lastAt)
                 .put("from", s.startPlace)
                 .put("poly", route.line).put("times", route.times).put("speeds", route.speeds)
-            val f = file(ctx)
-            val tmp = java.io.File(f.parentFile, f.name + ".tmp")
-            tmp.writeText(o.toString())
-            tmp.renameTo(f)
+            file(ctx, s.started).writeSafely(o.toString().toByteArray())
         }
     }
 
-    fun load(ctx: Context): Saved? = runCatching {
-        val f = file(ctx)
-        if (!f.isFile) return null
+    /** Alle Sicherungen, älteste zuerst; unlesbare werden entfernt. */
+    fun all(ctx: Context): List<Saved> = ctx.filesDir.listFiles().orEmpty()
+        .filter { it.name.startsWith(PREFIX) && it.name.endsWith(".json") }
+        .mapNotNull { f ->
+            val s = read(f)
+            // Unlesbar oder unter dem früheren Namen gesichert (bis 1.32)
+            if (s == null || f != file(ctx, s.started)) { f.delete(); s?.let { save(ctx, it) } }
+            s
+        }
+        .sortedBy { it.started }
+
+    private fun read(f: java.io.File): Saved? = runCatching {
         val o = org.json.JSONObject(f.readText())
         val track = Route.unpack(o.optString("poly"), o.optString("times"), o.optString("speeds"))
         Saved(o.getString("v"), o.getLong("start"), o.getInt("a"), o.getInt("b"), o.getLong("at"), track, o.optString("from"))
     }.getOrNull()
 
-    fun clear(ctx: Context) { file(ctx).delete() }
+    fun clear(ctx: Context, started: Long) { file(ctx, started).delete() }
 
     /** Schon im Fahrtenbuch (auch zusammengeführt oder gelöscht) oder gar keine Fahrt (ohne Beginn gesichert). */
     fun isKnown(s: Saved, trips: List<Trip>) =

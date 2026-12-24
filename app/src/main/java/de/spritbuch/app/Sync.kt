@@ -27,6 +27,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -210,7 +211,7 @@ object SyncManager {
         phase(R.string.sync_phase_files)
         val files = syncAttachments(
             ctx, dav, prefs, crypt, reupload,
-            SyncFiles.attachments(merged) { prefs.shows(it) }.toList(),
+            SyncFiles.attachments(merged) { prefs.shows(it) },
         )
         phase(R.string.sync_phase_routes)
         val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
@@ -417,139 +418,104 @@ object SyncManager {
         return merged
     }
 
-    /** Belege: fehlende hochladen bzw. herunterladen (Dateinamen sind eindeutig, Inhalte ändern sich nie). */
-    /** Liefert (hochgeladen, heruntergeladen). */
-    private fun syncAttachments(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, names: List<String>): Pair<Int, Int> {
-        var nUp = 0
-        var nDown = 0
-        val uploaded = prefs.uploadedAttachments.toMutableSet()
-        for (name in names.distinct()) {
-            if (!SafeName.ok(name)) { DebugLog.info("Sync: ungültiger Belegname übersprungen"); continue }
-            val file = AttachmentStore.file(ctx, name)
-            val remotePath = AttachmentStore.DIR + "/" + name
+    /**
+     * Dateien eines Ordners abgleichen: fehlende hochladen bzw. herunterladen. Namen sind eindeutig, Inhalte ändern sich
+     * nie – was einmal oben ist ([uploaded]), wird nicht mehr nachgefragt.
+     */
+    private class FileSync(
+        private val dav: Dav, private val crypt: Crypt, private val reupload: Boolean, private val dir: String, known: Set<String>,
+    ) {
+        val uploaded = known.toMutableSet()
+        private var up = 0
+        private var down = 0
+
+        /** [label]: Bezeichnung im Ergebnis, wenn die Datei nicht lesbar ist (null = nur ins Protokoll); [missing]: Datei fehlt auf dem Server; [stored]: Datei wurde geholt. */
+        fun exchange(file: File, type: String, label: String?, missing: () -> Unit = {}, stored: () -> Unit = {}) {
+            val name = file.name
+            val remote = "$dir/$name"
             if (file.exists()) {
-                if (name in uploaded && !reupload) continue
-                if (reupload || dav.head(remotePath) == 404) {
-                    val code = putVerified(dav, remotePath, crypt.seal(file.readBytes()), crypt.type(AttachmentStore.mime(name)))
-                    if (code !in 200..299) continue
-                    nUp++
+                if (name in uploaded && !reupload) return
+                if (reupload || dav.head(remote) == 404) {
+                    if (putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type(type)) !in 200..299) return
+                    up++
                 }
                 uploaded += name
-            } else {
-                val got = dav.get(remotePath)
-                val body = got.body
-                if (got.code in 200..299 && body != null) {
-                    val plain = try {
-                        crypt.open(body, str(R.string.e2e_file_attachment, name))
-                    } catch (e: SyncCrypto.WrongPassword) {
-                        DebugLog.info("Sync: Beleg $name nicht lesbar")
-                        unreadable += e.file
-                        continue
-                    }
-                    file.writeBytes(plain)
-                    uploaded += name
-                    nDown++
-                }
+                return
+            }
+            val got = dav.get(remote)
+            val body = got.body
+            if (got.code == 404) missing()
+            if (got.code !in 200..299 || body == null) return
+            val plain = try {
+                crypt.open(body)
+            } catch (e: SyncCrypto.WrongPassword) {
+                DebugLog.info("Sync: $remote nicht lesbar")
+                label?.let { unreadable += it }
+                return
+            }
+            file.writeSafely(plain)
+            uploaded += name
+            down++
+            stored()
+        }
+
+        fun delete(name: String) {
+            if (uploaded.remove(name)) dav.delete("$dir/$name")
+        }
+
+        /** Führt [block] aus und merkt sich den Stand auch nach einem Abbruch: Der nächste Abgleich macht dort weiter. */
+        fun run(remember: (Set<String>) -> Unit, block: FileSync.() -> Unit): Pair<Int, Int> {
+            try { block() } finally { remember(uploaded.toSet()) }
+            return up to down
+        }
+    }
+
+    /** Belege. Alle drei liefern (hochgeladen, heruntergeladen). */
+    private fun syncAttachments(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, names: Set<String>): Pair<Int, Int> =
+        FileSync(dav, crypt, reupload, AttachmentStore.DIR, prefs.uploadedAttachments).run({ prefs.uploadedAttachments = it }) {
+            for (name in names) {
+                if (!SafeName.ok(name)) { DebugLog.info("Sync: ungültiger Belegname übersprungen"); continue }
+                exchange(AttachmentStore.file(ctx, name), AttachmentStore.mime(name), str(R.string.e2e_file_attachment, name))
             }
         }
-        prefs.uploadedAttachments = uploaded
-        return nUp to nDown
-    }
 
     /**
-     * Streckenverläufe des Fahrtenbuchs: eine kleine Datei je Fahrt, einmal hochgeladen; fehlende werden geholt.
+     * Streckenverläufe des Fahrtenbuchs: kleine Dateien je Fahrt (Linie, Uhrzeiten, Geschwindigkeiten).
      * Gelöschte Fahrten: Strecke auch auf dem Server und lokal entfernen.
      */
-    private fun syncRoutes(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, trips: List<Trip>): Pair<Int, Int> {
-        var nUp = 0
-        var nDown = 0
-        val uploaded = prefs.uploadedRoutes.toMutableSet()
-        for (t in trips) {
-            if (!t.route || !prefs.shows(t.vehicleId)) continue
-            // Linie, Uhrzeiten (ab 1.26) und Geschwindigkeiten (ab 1.33)
-            val parts = Route.files(ctx, t.id).map { it.name to it }
-            if (t.deleted) {
-                parts.forEach { (name, _) -> if (name in uploaded) { dav.delete(Route.DIR + "/" + name); uploaded -= name } }
-                Route.delete(ctx, t.id)
-                continue
-            }
-            for ((name, file) in parts) {
-                val remote = Route.DIR + "/" + name
-                val optional = SyncFiles.routeOptional(name)
-                if (file.exists()) {
-                    if (name in uploaded && !reupload) continue
-                    if (reupload || dav.head(remote) == 404) {
-                        val code = putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type("text/plain"))
-                        if (code !in 200..299) continue
-                        nUp++
-                    }
-                    uploaded += name
-                } else {
-                    if (optional && name in uploaded) continue
-                    val got = dav.get(remote)
-                    val body = got.body
-                    if (got.code in 200..299 && body != null) {
-                        val plain = try {
-                            crypt.open(body, name)
-                        } catch (e: SyncCrypto.WrongPassword) {
-                            DebugLog.info("Sync: Strecke $name nicht lesbar")
-                            continue
-                        }
-                        file.writeBytes(plain)
-                        Route.forget(t.id)
-                        uploaded += name
-                        nDown++
-                    } else if (optional && got.code == 404 && System.currentTimeMillis() - t.updatedAt > 3_600_000L) {
+    private fun syncRoutes(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, trips: List<Trip>): Pair<Int, Int> =
+        FileSync(dav, crypt, reupload, Route.DIR, prefs.uploadedRoutes).run({ prefs.uploadedRoutes = it }) {
+            for (t in trips) {
+                if (!t.route || !prefs.shows(t.vehicleId)) continue
+                if (t.deleted) {
+                    SyncFiles.routeNames(t.id).forEach { delete(it) }
+                    Route.delete(ctx, t.id)
+                    continue
+                }
+                for (file in Route.files(ctx, t.id)) {
+                    val optional = SyncFiles.routeOptional(file.name)
+                    if (optional && !file.exists() && file.name in uploaded) continue
+                    exchange(
+                        file, "text/plain", null,
                         // Ältere Fahrt ohne diese Angaben: nicht bei jedem Abgleich erneut nachfragen
-                        uploaded += name
-                    }
+                        missing = { if (optional && System.currentTimeMillis() - t.updatedAt > 3_600_000L) uploaded += file.name },
+                        stored = { Route.forget(t.id) },
+                    )
                 }
             }
         }
-        prefs.uploadedRoutes = uploaded
-        return nUp to nDown
-    }
 
-    private fun syncPhotos(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, vehicles: List<Vehicle>): Pair<Int, Int> {
-        var nUp = 0
-        var nDown = 0
-        val uploaded = prefs.uploadedPhotos.toMutableSet()
-        // Alle Bilder aller (auf diesem Gerät sichtbaren) Fahrzeuge
-        val all = vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.images().map { v.id to it.version } }
-        for ((vehicleId, version) in all) {
-            if (!SafeName.ok(vehicleId)) continue
-            val name = PhotoStore.name(vehicleId, version)
-            val file = PhotoStore.file(ctx, vehicleId, version)
-            if (file.exists()) {
-                if (name in uploaded && !reupload) continue
-                if (reupload || dav.head("photos/$name") == 404) {
-                    val code = putVerified(dav, "photos/$name", crypt.seal(file.readBytes()), crypt.type("image/jpeg"))
-                    if (code !in 200..299) continue
-                    nUp++
-                }
-                uploaded += name
-            } else {
-                val got = dav.get("photos/$name")
-                val body = got.body
-                if (got.code in 200..299 && body != null) {
-                    val owner = vehicles.firstOrNull { it.id == vehicleId }?.name ?: vehicleId
-                    val plain = try {
-                        crypt.open(body, str(R.string.e2e_file_photo, owner, name))
-                    } catch (e: SyncCrypto.WrongPassword) {
-                        DebugLog.info("Sync: Foto $name nicht lesbar")
-                        unreadable += e.file
-                        continue
-                    }
-                    file.parentFile?.mkdirs()
-                    file.writeBytes(plain)
-                    uploaded += name
-                    nDown++
+    /** Alle Bilder aller (auf diesem Gerät sichtbaren) Fahrzeuge. */
+    private fun syncPhotos(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, vehicles: List<Vehicle>): Pair<Int, Int> =
+        FileSync(dav, crypt, reupload, "photos", prefs.uploadedPhotos).run({ prefs.uploadedPhotos = it }) {
+            for (v in vehicles) {
+                if (v.deleted || !prefs.shows(v.id) || !SafeName.ok(v.id)) continue
+                for (image in v.images()) {
+                    val file = PhotoStore.file(ctx, v.id, image.version)
+                    exchange(file, "image/jpeg", str(R.string.e2e_file_photo, v.name, file.name))
                 }
             }
         }
-        prefs.uploadedPhotos = uploaded
-        return nUp to nDown
-    }
 
     /**
      * Verwaiste Dateien suchen: auf diesem Gerät und – wenn Sync eingerichtet – auf dem Server.

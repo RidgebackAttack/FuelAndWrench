@@ -133,7 +133,7 @@ fun Route.userApi(g: Garage) = route("/users") {
 
 /** Angemeldeter Verwalter; alle anderen bekommen eine Absage, und die Anfrage ist beantwortet. */
 suspend fun ApplicationCall.admin(g: Garage): User? {
-    val u = webUser(g)
+    val u = webUser()
     if (u.admin) return u
     respond(HttpStatusCode.Forbidden, Message(false, "Nur für Verwalter."))
     return null

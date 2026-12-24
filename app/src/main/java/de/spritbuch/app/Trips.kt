@@ -99,27 +99,36 @@ fun dayKey(t: Long): Int = Calendar.getInstance().apply { timeInMillis = t }.let
 private fun Long.monthLong(): String =
     SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "LLLLyyyy"), appLocale()).format(Date(this))
 
+/** Fahrten eines Monats (Jahr · 100 + Monat), neueste zuerst; [previous] = zeitlich vorige Fahrt je Kennung. */
+data class TripMonth(val month: Int, val trips: List<Trip>, val days: Map<Int, List<Trip>>, val previous: Map<String, Trip>)
+
+/** Einmal je Änderung der Fahrten, nicht bei jedem Neuzeichnen der Liste. */
+fun tripMonths(trips: List<Trip>): List<TripMonth> {
+    val previous = trips.zipWithNext().associate { (t, before) -> t.id to before }
+    return trips.groupBy { monthKey(it.startTime) }.map { (month, list) -> TripMonth(month, list, list.groupBy { dayKey(it.startTime) }, previous) }
+}
+
 /**
  * Reiter „Fahrten“: nach Monat und Tag, neueste zuerst; Antippen öffnet Fahrer/Orte zum Bearbeiten. [sel] = ausgewählte Fahrten im Auswahlmodus (null = kein Auswahlmodus); [onSel] setzt die Auswahl,
  * langes Drücken außerhalb des Auswahlmodus startet ihn mit dieser Fahrt.
  */
 fun Rows.tripItems(
-    v: Vehicle, trips: List<Trip>, dayView: Boolean = false, sel: Set<String>? = null, onSel: (Set<String>) -> Unit = {},
+    v: Vehicle, months: List<TripMonth>, dayView: Boolean = false, sel: Set<String>? = null, onSel: (Set<String>) -> Unit = {},
     onOpenDay: (Int) -> Unit = {}, onOpenMap: (String) -> Unit,
 ) {
-    if (trips.isEmpty()) {
+    if (months.isEmpty()) {
         item(key = "trips-empty") { EmptyState(Icons.Default.Route, str(R.string.trips_empty_title), str(R.string.trips_empty_text)) }
         return
     }
     val du = Units.dist(v)
     // Im Auswahlmodus Jahre als eigene Überschrift (zum Auswählen ganzer Jahre)
-    val byYear = if (sel != null) trips.groupBy { monthKey(it.startTime) / 100 } else emptyMap()
     var lastYear = -1
-    trips.groupBy { monthKey(it.startTime) }.forEach { (month, list) ->
+    for (m in months) {
+        val (month, list) = m
         val year = month / 100
         if (sel != null && year != lastYear) {
             lastYear = year
-            val yt = byYear[year].orEmpty()
+            val yt = months.filter { it.month / 100 == year }.flatMap { it.trips }
             item(key = "ty-$year") {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     SelectBox(yt, sel, onSel)
@@ -141,25 +150,24 @@ fun Rows.tripItems(
             }
         }
         if (dayView && sel == null) {
-            list.groupBy { dayKey(it.startTime) }.forEach { (day, dayTrips) ->
+            for ((day, dayTrips) in m.days) {
                 item(key = "tdv-$day") {
                     Text(dayTrips.first().startTime.dayDate(), style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(start = 4.dp, top = 4.dp))
                 }
                 item(key = "day-$day", cell = true) { DayCard(v, dayTrips, onLong = { onSel(dayTrips.map { it.id }.toSet()) }) { onOpenDay(day) } }
             }
-            return@forEach
+            continue
         }
-        list.groupBy { dayKey(it.startTime) }.forEach { (day, dayTrips) ->
+        for ((day, dayTrips) in m.days) {
             item(key = "td-$day") {
                 Text(dayTrips.first().startTime.dayDate(), style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp))
             }
-            // Vorige Fahrt = nächste in der (neueste zuerst sortierten) Liste
             dayTrips.forEach { t ->
                 item(key = "t-" + t.id, cell = true) {
                     TripCard(
-                        v, t, trips.getOrNull(trips.indexOf(t) + 1), onOpenMap,
+                        v, t, m.previous[t.id], onOpenMap,
                         selected = sel?.let { t.id in it },
                         onToggle = { sel?.let { s -> onSel(if (t.id in s) s - t.id else s + t.id) } },
                         onLong = { onSel(setOf(t.id)) },
@@ -405,12 +413,14 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
 
 /**
  * OSM-Karte mit der Strecke; [interactive] = verschieben/zoomen erlaubt. [segments] = mehrere Fahrten
- * (Tagesansicht), [pins] = beschriftete Markierungen für Start, Pausen und Ziel.
+ * (Tagesansicht), [pins] = beschriftete Markierungen für Start, Pausen und Ziel, [speed] = Linie nach Geschwindigkeit
+ * gefärbt, [cursor] = im Verlauf gewählter Punkt.
  */
 @Composable
 fun RouteMap(
     pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifier,
     segments: List<List<GeoPt>> = listOf(pts), pins: List<TripPin> = emptyList(),
+    speed: RouteSpeed? = null, cursor: GeoPt? = null,
 ) {
     val pinBg = MaterialTheme.colorScheme.surface.toArgb()
     val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -432,6 +442,7 @@ fun RouteMap(
             if (!interactive) setOnTouchListener { _, _ -> true }
         }
     }
+    val cursorDot = remember { routeDot(mapView, android.graphics.Color.WHITE, 0xFF1B1B1F.toInt()) }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
@@ -449,6 +460,13 @@ fun RouteMap(
         factory = { mapView },
         modifier = modifier,
         update = { mv ->
+            // Gewählter Punkt: liegt immer obenauf
+            mv.overlays.remove(cursorDot)
+            if (cursor != null) {
+                cursorDot.position = org.osmdroid.util.GeoPoint(cursor.lat, cursor.lon)
+                mv.overlays.add(cursorDot)
+                mv.invalidate()
+            }
             if (mv.overlays.isNotEmpty()) return@AndroidView
             val geo = pts.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
             // Jede Fahrt und jeder Abschnitt nach einer Pause in der nächsten Farbe, mit weißem Rand darunter
@@ -461,16 +479,9 @@ fun RouteMap(
                 outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
             }
             for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
-            for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
-            fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = org.osmdroid.views.overlay.Marker(mv).apply {
-                position = p
-                icon = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(color); setStroke(4, android.graphics.Color.WHITE); setSize(36, 36)
-                }
-                setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
-                setInfoWindow(null)
-            }
+            if (speed != null) for (run in speed.runs) mv.overlays.add(line(run.points, SPEED_COLORS[run.level].toArgb(), 4f))
+            else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
+            fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
             if (pins.isEmpty()) {
                 mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
                 mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
@@ -506,7 +517,17 @@ fun RouteMap(
     )
 }
 
-/** Strecke einer Fahrt bildschirmfüllend, verschieb- und zoombar. */
+/** Runder Punkt auf der Karte. */
+private fun routeDot(mv: org.osmdroid.views.MapView, fill: Int, rim: Int) = org.osmdroid.views.overlay.Marker(mv).apply {
+    icon = android.graphics.drawable.GradientDrawable().apply {
+        shape = android.graphics.drawable.GradientDrawable.OVAL
+        setColor(fill); setStroke(4, rim); setSize(36, 36)
+    }
+    setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
+    setInfoWindow(null)
+}
+
+/** Strecke einer Fahrt bildschirmfüllend, verschieb- und zoombar; darunter der Geschwindigkeitsverlauf. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
@@ -539,7 +560,16 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
             Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (d == null) "" else str(R.string.trip_no_route)) }
         } else {
             val pins = remember(pts) { TripGroup(listOf(d.first), mapOf(d.first.id to pts)).pins() }
-            RouteMap(pts, interactive = true, modifier = Modifier.padding(pad).fillMaxSize(), pins = pins)
+            val miles = Units.dist(d.second) == "mi"
+            val speed = remember(pts, miles) { RouteSpeed.of(pts, miles) }
+            var cursor by remember(speed) { mutableStateOf<GeoPt?>(null) }
+            Column(Modifier.padding(pad).fillMaxSize()) {
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor)
+                    if (speed != null) SpeedLegend(miles, Modifier.align(Alignment.TopStart).padding(10.dp))
+                }
+                if (speed != null) SpeedPanel(speed, d.first, miles, cursor) { cursor = it }
+            }
         }
     }
 }

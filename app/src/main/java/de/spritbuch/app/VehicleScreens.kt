@@ -122,7 +122,8 @@ private fun OpenSingleVehicle(nav: NavController, loaded: Boolean, single: Strin
 fun VehicleListScreen(nav: NavController) {
     val ctx = LocalContext.current
     val repo = ctx.repo
-    val allVehicles by repo.vehicles.collectAsStateWithLifecycle(emptyList())
+    val stored by repo.vehicles.collectAsStateWithLifecycle(null)
+    val allVehicles = stored.orEmpty()
     // Auf diesem Gerät ausgeblendete Fahrzeuge (z. B. Navi) nicht zeigen
     val visiblePrefs = remember { Prefs(ctx) }
     val vehicles = allVehicles.filter { visiblePrefs.shows(it.id) }
@@ -163,6 +164,8 @@ fun VehicleListScreen(nav: NavController) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
+        // Bis die Datenbank geantwortet hat, nichts zeigen – sonst blitzt beim Start „Willkommen“ auf
+        if (stored == null) return@Scaffold
         if (vehicles.isEmpty()) {
             Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyState(

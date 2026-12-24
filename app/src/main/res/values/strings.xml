@@ -1033,6 +1033,13 @@
     <string name="trip_merge_min">Breaks belong to the trip up to</string>
     <string name="trip_merge_info">If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.</string>
     <string name="odo_known">Last known reading: %1$s – please check</string>
+    <string name="speed_at">at %1$s</string>
+    <string name="speed_hint">Tap the curve</string>
+    <string name="speed_max">Top speed %1$s</string>
+    <string name="speed_derived">Calculated from distance and time</string>
+    <string name="speed_upto">up to %1$d</string>
+    <string name="speed_over">over %1$d</string>
+    <string name="speed_chart">Speed over the trip</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Break %1$s</string>
     <string name="pin_end">Arrival %1$s</string>

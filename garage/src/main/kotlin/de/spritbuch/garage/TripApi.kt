@@ -122,19 +122,19 @@ class GpxReader(private val data: SyncData, private val tracks: Tracks, f: GpxFo
 fun Route.tripApi(g: Garage) = route("/trips") {
     post("/merge") {
         val id = call.receive<MergeForm>().id
-        val tracks = Tracks(g.files, call.webUser(g).id)
+        val tracks = Tracks(g.files, call.webUser().id)
         var old = emptyList<String>()
         call.change(g, "Fahrten vereint.") { d, now -> mergeWithPrevious(d, tracks, id, now).also { x -> old = x.trips.filter { it.deleted }.map { it.id } } }
         withContext(Dispatchers.IO) { old.forEach(tracks::delete) }
     }
     post("/gpx/preview") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val f = call.receive<GpxForm>()
         call.respond(withContext(Dispatchers.IO) { GpxTrips(GpxReader(g.records.all(u.id), Tracks(g.files, u.id), f).preview()) })
     }
     post("/gpx") {
         val f = call.receive<GpxForm>()
-        val tracks = Tracks(g.files, call.webUser(g).id)
+        val tracks = Tracks(g.files, call.webUser().id)
         call.change(g, if (f.trips.size == 1) "1 Fahrt übernommen." else "${f.trips.size} Fahrten übernommen.") { d, now -> GpxReader(d, tracks, f).take(now) }
     }
 }

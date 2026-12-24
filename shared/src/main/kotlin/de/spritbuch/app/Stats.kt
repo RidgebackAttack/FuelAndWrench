@@ -26,10 +26,6 @@ data class Stats(
 )
 
 /**
- * Verbrauch nach der Voll-zu-Voll-Methode: Die Menge aller Tankvorgänge seit der letzten
- * Volltankung wird auf die gefahrene Strecke umgelegt. "Tankvorgang vergessen" startet neu.
- */
-/**
  * Kennzahlen eines Fahrzeugs. Kraftstoff und Strom werden getrennt nach der Voll-zu-voll-Methode
  * berechnet (beim Laden: „bis zum Ladeziel geladen“); bei Plug-in-Hybriden ergeben sich so
  * z. B. 3,1 l/100 km plus 9,8 kWh/100 km bezogen auf die gesamte Strecke.
@@ -72,6 +68,10 @@ fun computeStats(refuels: List<Refuel>, batteryCapacity: Double? = null): Stats 
     )
 }
 
+/**
+ * Verbrauch nach der Voll-zu-Voll-Methode: Die Menge aller Tankvorgänge seit der letzten
+ * Volltankung wird auf die gefahrene Strecke umgelegt. "Tankvorgang vergessen" startet neu.
+ */
 private fun computeGroup(refuels: List<Refuel>): Stats {
     val sorted = refuels.sortedWith(compareBy({ it.odometer }, { it.timestamp }))
     val per = mutableMapOf<String, Double>()

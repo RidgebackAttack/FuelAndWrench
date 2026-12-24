@@ -6,6 +6,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.roundToInt
@@ -18,7 +19,7 @@ fun Route.files(ctx: Context, tripId: String) = SyncFiles.routeNames(tripId).map
 
 fun Route.save(ctx: Context, tripId: String, points: List<GeoPt>) {
     val text = pack(simplify(points))
-    files(ctx, tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (f, s) -> if (s != null) f.writeText(s) else f.delete() }
+    files(ctx, tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (f, s) -> if (s != null) f.writeSafely(s.toByteArray()) else f.delete() }
     routeCache.remove(tripId)
 }
 
@@ -74,6 +75,10 @@ class RouteRecorder(
     /** Übergangene alte Ortungen am Anfang; begrenzt, falls ein Gerät das Alter grundsätzlich falsch angibt. */
     private var skipped = 0
     private var powerReceiver: android.content.BroadcastReceiver? = null
+    @Volatile private var lastPointAt = 0L
+
+    /** Fährt gerade: Neue Punkte kommen nur, wenn sich das Fahrzeug bewegt. */
+    val moving: Boolean get() = lastPointAt > 0 && SystemClock.elapsedRealtime() - lastPointAt < MOVING_MS
 
     private fun charging(): Boolean = runCatching {
         ctx.getSystemService(android.os.BatteryManager::class.java).isCharging
@@ -121,6 +126,7 @@ class RouteRecorder(
                 return
             }
             points += p
+            lastPointAt = SystemClock.elapsedRealtime()
         }
         // Dawarich: jeden Punkt in die Warteschlange (nur dieses, das aufzeichnende Gerät sendet)
         Dawarich.onFix(ctx, l)
@@ -134,7 +140,10 @@ class RouteRecorder(
     /** Bisherige Punkte, ohne die Aufzeichnung zu beenden (zum Sichern der laufenden Fahrt). */
     fun peek(): List<GeoPt> = synchronized(points) { points.toList() }
 
-    private companion object { const val MAX_SKIPPED = 5 }
+    private companion object {
+        const val MAX_SKIPPED = 5
+        const val MOVING_MS = 30_000L
+    }
 
     /** Aufzeichnung beenden; liefert die gesammelten Punkte. */
     fun stop(): List<GeoPt> {

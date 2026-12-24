@@ -1033,6 +1033,13 @@
     <string name="trip_merge_min">Pauser hører til turen op til</string>
     <string name="trip_merge_info">Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.</string>
     <string name="odo_known">Senest kendte stand: %1$s – kontrollér venligst</string>
+    <string name="speed_at">kl. %1$s</string>
+    <string name="speed_hint">Tryk på kurven</string>
+    <string name="speed_max">Højeste %1$s</string>
+    <string name="speed_derived">Beregnet ud fra strækning og tid</string>
+    <string name="speed_upto">op til %1$d</string>
+    <string name="speed_over">over %1$d</string>
+    <string name="speed_chart">Hastighed i løbet af turen</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Pause %1$s</string>
     <string name="pin_end">Mål %1$s</string>

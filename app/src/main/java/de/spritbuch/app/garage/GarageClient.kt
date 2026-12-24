@@ -10,6 +10,7 @@ import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.SyncResponse
 import de.spritbuch.app.httpMessage
 import de.spritbuch.app.str
+import de.spritbuch.app.writeSafely
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -96,10 +97,5 @@ object GarageState {
     fun load(ctx: Context): DeltaState =
         runCatching { json.decodeFromString(DeltaState.serializer(), file(ctx).readText()) }.getOrDefault(DeltaState())
 
-    fun save(ctx: Context, state: DeltaState) {
-        val f = file(ctx)
-        val tmp = File(f.path + ".tmp")
-        tmp.writeText(json.encodeToString(DeltaState.serializer(), state))
-        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
-    }
+    fun save(ctx: Context, state: DeltaState) = file(ctx).writeSafely(json.encodeToString(DeltaState.serializer(), state).toByteArray())
 }

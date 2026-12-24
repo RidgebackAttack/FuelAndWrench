@@ -14,6 +14,12 @@ import io.ktor.server.auth.basic
 import io.ktor.server.auth.bearer
 import io.ktor.server.auth.principal
 import io.ktor.server.auth.session
+import io.ktor.http.content.EntityTagVersion
+import io.ktor.server.plugins.compression.Compression
+import io.ktor.server.plugins.compression.condition
+import io.ktor.server.plugins.compression.gzip
+import io.ktor.server.plugins.compression.minimumSize
+import io.ktor.server.plugins.conditionalheaders.ConditionalHeaders
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.plugins.origin
@@ -51,6 +57,9 @@ import java.util.concurrent.ConcurrentHashMap
 /** Angemeldet im Browser. */
 @Serializable
 data class WebSession(val userId: String, /** Wann angemeldet. */ val at: Long = 0)
+
+/** Angemeldeter Nutzer der laufenden Anfrage. */
+data class WebPrincipal(val user: User)
 
 /** Wohin es nach der Anmeldung im Browser weitergeht (Seite „Gerät verbinden“). */
 @Serializable
@@ -96,6 +105,13 @@ fun Application.garage(g: Garage) {
             call.respondText("Interner Fehler", status = HttpStatusCode.InternalServerError)
         }
     }
+    // Daten und Skripte schrumpfen auf etwa ein Zehntel. Nicht bei WebDAV: Dort prüft die App Größe und ETag.
+    install(Compression) {
+        gzip {
+            minimumSize(1024)
+            condition { request.path().let { !it.startsWith("/dav") && !it.startsWith("/remote.php") } }
+        }
+    }
     install(Sessions) {
         cookie<WebSession>("garage") {
             serializer = jsonSession(WebSession.serializer())
@@ -127,7 +143,7 @@ fun Application.garage(g: Garage) {
     }
     install(Authentication) {
         session<WebSession>("web") {
-            validate { s -> g.users.byId(s.userId)?.takeIf { s.at >= it.sessionsFrom }?.let { s } }
+            validate { s -> withContext(Dispatchers.IO) { g.users.byId(s.userId) }?.takeIf { s.at >= it.sessionsFrom }?.let(::WebPrincipal) }
             challenge {
                 val path = call.request.path()
                 if (path.startsWith(FLOW_PATH)) call.sessions.set(LoginNext(path))
@@ -201,9 +217,13 @@ fun Application.garage(g: Garage) {
         }
 
         // ---- Weboberfläche (angemeldet): Seite im Browser, Daten über /api/web ----
-        staticResources("/static", "web") {
-            // Nach einem Update sofort die neue Oberfläche; nur fremde Bibliotheken dürfen liegen bleiben
-            cacheControl { url -> listOf(if ("/vendor/" in url.path) CacheControl.MaxAge(7 * 24 * 3600) else CacheControl.NoCache(null)) }
+        route("/static") {
+            // Der Browser fragt jedes Mal nach, bekommt die Datei aber nur, wenn es eine neue Version gibt
+            install(ConditionalHeaders) { version { _, _ -> if (VERSION == "dev") emptyList() else listOf(EntityTagVersion(VERSION)) } }
+            staticResources("", "web") {
+                // Nach einem Update sofort die neue Oberfläche; nur fremde Bibliotheken dürfen liegen bleiben
+                cacheControl { url -> listOf(if ("/vendor/" in url.path) CacheControl.MaxAge(7 * 24 * 3600) else CacheControl.NoCache(null)) }
+            }
         }
         authenticate("web") {
             get("/") { call.respondText(INDEX_HTML, ContentType.Text.Html) }
@@ -249,8 +269,7 @@ private suspend fun ApplicationCall.signedIn(user: User) {
     respondRedirect(next ?: "/")
 }
 
-suspend fun ApplicationCall.webUser(g: Garage): User =
-    withContext(Dispatchers.IO) { g.users.byId(principal<WebSession>()!!.userId)!! }
+fun ApplicationCall.webUser(): User = principal<WebPrincipal>()!!.user
 
 private suspend fun ApplicationCall.respondHtml(html: String) = respondText(html, ContentType.Text.Html)
 

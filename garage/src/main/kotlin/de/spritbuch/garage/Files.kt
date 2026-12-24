@@ -2,6 +2,7 @@ package de.spritbuch.garage
 
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 
 /**
  * Fotos, Belege und Strecken je Konto im Datenordner: `<dataDir>/files/<Konto>/<Ordner>/<Name>`.
@@ -45,7 +46,8 @@ class FileStore(dataDir: File) {
         f.parentFile.mkdirs()
         if (!f.parentFile.canWrite()) throw IOException(NOT_WRITABLE)
         // Erst vollständig schreiben, dann umbenennen: nie eine halbe Datei
-        val tmp = File(f.parentFile, ".${f.name}.tmp")
+        // (eigener Name je Versuch, falls dieselbe Datei gerade zweimal ankommt)
+        val tmp = File(f.parentFile, ".${f.name}.${UUID.randomUUID()}.tmp")
         tmp.writeBytes(data)
         if (!tmp.renameTo(f)) {
             f.delete()

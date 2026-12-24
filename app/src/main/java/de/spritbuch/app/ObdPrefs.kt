@@ -54,7 +54,6 @@ object ObdPrefs {
             .map { it.removePrefix("trigger.") }
             .filter { auto(ctx, it) && adapter(ctx, it).isNotEmpty() }
 
-    /** Bereit zum automatischen Lesen? */
     /** Steuergeräte, die die Suche schon vollständig ausgelesen hat (Tiefensuche wird dann übersprungen). */
     fun deepDone(ctx: Context, vehicleId: String): Set<String> = sp(ctx).getStringSet("deep.$vehicleId", null)?.toSet() ?: emptySet()
     fun addDeepDone(ctx: Context, vehicleId: String, key: String) =
@@ -72,5 +71,6 @@ object ObdPrefs {
         { addDeepDone(ctx, vehicleId, it) }, { addBusyIds(ctx, vehicleId, it) },
     )
 
+    /** Bereit zum automatischen Lesen? */
     fun ready(ctx: Context, vehicleId: String) = auto(ctx, vehicleId) && adapter(ctx, vehicleId).isNotEmpty()
 }

@@ -173,7 +173,7 @@ fun Route.workshopApi(g: Garage) {
 
     // Beleg hochladen (Fotos verkleinert der Browser wie die App); der Name kommt danach in den Eintrag
     post("/attachments") {
-        val u = call.webUser(g)
+        val u = call.webUser()
         val name = withContext(Dispatchers.IO) {
             val data = call.upload()
             (newId() + "." + fileType(data)).also { g.files.write(u.id, SyncFiles.ATTACHMENTS, it, data) }
