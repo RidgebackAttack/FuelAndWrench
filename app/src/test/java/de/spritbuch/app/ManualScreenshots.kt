@@ -118,6 +118,16 @@ class ManualScreenshots {
         step("05-service") { click(s(R.string.tab_service)); waitText(s(R.string.filter_all)) }
         step("06-costs") { click(s(R.string.tab_costs)) }
         step("07-refuel-new") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_receipt)) }
+        // Betankung mit digitalem Bon: Belege am Ende des Formulars
+        step("07b-refuel-receipt") {
+            val r = kotlinx.coroutines.runBlocking {
+                val last = db.refuels().forVehicle(DemoData.CAR).filter { !it.deleted }.maxBy { it.timestamp }
+                last.copy(attachments = DemoData.receipt(ctx)).also { db.refuels().upsert(it) }
+            }
+            go("refuelEdit/${DemoData.CAR}/${r.id}"); waitText(s(R.string.scan_receipt)); scrollTo(s(R.string.take_photo))
+        }
+        step("07c-refuel-list") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_refuels_short)); waitText("📎", true) }
+        step("07-refuel-new-2") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_receipt)) }
         step("08-odometer-prompt", idle = false) {
             rule.onAllNodes(hasText(s(R.string.scan_receipt), substring = true) and hasClickAction()).onFirst()
                 .performSemanticsAction(SemanticsActions.OnClick)
@@ -450,6 +460,17 @@ object DemoData {
     const val SUMMER = "demo-summer"
 
     private fun ts(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0) }.timeInMillis
+
+    /** Erfundener Tankbon als Bild. */
+    fun receipt(ctx: android.content.Context): String {
+        val b = android.graphics.Bitmap.createBitmap(420, 560, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(b)
+        c.drawColor(0xFFFFFFFF.toInt())
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF222222.toInt(); textSize = 30f }
+        listOf("Tankstelle Musterstadt", "Musterweg 4", "", "Diesel", "52,10 l   1,659 €/l", "", "Summe   86,43 €").forEachIndexed { i, l -> c.drawText(l, 40f, 70f + i * 56, p) }
+        AttachmentStore.file(ctx, "demo-bon.jpg").outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        return "demo-bon.jpg"
+    }
 
     /** Beispieldokumente mit gezeichneten Vorschaubildern (keine echten Papiere). */
     fun seedDocuments(ctx: android.content.Context, db: AppDatabase) = runBlocking {
