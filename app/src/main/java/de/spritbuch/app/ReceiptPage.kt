@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import android.annotation.SuppressLint
 import android.graphics.pdf.PdfDocument
+import android.view.View.MeasureSpec
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebStorage
@@ -57,15 +58,19 @@ object ReceiptPage {
     suspend fun capture(web: WebView, file: File) {
         web.run(HIDE_FLOATING)
         web.scrollTo(0, 0)
-        delay(300) // Darstellung nach dem Ausblenden abwarten
         val density = web.resources.displayMetrics.density
         // Bildpunkte → Punkte (1/72 Zoll) in natürlicher Größe
         val k = 0.75f / density
         @Suppress("DEPRECATION")
         val height = (web.contentHeight * web.scale).coerceIn(1f, 14_000f / k)
+        // Gezeichnet wird nur, was im Fenster liegt: Fenster auf die ganze Seite vergrößern und das Neuzeichnen abwarten
+        val width = web.width
+        web.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height.toInt(), MeasureSpec.EXACTLY))
+        web.layout(0, 0, width, height.toInt())
+        delay(600)
         val doc = PdfDocument()
         try {
-            val page = doc.startPage(PdfDocument.PageInfo.Builder((web.width * k).toInt().coerceAtLeast(1), (height * k).toInt().coerceAtLeast(1), 1).create())
+            val page = doc.startPage(PdfDocument.PageInfo.Builder((width * k).toInt().coerceAtLeast(1), (height * k).toInt().coerceAtLeast(1), 1).create())
             page.canvas.scale(k, k)
             web.draw(page.canvas)
             doc.finishPage(page)

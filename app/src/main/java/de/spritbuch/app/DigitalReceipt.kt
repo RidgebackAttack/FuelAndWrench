@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Request
 
 /**
@@ -21,6 +22,9 @@ import okhttp3.Request
 object DigitalReceipt {
     private const val MAX_BYTES = 10L * 1024 * 1024
 
+    /** In Tests durch feste Antworten ersetzt. */
+    internal var calls: Call.Factory = Call.Factory { Http.short.newCall(it) }
+
     private class Page(val url: String, val type: String, val data: ByteArray) {
         val isPdf get() = data.size > 4 && String(data, 0, 4, Charsets.ISO_8859_1) == "%PDF"
     }
@@ -29,7 +33,7 @@ object DigitalReceipt {
         val req = Request.Builder().url(url).header("Accept", "application/pdf,text/html;q=0.9,*/*;q=0.5")
             .header("Accept-Language", appLocale().toLanguageTag())
             .apply { cookie?.let { header("Cookie", it) }; agent?.let { header("User-Agent", it) } }.build()
-        return Http.short.newCall(req).execute().use { r ->
+        return calls.newCall(req).execute().use { r ->
             val body = r.body
             if (!r.isSuccessful || body.contentLength() > MAX_BYTES) return null
             // Größe auch ohne Angabe des Servers begrenzen
