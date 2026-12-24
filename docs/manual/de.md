@@ -79,11 +79,21 @@ Mit **Aktuelle Position** erkennt die App die Tankstelle. Das ist abschaltbar, s
 
 <img src="img/de/08-odometer-prompt.png" width="300" align="right">
 
-**Beleg scannen** fragt zuerst ab, was nicht auf dem Bon steht: Kilometerstand, Fahrstil, Strecke und Extras wie Klimaanlage oder Standheizung. Danach öffnet sich die Kamera. Die Texterkennung läuft vollständig auf dem Telefon und liest Menge, Preis, Betrag, Sorte, Tankstelle und Datum. Du prüfst die Werte und übernimmst sie.
+**Beleg scannen** fragt zuerst ab, was nicht auf dem Bon steht: Kilometerstand, Fahrstil, Strecke und Extras wie Klimaanlage oder Standheizung. Danach öffnet sich die Kamera. Die Texterkennung läuft vollständig auf dem Telefon und liest Menge, Preis, Betrag, Sorte, Tankstelle und Datum. Sie prüfen die Werte und übernehmen sie.
 
 Klappt es nicht auf Anhieb, können Sie den **Bereich eingrenzen**. Der Ausschnitt wird dann aus dem Originalfoto in voller Auflösung gelesen. Das hilft gerade bei Fotos aus der Hand, auf denen der Bon nur einen Teil des Bildes ausmacht.
 
 <br clear="right">
+
+### Digitaler Bon (QR-Code am Terminal)
+
+Viele Kassen zeigen nach dem Bezahlen einen QR-Code an, z. B. bei Team und Nordoel. Tippen Sie in der neuen Betankung auf **QR-Code scannen** und richten Sie die Kamera darauf. Die App ruft den Bon ab, liest ihn und fragt „Stimmt das?“. Danach ergänzen Sie den Kilometerstand; der Bon hängt als PDF an der Betankung.
+
+- Lässt sich der Bon nicht direkt laden, öffnet sich ein **Browserfenster in der App**. Es übernimmt den Bon von selbst, sobald er erscheint. Läuft die Zahlung noch, wartet es darauf. Erkennt es nichts, tippen Sie auf **Übernehmen** oder auf das PDF auf der Seite.
+- Als letzter Weg bleibt das Browser-Symbol oben rechts: Speichern Sie den Bon dort als PDF und wählen Sie **Teilen → Fuel & Wrench**. Eine offene Betankung bleibt dabei erhalten. So lassen sich auch Bons übernehmen, die Sie per E-Mail bekommen.
+- Der QR-Code auf **gedruckten** Bons ist meist fürs Finanzamt und enthält weder Liter noch Sorte. Dafür nehmen Sie **Beleg scannen**.
+
+Unter der Notiz finden Sie die **Belege** der Betankung und können auch von Hand Fotos oder PDFs anhängen.
 
 ### Tanken im Ausland
 

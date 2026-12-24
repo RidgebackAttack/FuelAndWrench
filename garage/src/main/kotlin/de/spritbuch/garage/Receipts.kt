@@ -15,10 +15,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import org.apache.pdfbox.Loader
+import org.apache.pdfbox.rendering.PDFRenderer
+import org.apache.pdfbox.text.PDFTextStripper
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -48,6 +52,20 @@ object Ocr {
     /** Ist Tesseract da? Im Docker-Image ja; sonst fehlt der Knopf in der Oberfläche. */
     val available: Boolean by lazy {
         runCatching { ProcessBuilder("tesseract", "--version").redirectErrorStream(true).start().let { p -> p.inputStream.readBytes(); p.waitFor() == 0 } }.getOrDefault(false)
+    }
+
+    /** Digitaler Bon: Text direkt aus dem PDF; besteht es nur aus Bildern, werden die ersten Seiten erkannt. */
+    suspend fun readPdf(pdf: ByteArray): String {
+        val pages = withContext(Dispatchers.IO) {
+            val doc = try { Loader.loadPDF(pdf) } catch (e: java.io.IOException) { throw IllegalArgumentException("Das PDF lässt sich nicht lesen.") }
+            doc.use {
+                val text = PDFTextStripper().apply { sortByPosition = true }.getText(it)
+                if (text.any(Char::isDigit)) return@withContext text to emptyList<BufferedImage>()
+                val r = PDFRenderer(it)
+                "" to (0 until minOf(it.numberOfPages, 3)).map { i -> r.renderImageWithDPI(i, 200f) }
+            }
+        }
+        return pages.first.ifEmpty { pages.second.map { read(ByteArrayOutputStream().also { o -> ImageIO.write(it, "png", o) }.toByteArray()) }.joinToString("\n") }
     }
 
     suspend fun read(image: ByteArray): String = mutex.withLock { withContext(Dispatchers.IO) { run(prepare(image)) } }
@@ -130,9 +148,9 @@ fun Route.receiptApi(g: Garage) {
     post("/receipt/{vehicle}") {
         val u = call.webUser(g)
         val (data, image) = withContext(Dispatchers.IO) { g.records.all(u.id) to call.upload() }
-        require(fileType(image) == "jpg") { "Bitte ein Foto wählen." }
+        val pdf = fileType(image) == "pdf"
         val v = Fleet(data).vehicle(call.parameters["vehicle"].orEmpty())
-        call.respond(readReceipt(Ocr.read(image), v, data.refuels.filter { !it.deleted }.map { it.stationBrand }.distinct()))
+        call.respond(readReceipt(if (pdf) Ocr.readPdf(image) else Ocr.read(image), v, data.refuels.filter { !it.deleted }.map { it.stationBrand }.distinct()))
     }
     get("/rate") {
         call.webUser(g)

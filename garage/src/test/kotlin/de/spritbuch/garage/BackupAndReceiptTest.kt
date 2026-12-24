@@ -18,6 +18,11 @@ import io.ktor.http.contentType
 import io.ktor.http.parameters
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
+import org.apache.pdfbox.pdmodel.PDPageContentStream
+import org.apache.pdfbox.pdmodel.font.PDType1Font
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 import java.awt.Color
 import java.awt.Font
 import java.awt.image.BufferedImage
@@ -87,6 +92,28 @@ class BackupAndReceiptTest {
         assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
         val x = Records.json.decodeFromString(ReceiptView.serializer(), r.bodyAsText())
         assertEquals(listOf(40.0, 65.16, "Diesel", "Shell", "EUR", "$year-01-05"), listOf(x.amount, x.total, x.fuelType, x.station, x.currency, x.date))
+    }
+
+    /** Digitaler Bon als PDF: Text wird direkt gelesen, ohne Texterkennung. */
+    @Test
+    fun pdfReceiptIsRead() = testApplication {
+        application { garage(g) }
+        val (u, web) = browser("petra")
+        g.records.save(u.id, SyncData(vehicles = listOf(Vehicle(id = "v", name = "Kombi", defaultFuelType = "Diesel", updatedAt = 1))))
+        val pdf = PDDocument().use { doc ->
+            val page = PDPage().also { doc.addPage(it) }
+            PDPageContentStream(doc, page).use { c ->
+                c.beginText(); c.setFont(PDType1Font(Standard14Fonts.FontName.HELVETICA), 12f); c.setLeading(16f); c.newLineAtOffset(50f, 700f)
+                listOf("TEAM Tankstelle", "Diesel", "40,00 l", "1,629 EUR/l", "Summe 65,16 EUR").forEach { c.showText(it); c.newLine() }
+                c.endText()
+            }
+            ByteArrayOutputStream().also { doc.save(it) }.toByteArray()
+        }
+        val r = web.send("receipt/v", pdf)
+        assertEquals(HttpStatusCode.OK, r.status, r.bodyAsText())
+        val x = Records.json.decodeFromString(ReceiptView.serializer(), r.bodyAsText())
+        assertEquals(listOf(40.0, 65.16, "Diesel", "Team"), listOf(x.amount, x.total, x.fuelType, x.station))
+        assertEquals(HttpStatusCode.BadRequest, web.send("receipt/v", "%PDF-kaputt".toByteArray()).status)
     }
 
     @Test

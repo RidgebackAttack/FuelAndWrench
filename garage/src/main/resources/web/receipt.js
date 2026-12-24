@@ -1,11 +1,11 @@
-// Garage – Bon lesen: Foto an den eigenen Server, erkannte Werte ins Formular, Ausschnitt und Zahlen zum Nachbessern.
+// Garage – Bon lesen: Foto oder PDF an den eigenen Server, erkannte Werte ins Formular, Ausschnitt und Zahlen zum Nachbessern.
 'use strict';
 
-/** Eingabe über dem Betankungsformular. Das Foto wird nur gelesen, nicht gespeichert. */
+/** Eingabe über dem Betankungsformular. Ein Foto wird nur gelesen; ein PDF (digitaler Bon) kommt zusätzlich zu den Belegen. */
 const receiptField = v => field('receipt', '', 'custom', { wide: true, mount: (box, ctx) => {
   const el = k => ctx.form.elements[k], targets = { amount: 'Menge', ppu: 'Preis', totalPrice: 'Betrag' };
-  let bitmap = null, target = 'amount';
-  box.innerHTML = `<label class="btn scan">${svg('M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 9h10M7 12h10M7 15h6', 18)} Bon lesen<input type="file" accept="image/*"></label><span class="muted scan-info">Foto wählen oder aufnehmen. Es wird auf Ihrem Server gelesen und nicht gespeichert.</span><div class="scan-view" hidden></div>`;
+  let bitmap = null, pdf = null, target = 'amount';
+  box.innerHTML = `<label class="btn scan">${svg('M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M7 9h10M7 12h10M7 15h6', 18)} Bon lesen<input type="file" accept="image/*,application/pdf"></label><span class="muted scan-info">Foto oder PDF wählen. Gelesen wird auf Ihrem Server; ein PDF kommt auch zu den Belegen, ein Foto wird nicht gespeichert.</span><div class="scan-view" hidden></div>`;
   const info = t => { box.querySelector('.scan-info').textContent = t; }, view = box.querySelector('.scan-view');
   ctx.form.addEventListener('focusin', e => { if (targets[e.target.name]) target = e.target.name; });
   const put = (k, x) => { el(k).value = x; el(k).classList.add('read'); };
@@ -13,7 +13,7 @@ const receiptField = v => field('receipt', '', 'custom', { wide: true, mount: (b
   async function read(area) {
     info('Wird gelesen …');
     try {
-      const r = await api('/api/web/receipt/' + encodeURIComponent(v.id), { method: 'POST', body: await toJpeg(bitmap, 2400, area), headers: BINARY });
+      const r = await api('/api/web/receipt/' + encodeURIComponent(v.id), { method: 'POST', body: pdf || await toJpeg(bitmap, 2400, area), headers: BINARY });
       const found = [];
       if (r.amount) { put('amount', plain(r.amount, 2)); found.push(`${nf(r.amount, 2)} ${amountUnit(v, r.fuelType || el('fuelType').value)}`); }
       if (r.price) put('ppu', plain(r.price, 3));
@@ -24,7 +24,7 @@ const receiptField = v => field('receipt', '', 'custom', { wide: true, mount: (b
       if (r.date) { put('timestamp', r.date + el('timestamp').value.slice(10)); found.push(date(+new Date(r.date + 'T12:00'))); }
       if (r.currency) { put('payCurrency', r.currency === currencyCode(v) ? '' : r.currency); }
       ctx.changed('payCurrency');
-      info(found.length ? `Gelesen: ${found.join(' · ')}. Bitte prüfen und den Kilometerstand ergänzen.` : 'Nichts Eindeutiges erkannt. Markieren Sie auf dem Foto nur den Bon oder tippen Sie die Zahlen an.');
+      info(found.length ? `Gelesen: ${found.join(' · ')}. Bitte prüfen und den Kilometerstand ergänzen.` : pdf ? 'Nichts Eindeutiges erkannt. Tippen Sie die Zahlen an.' : 'Nichts Eindeutiges erkannt. Markieren Sie auf dem Foto nur den Bon oder tippen Sie die Zahlen an.');
       view.querySelector('.nums').innerHTML = r.numbers.length ? `<span class="muted">Zahlen auf dem Bon – antippen setzt sie ins zuletzt benutzte Feld:</span>${r.numbers.map(n => `<button type="button" class="btn small" data-n="${n}">${String(n).replace('.', ',')}</button>`).join('')}` : '';
       view.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { put(target, b.dataset.n.replace('.', ',')); ctx.changed(target); info(`${b.textContent} steht jetzt bei „${targets[target]}“.`); }));
     } catch (e) { info(e.message); }
@@ -33,6 +33,13 @@ const receiptField = v => field('receipt', '', 'custom', { wide: true, mount: (b
   box.querySelector('input').addEventListener('change', async e => {
     const file = e.target.files[0];
     if (!file) return;
+    pdf = file.type === 'application/pdf' ? file : null;
+    if (pdf) {
+      ctx.attach('attachments', pdf);
+      view.hidden = false;
+      view.innerHTML = '<div class="nums actions"></div>';
+      return read();
+    }
     try { bitmap = await openImage(file); } catch (err) { return info(err.message); }
     view.hidden = false;
     view.innerHTML = '<div class="scan-photo"><canvas></canvas><i hidden></i></div><p class="hint">Falsch gelesen? Einen Rahmen um den Bon ziehen, dann wird nur dieser Teil gelesen.</p><div class="nums actions"></div>';

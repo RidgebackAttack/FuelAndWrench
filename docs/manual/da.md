@@ -85,6 +85,16 @@ Hvis det ikke lykkes med det samme, kan du **afgrænse området**. Udsnittet læ
 
 <br clear="right">
 
+### Digital kvittering (QR-kode på terminalen)
+
+Mange kasser viser en QR-kode efter betalingen. Tryk på **Scan QR-kode** i en ny tankning, og ret kameraet mod koden. Appen henter kvitteringen, læser den og spørger „Er det korrekt?“. Derefter tilføjer du kilometertallet; kvitteringen vedhæftes tankningen som PDF.
+
+- Kan kvitteringen ikke hentes direkte, åbnes et **browservindue i appen**. Det overtager selv kvitteringen, så snart den vises – også mens betalingen stadig er i gang. Genkendes intet, trykker du på **Anvend** eller på PDF-filen på siden.
+- Som sidste udvej er der browsersymbolet øverst til højre: gem kvitteringen som PDF, og vælg **Del → Fuel & Wrench**. En åben tankning bevares. Det virker også med kvitteringer, du får på e-mail.
+- QR-koden på **trykte** kvitteringer er som regel til skattevæsenet og indeholder hverken liter eller brændstoftype. Brug **Scan kvittering** til dem.
+
+Under noten finder du tankningens **kvitteringer** og kan også selv vedhæfte fotos eller PDF-filer.
+
 ### Tankning i udlandet
 
 <img src="img/da/09-refuel-foreign.png" width="300" align="right">

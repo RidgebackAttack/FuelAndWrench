@@ -1,7 +1,9 @@
 package de.spritbuch.app
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import coil.compose.AsyncImage
@@ -100,6 +103,23 @@ object AttachmentStore {
     fun cameraTarget(ctx: Context): File = File(ctx.cacheDir, "camera").apply { mkdirs() }.let { File(it, "capture.jpg") }
 }
 
+/**
+ * Foto mit der Kamera-App aufnehmen. Weil die App für den QR-Code selbst die Kamera nutzt, verlangt Android die
+ * Kamera-Berechtigung auch hier; sie wird beim ersten Mal erfragt. [onUnavailable]: abgelehnt oder keine Kamera-App.
+ */
+@Composable
+fun rememberPhotoCapture(onUnavailable: () -> Unit, onPhoto: (Uri) -> Unit): () -> Unit {
+    val ctx = LocalContext.current
+    val target = remember { AttachmentStore.cameraTarget(ctx) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) onPhoto(Uri.fromFile(target)) }
+    fun take() { runCatching { camera.launch(AttachmentStore.uri(ctx, target)) }.onFailure { onUnavailable() } }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) take() else onUnavailable() }
+    return {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) take()
+        else permission.launch(Manifest.permission.CAMERA)
+    }
+}
+
 /** Belegliste mit „Foto aufnehmen“ und „Datei anhängen“. */
 @Composable
 fun AttachmentSection(names: List<String>, title: String = str(R.string.receipts), onChange: (List<String>) -> Unit) {
@@ -115,10 +135,7 @@ fun AttachmentSection(names: List<String>, title: String = str(R.string.receipts
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) add(uri) }
-    val target = remember { AttachmentStore.cameraTarget(ctx) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) add(Uri.fromFile(target))
-    }
+    val takePhoto = rememberPhotoCapture(onUnavailable = { error = str(R.string.camera_unavailable) }) { add(it) }
 
     var viewing by remember { mutableStateOf<Int?>(null) }
     SectionTitle(title)
@@ -134,9 +151,7 @@ fun AttachmentSection(names: List<String>, title: String = str(R.string.receipts
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = {
-            runCatching { camera.launch(AttachmentStore.uri(ctx, target)) }.onFailure { error = it.message }
-        }, modifier = Modifier.weight(1f)) {
+        OutlinedButton(onClick = takePhoto, modifier = Modifier.weight(1f)) {
             Icon(Icons.Default.PhotoCamera, contentDescription = null)
             Spacer(Modifier.width(6.dp))
             Text(str(R.string.take_photo))
@@ -149,4 +164,11 @@ fun AttachmentSection(names: List<String>, title: String = str(R.string.receipts
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     viewing?.let { PageViewer(names, it) { viewing = null } }
+}
+
+/** Hinweis auf Belege in den Listen. */
+@Composable
+fun ReceiptCount(names: List<String>) {
+    if (names.isEmpty()) return
+    Text("📎 " + plural(R.plurals.pl_receipts, names.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
 }

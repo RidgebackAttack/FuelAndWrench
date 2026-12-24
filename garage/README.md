@@ -68,7 +68,7 @@ Abschnitten zum Verschieben; Dokumente als Fotos oder PDF.
 
 ## Betankungen: Bon und Wechselkurs
 
-- **Bon lesen:** Das Foto geht nur an den eigenen Server, wird mit Tesseract gelesen und nicht gespeichert (im Image enthalten).
+- **Bon lesen:** Foto oder PDF (digitaler Bon; er wird zugleich als Beleg angehängt). Ein Foto geht nur an den eigenen Server, wird mit Tesseract gelesen und nicht gespeichert (im Image enthalten).
 - **Wechselkurs:** Bei fremder Währung holt Garage den Referenzkurs von `data-api.ecb.europa.eu`. Übertragen werden nur Währung
   und Tag. Ohne Verbindung nach außen trägt man den Kurs von Hand ein.
 

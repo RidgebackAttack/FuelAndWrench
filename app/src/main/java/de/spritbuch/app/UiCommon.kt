@@ -115,7 +115,9 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
     val pending = shortcut?.collectAsStateWithLifecycle()?.value
     LaunchedEffect(pending) {
         val (action, vehicleId) = pending ?: return@LaunchedEffect
-        val target = Shortcuts.route(ctx, action, vehicleId)
+        // Geteilter Bon bei offenem Formular: das Formular übernimmt ihn selbst
+        val inForm = action == Shortcuts.RECEIPT && nav.currentDestination?.route?.startsWith("refuelEdit/") == true
+        val target = if (inForm) null else Shortcuts.route(ctx, action, vehicleId)
         // Navigation immer auf dem Hauptthread
         if (target != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { nav.navigate(target) }
         // Erst danach zurücksetzen: Ein früheres Zurücksetzen änderte den Schlüssel dieses Effekts und brach

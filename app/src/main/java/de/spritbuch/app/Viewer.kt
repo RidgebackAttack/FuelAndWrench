@@ -80,6 +80,23 @@ object PageRenderer {
         }
     }
 
+    /** Alle Seiten (höchstens [max]) für die Texterkennung: PDFs mit 200 dpi, sehr lange Bons etwas gröber. */
+    suspend fun forReading(file: File, max: Int = 3): List<Bitmap> = withContext(Dispatchers.IO) {
+        if (!AttachmentStore.isPdf(file.name)) return@withContext listOfNotNull(android.graphics.BitmapFactory.decodeFile(file.path))
+        synchronized(lock) {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                PdfRenderer(fd).use { r -> (0 until minOf(r.pageCount, max)).map { i -> r.openPage(i).use { p -> draw(p, minOf(200f / 72, 4000f / p.height)) } } }
+            }
+        }
+    }
+
+    private fun draw(p: PdfRenderer.Page, scale: Float): Bitmap {
+        val b = Bitmap.createBitmap((p.width * scale).toInt().coerceAtLeast(1), (p.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        b.eraseColor(AColor.WHITE) // PDFs sind oft transparent
+        p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+        return b
+    }
+
     /** Seite [page] etwa [width] Pixel breit zeichnen. */
     suspend fun render(file: File, page: Int, width: Int): ImageBitmap? = withContext(Dispatchers.IO) {
         val key = "${file.path}#$page@$width@${file.lastModified()}"
@@ -91,12 +108,7 @@ object PageRenderer {
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                     PdfRenderer(fd).use { r ->
                         r.openPage(page.coerceIn(0, r.pageCount - 1)).use { p ->
-                            val w = width.coerceIn(64, 2400)
-                            val h = (w.toFloat() * p.height / p.width).toInt().coerceAtLeast(1)
-                            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                            b.eraseColor(AColor.WHITE) // PDFs sind oft transparent
-                            p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            b.asImageBitmap()
+                            draw(p, width.coerceIn(64, 2400).toFloat() / p.width).asImageBitmap()
                         }
                     }
                 }

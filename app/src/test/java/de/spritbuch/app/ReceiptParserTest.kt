@@ -31,6 +31,23 @@ class ReceiptParserTest {
         assertEquals("Husumer Str. 30, 24941 Flensburg", r.address)
     }
 
+    /** Digitaler Bon im Browserfenster: jeder Wert steht in einer eigenen Zeile. */
+    @Test
+    fun textOfAWebPage() {
+        val text = "NORDOEL\nTankstelle Musterstadt\nMusterweg 4\n24999 Musterstadt\nSäule 2\nSuper E10\n38,50 l\n1,799 €/l\nSumme\n69,26 €\nBezahlt mit\ngirocard\n24.12.2026 09:15\nPDF herunterladen"
+        val r = ReceiptParser.parse(text, nowYear = 2026)
+        close(38.50, r.amount)
+        close(1.799, r.pricePerUnit)
+        close(69.26, r.total)
+        assertEquals("Nordoel", r.station)
+        assertEquals("Super E10", r.fuelType)
+        assertEquals("Musterweg 4, 24999 Musterstadt", r.address)
+        // Seite noch ohne Bon: nichts, was wie Menge und Betrag aussieht
+        val empty = ReceiptParser.parse("Ihr Beleg ist in Kürze verfügbar.\nBitte schließen Sie die Zahlung ab. Säule 2", nowYear = 2026)
+        assertNull(empty.amount)
+        assertNull(empty.total)
+    }
+
     @Test
     fun totalAndAmountOnly() {
         val text = """

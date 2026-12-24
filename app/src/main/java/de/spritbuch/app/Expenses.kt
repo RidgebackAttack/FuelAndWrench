@@ -119,10 +119,7 @@ fun ExpenseCard(v: Vehicle, e: Expense, onClick: () -> Unit) {
                 }
                 Text(listOf(e.timestamp.date(), lbl(e.category)).joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodySmall)
-                if (e.attachments.isNotBlank()) {
-                    Text("📎 " + plural(R.plurals.pl_receipts, e.attachmentList().size), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary)
-                }
+                ReceiptCount(e.attachmentList())
             }
         }
     }

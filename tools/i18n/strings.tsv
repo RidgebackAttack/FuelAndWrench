@@ -1142,3 +1142,20 @@ trips_delete_selected	Delete selected	Ausgewählte löschen	Slet valgte
 trips_delete_title	Delete %1$s?	%1$s löschen?	Slet %1$s?
 trips_delete_text	%1$s in total, including their routes. The drives will also be removed on your other devices.	Zusammen %1$s mit ihren Strecken. Die Fahrten werden auch auf Ihren anderen Geräten entfernt.	I alt %1$s inklusive ruter. Turene fjernes også på dine andre enheder.
 trips_deleted	%1$s deleted	%1$s gelöscht	%1$s slettet
+scan_qr	Scan QR code	QR-Code scannen	Scan QR-kode
+qr_prompt	Point the camera at the QR code on the payment terminal	Kamera auf den QR-Code am Kassenterminal richten	Ret kameraet mod QR-koden på terminalen
+qr_no_link	This QR code does not contain a link to a receipt.	In diesem QR-Code steht kein Link zu einem Bon.	Denne QR-kode indeholder ikke et link til en kvittering.
+qr_fiscal	This code on the printed receipt is for the tax office and contains neither litres nor fuel type. Please use “Scan receipt”.	Dieser Code auf dem gedruckten Bon ist fürs Finanzamt und enthält weder Liter noch Sorte. Bitte nehmen Sie „Beleg scannen“.	Denne kode på den trykte kvittering er til skattevæsenet og indeholder hverken liter eller brændstoftype. Brug „Scan kvittering“.
+qr_browser_open	Open browser	Browser öffnen	Åbn browser
+qr_no_browser	No browser found.	Kein Browser gefunden.	Ingen browser fundet.
+scan_after_title	Not on the receipt	Steht nicht auf dem Bon	Står ikke på kvitteringen
+scan_after_info	Please add the odometer and how you drove.	Bitte ergänzen Sie Kilometerstand und Fahrweise.	Tilføj kilometertal og kørsel.
+share_receipt	Fuel & Wrench: refuel receipt	Fuel & Wrench: Tankbon	Fuel & Wrench: tankkvittering
+camera_unavailable	The camera is not available. Please allow camera access in the Android settings or attach a file.	Die Kamera ist nicht verfügbar. Bitte erlauben Sie den Zugriff in den Android-Einstellungen oder hängen Sie eine Datei an.	Kameraet er ikke tilgængeligt. Tillad adgang i Android-indstillingerne, eller vedhæft en fil.
+qr_browser_hint	Save the receipt as a PDF in the browser and share it with Fuel & Wrench – the app then reads and attaches it.	Speichern Sie den Bon im Browser als PDF und teilen Sie ihn mit Fuel & Wrench – die App liest ihn dann und hängt ihn an.	Gem kvitteringen som PDF i browseren, og del den med Fuel & Wrench – så læser appen den og vedhæfter den.
+bon_title	Digital receipt	Digitaler Bon	Digital kvittering
+bon_searching	Looking for the receipt … During payment it only appears once the payment is complete.	Bon wird gesucht … Läuft die Zahlung noch, erscheint er erst danach.	Leder efter kvitteringen … Under betaling vises den først bagefter.
+bon_manual	Is the receipt visible? Then tap “Apply” or tap the PDF on the page.	Ist der Bon zu sehen? Dann „Übernehmen“ oder das PDF auf der Seite antippen.	Kan du se kvitteringen? Tryk på „Anvend“ eller på PDF-filen på siden.
+bon_offline	The page cannot be reached. Try again or open the browser.	Die Seite ist nicht erreichbar. Bitte neu laden oder im Browser öffnen.	Siden kan ikke nås. Prøv igen, eller åbn browseren.
+bon_failed	The page could not be saved. Please open it in the browser.	Die Seite ließ sich nicht übernehmen. Bitte im Browser öffnen.	Siden kunne ikke gemmes. Åbn den i browseren.
+bon_reload	Reload	Neu laden	Genindlæs

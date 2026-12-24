@@ -207,6 +207,7 @@ function viewRefuels(v) {
       ['Verbrauch', r => per[r.id] ?? -1, r => consumption(v, r.fuelType, per[r.id]), 'num'],
       ['Kraftstoff', r => r.fuelType, r => esc(r.fuelType)],
       ['Tankstelle', r => r.stationBrand, r => esc(r.stationBrand) + (r.stationAddress ? `<br><span class="muted">${esc(r.stationAddress)}</span>` : '')],
+      ...(rows.some(r => receipts(r.attachments).length) ? [receiptColumn] : []),
     ], null, 'refuel');
 }
 

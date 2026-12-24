@@ -108,6 +108,27 @@ class UiFlowTest {
         assertEquals(70.0, r.totalPrice, 0.001)
     }
 
+    /** Geteilter Bon: Das offene Formular bleibt samt Eingaben stehen, der Bon hängt an der gespeicherten Betankung. */
+    @Test fun sharedReceiptGoesToTheOpenForm() {
+        seed(withHistory = false)
+        launch(Intent(ctx, MainActivity::class.java).putExtra(Shortcuts.EXTRA_ACTION, Shortcuts.REFUEL).putExtra(Shortcuts.EXTRA_VEHICLE, "v1"))
+        rule.waitUntil(10_000) {
+            rule.onAllNodes(hasSetTextAction() and hasText(s(R.string.odometer), substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasSetTextAction() and hasText(s(R.string.odometer), substring = true)).performTextInput("1500")
+        rule.onNode(hasSetTextAction() and hasText(s(R.string.amount), substring = true)).performTextInput("40")
+        AttachmentStore.file(ctx, "bon.pdf").writeText("%PDF-")
+        DigitalReceipt.shared.value = "bon.pdf"
+        scenario!!.onActivity { it.startActivity(Intent(it, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(Shortcuts.EXTRA_ACTION, Shortcuts.RECEIPT)) }
+        rule.waitUntil(10_000) { DigitalReceipt.shared.value == null }
+        waitForText(s(R.string.receipt_pdf))
+        rule.onNodeWithContentDescription(s(R.string.save)).performClick()
+        rule.waitUntil(10_000) { runBlocking { db.refuels().getAllRaw().isNotEmpty() } }
+        val r = runBlocking { db.refuels().getAllRaw().single() }
+        assertEquals(1500, r.odometer)
+        assertEquals("bon.pdf", r.attachments)
+    }
+
     /** Lupe in der Kopfzeile des Kosten-Reiters: Suchbegriff blendet nicht passende Einträge aus. */
     @Test fun searchCostsFromTopBar() {
         seed(withHistory = true)

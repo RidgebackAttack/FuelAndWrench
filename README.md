@@ -23,6 +23,7 @@ Android-App zum Erfassen von Betankungen und Kraftstoffverbrauch, mit Synchronis
 - Datenpflege: Datenprüfung auf Tippfehler, Speicher aufräumen, Sync-Protokoll, Absturzberichte nur lokal
 - Statistik: Kosten pro Monat/Jahr, Literpreis-Verlauf, Verbrauch nach Reifen, Strecke und Fahrstil
 - Beleg-Scan per Kamera (Tesseract, offline auf dem Gerät)
+- Digitaler Kassenbon: QR-Code am Terminal scannen, Bon abrufen, lesen und anhängen; PDF-Bons über „Teilen“
 - Backup als ZIP (inkl. Fotos, Belege, CSV-Tabellen) und Wiederherstellen
 - Sprachen: Deutsch, Englisch, Dänisch (Texte in `tools/i18n/strings.tsv`, `python3 tools/i18n/gen.py` erzeugt die strings.xml)
 - Update-Hinweis für direkt installierte APKs (abschaltbar)

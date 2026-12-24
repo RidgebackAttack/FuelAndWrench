@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Map
@@ -61,13 +62,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Abfrage dessen, was nicht auf dem Bon steht: vor dem Foto oder nach dem digitalen Bon. */
+private enum class OdoPrompt { NONE, BEFORE_PHOTO, AFTER_RECEIPT }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     val ctx = LocalContext.current
@@ -101,6 +106,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     var route by rememberSaveable { mutableStateOf("") }
     var tires by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    var attachments by rememberSaveable { mutableStateOf(listOf<String>()) }
     var obc by rememberSaveable { mutableStateOf("") }
     var chargeLoc by rememberSaveable { mutableStateOf("") }
     var socStart by rememberSaveable { mutableStateOf("") }
@@ -116,89 +122,109 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     var confirmDelete by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var scanInfo by remember { mutableStateOf<String?>(null) }
-    val scanTarget = remember { AttachmentStore.cameraTarget(ctx) }
-
     var vehicleChoices by remember { mutableStateOf(listOf<Vehicle>()) }
     var cropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     var scanBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     // Originalfoto: beim Eingrenzen wird der Ausschnitt in voller Auflösung daraus gelesen
     var scanUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var review by remember { mutableStateOf<ScanReview?>(null) }
+    // Digitaler Bon: Seite, die im Browserfenster der App offen ist
+    var receiptLink by rememberSaveable { mutableStateOf<String?>(null) }
     var scanStation by rememberSaveable { mutableStateOf<String?>(null) }
     var scanAddress by rememberSaveable { mutableStateOf<String?>(null) }
 
+    /** Erkannten Text auswerten und zur Bestätigung vorlegen. [needValues]: nur, wenn Menge oder Betrag darin steht. */
+    suspend fun showResult(text: String, needValues: Boolean = false): Boolean {
+        // Eigene Betreiber (aus früheren Betankungen) mit durchsuchen
+        val r = ReceiptParser.parse(text, ownStations = repo.db.refuels().usedBrands())
+        if (needValues && r.amount == null && r.total == null) return false
+        val v = buildMap {
+            r.amount?.let { put(ScanTarget.AMOUNT, it) }
+            r.pricePerUnit?.let { put(ScanTarget.PRICE, it) }
+            r.total?.let { put(ScanTarget.TOTAL, it) }
+        }
+        // Sorte nur übernehmen, wenn sie zum Fahrzeug passt
+        val f = r.fuelType?.takeIf { f ->
+            val diesel = { s: String -> s.contains("Diesel") || s == "HVO100" }
+            val vf = veh?.defaultFuelType ?: fuelType
+            when {
+                f == ELECTRIC -> veh?.charges != false
+                veh?.isElectric == true -> false
+                else -> vf.isBlank() || vf == ELECTRIC || diesel(vf) == diesel(f)
+            }
+        }
+        scanCurrency = ReceiptParser.currency(text)
+        scanStation = r.station
+        scanAddress = r.address
+        review = ScanReview(v, f, r.date, ReceiptParser.numbers(text))
+        return true
+    }
 
-    fun runScan(bitmap: android.graphics.Bitmap, crop: android.graphics.RectF) {
+    /** Lesen mit Fortschrittsanzeige; Fehler erscheinen unter den Knöpfen. */
+    fun scan(block: suspend () -> Unit) {
         scope.launch {
             scanning = true
             scanInfo = null
             try {
-                val text = Ocr.recognize(ctx, bitmap, crop)
-                scanCurrency = ReceiptParser.currency(text)
-                review = run {
-                    // Eigene Betreiber (aus früheren Betankungen) mit durchsuchen
-                    val own = repo.db.refuels().usedBrands()
-                    val r = ReceiptParser.parse(text, ownStations = own)
-                    val v = buildMap {
-                        r.amount?.let { put(ScanTarget.AMOUNT, it) }
-                        r.pricePerUnit?.let { put(ScanTarget.PRICE, it) }
-                        r.total?.let { put(ScanTarget.TOTAL, it) }
-                    }
-                    // Sorte nur übernehmen, wenn sie zum Fahrzeug passt
-                    val f = r.fuelType?.takeIf { f ->
-                        val diesel = { s: String -> s.contains("Diesel") || s == "HVO100" }
-                        val vf = veh?.defaultFuelType ?: fuelType
-                        when {
-                            f == ELECTRIC -> veh?.charges != false
-                            veh?.isElectric == true -> false
-                            else -> vf.isBlank() || vf == ELECTRIC || diesel(vf) == diesel(f)
-                        }
-                    }
-                    scanStation = r.station
-                    scanAddress = r.address
-                    ScanReview(v, f, r.date, ReceiptParser.numbers(text))
-                }
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Throwable) {
-                DebugLog.error("Texterkennung fehlgeschlagen", e)
+                DebugLog.error("Bon lesen fehlgeschlagen", e)
                 scanInfo = str(R.string.ocr_failed) + (e.message?.let { " ($it)" } ?: "")
             } finally {
                 scanning = false
             }
         }
     }
+
+    fun runScan(bitmap: android.graphics.Bitmap, crop: android.graphics.RectF) = scan { showResult(Ocr.recognize(ctx, bitmap, crop)) }
     // 1. Foto laden, 2. ganzes Bild erkennen, 3. „Stimmt das?“, 4. bei Bedarf Bereich eingrenzen (CropDialog)
-    fun loadForScan(uri: android.net.Uri) {
-        scope.launch {
-            scanning = true
-            scanInfo = null
-            runCatching { withContext(Dispatchers.IO) { Ocr.load(ctx, uri, 2000) } }
-                .onSuccess { bmp ->
-                    // Erst selbst auf dem ganzen Bild versuchen; eingrenzen nur, wenn das Ergebnis nicht stimmt
-                    scanBitmap = bmp
-                    scanUri = uri
-                    scanning = false
-                    runScan(bmp, android.graphics.RectF(0f, 0f, 1f, 1f))
-                }
-                .onFailure {
-                    DebugLog.error("Foto laden fehlgeschlagen", it)
-                    scanInfo = str(R.string.ocr_failed) + (it.message?.let { m -> " ($m)" } ?: "")
-                    scanning = false
-                }
-        }
+    fun loadForScan(uri: android.net.Uri) = scan {
+        // Erst selbst auf dem ganzen Bild versuchen; eingrenzen nur, wenn das Ergebnis nicht stimmt
+        val bmp = withContext(Dispatchers.IO) { Ocr.load(ctx, uri, 2000) }
+        scanBitmap = bmp
+        scanUri = uri
+        showResult(Ocr.recognize(ctx, bmp, android.graphics.RectF(0f, 0f, 1f, 1f)))
     }
 
-    val scanCamera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) loadForScan(android.net.Uri.fromFile(scanTarget))
-    }
     val scanPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) loadForScan(uri)
     }
-    var askOdo by rememberSaveable { mutableStateOf(false) }
-    var odoInput by rememberSaveable { mutableStateOf("") }
-    fun startScan() {
-        runCatching { scanCamera.launch(AttachmentStore.uri(ctx, scanTarget)) }
-            .onFailure { scanPicker.launch("image/*") }
+    val scanPhoto = rememberPhotoCapture(onUnavailable = { scanPicker.launch("image/*") }) { loadForScan(it) }
+
+    // Digitaler Bon: QR-Code → abrufen, lesen, anhängen; sonst über das Browserfenster, zuletzt über „Teilen“
+    fun fetchReceipt(url: String) = scan {
+        scanBitmap = null
+        val name = DigitalReceipt.fetch(ctx, url)
+        // Nur ein PDF mit Menge oder Betrag ist der Bon (auf der Seite kann auch anderes verlinkt sein)
+        if (name != null && showResult(DigitalReceipt.text(ctx, name), needValues = true)) attachments = attachments + name
+        else {
+            name?.let { AttachmentStore.file(ctx, it).delete() }
+            receiptLink = url
+        }
     }
+    val qrScanner = rememberLauncherForActivityResult(ScanContract()) { result ->
+        val qr = result.contents ?: return@rememberLauncherForActivityResult
+        val url = ReceiptLink.url(qr)
+        when {
+            url != null -> fetchReceipt(url)
+            else -> scanInfo = str(if (ReceiptLink.isFiscal(qr)) R.string.qr_fiscal else R.string.qr_no_link)
+        }
+    }
+    val shared by DigitalReceipt.shared.collectAsStateWithLifecycle()
+    LaunchedEffect(shared, loaded) {
+        val name = shared ?: return@LaunchedEffect
+        if (!loaded) return@LaunchedEffect
+        DigitalReceipt.shared.value = null
+        receiptLink = null
+        scanBitmap = null
+        attachments = attachments + name
+        scan { showResult(DigitalReceipt.text(ctx, name)) }
+    }
+
+    var askOdo by rememberSaveable { mutableStateOf(OdoPrompt.NONE) }
+    var odoInput by rememberSaveable { mutableStateOf("") }
 
     fun locate() {
         scope.launch {
@@ -293,6 +319,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
         route = r.routeType
         tires = r.tireType
         note = r.note
+        attachments = r.attachmentList()
         obc = r.obcConsumption?.let { (if (v?.consumptionFormat == "perUnit") 100.0 / it else it).fmt(1) } ?: ""
         chargeLoc = r.chargeLocation.ifBlank {
             if (isNew) repo.db.refuels().forVehicle(vehicleId).filter { it.isCharge }.maxByOrNull { it.timestamp }?.chargeLocation ?: "" else ""
@@ -346,6 +373,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
                                     payCurrency = payCur, payTotal = if (rate != null) t else null, fxRate = rate,
                                     fullTank = fullTank, missedPrevious = missed, fuelType = fuelType,
                                     stationBrand = brand.trim(), stationAddress = address.trim(),
+                                    attachments = attachments.joinToString("|"),
                                     latitude = lat, longitude = lon,
                                     extras = Options.extras.filter { it in extras }.joinToString("|"),
                                     drivingStyle = style, routeType = route, tireType = tires, note = note.trim(),
@@ -381,10 +409,21 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Erst den Kilometerstand abfragen (steht nicht auf dem Bon), dann fotografieren
-                OutlinedButton(onClick = { odoInput = odometer; askOdo = true }, enabled = !scanning, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { odoInput = odometer; askOdo = OdoPrompt.BEFORE_PHOTO }, enabled = !scanning, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.ReceiptLong, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
                     Text(str(R.string.scan_receipt))
+                }
+                // Am Terminal muss es schnell gehen: gleich scannen, der Kilometerstand kommt danach
+                OutlinedButton(onClick = {
+                    qrScanner.launch(
+                        ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(str(R.string.qr_prompt))
+                            .setBeepEnabled(false).setOrientationLocked(false),
+                    )
+                }, enabled = !scanning, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.QrCodeScanner, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(str(R.string.scan_qr))
                 }
             }
             if (scanning) {
@@ -542,6 +581,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
             SegmentedChoice(Options.tireTypes, tires) { tires = it }
 
             OutlinedTextField(note, { note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+            AttachmentSection(attachments) { attachments = it }
         }
     }
 
@@ -629,17 +669,36 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
                 }
             }
             scanInfo = str(R.string.scan_applied)
+            if (odometer.isBlank()) { odoInput = ""; askOdo = OdoPrompt.AFTER_RECEIPT }
         }
     }
 
-    if (askOdo) {
+    receiptLink?.let { url ->
+        ReceiptWindow(
+            url,
+            onReceipt = { name, text ->
+                receiptLink = null
+                attachments = attachments + name
+                scan { showResult(text.ifBlank { DigitalReceipt.text(ctx, name) }) }
+            },
+            onBrowser = {
+                receiptLink = null
+                scanInfo = str(if (DigitalReceipt.openInBrowser(ctx, url)) R.string.qr_browser_hint else R.string.qr_no_browser)
+            },
+            onClose = { receiptLink = null },
+        )
+    }
+
+    if (askOdo != OdoPrompt.NONE) {
+        val before = askOdo == OdoPrompt.BEFORE_PHOTO
+        fun next() { askOdo = OdoPrompt.NONE; if (before) scanPhoto() }
         AlertDialog(
-            onDismissRequest = { askOdo = false },
-            title = { Text(str(R.string.scan_prompt_title)) },
+            onDismissRequest = { askOdo = OdoPrompt.NONE },
+            title = { Text(str(if (before) R.string.scan_prompt_title else R.string.scan_after_title)) },
             text = {
                 // Was nicht auf dem Bon steht: Kilometerstand und die Bedingungen der Fahrt
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(str(R.string.scan_odo_info), style = MaterialTheme.typography.bodySmall)
+                    Text(str(if (before) R.string.scan_odo_info else R.string.scan_after_info), style = MaterialTheme.typography.bodySmall)
                     NumberField(str(R.string.odometer), odoInput, { odoInput = it }, suffix = du, decimal = false)
                     lastOdo?.let { if (it > 0) Text(str(R.string.previously, it.dist(du)), style = MaterialTheme.typography.bodySmall) }
                     Text(str(R.string.driving_style), style = MaterialTheme.typography.labelLarge)
@@ -653,12 +712,11 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
             confirmButton = {
                 TextButton(onClick = {
                     if (odoInput.isNotBlank()) odometer = odoInput
-                    askOdo = false
-                    startScan()
-                }) { Text(str(R.string.scan_odo_continue)) }
+                    next()
+                }) { Text(str(if (before) R.string.scan_odo_continue else R.string.scan_apply)) }
             },
             dismissButton = {
-                TextButton(onClick = { askOdo = false; startScan() }) { Text(str(R.string.scan_odo_skip)) }
+                TextButton(onClick = { next() }) { Text(str(R.string.scan_odo_skip)) }
             },
         )
     }

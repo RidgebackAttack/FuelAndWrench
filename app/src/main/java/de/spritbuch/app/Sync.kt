@@ -210,9 +210,7 @@ object SyncManager {
         phase(R.string.sync_phase_files)
         val files = syncAttachments(
             ctx, dav, prefs, crypt, reupload,
-            merged.services.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
-                merged.expenses.filter { !it.deleted && prefs.shows(it.vehicleId) }.flatMap { it.attachmentList() } +
-                merged.vehicles.filter { !it.deleted && prefs.shows(it.id) }.flatMap { v -> v.documentList().flatMap { it.files } },
+            SyncFiles.attachments(merged) { prefs.shows(it) }.toList(),
         )
         phase(R.string.sync_phase_routes)
         val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)

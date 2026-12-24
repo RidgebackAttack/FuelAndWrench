@@ -38,11 +38,11 @@ object StorageCleanup {
     /** Alle Dateinamen, auf die noch ein (nicht gelöschter) Eintrag verweist – über alle Fahrzeuge, auch ausgeblendete. */
     suspend fun referenced(db: AppDatabase): Pair<Set<String>, Set<String>> {
         val vehicles = db.vehicles().getAllRaw().filter { !it.deleted }
-        val attachments = db.services().getAllRaw().filter { !it.deleted }.flatMap { it.attachmentList() } +
-            db.expenses().getAllRaw().filter { !it.deleted }.flatMap { it.attachmentList() } +
-            vehicles.flatMap { v -> VehicleDoc.parseList(v.documents).flatMap { it.files } }
+        val attachments = SyncFiles.attachments(
+            SyncData(vehicles = vehicles, refuels = db.refuels().getAllRaw(), services = db.services().getAllRaw(), expenses = db.expenses().getAllRaw()),
+        )
         val photos = vehicles.flatMap { v -> v.images().map { PhotoStore.name(v.id, it.version) } }
-        return attachments.toSet() to photos.toSet()
+        return attachments to photos.toSet()
     }
 
     fun photoDir(ctx: Context) = File(ctx.filesDir, "photos")

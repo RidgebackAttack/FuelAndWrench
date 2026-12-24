@@ -21,8 +21,8 @@ android {
         // Feste Version (F-Droid liest sie von hier). Für jedes Release um 10 erhöhen
         // und eine Änderungsnotiz unter fastlane/metadata/android/*/changelogs/<versionCode>.txt anlegen.
         // Die APKs je Prozessortyp bekommen +1 (armeabi-v7a) bzw. +2 (arm64-v8a), die Universal-APK +0.
-        versionCode = 1290
-        versionName = "1.31.2"
+        versionCode = 1300
+        versionName = "1.32.0"
     }
 
     // Zwei Fassungen: „github“ (Releases auf GitHub, Update direkt in der App) und „fdroid“
@@ -133,6 +133,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation(project(":tesseract4android"))
+    // QR-Code des digitalen Kassenbons (Apache-2.0, ohne Google-Dienste)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     // Installiert das Startprofil auch bei Installation außerhalb von Google Play (schnellerer Start)
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 

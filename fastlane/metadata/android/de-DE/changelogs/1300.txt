@@ -1,0 +1,4 @@
+• Digitaler Kassenbon: „QR-Code scannen“ in der Betankung – die App ruft den Bon ab, liest ihn und hängt ihn an (z. B. bei Team und Nordoel)
+• Klappt der Abruf nicht: Bon im Browser als PDF speichern und mit Fuel & Wrench teilen
+• Betankungen können jetzt Belege haben (Foto oder PDF)
+• Neu: Kamera-Berechtigung, nötig fürs Scannen

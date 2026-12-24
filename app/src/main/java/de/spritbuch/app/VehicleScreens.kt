@@ -515,6 +515,7 @@ fun RefuelCard(v: Vehicle, r: Refuel, consumption: Double?, avg: Double? = null,
                     }
                     if (station.isNotBlank()) Text(station, style = MaterialTheme.typography.bodyMedium)
                     if (r.stationAddress.isNotBlank()) Text(r.stationAddress, style = MaterialTheme.typography.bodySmall)
+                    ReceiptCount(r.attachmentList())
                 }
                 // Rechts zwei Spalten Chips: zuerst die Bedingungen (Fahrstil farbig), dann Verbrauch, Strecke, Literpreis
                 val cond = (listOf(r.drivingStyle, r.routeType, r.tireType) + r.extrasList()).filter { it.isNotBlank() }

@@ -61,16 +61,20 @@ object SyncFiles {
     /** Uhrzeiten der Punkte in eigener Datei – ältere App-Versionen lesen die .poly-Datei unverändert. */
     fun routeTimeName(tripId: String) = SafeName.part(tripId) + ".ptime"
 
+    /** Belege und Dokumente aller nicht gelöschten Einträge der Fahrzeuge, für die [shown] gilt. */
+    fun attachments(d: SyncData, shown: (String) -> Boolean = { true }): Set<String> = (
+        d.refuels.filter { !it.deleted && shown(it.vehicleId) }.flatMap { it.attachmentList() } +
+            d.services.filter { !it.deleted && shown(it.vehicleId) }.flatMap { it.attachmentList() } +
+            d.expenses.filter { !it.deleted && shown(it.vehicleId) }.flatMap { it.attachmentList() } +
+            d.vehicles.filter { !it.deleted && shown(it.id) }.flatMap { v -> VehicleDoc.parseList(v.documents).flatMap { it.files } }
+        ).toSet()
+
     /** Welche Dateien der Bestand braucht, je Ordner (gelöschte Einträge zählen nicht). */
     fun referenced(d: SyncData): Map<String, Set<String>> {
         val vehicles = d.vehicles.filter { !it.deleted }
         return mapOf(
             PHOTOS to vehicles.flatMap { v -> v.images().map { photoName(v.id, it.version) } }.toSet(),
-            ATTACHMENTS to (
-                d.services.filter { !it.deleted }.flatMap { it.attachmentList() } +
-                    d.expenses.filter { !it.deleted }.flatMap { it.attachmentList() } +
-                    vehicles.flatMap { v -> VehicleDoc.parseList(v.documents).flatMap { it.files } }
-                ).filter { SafeName.ok(it) }.toSet(),
+            ATTACHMENTS to attachments(d).filter { SafeName.ok(it) }.toSet(),
             ROUTES to d.trips.filter { !it.deleted && it.route }.flatMap { listOf(routeName(it.id), routeTimeName(it.id)) }.toSet(),
         )
     }

@@ -172,7 +172,7 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
   });
   fields.filter(f => f.type === 'files').forEach(showFiles);
   const custom = Object.fromEntries(fields.filter(f => f.type === 'custom').map(f => [f.key, f.mount(form.querySelector(`[data-field="${f.key}"] .custom`),
-    { form, run, fail, refresh, changed: name => { changed?.(form, name, raw(), refresh); refresh(); } })]));
+    { form, run, fail, refresh, attach: (key, file) => { files[key].push({ file, type: file.type }); showFiles(fields.find(x => x.key === key)); }, changed: name => { changed?.(form, name, raw(), refresh); refresh(); } })]));
   refresh();
   [...form.querySelectorAll('input,select')].find(x => x.type !== 'file' && x.type !== 'range')?.focus();
 }
@@ -233,7 +233,7 @@ const FORMS = {
         field('stationAddress', 'Adresse', 'text', { wide: true }),
         field('drivingStyle', 'Fahrweise', 'select', { opts: S.options.drivingStyles }), field('routeType', 'Strecke', 'select', { opts: S.options.routeTypes }),
         field('tireType', 'Reifen', 'select', { opts: S.options.tireTypes }), field('extras', 'Extras', 'multi', { opts: S.options.extras }),
-        field('note', 'Notiz', 'area'),
+        field('note', 'Notiz', 'area'), field('attachments', 'Belege', 'files'),
       ];
     },
     fresh: v => {

@@ -133,8 +133,11 @@ data class Refuel(
     val payTotal: Double? = null,
     /** Kurs: Fremdwährung je 1 Fahrzeugwährung (z. B. 7,46 DKK je 1 €). */
     val fxRate: Double? = null,
+    /** Belege (Dateinamen, mit | getrennt), z. B. der digitale Kassenbon. */
+    val attachments: String = "",
 ) {
     val isCharge: Boolean get() = fuelType == ELECTRIC
+    fun attachmentList(): List<String> = attachments.split("|").filter { it.isNotBlank() }
 
     val pricePerUnit: Double get() = if (amount > 0) totalPrice / amount else 0.0
     fun extrasList(): List<String> = extras.split("|").filter { it.isNotBlank() }
