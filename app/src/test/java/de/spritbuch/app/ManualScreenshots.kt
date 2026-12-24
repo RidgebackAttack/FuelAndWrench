@@ -349,7 +349,7 @@ class ManualScreenshots {
                             a.lon + (b.lon - a.lon) * f + 0.004 * kotlin.math.cos(f * 7),
                             start + ((dur - if (i == 5) 6 * 60_000L else 0L) * f).toLong() + stop,
                             // Ortsdurchfahrten, Landstraße, Halt in der Mitte der zweiten Fahrt
-                            (minOf(1.0, k / 2.0, (m - k) / 2.0, if (i == 5) kotlin.math.abs(k - m / 2) / 2.0 else 1.0) * (68 + 38 * kotlin.math.sin(f * 11 - 1))).toInt(),
+                            (minOf(1.0, k / 2.0, (m - k) / 2.0, if (i == 5) kotlin.math.abs(k - m / 2) / 2.0 else 1.0) * (67 + 38 * kotlin.math.sin(f * 11 - 1))).toInt(),
                         )
                     })
                 } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })

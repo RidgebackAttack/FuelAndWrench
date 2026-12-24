@@ -33,6 +33,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Farben der Stufen aus [RouteSpeed.limits], langsam (hell) nach schnell (dunkel). */
 val SPEED_COLORS = listOf(0xFF86B6EF, 0xFF5598E7, 0xFF2A78D6, 0xFF1C5CAB, 0xFF0D366B).map { Color(it) }
@@ -64,7 +65,7 @@ fun speedUnit(miles: Boolean) = if (miles) "mph" else "km/h"
 fun SpeedPanel(speed: RouteSpeed, trip: Trip, miles: Boolean, selected: GeoPt?, onSelect: (GeoPt) -> Unit) {
     fun text(kmh: Int) = "${RouteSpeed.shown(kmh, miles)} ${speedUnit(miles)}"
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
                 if (selected != null) {
@@ -78,7 +79,7 @@ fun SpeedPanel(speed: RouteSpeed, trip: Trip, miles: Boolean, selected: GeoPt?, 
                     style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.End)
                 val min = trip.driveMinutes
                 if (min > 0 && trip.distance > 0) {
-                    Text(str(R.string.trip_avg, (trip.distance * 60.0 / min).toInt(), speedUnit(miles)), style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text(str(R.string.trip_avg, (trip.distance * 60.0 / min).roundToInt(), speedUnit(miles)), style = MaterialTheme.typography.bodySmall, color = muted)
                 }
             }
         }

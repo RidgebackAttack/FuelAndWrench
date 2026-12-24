@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.produceState
 import androidx.compose.material3.Icon
@@ -458,7 +459,7 @@ fun RouteMap(
     }
     androidx.compose.ui.viewinterop.AndroidView(
         factory = { mapView },
-        modifier = modifier,
+        modifier = modifier.clipToBounds(),
         update = { mv ->
             // Gewählter Punkt: liegt immer obenauf
             mv.overlays.remove(cursorDot)
