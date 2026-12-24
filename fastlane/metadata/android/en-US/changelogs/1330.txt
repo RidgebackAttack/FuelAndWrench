@@ -1,5 +1,6 @@
 • New: speed along the route – coloured on the map and as a curve you can tap
 • Trip detection: the start of the next trip is no longer lost while the previous one is being saved
 • If the connection to the adapter drops while driving, recording continues
+• Built-in device: if it closes the app, the app restarts by itself
 • Sync resumes where it stopped after an interruption
 • Faster start, smoother lists, less battery use

@@ -1,5 +1,6 @@
 • Nyt: hastighed langs ruten – farvet på kortet og som kurve, du kan trykke på
 • Turregistrering: starten på næste tur går ikke længere tabt, mens den forrige gemmes
 • Mistes forbindelsen til adapteren under kørslen, fortsætter optagelsen
+• Fastmonteret enhed: lukker den appen, starter appen selv igen
 • Synkroniseringen fortsætter efter en afbrydelse, hvor den slap
 • Hurtigere start, mere flydende lister, mindre batteriforbrug

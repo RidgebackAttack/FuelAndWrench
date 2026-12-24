@@ -25,7 +25,7 @@ import org.robolectric.shadows.ShadowAlarmManager
 class FixedWatchTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
     private val alarms get() = shadowOf(ctx.getSystemService(AlarmManager::class.java))
-    private fun startedServices() = generateSequence { shadowOf(ctx as Application).nextStartedService }.map { it.component!!.shortClassName }.toList()
+    private fun startedServices() = generateSequence { shadowOf(ctx as Application).nextStartedService }.map { it.component!!.className.substringAfterLast('.') }.toList()
 
     @Before fun fixed() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
@@ -37,7 +37,6 @@ class FixedWatchTest {
     @Test fun oneAlarmIsPushedAhead() {
         val w = FixedWatch(ctx)
         w.push()
-        ShadowAlarmManager.setCanScheduleExactAlarms(true)
         val first = alarms.scheduledAlarms.single()
         assertEquals("weckt das Gerät nicht", AlarmManager.ELAPSED_REALTIME, first.type)
         assertEquals(10_000L, first.triggerAtMs - SystemClock.elapsedRealtime())
@@ -51,7 +50,7 @@ class FixedWatchTest {
 
     @Test fun startsAgainOnlyWhenDead() {
         FixedWatchReceiver().onReceive(ctx, Intent())
-        assertEquals(listOf(".FixedInstallService"), startedServices())
+        assertEquals(listOf("FixedInstallService"), startedServices())
         assertEquals("falls auch dieser Start scheitert", 1, alarms.scheduledAlarms.size)
 
         val service = Robolectric.buildService(FixedInstallService::class.java, Intent()).create().startCommand(0, 1)
