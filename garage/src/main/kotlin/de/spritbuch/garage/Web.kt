@@ -105,7 +105,7 @@ fun Application.garage(g: Garage) {
             call.respondText("Interner Fehler", status = HttpStatusCode.InternalServerError)
         }
     }
-    // Daten und Skripte schrumpfen auf etwa ein Zehntel. Nicht bei WebDAV: Dort prüft die App Größe und ETag.
+    // Skripte schrumpfen auf gut ein Drittel, Daten noch stärker. Nicht bei WebDAV: Dort prüft die App Größe und ETag.
     install(Compression) {
         gzip {
             minimumSize(1024)
