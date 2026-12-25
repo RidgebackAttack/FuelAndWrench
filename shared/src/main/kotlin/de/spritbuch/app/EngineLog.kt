@@ -18,8 +18,9 @@ data class EngineCurve(val sections: List<List<Sample>> = emptyList()) {
     }
 
     /** Wert zum Zeitpunkt [t]; null, wenn dort nicht gemessen wurde. */
-    fun at(t: Long): Int? {
-        val part = sections.firstOrNull { t in it.first().t..it.last().t } ?: return null
+    fun at(t: Long): Int? = sections.firstOrNull { t in it.first().t..it.last().t }?.let { valueIn(it, t) }
+
+    private fun valueIn(part: List<Sample>, t: Long): Int {
         val i = part.binarySearch { it.t.compareTo(t) }
         if (i >= 0) return part[i].value
         val a = part[-i - 2]
@@ -37,8 +38,17 @@ data class EngineCurve(val sections: List<List<Sample>> = emptyList()) {
         return a.t - start.t + (b.t - a.t) * (WARM - a.value) / (b.value - a.value)
     }
 
-    /** Nur das Stück zwischen [from] und [to], damit der Verlauf dieselbe Zeit zeigt wie die Strecke. */
-    fun between(from: Long, to: Long) = EngineCurve(sections.map { part -> part.filter { it.t in from..to } }.filter { it.isNotEmpty() })
+    /**
+     * Nur das Stück zwischen [from] und [to], damit der Verlauf dieselbe Zeit zeigt wie die Strecke. An den Rändern wird
+     * geschnitten: Auf geraden Abschnitten liegt der nächste gespeicherte Punkt oft weit außerhalb.
+     */
+    fun between(from: Long, to: Long) = EngineCurve(sections.mapNotNull { part ->
+        val start = maxOf(from, part.first().t)
+        val end = minOf(to, part.last().t)
+        if (start > end) return@mapNotNull null
+        val edges = listOf(start, end).distinct().map { Sample(it, valueIn(part, it)) }
+        edges.take(1) + part.filter { it.t > start && it.t < end } + edges.drop(1)
+    })
 
     companion object {
         const val WARM = 80

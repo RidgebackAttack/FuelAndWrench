@@ -47,6 +47,16 @@ class EngineLogTest {
             .log { t0 + it }.rpm!!.between(t0 + 90_000, t0 + 100_000).sections.single().filter { it.value == 3000 }.map { it.t })
     }
 
+    @Test fun cuttingKeepsStraightStretches() {
+        // Gleichmäßig wärmer, dann lange konstant: gespeichert sind nur Anfang, Knick und Ende
+        val c = EngineRecorder().apply { for (s in 0..1200 step 10) coolant(s * 1000L, minOf(90, 30 + s / 10)) }.log { it }.coolant!!
+        assertTrue(c.sections.single().size <= 4)
+        val part = c.between(100_000, 1_100_000)
+        assertEquals(listOf(100_000L to 40, 1_100_000L to 90), part.sections.single().let { listOf(it.first(), it.last()) }.map { it.t to it.value })
+        assertEquals(90, part.at(1_000_000))
+        assertEquals(emptyList(), c.between(2_000_000, 3_000_000).sections)
+    }
+
     @Test fun mergedTrips() {
         val a = recorder(600).log { t0 + it }
         val b = recorder(300).log { t0 + 1_000_000 + it }

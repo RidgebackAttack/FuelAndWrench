@@ -2,3 +2,4 @@
 • Ture: olietemperatur i forløbet, valgfrit i samme felt som kølevæsken (tryk først én gang på "Tjek køretøj")
 • BMW-dieselbiler: olietemperatur fra motorstyringen
 • Søgning i styreenhederne nu under "Avanceret"
+• Rettet: slutningen af jævne kurver kunne mangle

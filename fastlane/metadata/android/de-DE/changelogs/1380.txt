@@ -2,3 +2,4 @@
 • Fahrten: Öltemperatur im Verlauf, wahlweise mit dem Kühlmittel in einem Feld (vorher einmal „Fahrzeug prüfen“ antippen)
 • BMW-Diesel: Öltemperatur aus der Motorsteuerung
 • Suche in den Steuergeräten jetzt unter „Erweitert“
+• Behoben: Das Ende gleichmäßiger Kurven konnte im Verlauf fehlen

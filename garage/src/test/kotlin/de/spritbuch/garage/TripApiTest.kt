@@ -71,7 +71,7 @@ class TripApiTest {
         val (rpm, coolant, oil) = TrackView.of(pts, e).engine
         assertEquals(listOf("Drehzahl", "U/min", "Höchstwert 4.150 U/min"), listOf(rpm.name, rpm.unit, rpm.facts.first()))
         assertEquals(listOf("Kühlmittel", "°C", "80 °C nach 4 min"), listOf(coolant.name, coolant.unit, coolant.facts.last()))
-        assertEquals(listOf("Öl", "°C", "Höchstwert 77 °C"), listOf(oil.name, oil.unit, oil.facts.single()))
+        assertEquals(listOf("Öl", "°C", "Höchstwert 78 °C"), listOf(oil.name, oil.unit, oil.facts.single()))
         assertEquals(true, rpm.sections.flatten().all { it[0] in pts.first().t..pts.last().t })
     }
 
