@@ -88,6 +88,7 @@ fun ObdTestSection() {
         }
     }
     var bmw by remember { mutableStateOf(false) }
+    var oil by remember { mutableStateOf(false) }
     val log = remember { mutableStateListOf<String>() }
     val summary = remember { mutableStateListOf<String>() }
     // Letzten Lauf wiederherstellen (übersteht Minimieren, Neustart, Absturz)
@@ -130,6 +131,10 @@ fun ObdTestSection() {
     val isBike = vehicle?.vehicleType == "Motorrad"
     LabeledSwitch(str(if (isBike) R.string.obd_bike_search else R.string.obd_bmw), bmw) { bmw = it }
     Text(str(if (isBike) R.string.obd_bike_search_info else R.string.obd_bmw_info), style = MaterialTheme.typography.bodySmall)
+    if (!isBike) {
+        LabeledSwitch(str(R.string.obd_oil), oil) { oil = it }
+        Text(str(R.string.obd_oil_info), style = MaterialTheme.typography.bodySmall)
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (job?.isActive == true) {
             OutlinedButton(onClick = { job?.cancel() }) { Text(str(R.string.cancel)) }
@@ -155,7 +160,9 @@ fun ObdTestSection() {
                             p.bike(km.toIntOrNull() ?: 0, ObdPrefs.searchMemory(ctx, vehicleId))
                         } else {
                             p.standard()
-                            if (bmw && p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }) p.bmw(km.toIntOrNull() ?: 0)
+                            val answers = p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }
+                            if (bmw && answers) p.bmw(km.toIntOrNull() ?: 0)
+                            if (oil && answers && !isBike) p.oil()
                         }
                         summary += p.summary
                         TestLogFile.summary(ctx, summary)

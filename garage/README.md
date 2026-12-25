@@ -61,6 +61,9 @@ Auszug wird nur im Speicher gelesen; gespeichert werden allein die übernommenen
 Fahrten kommen als GPX-Datei mit Uhrzeiten dazu (z. B. aus Dawarich). Kilometerstände schlägt Garage aus den Nachbarfahrten vor,
 Orte aus den eigenen Fahrten; ein Kartendienst wird dafür nicht gefragt.
 
+Unter der Karte im Fahrtenbuch steht der Verlauf der Fahrt: Geschwindigkeit und, wenn die App sie über den Adapter gelesen hat,
+Drehzahl und Kühlmitteltemperatur.
+
 ## Fahrzeuge, Steckbrief und Dokumente
 
 Anlegen, bearbeiten, archivieren und löschen; Fotos mit eigenem Ausschnitt für große Ansicht und Miniatur; Steckbrief mit

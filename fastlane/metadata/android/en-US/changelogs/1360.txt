@@ -1,5 +1,7 @@
-• If the adapter of an installed device is silent, GPS detects the drive. The distance is estimated and corrected with the next real reading.
+• Trips: engine speed and coolant temperature in the curve below the map
+• If the adapter of an installed device is silent, GPS detects the drive. The next real reading corrects the estimated distance.
 • Missing distance is shown in the trip log and can be added.
 • Wrong device clock: GPS and server provide the right time.
 • Receipts and Dawarich points survive a power cut.
-• Garage: status of all devices; the log says why Android stopped the app.
+• Garage: status of all devices
+• Test for BMW: find the oil temperature

@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-
 /** Ablauf des Tests; schreibt ein Protokoll, das sich teilen lässt. */
 class ObdProbe(
     private val elm: Elm327,
@@ -47,38 +46,58 @@ class ObdProbe(
         progress(0.15f)
     }
 
-    /** BMW (F-Reihe): Steuergeräte per UDS „Daten lesen“ abfragen und nach dem Kilometerstand suchen. */
+    /** BMW (F-Reihe): Steuergeräte nach dem Kilometerstand durchsuchen. */
     suspend fun bmw(km: Int) {
         log("— BMW-Suche (nur Lesen, UDS 0x22) —")
-        at("ATSP6"); at("ATH1"); at("ATCAF0"); at("ATSH6F1"); at("ATAL"); at("ATST19")
-        val ecus = listOf(0x60 to "KOMBI", 0x40 to "CAS/FEM", 0x10 to "ZGM", 0x72 to "FRM")
         val ranges = listOf(0x1700..0x17FF, 0x1000..0x10FF, 0x4000..0x40FF, 0xD000..0xD3FF)
-        val total = ecus.size * ranges.sumOf { it.count() }
-        var done = 0
         var found = 0
-        for ((ecu, name) in ecus) {
-            at("ATCRA%03X".format(0x600 + ecu))
+        scan(listOf(0x60 to "KOMBI", 0x40 to "CAS/FEM", 0x10 to "ZGM", 0x72 to "FRM").map { (address, name) -> Ecu(address, name, ranges) }) { ecu, did, data ->
+            val m = ObdParse.kmMatches(data, km)
+            if (m.isNotEmpty()) { found++; summary += "BMW %s DID %04X: %s".format(ecu.name, did, m.first()) }
+            if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else ""
+        }
+        if (found == 0) summary += "BMW: kein passender Wert gefunden"
+    }
+
+    /**
+     * BMW (F-Reihe): alle Werte der Motorsteuerung und die Anzeigewerte des Kombiinstruments lesen. Unter welcher Kennung
+     * die Öltemperatur steht, zeigt der Vergleich zweier Läufe mit kaltem und warmem Motor.
+     */
+    suspend fun oil() {
+        log("— Öltemperatur suchen (nur Lesen, UDS 0x22) —")
+        val before = coolant()
+        var count = 0
+        scan(listOf(Ecu(0x12, "MOTOR", listOf(0xF400..0xF4FF, 0x4000..0x4FFF, 0xD000..0xD3FF)), Ecu(0x60, "KOMBI", listOf(0xD100..0xD1FF)))) { _, _, _ -> count++; "" }
+        val after = coolant()
+        summary += "Öltemperatur: $count Werte gelesen, Kühlmittel ${before ?: "?"} °C, am Ende ${after ?: "?"} °C"
+    }
+
+    private suspend fun coolant(): Int? = ObdParse.mode01(at("0105", 10_000), 0x05)?.let { ObdParse.coolant(it) }.also { log("Kühlmittel: ${it ?: "?"} °C") }
+
+    private class Ecu(val address: Int, val name: String, val ranges: List<IntRange>)
+
+    /** BMW-Steuergeräte per UDS „Daten lesen“ abfragen; [hit] bekommt jeden gelesenen Wert und liefert einen Zusatz fürs Protokoll. */
+    private suspend fun scan(ecus: List<Ecu>, hit: (Ecu, Int, IntArray) -> String) {
+        at("ATSP6"); at("ATH1"); at("ATCAF0"); at("ATSH6F1"); at("ATAL"); at("ATST19")
+        val total = ecus.sumOf { e -> e.ranges.sumOf { it.count() } }
+        var done = 0
+        for (ecu in ecus) {
+            at("ATCRA%03X".format(0x600 + ecu.address))
             // Erreichbarkeit prüfen (FIN wird nicht protokolliert)
-            val vin = ObdParse.uds(read(ecu, 0xF190), ecu, 0xF190)
-            log("$name (%02X): ".format(ecu) + when {
+            val vin = ObdParse.uds(read(ecu.address, 0xF190), ecu.address, 0xF190)
+            log("${ecu.name} (%02X): ".format(ecu.address) + when {
                 vin == null -> "keine Antwort"
                 vin.ok -> "antwortet"
                 else -> "antwortet (NRC %02X)".format(vin.nrc ?: 0)
             })
-            if (vin == null) { done += ranges.sumOf { it.count() }; progress(0.15f + 0.85f * done / total); continue }
-            for (r in ranges) for (did in r) {
-                val res = ObdParse.uds(read(ecu, did), ecu, did)
-                if (res?.ok == true) {
-                    val m = ObdParse.kmMatches(res.data, km)
-                    log("%s %04X: %s".format(name, did, ObdParse.hex(res.data)) + if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else "")
-                    if (m.isNotEmpty()) { found++; summary += "BMW %s DID %04X: %s".format(name, did, m.first()) }
-                }
-                done++
-                if (done % 16 == 0) progress(0.15f + 0.85f * done / total)
+            if (vin == null) { done += ecu.ranges.sumOf { it.count() }; progress(0.15f + 0.85f * done / total); continue }
+            for (did in ecu.ranges.flatten()) {
+                val res = ObdParse.uds(read(ecu.address, did), ecu.address, did)
+                if (res?.ok == true) log("%s %04X: %s".format(ecu.name, did, ObdParse.hex(res.data)) + hit(ecu, did, res.data))
+                if (++done % 16 == 0) progress(0.15f + 0.85f * done / total)
             }
         }
-        if (found == 0) summary += "BMW: kein passender Wert gefunden"
-        at("ATCAF1"); at("ATH0"); at("ATSP0")
+        at("ATCAF1"); at("ATH0"); at("ATCRA"); at("ATSH7DF"); at("ATST32"); at("ATSP0")
     }
 
     /** Motorrad bzw. allgemein: alle Steuergeräte suchen und auslesen (siehe [EcuSearch]). */

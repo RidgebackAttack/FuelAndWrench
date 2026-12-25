@@ -1,5 +1,7 @@
-• Schweigt der Adapter im Festeinbau, erkennt das GPS die Fahrt. Die Kilometer sind geschätzt und werden beim nächsten echten Stand berichtigt.
+• Fahrten: Drehzahl und Kühlmitteltemperatur im Verlauf unter der Karte
+• Schweigt der Adapter im Festeinbau, erkennt das GPS die Fahrt. Geschätzte Kilometer berichtigt der nächste echte Stand.
 • Fehlende Kilometer stehen im Fahrtenbuch und lassen sich nachtragen.
 • Falsch gehende Uhr am Gerät: GPS und Server liefern die richtige Zeit.
 • Belege und Dawarich-Punkte überstehen einen Stromausfall.
-• Garage: Zustand aller Geräte; das Protokoll nennt, warum Android die App beendet hat.
+• Garage: Zustand aller Geräte
+• Test für BMW: Öltemperatur suchen

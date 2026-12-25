@@ -846,6 +846,8 @@
     <string name="obd_km_now">Kilometerstand laut Tacho</string>
     <string name="obd_bmw">BMW-Steuergeräte durchsuchen</string>
     <string name="obd_bmw_info">Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.</string>
+    <string name="obd_oil">Öltemperatur suchen</string>
+    <string name="obd_oil_info">Für BMW der F-Reihe. Liest die Werte der Motorsteuerung aus, streng nur lesend, und dauert mehrere Minuten. Führen Sie den Test zweimal im Stand bei eingeschalteter Zündung durch: einmal mit kaltem Motor vor dem ersten Start und einmal direkt nach einer längeren Fahrt. Teilen Sie nach jedem Lauf das Protokoll.</string>
     <string name="obd_run">Testen</string>
     <string name="obd_connect_failed">Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?</string>
     <string name="obd_auto_info">Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.</string>
