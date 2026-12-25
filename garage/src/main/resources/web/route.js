@@ -39,7 +39,7 @@ async function routePoints(name) {
 /** Angaben zu den Punkten aus einer eigenen Datei; null bei Aufzeichnungen aus älteren App-Versionen. */
 async function routeExtra(name, ext, decode) {
   const r = await fetch(fileUrl('routes', name.replace(/\.poly$/, ext)), { credentials: 'same-origin' });
-  return r.ok ? decode((await r.text()).trim()) : null;
+  return r.status === 200 ? decode((await r.text()).trim()) : null;
 }
 /** Strecke mit Uhrzeiten und Geschwindigkeiten; was nicht zu den Punkten passt, bleibt weg. */
 async function loadRoute(name) {

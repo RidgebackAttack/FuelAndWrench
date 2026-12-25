@@ -167,7 +167,10 @@ object SyncManager {
                     (if (id.isNotEmpty()) " · " + str(R.string.e2e_key_here, id) else ""),
             )
         } catch (e: Exception) {
-            DebugLog.error("Synchronisierung fehlgeschlagen", e)
+            // Kein Netz oder Server nicht erreichbar: eine Zeile genügt, sonst verdrängt das alles andere aus dem Protokoll
+            if (e is java.net.SocketException || e is java.net.SocketTimeoutException || e is java.net.UnknownHostException) {
+                DebugLog.info("Synchronisierung fehlgeschlagen: ${e.javaClass.simpleName} ${e.message}")
+            } else DebugLog.error("Synchronisierung fehlgeschlagen", e)
             if (LocalNet.missing(app, prefs.url)) SyncResult(false, str(R.string.lan_permission_needed))
             else SyncResult(false, str(R.string.error_prefix, e.message ?: e.javaClass.simpleName))
         } finally {
@@ -429,22 +432,38 @@ object SyncManager {
         private var up = 0
         private var down = 0
 
+        /**
+         * Inhalt des Ordners auf dem Server, einmal geholt, sobald er gebraucht wird. Einzeln nachzufragen ergäbe viele
+         * „nicht gefunden“ hintereinander – das ist langsam, und Schutzprogramme (z. B. CrowdSec) sperren das Gerät dafür aus.
+         * null = der Server gibt keine Liste heraus.
+         */
+        private val listing: Set<String>? by lazy {
+            try {
+                dav.listFiles(dir)?.mapTo(HashSet()) { it.first }
+            } catch (e: IOException) {
+                DebugLog.info("Sync: Ordner $dir nicht aufgelistet: ${e.message}")
+                null
+            }
+        }
+
+        private fun onServer(name: String) = listing?.contains(name) ?: (dav.head("$dir/$name") != 404)
+
         /** [label]: Bezeichnung im Ergebnis, wenn die Datei nicht lesbar ist (null = nur ins Protokoll); [missing]: Datei fehlt auf dem Server; [stored]: Datei wurde geholt. */
         fun exchange(file: File, type: String, label: String?, missing: () -> Unit = {}, stored: () -> Unit = {}) {
             val name = file.name
             val remote = "$dir/$name"
             if (file.exists()) {
                 if (name in uploaded && !reupload) return
-                if (reupload || dav.head(remote) == 404) {
+                if (reupload || !onServer(name)) {
                     if (putVerified(dav, remote, crypt.seal(file.readBytes()), crypt.type(type)) !in 200..299) return
                     up++
                 }
                 uploaded += name
                 return
             }
+            if (!onServer(name)) return missing()
             val got = dav.get(remote)
             val body = got.body
-            if (got.code == 404) missing()
             if (got.code !in 200..299 || body == null) return
             val plain = try {
                 crypt.open(body)
@@ -460,7 +479,7 @@ object SyncManager {
         }
 
         fun delete(name: String) {
-            if (uploaded.remove(name)) dav.delete("$dir/$name")
+            if (uploaded.remove(name) && onServer(name)) dav.delete("$dir/$name")
         }
 
         /** Führt [block] aus und merkt sich den Stand auch nach einem Abbruch: Der nächste Abgleich macht dort weiter. */

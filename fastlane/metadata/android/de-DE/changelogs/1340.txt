@@ -1,0 +1,2 @@
+• Abgleich: fragt nicht mehr einzeln nach fehlenden Dateien – schneller, und Schutzprogramme auf dem Server (z. B. CrowdSec) sperren das Gerät nicht mehr aus
+• Telefon als fest verbautes Gerät: keine Suche nach dem Adapter, wenn Bildschirm und Zündung aus sind (schont den Akku)

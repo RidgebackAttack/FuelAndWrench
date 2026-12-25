@@ -393,7 +393,7 @@ class ObdDriveService : Service() {
             val read = lock.withLock {
                 runCatching { connect(bike)?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
-                    if (fails++ < 3 || it is BtGuard.HungException) DebugLog.info("OBD: Drehzahl nicht lesbar: ${it.javaClass.simpleName} ${it.message}")
+                    if (fails++ < 3 || fails % 20 == 0) DebugLog.info("OBD: Drehzahl nicht lesbar ($fails. Versuch): ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }
             }

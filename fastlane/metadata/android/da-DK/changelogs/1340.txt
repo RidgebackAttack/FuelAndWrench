@@ -1,0 +1,2 @@
+• Synkronisering: spørger ikke længere enkeltvis efter manglende filer – hurtigere, og beskyttelse på serveren (f.eks. CrowdSec) spærrer ikke længere enheden ude
+• Telefon som fastmonteret enhed: ingen søgning efter adapteren, når skærm og tænding er slukket (skåner batteriet)

@@ -114,7 +114,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
  * Nach Ablauf wird die Verbindung geschlossen und der Aufruf aufgegeben.
  */
 object BtGuard {
-    class HungException(ms: Long) : IOException("Bluetooth hängt seit ${ms / 1000} s – Versuch abgebrochen")
+    class HungException(ms: Long) : IOException("keine Antwort seit ${ms / 1000} s (Adapter außer Reichweite oder Bluetooth hängt) – Versuch abgebrochen")
 
     /** Eigene, begrenzte Threads: Hängende Aufrufe nehmen der übrigen App nichts weg. */
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -23,14 +23,22 @@ class MemoryDav : Dav {
     /** So viele der nächsten Uploads kommen nur bis zu dieser Größe an (wie bei einem Funkloch). */
     var truncateNext = 0
     var truncateTo = 32
+    /** Gibt der Server Ordnerlisten heraus? */
+    var lists = true
+    /** Anfragen nach Dateien in Unterordnern, die es nicht gibt. */
+    var notFound = 0
 
+    private fun missed(path: String): Int { if ('/' in path) notFound++; return 404 }
 
     override fun get(path: String) =
-        files[path]?.let { WebDavClient.Result(200, it, etags[path]) } ?: WebDavClient.Result(404, null, null)
+        files[path]?.let { WebDavClient.Result(200, it, etags[path]) } ?: WebDavClient.Result(missed(path), null, null)
 
-    override fun head(path: String) = if (path in files) 200 else 404
+    override fun head(path: String) = if (path in files) 200 else missed(path)
 
-    override fun delete(path: String): Int = if (files.remove(path) != null) 204 else 404
+    override fun delete(path: String): Int = if (files.remove(path) != null) 204 else missed(path)
+
+    override fun listFiles(path: String): List<Pair<String, Long>>? =
+        if (!lists) null else files.filterKeys { it.substringBeforeLast('/', "") == path }.map { (k, v) -> k.substringAfterLast('/') to v.size.toLong() }
 
     override fun put(path: String, data: ByteArray, type: String, ifMatch: String?, ifNoneMatch: Boolean): Int {
         if (ifNoneMatch && path in files) return 412
@@ -206,6 +214,37 @@ class SyncEncryptionTest {
         val r = sync()
         assertTrue(r.message, r.ok)
         assertTrue(server.text("spritbuch.json").contains("BMW"))
+    }
+
+    /** Viele alte Fahrten ohne Geschwindigkeit: Der Server darf keine Serie von „nicht gefunden“ sehen (CrowdSec sperrt sonst). */
+    @Test fun oldTripsAreNotAskedForOneByOne() {
+        val old = System.currentTimeMillis() - 86_400_000L
+        runBlocking {
+            for (i in 1..40) {
+                Route.save(ctx, "alt$i", listOf(GeoPt(54.0, 9.0, 1_000_000L), GeoPt(54.02, 9.03, 1_060_000L)))
+                db.trips().upsert(Trip(id = "alt$i", vehicleId = "v1", startTime = 1, endTime = 2, startKm = 10, endKm = 20, route = true, updatedAt = old))
+            }
+        }
+        assertTrue(sync().ok)
+        assertEquals(80, server.files.keys.count { it.startsWith("routes/") })
+        assertEquals(0, server.notFound)
+        // Zweites Gerät holt alles, ohne ins Leere zu greifen; danach fragt es gar nicht mehr
+        (1..40).forEach { Route.delete(ctx, "alt$it") }
+        prefs.uploadedRoutes = emptySet()
+        assertTrue(sync().ok)
+        assertEquals(40, (1..40).count { Route.load(ctx, "alt$it") != null })
+        assertEquals(0, server.notFound)
+        // Gelöschte Fahrt: nur entfernen, was es gibt
+        runBlocking { ctx.repo.deleteTrip("alt1") }
+        assertTrue(sync().ok)
+        assertNull(server.files["routes/alt1.ptime"])
+        assertEquals(0, server.notFound)
+        // Server ohne Ordnerlisten: wie bisher einzeln
+        server.lists = false
+        Route.delete(ctx, "alt2")
+        prefs.uploadedRoutes = prefs.uploadedRoutes - setOf("alt2.poly", "alt2.ptime")
+        assertTrue(sync().ok)
+        assertNotNull(Route.load(ctx, "alt2"))
     }
 
     @Test fun routeFileIsSyncedAndDeletedWithTrip() {

@@ -1,0 +1,2 @@
+• Sync: no longer asks for missing files one by one – faster, and protection software on the server (e.g. CrowdSec) no longer locks the device out
+• Phone as built-in device: no search for the adapter while screen and ignition are off (saves battery)
