@@ -1,0 +1,75 @@
+package de.spritbuch.app.garage
+
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import de.spritbuch.app.BuildConfig
+import de.spritbuch.app.DeviceInfo
+import de.spritbuch.app.DeviceStatus
+import de.spritbuch.app.ExitReasons
+import de.spritbuch.app.FixedInstall
+import de.spritbuch.app.ObdPrefs
+import de.spritbuch.app.PowerHelp
+import de.spritbuch.app.Prefs
+import de.spritbuch.app.R
+import de.spritbuch.app.dateTime
+import de.spritbuch.app.repo
+import de.spritbuch.app.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Zustand dieses Geräts, geht mit jedem Abgleich an Garage. */
+suspend fun deviceStatus(ctx: Context): DeviceStatus {
+    val fixed = FixedInstall.vehicle(ctx).orEmpty()
+    val exit = ExitReasons.last(ctx)
+    return DeviceStatus(
+        app = BuildConfig.VERSION_NAME, android = Build.VERSION.RELEASE, model = "${Build.MANUFACTURER} ${Build.MODEL}", fixedVehicle = fixed,
+        odometerAt = ctx.repo.db.vehicles().getAllRaw().maxOfOrNull { ObdPrefs.lastAt(ctx, it.id) } ?: 0, tripAt = Prefs(ctx).lastTripAt,
+        exitAt = exit?.at ?: 0, exit = exit?.text.orEmpty(), batteryLimited = fixed.isNotEmpty() && !PowerHelp.exempt(ctx),
+    )
+}
+
+/** Geräte des Kontos mit dem, was sie zuletzt gemeldet haben; leer, solange Garage nicht erreichbar oder zu alt ist. */
+@Composable
+fun DevicesCard() {
+    val ctx = LocalContext.current
+    val devices by produceState(emptyList<DeviceInfo>()) {
+        value = withContext(Dispatchers.IO) { runCatching { GarageClient.of(Prefs(ctx)).devices() }.getOrDefault(emptyList()) }
+    }
+    val names by produceState(emptyMap<String, String>()) { value = ctx.repo.db.vehicles().getAllRaw().associate { it.id to it.name } }
+    if (devices.isNotEmpty()) DevicesCard(devices, names)
+}
+
+@Composable
+fun DevicesCard(devices: List<DeviceInfo>, vehicles: Map<String, String>) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    @Composable fun line(text: String, bad: Boolean = false) =
+        Text(text, style = MaterialTheme.typography.bodySmall, color = if (bad) MaterialTheme.colorScheme.error else muted)
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(str(R.string.garage_devices), style = MaterialTheme.typography.titleMedium)
+            for (d in devices) Column {
+                Text(if (d.self) str(R.string.garage_device_self, d.name) else d.name, style = MaterialTheme.typography.bodyLarge)
+                line(if (d.lastSeen > 0) str(R.string.garage_device_seen, d.lastSeen.dateTime()) else str(R.string.garage_device_never))
+                val s = d.status ?: return@Column
+                line(listOfNotNull("App ${s.app}", "Android ${s.android}", vehicles[s.fixedVehicle]?.let { str(R.string.garage_device_fixed, it) }).joinToString(" · "))
+                if (s.odometerAt > 0) line(str(R.string.garage_device_odometer, s.odometerAt.dateTime()))
+                if (s.tripAt > 0) line(str(R.string.garage_device_trip, s.tripAt.dateTime()))
+                if (s.batteryLimited) line(str(R.string.garage_device_battery), bad = true)
+                if (s.exitAt > 0) line(str(R.string.garage_device_exit, s.exitAt.dateTime(), s.exit), bad = true)
+            }
+        }
+    }
+}

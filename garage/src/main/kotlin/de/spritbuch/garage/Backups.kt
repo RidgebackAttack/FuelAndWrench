@@ -3,7 +3,7 @@ package de.spritbuch.garage
 import de.spritbuch.app.BackupZip
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.bringBack
-import de.spritbuch.app.size
+import de.spritbuch.app.count
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -75,9 +75,9 @@ class Backups(private val users: Users, private val records: Records, private va
             BackupZip.read(input) { dir, n, content -> if (!files.file(u.id, dir, n).exists()) files.write(u.id, dir, n, content.readBytes()) }
         }) { "Diese Sicherung lässt sich nicht lesen." }
         val back = bringBack(data, records.all(u.id), System.currentTimeMillis())
-        if (back.size > 0) records.save(u.id, back)
-        log.info("${u.name} hat den Stand $name zurückgeholt: ${back.size} Einträge")
-        return back.size
+        if (back.count() > 0) records.save(u.id, back)
+        log.info("${u.name} hat den Stand $name zurückgeholt: ${back.count()} Einträge")
+        return back.count()
     }
 
     companion object {

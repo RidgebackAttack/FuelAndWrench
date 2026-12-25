@@ -131,6 +131,15 @@ login_failed	Sign-in not possible: %1$s	Anmeldung nicht möglich: %1$s	Login ikk
 server_unreachable	Server not reachable	Server nicht erreichbar	Serveren kan ikke nås
 login_waiting	Waiting for sign-in …	Warte auf Anmeldung …	Venter på login …
 garage_no_encryption	Encryption turned off: Garage has to be able to read the data	Verschlüsselung ausgeschaltet: Garage muss die Daten lesen können	Kryptering slået fra: Garage skal kunne læse dataene
+garage_devices	Devices	Geräte	Enheder
+garage_device_self	%1$s (this device)	%1$s (dieses Gerät)	%1$s (denne enhed)
+garage_device_seen	Last contact %1$s	Zuletzt gemeldet %1$s	Sidste kontakt %1$s
+garage_device_never	Not connected yet	Noch nicht verbunden	Endnu ikke forbundet
+garage_device_fixed	installed in %1$s	fest in %1$s	fast monteret i %1$s
+garage_device_odometer	Odometer read %1$s	Kilometerstand gelesen %1$s	Kilometertal læst %1$s
+garage_device_trip	Last drive %1$s	Letzte Fahrt %1$s	Seneste tur %1$s
+garage_device_battery	Battery optimisation is active: Android may stop the app in standby.	Die Akku-Optimierung ist aktiv: Android kann die App im Standby beenden.	Batterioptimering er aktiv: Android kan stoppe appen på standby.
+garage_device_exit	App stopped %1$s: %2$s	App beendet %1$s: %2$s	App stoppet %1$s: %2$s
 user	User	Benutzer	Bruger
 app_password	App password	App-Passwort	App-adgangskode
 folder	Folder	Ordner	Mappe
@@ -1071,6 +1080,13 @@ trip_merge_prev	Merge with previous trip	Mit vorheriger Fahrt vereinen	Sammenlæ
 trip_merge_gap	%1$s before	%1$s davor	%1$s før
 trip_merge_min	Breaks belong to the trip up to	Pausen gehören zur Fahrt bis	Pauser hører til turen op til
 trip_merge_info	If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.	Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.	Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.
+trip_estimated	estimated from GPS	aus GPS geschätzt	anslået ud fra GPS
+trip_gap	%1$s not recorded	%1$s nicht aufgezeichnet	%1$s ikke optaget
+trip_gap_add	Add	Nachtragen	Tilføj
+trip_gap_title	Add drive: %1$s	Fahrt nachtragen: %1$s	Tilføj tur: %1$s
+trip_gap_info	The vehicle was driven between %1$s and %2$s without a recording. Set the times if you know them.	Zwischen %1$s und %2$s wurde das Fahrzeug ohne Aufzeichnung bewegt. Stellen Sie die Zeiten ein, wenn Sie sie wissen.	Mellem %1$s og %2$s blev køretøjet kørt uden optagelse. Indstil tiderne, hvis du kender dem.
+trip_gap_from	Start time	Beginn	Starttid
+trip_gap_to	End time	Ende	Sluttid
 odo_known	Last known reading: %1$s – please check	Zuletzt bekannter Stand: %1$s – bitte prüfen	Senest kendte stand: %1$s – kontrollér venligst
 speed_at	at %1$s	um %1$s	kl. %1$s
 speed_hint	Tap the curve	Verlauf antippen	Tryk på kurven
@@ -1126,6 +1142,8 @@ obd_bt_unassigned	no adapter assigned	kein Adapter zugeordnet	ingen adapter tild
 obd_bt_unpaired	adapter not paired	Adapter nicht gekoppelt	adapter ikke parret
 fixed_battery_hint	Battery optimisation is active for the app. The device may stop it in standby, and drives will be missing.	Die Akku-Optimierung ist für die App aktiv. Das Gerät kann sie im Standby beenden, dann fehlen Fahrten.	Batterioptimering er aktiv for appen. Enheden kan stoppe den i standby, så mangler der ture.
 fixed_battery_button	Turn off battery optimisation	Akku-Optimierung ausschalten	Slå batterioptimering fra
+fixed_gps	GPS steps in if the adapter is silent	GPS springt ein, wenn der Adapter schweigt	GPS træder til, hvis adapteren er tavs
+fixed_gps_info	If the adapter does not answer, the drive starts and ends by GPS and the distance is estimated from the route. The next real odometer reading corrects it. Only while the device is powered; needs "Record route". Turn this off if you also use the device in other vehicles.	Antwortet der Adapter nicht, beginnt und endet die Fahrt nach dem GPS, und die Kilometer werden aus der Strecke geschätzt. Der nächste echte Kilometerstand berichtigt sie. Nur solange das Gerät Strom bekommt; braucht „Streckenverlauf aufzeichnen“. Ausschalten, wenn Sie das Gerät auch in anderen Fahrzeugen benutzen.	Svarer adapteren ikke, starter og slutter turen efter GPS, og kilometerne anslås ud fra ruten. Næste rigtige kilometertal retter dem. Kun mens enheden får strøm; kræver "Optag rute". Slå fra, hvis du også bruger enheden i andre køretøjer.
 fixed_channel	Ready in the vehicle	Bereit im Fahrzeug	Klar i køretøjet
 fixed_notif	Ready – drives are recorded automatically	Bereit – Fahrten werden automatisch erfasst	Klar – ture registreres automatisk
 trip_import	Import drive from GPX	Fahrt aus GPX übernehmen	Importér tur fra GPX

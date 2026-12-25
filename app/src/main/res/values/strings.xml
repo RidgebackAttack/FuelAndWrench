@@ -134,6 +134,15 @@
     <string name="server_unreachable">Server not reachable</string>
     <string name="login_waiting">Waiting for sign-in …</string>
     <string name="garage_no_encryption">Encryption turned off: Garage has to be able to read the data</string>
+    <string name="garage_devices">Devices</string>
+    <string name="garage_device_self">%1$s (this device)</string>
+    <string name="garage_device_seen">Last contact %1$s</string>
+    <string name="garage_device_never">Not connected yet</string>
+    <string name="garage_device_fixed">installed in %1$s</string>
+    <string name="garage_device_odometer">Odometer read %1$s</string>
+    <string name="garage_device_trip">Last drive %1$s</string>
+    <string name="garage_device_battery">Battery optimisation is active: Android may stop the app in standby.</string>
+    <string name="garage_device_exit">App stopped %1$s: %2$s</string>
     <string name="user">User</string>
     <string name="app_password">App password</string>
     <string name="folder">Folder</string>
@@ -1032,6 +1041,13 @@
     <string name="trip_merge_gap">%1$s before</string>
     <string name="trip_merge_min">Breaks belong to the trip up to</string>
     <string name="trip_merge_info">If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.</string>
+    <string name="trip_estimated">estimated from GPS</string>
+    <string name="trip_gap">%1$s not recorded</string>
+    <string name="trip_gap_add">Add</string>
+    <string name="trip_gap_title">Add drive: %1$s</string>
+    <string name="trip_gap_info">The vehicle was driven between %1$s and %2$s without a recording. Set the times if you know them.</string>
+    <string name="trip_gap_from">Start time</string>
+    <string name="trip_gap_to">End time</string>
     <string name="odo_known">Last known reading: %1$s – please check</string>
     <string name="speed_at">at %1$s</string>
     <string name="speed_hint">Tap the curve</string>
@@ -1087,6 +1103,8 @@
     <string name="obd_bt_unpaired">adapter not paired</string>
     <string name="fixed_battery_hint">Battery optimisation is active for the app. The device may stop it in standby, and drives will be missing.</string>
     <string name="fixed_battery_button">Turn off battery optimisation</string>
+    <string name="fixed_gps">GPS steps in if the adapter is silent</string>
+    <string name="fixed_gps_info">If the adapter does not answer, the drive starts and ends by GPS and the distance is estimated from the route. The next real odometer reading corrects it. Only while the device is powered; needs \"Record route\". Turn this off if you also use the device in other vehicles.</string>
     <string name="fixed_channel">Ready in the vehicle</string>
     <string name="fixed_notif">Ready – drives are recorded automatically</string>
     <string name="trip_import">Import drive from GPX</string>

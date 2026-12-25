@@ -47,7 +47,7 @@ import de.spritbuch.app.DeviceInfo
 import de.spritbuch.app.GarageInfo
 import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.isEmpty
-import de.spritbuch.app.size
+import de.spritbuch.app.count
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -73,7 +73,7 @@ data class DevicePrincipal(val device: Device)
 private val log = LoggerFactory.getLogger("garage")
 
 /** Alles, was die Anwendung braucht – im Betrieb aus [Config], in Tests von Hand gebaut. */
-class Garage(val cfg: Config, val db: Db) {
+class Garage(val cfg: Config, val db: Db, val updates: Updates = Updates()) {
     val users = Users(db)
     val records = Records(db)
     val throttle = LoginThrottle()
@@ -86,7 +86,6 @@ class Garage(val cfg: Config, val db: Db) {
     val files = FileStore(cfg.dataDir)
     val previews = Previews(files)
     val backups = Backups(users, records, files)
-    val updates = Updates()
     val nextcloudLinks = NextcloudLinks(db)
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
     /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */
@@ -259,7 +258,7 @@ fun Application.garage(g: Garage) {
                         req.status?.let { g.users.setDeviceStatus(d.id, it) }
                         g.records.sync(d.userId, req)
                     }
-                    log.info("Abgleich ${d.name}: ${req.changes.size} erhalten, ${resp.changes.size} geschickt")
+                    log.info("Abgleich ${d.name}: ${req.changes.count()} erhalten, ${resp.changes.count()} geschickt")
                     if (!req.changes.isEmpty()) g.nextcloud.changed(d.userId)
                     call.respond(resp)
                 }

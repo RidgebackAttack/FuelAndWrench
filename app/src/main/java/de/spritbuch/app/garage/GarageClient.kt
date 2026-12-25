@@ -2,6 +2,7 @@ package de.spritbuch.app.garage
 
 import android.content.Context
 import de.spritbuch.app.DeltaState
+import de.spritbuch.app.DeviceInfo
 import de.spritbuch.app.GarageInfo
 import de.spritbuch.app.Http
 import de.spritbuch.app.Prefs
@@ -13,6 +14,7 @@ import de.spritbuch.app.str
 import de.spritbuch.app.writeSafely
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -38,6 +40,12 @@ class GarageClient(private val base: String, private val key: String) : GarageAp
         }
     }
 
+    /** Geräte des Kontos mit ihrem Zustand (ab Garage 0.13). */
+    fun devices(): List<DeviceInfo> = Http.short.newCall(request("devices").get().build()).execute().use {
+        if (!it.isSuccessful) throw IOException(httpMessage(it.code))
+        json.decodeFromString(ListSerializer(DeviceInfo.serializer()), it.body?.string().orEmpty())
+    }
+
     /** Ist das ein Garage-Server? null = nicht feststellbar (Serverfehler, Schlüssel ungültig). Ohne Verbindung: [IOException]. */
     private fun isGarage(): Boolean? = Http.short.newCall(request("me").get().build()).execute().use {
         when {
@@ -52,9 +60,11 @@ class GarageClient(private val base: String, private val key: String) : GarageAp
     companion object {
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
+        fun of(prefs: Prefs) = GarageClient(serverOf(prefs.url), prefs.password)
+
         /** Garage zur eingestellten Adresse; null = anderer Server. Das Ergebnis gilt, bis die Adresse sich ändert. */
         fun detect(prefs: Prefs): GarageApi? {
-            val client = GarageClient(serverOf(prefs.url), prefs.password)
+            val client = of(prefs)
             if (prefs.garageCheckedFor != prefs.url) {
                 val garage = client.isGarage() ?: return null
                 prefs.isGarage = garage

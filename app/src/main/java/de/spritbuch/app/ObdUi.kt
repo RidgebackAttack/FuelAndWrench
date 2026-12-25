@@ -122,7 +122,12 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
             if (adapter.isNotEmpty()) {
                 LabeledSwitch(str(R.string.fixed_switch), fixed) { onFixed(it) }
                 if (fixed) Text(str(R.string.fixed_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (fixed) BatteryHint()
+                if (fixed) {
+                    var gps by remember { mutableStateOf(Prefs(ctx).tripGpsStart) }
+                    LabeledSwitch(str(R.string.fixed_gps), gps) { gps = it; Prefs(ctx).tripGpsStart = it }
+                    Text(str(R.string.fixed_gps_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BatteryHint()
+                }
             }
             KmModeField(v, kmMode) { kmMode = it; ObdPrefs.setKmMode(ctx, v.id, it) }
             val at = ObdPrefs.lastAt(ctx, v.id)

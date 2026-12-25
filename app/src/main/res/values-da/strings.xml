@@ -134,6 +134,15 @@
     <string name="server_unreachable">Serveren kan ikke nås</string>
     <string name="login_waiting">Venter på login …</string>
     <string name="garage_no_encryption">Kryptering slået fra: Garage skal kunne læse dataene</string>
+    <string name="garage_devices">Enheder</string>
+    <string name="garage_device_self">%1$s (denne enhed)</string>
+    <string name="garage_device_seen">Sidste kontakt %1$s</string>
+    <string name="garage_device_never">Endnu ikke forbundet</string>
+    <string name="garage_device_fixed">fast monteret i %1$s</string>
+    <string name="garage_device_odometer">Kilometertal læst %1$s</string>
+    <string name="garage_device_trip">Seneste tur %1$s</string>
+    <string name="garage_device_battery">Batterioptimering er aktiv: Android kan stoppe appen på standby.</string>
+    <string name="garage_device_exit">App stoppet %1$s: %2$s</string>
     <string name="user">Bruger</string>
     <string name="app_password">App-adgangskode</string>
     <string name="folder">Mappe</string>
@@ -1032,6 +1041,13 @@
     <string name="trip_merge_gap">%1$s før</string>
     <string name="trip_merge_min">Pauser hører til turen op til</string>
     <string name="trip_merge_info">Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.</string>
+    <string name="trip_estimated">anslået ud fra GPS</string>
+    <string name="trip_gap">%1$s ikke optaget</string>
+    <string name="trip_gap_add">Tilføj</string>
+    <string name="trip_gap_title">Tilføj tur: %1$s</string>
+    <string name="trip_gap_info">Mellem %1$s og %2$s blev køretøjet kørt uden optagelse. Indstil tiderne, hvis du kender dem.</string>
+    <string name="trip_gap_from">Starttid</string>
+    <string name="trip_gap_to">Sluttid</string>
     <string name="odo_known">Senest kendte stand: %1$s – kontrollér venligst</string>
     <string name="speed_at">kl. %1$s</string>
     <string name="speed_hint">Tryk på kurven</string>
@@ -1087,6 +1103,8 @@
     <string name="obd_bt_unpaired">adapter ikke parret</string>
     <string name="fixed_battery_hint">Batterioptimering er aktiv for appen. Enheden kan stoppe den i standby, så mangler der ture.</string>
     <string name="fixed_battery_button">Slå batterioptimering fra</string>
+    <string name="fixed_gps">GPS træder til, hvis adapteren er tavs</string>
+    <string name="fixed_gps_info">Svarer adapteren ikke, starter og slutter turen efter GPS, og kilometerne anslås ud fra ruten. Næste rigtige kilometertal retter dem. Kun mens enheden får strøm; kræver \"Optag rute\". Slå fra, hvis du også bruger enheden i andre køretøjer.</string>
     <string name="fixed_channel">Klar i køretøjet</string>
     <string name="fixed_notif">Klar – ture registreres automatisk</string>
     <string name="trip_import">Importér tur fra GPX</string>

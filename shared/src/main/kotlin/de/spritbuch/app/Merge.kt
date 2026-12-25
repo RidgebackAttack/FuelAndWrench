@@ -111,9 +111,6 @@ fun bringBack(stand: SyncData, current: SyncData, t: Long): SyncData {
     )
 }
 
-/** Zahl der Einträge ohne die Vorlagen. */
-val SyncData.size: Int get() = vehicles.size + refuels.size + reminders.size + services.size + tireSets.size + expenses.size + trips.size
-
 /**
  * Fahrzeuge zusammenführen: das Fahrzeug selbst nach updatedAt (Gleichstand: Server), Steckbrief und
  * Dokumente getrennt nach ihren eigenen Zeitstempeln. Liefert den zusammengeführten Stand; geänderte

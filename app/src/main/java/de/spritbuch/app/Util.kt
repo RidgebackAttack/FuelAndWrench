@@ -332,6 +332,10 @@ class Prefs(ctx: Context) {
     var tripRoute: Boolean
         get() = sp.getBoolean("tripRoute", false)
         set(v) = sp.edit().putBoolean("tripRoute", v).apply()
+    /** Ende der letzten Fahrt, die dieses Gerät eingetragen hat. */
+    var lastTripAt: Long
+        get() = sp.getLong("lastTripAt", 0L)
+        set(v) = sp.edit().putLong("lastTripAt", v).apply()
     /** Festeinbau: Schweigt der Adapter, beginnt und endet die Fahrt nach dem GPS. */
     var tripGpsStart: Boolean
         get() = sp.getBoolean("tripGpsStart", true)

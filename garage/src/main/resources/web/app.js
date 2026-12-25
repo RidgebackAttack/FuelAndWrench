@@ -133,7 +133,8 @@ function renderSidebar() {
   document.getElementById('newVehicle').addEventListener('click', () => openVehicle());
   document.getElementById('navBottom').innerHTML = globals().map(([k, t, ic]) =>
     `<a class="cat${!route.v && route.view === k ? ' on' : ''}" href="${href(null, k)}">${svg(ic, 16)} ${t}</a>`).join('') +
-    `<div class="who"><a href="${href(null, 'einstellungen')}" title="Mein Konto">${myAvatar()}<span>${esc(S.user)}</span></a><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>`;
+    `<div class="who"><a href="${href(null, 'einstellungen')}" title="Mein Konto">${myAvatar()}<span>${esc(S.user)}</span></a><form method="post" action="/logout"><button class="link">Abmelden</button></form></div>${versionLine()}`;
+  bindVersion();
   document.querySelectorAll('.veh').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.veh, now = b.getAttribute('aria-expanded') !== 'true';
     b.setAttribute('aria-expanded', String(now));
@@ -250,14 +251,14 @@ function viewTrips(v) {
   const trips = of(S.data.trips, v.id);
   const km = trips.reduce((a, t) => a + Math.max(0, t.endKm - t.startKm), 0);
   if (!tripSel || !trips.some(t => t.id === tripSel)) tripSel = latestTrips(v).find(t => S.routeOf[t.id])?.id || null;
-  return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>
+  return `<p class="muted">${nf(trips.length)} Fahrten · ${nf(km)} ${dist(v)}</p>${gapsCard(v)}
     <div id="map" class="map">${tripSel ? '' : '<div class="empty">Keine aufgezeichnete Strecke.</div>'}</div><div id="speed" class="speed" hidden></div>` +
     table('trip', trips, [
       ['Beginn', t => t.startTime, t => S.routeOf[t.id]
         ? `<a href="#" data-trip="${esc(t.id)}" class="${t.id === tripSel ? 'sel' : ''}">${dateTime(t.startTime)}</a>`
         : `${dateTime(t.startTime)} <span class="muted">· ohne Strecke</span>`],
       ['Strecke', t => t.startPlace + t.endPlace, t => esc(t.startPlace || '–') + ' → ' + esc(t.endPlace || '–')],
-      [dist(v), t => t.endKm - t.startKm, t => nf(Math.max(0, t.endKm - t.startKm)), 'num'],
+      [dist(v), t => t.endKm - t.startKm, t => (t.estimated ? '<span class="muted" title="Aus der GPS-Strecke geschätzt, der Adapter lieferte keinen Stand">≈</span> ' : '') + nf(Math.max(0, t.endKm - t.startKm)), 'num'],
       ['Dauer', t => t.endTime - t.startTime, t => tripDuration(t)],
       ['Fahrer', t => t.driver, t => esc(t.driver)],
     ], null, 'trip');
@@ -296,9 +297,6 @@ function viewDocs(v) {
 const KEEP = '\u0000keep';   // Passwort unverändert lassen
 function viewSettings() {
   const nc = S.sync.nextcloud;
-  const devices = S.devices.map(d => `<div class="row"><span>${esc(d.name)}
-      <span class="muted">· ${d.lastSeen ? 'zuletzt ' + dateTime(d.lastSeen) : 'noch nicht verbunden'}</span></span>
-      <button class="btn danger" data-del="${esc(d.id)}">Entfernen</button></div>`).join('');
   return `<h2>Nextcloud-Abgleich</h2>
     <div class="card">
       <p class="muted">Derselbe Ordner wie in der App unter „Synchronisation“. Garage gleicht dann wie ein weiteres Gerät mit Nextcloud ab.</p>
@@ -318,20 +316,21 @@ function viewSettings() {
     <h2>Geräte</h2>
     <div class="card">
       <p class="muted">Jedes Gerät bekommt einen eigenen Schlüssel. Ein entferntes Gerät kommt sofort nicht mehr hinein.</p>
-      ${devices || '<p class="muted">Noch kein Gerät verbunden.</p>'}
+      ${deviceRows()}
       <form id="devForm" class="actions"><input name="name" required placeholder="Name, z. B. Headunit" style="flex:1;max-width:280px"><button class="btn">+ Gerät</button></form>
       <div id="devToken" aria-live="polite"></div>
     </div>
     <h2>Datensicherung</h2>
     <div class="card"><p class="muted">Alle Fahrzeuge, Einträge, Fotos, Belege und Strecken in einer ZIP-Datei. Es ist dasselbe Format wie in der App: Sicherungen lassen sich in beide Richtungen einspielen.
       Beim Wiederherstellen gewinnt je Eintrag die neuere Fassung, es geht also nichts Neueres verloren.</p>
-      <div class="actions"><a class="btn" href="/api/web/backup" download>Sicherung herunterladen</a><label class="btn">Wiederherstellen …<input type="file" id="restore" accept=".zip" class="hidden-input"></label></div><p id="restoreMsg" aria-live="polite"></p></div>
+      <div class="actions"><a class="btn" href="/api/web/backup" download>Sicherung herunterladen</a><label class="btn">Wiederherstellen …<input type="file" id="restore" accept=".zip" class="hidden-input"></label></div><p id="restoreMsg" aria-live="polite"></p>
+      <h3>Nächtliche Sicherungen</h3><p class="muted">Garage sichert jede Nacht, wenn sich etwas geändert hat, und hebt die letzten sieben Tage und davor je Woche einen Stand auf, insgesamt fünf Wochen.</p><div id="stands"></div></div>
     <h2>Konto</h2>
     <div class="card account"><div class="row"><span class="me">${myAvatar()}<span><b>${esc(S.user)}</b>${S.admin ? ' <span class="pill">Verwalter</span>' : ''}<br><span class="muted">Angemeldet</span></span></span>
         <span class="actions"><label class="btn">${S.photo ? 'Bild ändern' : 'Profilbild wählen'}<input type="file" id="myPhoto" accept="image/*"></label>${S.photo ? '<button class="btn danger" id="noPhoto">Entfernen</button>' : ''}</span></div>
       <div class="row"><span><span class="muted">Mailadresse</span><br>${S.email ? esc(S.email) : 'keine eingetragen'}</span><button class="btn" id="myMail">Ändern</button></div>
       ${S.ownPassword ? '<div class="row"><span class="muted">Eigenes Passwort</span><button class="btn" id="myPassword">Ändern</button></div>' : ''}</div>
-    ${S.admin ? '<h2>Mailversand</h2><div class="card" id="mailCard"><p class="muted">Wird geladen …</p></div>' : ''}`;
+    ${S.admin ? `<h2>Mailversand</h2><div class="card" id="mailCard"><p class="muted">Wird geladen …</p></div><h2>Protokoll</h2>${logCard}` : ''}`;
 }
 
 function bindSettings() {
@@ -379,6 +378,8 @@ function bindSettings() {
     catch (err) { msg(err.message, false); }
   });
   bindAccount();
+  bindLog();
+  loadStands().catch(e => { document.getElementById('stands').innerHTML = `<p class="err">${esc(e.message)}</p>`; });
   document.getElementById('restore').addEventListener('change', e => e.target.files[0] && restoreBackup(e.target.files[0]));
   const df = document.getElementById('devForm');
   df?.addEventListener('submit', async e => {
@@ -540,7 +541,7 @@ function render() {
   if (v) bindReminders(v);
   if (mapObj && !document.getElementById('map')?.contains(mapObj.getContainer())) { mapObj.remove(); mapObj = null; }
   document.querySelectorAll('[data-trip]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); tripSel = x.dataset.trip; render(); }));
-  if (route.view === 'fahrtenbuch') showRoute();
+  if (route.view === 'fahrtenbuch') { showRoute(); bindGaps(v); }
   // Nur die Tabelle neu: Das Suchfeld bleibt stehen, sonst bricht die Wischeingabe am Handy ab
   document.getElementById('q')?.addEventListener('input', e => {
     store.set('q.ref', e.target.value);

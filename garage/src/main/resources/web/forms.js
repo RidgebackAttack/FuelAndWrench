@@ -321,6 +321,8 @@ const FORMS = {
       ...(!isNew && previousTrip(v, id) ? [mergeField(v, id)] : []),
     ],
     fresh: v => { const t = Date.now(); return { startTime: t - 3600000, endTime: t, startKm: odoOf(v), endKm: odoOf(v) }; },
+    // Von Hand geänderte Kilometer sind nicht mehr geschätzt
+    store: t => { const old = S.data.trips.find(x => x.id === t.id); return { ...t, estimated: !!old?.estimated && old.startKm === t.startKm && old.endKm === t.endKm }; },
     check: t => ({ ...(t.endKm < t.startKm ? { endKm: 'Kleiner als am Beginn' } : {}), ...(t.endTime < t.startTime ? { endTime: 'Vor dem Beginn' } : {}) }),
   },
 

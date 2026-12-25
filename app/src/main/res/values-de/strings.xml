@@ -134,6 +134,15 @@
     <string name="server_unreachable">Server nicht erreichbar</string>
     <string name="login_waiting">Warte auf Anmeldung …</string>
     <string name="garage_no_encryption">Verschlüsselung ausgeschaltet: Garage muss die Daten lesen können</string>
+    <string name="garage_devices">Geräte</string>
+    <string name="garage_device_self">%1$s (dieses Gerät)</string>
+    <string name="garage_device_seen">Zuletzt gemeldet %1$s</string>
+    <string name="garage_device_never">Noch nicht verbunden</string>
+    <string name="garage_device_fixed">fest in %1$s</string>
+    <string name="garage_device_odometer">Kilometerstand gelesen %1$s</string>
+    <string name="garage_device_trip">Letzte Fahrt %1$s</string>
+    <string name="garage_device_battery">Die Akku-Optimierung ist aktiv: Android kann die App im Standby beenden.</string>
+    <string name="garage_device_exit">App beendet %1$s: %2$s</string>
     <string name="user">Benutzer</string>
     <string name="app_password">App-Passwort</string>
     <string name="folder">Ordner</string>
@@ -1032,6 +1041,13 @@
     <string name="trip_merge_gap">%1$s davor</string>
     <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
     <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
+    <string name="trip_estimated">aus GPS geschätzt</string>
+    <string name="trip_gap">%1$s nicht aufgezeichnet</string>
+    <string name="trip_gap_add">Nachtragen</string>
+    <string name="trip_gap_title">Fahrt nachtragen: %1$s</string>
+    <string name="trip_gap_info">Zwischen %1$s und %2$s wurde das Fahrzeug ohne Aufzeichnung bewegt. Stellen Sie die Zeiten ein, wenn Sie sie wissen.</string>
+    <string name="trip_gap_from">Beginn</string>
+    <string name="trip_gap_to">Ende</string>
     <string name="odo_known">Zuletzt bekannter Stand: %1$s – bitte prüfen</string>
     <string name="speed_at">um %1$s</string>
     <string name="speed_hint">Verlauf antippen</string>
@@ -1087,6 +1103,8 @@
     <string name="obd_bt_unpaired">Adapter nicht gekoppelt</string>
     <string name="fixed_battery_hint">Die Akku-Optimierung ist für die App aktiv. Das Gerät kann sie im Standby beenden, dann fehlen Fahrten.</string>
     <string name="fixed_battery_button">Akku-Optimierung ausschalten</string>
+    <string name="fixed_gps">GPS springt ein, wenn der Adapter schweigt</string>
+    <string name="fixed_gps_info">Antwortet der Adapter nicht, beginnt und endet die Fahrt nach dem GPS, und die Kilometer werden aus der Strecke geschätzt. Der nächste echte Kilometerstand berichtigt sie. Nur solange das Gerät Strom bekommt; braucht „Streckenverlauf aufzeichnen“. Ausschalten, wenn Sie das Gerät auch in anderen Fahrzeugen benutzen.</string>
     <string name="fixed_channel">Bereit im Fahrzeug</string>
     <string name="fixed_notif">Bereit – Fahrten werden automatisch erfasst</string>
     <string name="trip_import">Fahrt aus GPX übernehmen</string>

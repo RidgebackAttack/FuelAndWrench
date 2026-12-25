@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.spritbuch.app.garage.DevicesCard
 import de.spritbuch.app.garage.GarageClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -147,6 +148,7 @@ fun SyncSettings(prefs: Prefs, status: String) {
 
     if (target == connected && !editing) {
         ConnectionCard(target, access, status, prefs.lastSyncOk != false)
+        if (target == SyncTarget.GARAGE) DevicesCard()
         if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(onClick = { attempt { ensureLan(access.server); sync() } }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
             Text(str(R.string.sync_now_button))

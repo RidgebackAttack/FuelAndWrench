@@ -101,12 +101,14 @@ private fun Long.monthLong(): String =
     SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(appLocale(), "LLLLyyyy"), appLocale()).format(Date(this))
 
 /** Fahrten eines Monats (Jahr · 100 + Monat), neueste zuerst; [previous] = zeitlich vorige Fahrt je Kennung. */
-data class TripMonth(val month: Int, val trips: List<Trip>, val days: Map<Int, List<Trip>>, val previous: Map<String, Trip>)
+/** [gaps]: nicht aufgezeichnete Kilometer vor einer Fahrt, nach deren Kennung. */
+data class TripMonth(val month: Int, val trips: List<Trip>, val days: Map<Int, List<Trip>>, val previous: Map<String, Trip>, val gaps: Map<String, TripKm.Gap>)
 
 /** Einmal je Änderung der Fahrten, nicht bei jedem Neuzeichnen der Liste. */
 fun tripMonths(trips: List<Trip>): List<TripMonth> {
     val previous = trips.zipWithNext().associate { (t, before) -> t.id to before }
-    return trips.groupBy { monthKey(it.startTime) }.map { (month, list) -> TripMonth(month, list, list.groupBy { dayKey(it.startTime) }, previous) }
+    val gaps = TripKm.gaps(trips).associateBy { it.before.id }
+    return trips.groupBy { monthKey(it.startTime) }.map { (month, list) -> TripMonth(month, list, list.groupBy { dayKey(it.startTime) }, previous, gaps) }
 }
 
 /**
@@ -174,6 +176,7 @@ fun Rows.tripItems(
                         onLong = { onSel(setOf(t.id)) },
                     )
                 }
+                if (sel == null) m.gaps[t.id]?.let { g -> item(key = "gap-" + t.id) { GapRow(v, g) } }
             }
         }
     }
@@ -240,13 +243,13 @@ private fun TripCard(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row {
                     Text("${t.startTime.time()} – ${t.endTime.time()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(t.distance.dist(du), fontWeight = FontWeight.SemiBold)
+                    Text((if (t.estimated) "≈ " else "") + t.distance.dist(du), fontWeight = FontWeight.SemiBold)
                 }
                 if (t.startPlace.isNotBlank() || t.endPlace.isNotBlank()) {
                     Text("${t.startPlace.ifBlank { "?" }} → ${t.endPlace.ifBlank { "?" }}", style = MaterialTheme.typography.bodyMedium)
                 }
                 Text(
-                    listOfNotNull(tripDuration(v, t), t.driver.takeIf { it.isNotBlank() }).joinToString(" · "),
+                    listOfNotNull(tripDuration(v, t), t.driver.takeIf { it.isNotBlank() }, if (t.estimated) str(R.string.trip_estimated) else null).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

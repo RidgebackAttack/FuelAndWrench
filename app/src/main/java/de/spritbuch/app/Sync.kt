@@ -12,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.spritbuch.app.garage.GarageApi
+import de.spritbuch.app.garage.deviceStatus
 import de.spritbuch.app.garage.GarageClient
 import de.spritbuch.app.garage.GarageState
 import kotlinx.coroutines.CancellationException
@@ -254,12 +255,13 @@ object SyncManager {
         var state = GarageState.load(ctx)
         phase(R.string.sync_phase_merge)
         var sent = state.changes(localData(db, prefs))
-        var response = api.sync(SyncRequest(state.seq, sent))
+        val status = deviceStatus(ctx)
+        var response = api.sync(SyncRequest(state.seq, sent, status))
         if (response.reset || (state.account.isNotEmpty() && response.account != state.account)) {
             // Anderes Konto oder zurückgesetzter Server: einmal vollständig
             state = DeltaState()
             sent = localData(db, prefs)
-            response = api.sync(SyncRequest(0, sent))
+            response = api.sync(SyncRequest(0, sent, status))
         }
         takeTemplates(prefs, response.changes)
         val merged = db.withTransaction { mergeIntoDb(db, response.changes, remoteWinsTies = true) }
