@@ -40,6 +40,32 @@ class DriveSimulationTest {
         assertTrue(a.route)
     }
 
+    @Test fun engineValuesBelongToTheTrip() {
+        car.engine = true
+        car.drive(300, 50)
+        car.drive(30, 120)
+        car.drive(300, 50)
+        car.park()
+        val t = car.trips().single()
+        val e = Route.engine(car.ctx, t.id)
+        assertEquals("Höchstdrehzahl", 3300, e.rpm!!.max)
+        assertEquals("ohne Lücke", 1, e.rpm!!.sections.size)
+        assertEquals(1900, e.rpm!!.at(t.startTime + 120_000))
+        assertTrue("80 °C nach etwa 350 s: ${e.warmAfter}", abs(e.warmAfter!! - 350_000) < 20_000)
+    }
+
+    @Test fun engineValuesSurviveAPowerCut() {
+        Prefs(car.ctx).tripMergeMin = 60
+        car.engine = true
+        car.drive(200, 60)
+        car.powerCut(600)
+        car.drive(200, 60)
+        car.park()
+        val e = Route.engine(car.ctx, car.trips().single { !it.deleted }.id)
+        assertEquals(2, e.rpm!!.sections.size)
+        assertTrue("kalt gestartet", e.coolant!!.sections.first().first().value < 15)
+    }
+
     @Test fun ignitionWithoutDrivingIsNoTrip() {
         car.engine = true
         car.drive(120)

@@ -533,15 +533,17 @@ fun mapPin(mv: org.osmdroid.views.MapView, at: GeoPt, label: String, color: Int,
     title = label
 }
 
-/** Strecke einer Fahrt bildschirmfüllend, verschieb- und zoombar; darunter der Geschwindigkeitsverlauf. */
+private class TripMap(val trip: Trip, val vehicle: Vehicle?, val points: List<GeoPt>?, val engine: EngineLog)
+
+/** Strecke einer Fahrt bildschirmfüllend, verschieb- und zoombar; darunter der Verlauf von Geschwindigkeit und Motorwerten. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
     val ctx = LocalContext.current
-    val data by produceState<Triple<Trip, Vehicle?, List<GeoPt>?>?>(null, tripId) {
+    val data by produceState<TripMap?>(null, tripId) {
         value = withContext(Dispatchers.IO) {
             val t = ctx.repo.db.trips().get(tripId) ?: return@withContext null
-            Triple(t, ctx.repo.db.vehicles().get(t.vehicleId), Route.load(ctx, t.id))
+            TripMap(t, ctx.repo.db.vehicles().get(t.vehicleId), Route.load(ctx, t.id), Route.engine(ctx, t.id))
         }
     }
     val d = data
@@ -549,24 +551,24 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
         topBar = {
             androidx.compose.material3.TopAppBar(
                 title = {
-                    Text(d?.let { (t, v, _) -> "${t.startTime.dayDate()}, ${t.startTime.time()} · ${t.distance.dist(Units.dist(v))}" } ?: "")
+                    Text(d?.run { "${trip.startTime.dayDate()}, ${trip.startTime.time()} · ${trip.distance.dist(Units.dist(vehicle))}" } ?: "")
                 },
                 navigationIcon = { BackButton(nav) },
                 actions = {
                     val scope = rememberCoroutineScope()
-                    if (d?.third != null) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, d.second, listOf(d.first)) } }) {
+                    if (d?.points != null) androidx.compose.material3.IconButton(onClick = { scope.launch { Gpx.share(ctx, d.vehicle, listOf(d.trip)) } }) {
                         Icon(Icons.Default.Share, contentDescription = str(R.string.gpx_share))
                     }
                 },
             )
         },
     ) { pad ->
-        val pts = d?.third
+        val pts = d?.points
         if (pts == null) {
             Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) { Text(if (d == null) "" else str(R.string.trip_no_route)) }
         } else {
-            val pins = remember(pts) { TripGroup(listOf(d.first), mapOf(d.first.id to pts)).pins() }
-            val miles = Units.dist(d.second) == "mi"
+            val pins = remember(pts) { TripGroup(listOf(d.trip), mapOf(d.trip.id to pts)).pins() }
+            val miles = Units.dist(d.vehicle) == "mi"
             val speed = remember(pts) { RouteSpeed.of(pts) }
             var cursor by remember(speed) { mutableStateOf<GeoPt?>(null) }
             Column(Modifier.padding(pad).fillMaxSize()) {
@@ -574,7 +576,7 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
                     RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor) { cursor = it.path.first() }
                     if (speed != null) SpeedLegend(speed, miles, Modifier.align(Alignment.TopStart).padding(10.dp))
                 }
-                if (speed != null) SpeedPanel(speed, d.first, miles, cursor) { cursor = it }
+                if (speed != null) SpeedPanel(speed, d.engine, d.trip, miles, cursor) { cursor = it }
             }
         }
     }

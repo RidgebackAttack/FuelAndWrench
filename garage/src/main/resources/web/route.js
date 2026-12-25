@@ -64,53 +64,104 @@ function speedLines(map, speed, line, choose) {
   });
 }
 
-/** Verlauf unter der Karte: Zeigen, Antippen oder Pfeiltasten wählen einen Punkt, den auch die Karte markiert. Liefert die Auswahl eines Halts. */
-function drawSpeed(box, map, speed, t, v) {
-  const points = speed.sections.flat(), from = points[0].t, span = Math.max(1, points.at(-1).t - from);
-  const top = Math.max(10, shownSpeed(speed.max, v)), every = top > 60 ? 50 : 20, H = 120, LEFT = 34, BOTTOM = H - 20;
+/** Runde Hilfslinien für die senkrechte Achse, wie in der App (ChartAxis). */
+function chartAxis(min, max) {
+  const top = Math.max(10, max), step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => top <= s * 5) || Math.floor(top / 5);
+  const from = min < 0 ? Math.floor(min / step) * step : 0, to = Math.max(top + 1, Math.round(top * 1.05)), lines = [];
+  for (let s = from; s <= to; s += step) lines.push(s);
+  return { from, to, lines };
+}
+
+/** Wert zum Zeitpunkt t in Abschnitten aus [Zeitpunkt, Wert]; null, wo nicht gemessen wurde. */
+function valueAt(sections, t) {
+  const part = sections.find(p => p[0][0] <= t && t <= p.at(-1)[0]);
+  if (!part) return null;
+  const i = part.findIndex(p => p[0] >= t), [tb, b] = part[i];
+  if (tb === t) return b;
+  const [ta, a] = part[i - 1];
+  return Math.round(a + (b - a) * (t - ta) / (tb - ta));
+}
+
+/** Stelle der Strecke zum Zeitpunkt t; in einer Pause der nähere Rand. */
+function placeAt(sections, t) {
+  const part = sections.find(p => p[0].t <= t && t <= p.at(-1).t);
+  if (!part) return sections.flatMap(p => [p[0], p.at(-1)]).reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+  const i = part.findIndex(p => p.t >= t), b = part[i];
+  if (b.t === t) return b;
+  const a = part[i - 1], f = (t - a.t) / (b.t - a.t), mid = (x, y) => x + (y - x) * f;
+  return { at: [mid(a.at[0], b.at[0]), mid(a.at[1], b.at[1])], t, kmh: Math.round(mid(a.kmh, b.kmh)) };
+}
+
+/** Kurven des Verlaufs: Geschwindigkeit in den Farben der Karte ([langsam, schnell]), dazu die Motorwerte der Fahrt. */
+function tripCurves(speed, engine, t, v) {
   const drive = (t.endTime - t.startTime - t.pauseMs) / 3600000, km = Math.max(0, t.endKm - t.startKm);
+  return [{
+    name: 'Geschwindigkeit', unit: speedUnit(v), colors: [speed.low, speed.high].map(s => shownSpeed(s, v)), sections: speed.sections.map(s => s.map(p => [p.t, shownSpeed(p.kmh, v)])),
+    facts: [speed.measured ? `Höchstwert ${shownSpeed(speed.max, v)} ${speedUnit(v)}` : 'Aus Strecke und Zeit berechnet',
+      drive > 0 && km ? `Ø ${nf(km / drive)} ${speedUnit(v)}` : '', speed.standing].filter(Boolean),
+  }, ...engine];
+}
+
+/** Verlauf unter der Karte: Zeigen, Antippen oder Pfeiltasten wählen einen Zeitpunkt, den auch die Karte markiert. Liefert die Auswahl eines Halts. */
+function drawCurves(box, map, speed, curves) {
+  const points = speed.sections.flat(), from = points[0].t, span = Math.max(1, points.at(-1).t - from), H = 120, LEFT = 40, BOTTOM = H - 20;
   const marker = L.circleMarker(points[0].at, { radius: 8, color: '#1b1b1f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false });
-  let chosen = null;
+  let chosen = null, curve = curves[0], axis, width = 0;
   box.hidden = false;
-  box.innerHTML = `<div class="speed-head"><div class="speed-now muted">Verlauf antippen</div><div class="muted">${speed.measured ? `Höchstwert ${top} ${speedUnit(v)}` : 'Aus Strecke und Zeit berechnet'}${
-    drive > 0 && km ? `<br>Ø ${nf(km / drive)} ${speedUnit(v)}` : ''}${speed.standing ? '<br>' + esc(speed.standing) : ''}</div></div><svg height="${H}" tabindex="0" role="img" aria-label="Geschwindigkeit im Verlauf der Fahrt"></svg>`;
-  const chart = box.querySelector('svg'), now = box.querySelector('.speed-now');
-  let width = 0;
-  const x = ms => LEFT + (width - LEFT - 6) * (ms - from) / span, y = s => BOTTOM - (BOTTOM - 6) * s / (top * 1.05);
+  box.classList.toggle('several', curves.length > 1);
+  box.innerHTML = `${curves.length > 1 ? `<div class="segments">${curves.map((c, i) => `<button type="button" data-curve="${i}">${esc(c.name)}</button>`).join('')}</div>` : ''}
+    <div class="speed-head"><div class="speed-now"></div><div class="muted speed-facts"></div></div><svg height="${H}" tabindex="0" role="img"><g></g><g></g></svg>`;
+  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now');
+  const x = ms => LEFT + (width - LEFT - 6) * (ms - from) / span, y = s => BOTTOM - (BOTTOM - 6) * (s - axis.from) / (axis.to - axis.from);
   const draw = () => {
     width = chart.clientWidth;
-    const grid = [];
-    for (let s = 0; s <= top; s += every) grid.push(`<line x1="${LEFT}" x2="${width - 6}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${s}</text>`);
+    const values = curve.sections.flat().map(p => p[1]);
+    axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)));
+    const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - 6}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s)}</text>`);
     const labels = [[0, 'start'], [0.5, 'middle'], [1, 'end']].map(([f, a]) => `<text x="${x(from + span * f)}" y="${H - 3}" text-anchor="${a}">${clock(from + span * f)}</text>`);
     // Die Höhe bestimmt die Geschwindigkeit und damit die Farbe – wie auf der Karte
-    const colors = `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(shownSpeed(speed.low, v))}" y2="${y(shownSpeed(speed.high, v))}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-    const lines = speed.sections.map(s => `<polyline stroke="url(#speed-colors)" points="${s.map(p => `${x(p.t).toFixed(1)},${y(shownSpeed(p.kmh, v)).toFixed(1)}`).join(' ')}"/>`);
+    const colors = curve.colors ? `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(curve.colors[0])}" y2="${y(curve.colors[1])}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '';
+    const lines = curve.sections.map(s => `<polyline${curve.colors ? ' stroke="url(#speed-colors)"' : ''} points="${s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
     // Halte als Balken auf der Grundlinie, so lang wie die Standzeit
     const stops = speed.stops.map(s => `<rect x="${x(s.from)}" y="${BOTTOM - 2.5}" width="${Math.max(2, x(s.to) - x(s.from))}" height="5"/>`);
-    const cursor = chosen && `<line class="cursor" x1="${x(chosen.t)}" x2="${x(chosen.t)}" y1="0" y2="${BOTTOM}"/><circle cx="${x(chosen.t)}" cy="${y(shownSpeed(chosen.kmh, v))}" r="5"/>`;
-    chart.innerHTML = [colors, ...grid, ...labels, ...lines, ...stops, cursor || ''].join('');
+    base.innerHTML = [colors, ...grid, ...labels, ...lines, ...stops].join('');
+    chart.setAttribute('aria-label', curve.name + ' im Verlauf der Fahrt');
+    box.querySelector('.speed-facts').innerHTML = curve.facts.map(esc).join('<br>');
+    box.querySelectorAll('[data-curve]').forEach((b, i) => b.setAttribute('aria-pressed', curves[i] === curve));
+    mark();
+  };
+  /** Gewählten Zeitpunkt anzeigen: Wert der Kurve groß, die übrigen darunter. */
+  const mark = () => {
+    if (!chosen) { now.innerHTML = '<span class="muted">Verlauf antippen</span>'; return; }
+    const { t } = chosen, stop = chosen.kmh ? null : speed.stops.find(s => s.from <= t && t <= s.to);
+    const text = c => {
+      if (c.colors && stop) return stop.text;
+      const value = valueAt(c.sections, t);
+      return value == null ? '' : `${nf(value)} ${c.unit}`;
+    };
+    const others = curves.filter(c => c !== curve).map(text).filter(Boolean).join(' · ');
+    now.innerHTML = `<b>${esc(text(curve) || '–')}</b> <span class="muted">um ${clock(curve.colors && stop ? stop.from : t)}</span>${others ? `<div class="muted">${esc(others)}</div>` : ''}`;
+    const value = valueAt(curve.sections, t);
+    cursor.innerHTML = `<line class="cursor" x1="${x(t)}" x2="${x(t)}" y1="0" y2="${BOTTOM}"/>${value == null ? '' : `<circle cx="${x(t)}" cy="${y(value)}" r="5"/>`}`;
   };
   const choose = p => {
-    if (p === chosen) return;
     chosen = p;
-    const stop = p.kmh ? null : speed.stops.find(s => s.from <= p.t && p.t <= s.to);
-    now.className = 'speed-now';
-    now.innerHTML = `<b>${stop ? esc(stop.text) : `${shownSpeed(p.kmh, v)} ${speedUnit(v)}`}</b> <span class="muted">um ${clock(stop ? stop.from : p.t)}</span>`;
     marker.setLatLng(p.at).addTo(map);
-    draw();
+    mark();
   };
   const pick = e => {
-    const ms = from + (e.clientX - chart.getBoundingClientRect().left - LEFT) / (width - LEFT - 6) * span;
-    choose(points.reduce((a, b) => Math.abs(b.t - ms) < Math.abs(a.t - ms) ? b : a));
+    const ms = Math.round((e.clientX - chart.getBoundingClientRect().left - LEFT) / (width - LEFT - 6) * span);
+    choose(placeAt(speed.sections, from + Math.min(span, Math.max(0, ms))));
   };
   chart.addEventListener('pointerdown', pick);
   chart.addEventListener('pointermove', pick);
   chart.addEventListener('keydown', e => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!step) return;
+    const next = { ArrowLeft: () => points.findLast(p => p.t < chosen?.t), ArrowRight: () => points.find(p => p.t > (chosen?.t ?? 0)) }[e.key];
+    if (!next) return;
     e.preventDefault();
-    choose(points[Math.min(points.length - 1, Math.max(0, points.indexOf(chosen) + step))]);
+    choose(next() || chosen || points[0]);
   });
+  box.querySelectorAll('[data-curve]').forEach((b, i) => b.addEventListener('click', () => { curve = curves[i]; draw(); }));
   new ResizeObserver(draw).observe(chart);
   return stop => choose(points.find(p => p.t === stop.from));
 }
@@ -121,7 +172,7 @@ async function showRoute() {
   if (!el || !tripSel || !window.L) return;
   const t = S.data.trips.find(x => x.id === tripSel);
   try {
-    const { parts, pauses, speed } = await api(`/api/web/trips/${encodeURIComponent(t.id)}/track`);
+    const { parts, pauses, speed, engine } = await api(`/api/web/trips/${encodeURIComponent(t.id)}/track`);
     if (!el.isConnected || t.id !== tripSel) return;
     if (mapObj) mapObj.remove();
     // Klein: Mausrad und Wischen gehören der Seite, sonst bliebe man beim Blättern in der Karte hängen
@@ -131,7 +182,7 @@ async function showRoute() {
     const pts = parts.flat(), v = vehicle(t.vehicleId), line = (p, color, weight) => L.polyline(p, { color, weight, interactive: false }).addTo(map);
     parts.forEach(p => line(p, '#fff', 8));
     if (speed) {
-      speedLines(map, speed, line, drawSpeed(document.getElementById('speed'), map, speed, t, v));
+      speedLines(map, speed, line, drawCurves(document.getElementById('speed'), map, speed, tripCurves(speed, engine, t, v)));
       speedLegend(speed, v).addTo(map);
     } else parts.forEach((p, i) => line(p, ROUTE_COLORS[i % ROUTE_COLORS.length], 5));
     pauses.forEach(p => pin(p.at, 'pause', 'Pause ' + minutesText(Math.round(p.ms / 60000))).addTo(map));

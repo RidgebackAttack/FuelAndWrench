@@ -43,7 +43,7 @@ object TripStore {
     /** [key] benennt die Datei und bleibt, auch wenn sich der Beginn [started] mit der Uhr noch verschiebt. */
     data class Saved(
         val key: Long, val vehicleId: String, val started: Long, val first: TripKm.Reading?, val last: TripKm.Reading?,
-        val track: List<GeoPt>, val startPlace: String,
+        val track: List<GeoPt>, val startPlace: String, val engine: EngineLog = EngineLog(),
     )
 
     private const val PREFIX = "running_trip_"
@@ -55,7 +55,7 @@ object TripStore {
             val route = Route.pack(s.track)
             val o = JSONObject()
                 .put("v", s.vehicleId).put("start", s.started).put("from", s.startPlace)
-                .put("poly", route.line).put("times", route.times).put("speeds", route.speeds)
+                .put("poly", route.line).put("times", route.times).put("speeds", route.speeds).put("engine", s.engine.encode())
             s.first?.let { o.put("a", it.km).put("aAt", it.at) }
             s.last?.let { o.put("b", it.km).put("at", it.at) }
             file(ctx, s.key).writeSafely(o.toString().toByteArray())
@@ -74,7 +74,10 @@ object TripStore {
         // Bis 1.34 ohne den Zeitpunkt der ersten Lesung
         fun reading(km: String, at: String) = if (o.has(km)) TripKm.Reading(o.getInt(km), o.optLong(at, start)) else null
         val track = Route.unpack(o.optString("poly"), o.optString("times"), o.optString("speeds"))
-        Saved(f.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toLong(), o.getString("v"), start, reading("a", "aAt"), reading("b", "at"), track, o.optString("from"))
+        Saved(
+            f.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toLong(), o.getString("v"), start, reading("a", "aAt"), reading("b", "at"),
+            track, o.optString("from"), EngineLog.decode(o.optString("engine")),
+        )
     }.getOrNull()
 
     fun clear(ctx: Context, key: Long) { file(ctx, key).delete() }

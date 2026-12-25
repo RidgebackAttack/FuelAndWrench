@@ -85,6 +85,15 @@ class RouteSpeed private constructor(
 
     fun stopAt(t: Long): Stop? = stops.firstOrNull { t in it.from..it.to }
 
+    /** Stelle der Strecke zum Zeitpunkt [t]; in einer Pause der nähere Rand. */
+    fun at(t: Long): GeoPt {
+        val part = sections.firstOrNull { t in it.first().t..it.last().t }
+            ?: return sections.flatMap { listOf(it.first(), it.last()) }.minBy { abs(it.t - t) }
+        val i = part.indexOfFirst { it.t >= t }
+        val b = part[i]
+        return if (b.t == t) b else between(part[i - 1], b, (t - part[i - 1].t).toDouble() / (b.t - part[i - 1].t))
+    }
+
     companion object {
         /** Farbverlauf von der langsamsten (grün) bis zur schnellsten Stelle einer Fahrt (rot), als RGB. */
         val COLORS: List<Int> = listOf(0x128A3E, 0x7FAE1F, 0xF0B400, 0xEE7A1A, 0xD2201F).let { main ->

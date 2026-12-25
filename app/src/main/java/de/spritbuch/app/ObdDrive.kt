@@ -169,6 +169,8 @@ class ObdDriveService : Service() {
     /** Kennung der Sicherung im [TripStore]. */
     private var tripKey = 0L
     private val track = ArrayList<GeoPt>()
+    private val engineValues = EngineRecorder()
+    private var lastCoolantAt = 0L
     private var startPlace: kotlinx.coroutines.Deferred<String>? = null
     /** Ortung, aus der [startPlace] entsteht – beim Speichern auf Plausibilität geprüft. */
     @Volatile private var startAt: GeoPt? = null
@@ -188,7 +190,7 @@ class ObdDriveService : Service() {
     /** Stand der laufenden Fahrt mit richtigen Uhrzeiten. */
     private fun current(points: List<GeoPt>, from: String = ""): TripStore.Saved {
         fun TripKm.Reading.timed() = copy(at = TrueTime.at(at))
-        return TripStore.Saved(tripKey, vehicleId, TrueTime.at(startedAt), first?.timed(), last?.timed(), points, from)
+        return TripStore.Saved(tripKey, vehicleId, TrueTime.at(startedAt), first?.timed(), last?.timed(), points, from, engineValues.log(TrueTime::at))
     }
 
     /** Fahrt abschließen: Was danach gelesen wird, zählt nicht mehr dazu. */
@@ -199,6 +201,7 @@ class ObdDriveService : Service() {
             tripOpen = false
             first = null; last = null
             track.clear()
+            engineValues.clear()
         }
     }
 
@@ -210,6 +213,8 @@ class ObdDriveService : Service() {
         first = null; last = null
         track.clear()
         track += points
+        engineValues.clear()
+        lastCoolantAt = 0
         endPlace = null
         startAt = null
         startPlace = if (TripLog.placesOn(this)) scope.async {
@@ -330,6 +335,7 @@ class ObdDriveService : Service() {
                 if (counting) countStart()
                 lastKmAt = 0L
             }
+            if (engine && on && rpm != null) recordEngine(bike, rpm)
             if (engine && on && counting) countStep(bike)
             if (engine && on && SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) {
                 if (counting) countDeliver() else readKm(bike)
@@ -409,6 +415,21 @@ class ObdDriveService : Service() {
         last = r
     }
 
+    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden die Kühlmitteltemperatur. */
+    private suspend fun recordEngine(bike: Boolean, rpm: Int) {
+        if (recorder == null) return
+        val at = SystemClock.elapsedRealtime()
+        val coolant = if (at - lastCoolantAt < COOLANT_MS) null else {
+            lastCoolantAt = at
+            lock.withLock { runCatching { connect(bike)?.coolant() }.getOrNull() }
+        }
+        synchronized(tripLock) {
+            if (!tripOpen) return
+            engineValues.rpm(at, rpm)
+            coolant?.let { engineValues.coolant(at, it) }
+        }
+    }
+
     private suspend fun drive(resume: Boolean) {
         // Unterbrochene Fahrt (App beendet, Gerät hart abgeschaltet) zuerst nachtragen
         if (!resume) TripStore.all(this).takeIf { it.isNotEmpty() }?.let { left -> repo.launch(io) { recover(left) } }
@@ -429,6 +450,7 @@ class ObdDriveService : Service() {
             // Mitzählen: jede Sekunde die Geschwindigkeit, alle 30 s den Stand weitergeben
             if (counting) {
                 countStep(bike)
+                lock.withLock { runCatching { connect(bike)?.rpm() }.getOrNull() }?.let { recordEngine(bike, it) }
                 if (SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) { countDeliver(); lastKmAt = SystemClock.elapsedRealtime() }
                 delay(RPM_MS)
                 continue
@@ -553,7 +575,7 @@ class ObdDriveService : Service() {
             val end = maxOf(t.last?.at ?: 0, if (km.estimated) track.lastOrNull()?.t ?: 0 else 0).takeIf { it > t.started } ?: now()
             TripLog.build(v, t.started, end, km, from, to, Prefs(this).tripDriver)?.let { trip ->
                 val withRoute = track.size >= 2
-                if (withRoute) Route.save(this, trip.id, track)
+                if (withRoute) Route.save(this, trip.id, track, t.engine)
                 repo.saveTrip(trip.copy(route = withRoute))
                 Prefs(this).lastTripAt = trip.endTime
                 repo.db.trips().get(trip.id)?.let { repo.autoMergeTrip(it, Prefs(this).tripMergeMin) }
@@ -663,6 +685,7 @@ class ObdDriveService : Service() {
         // Festeinbau: Drehzahl jede Sekunde (Fahrtbeginn und -ende), Kilometerstand alle 30 s
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
+        private const val COOLANT_MS = 10_000L
         private const val RETRY_MS = 30_000L
         private const val REOPEN_MS = 1_500L
         /** Ab dieser Dauer gilt das Gerät als eingeschlafen (kurze Aussetzer schaden der Verbindung nicht). */

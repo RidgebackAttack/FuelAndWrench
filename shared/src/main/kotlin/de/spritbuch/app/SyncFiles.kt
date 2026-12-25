@@ -62,10 +62,12 @@ object SyncFiles {
     fun routeTimeName(tripId: String) = SafeName.part(tripId) + ".ptime"
     /** Geschwindigkeiten der Punkte, ebenso. */
     fun routeSpeedName(tripId: String) = SafeName.part(tripId) + ".pspeed"
+    /** Motorwerte der Fahrt ([EngineLog]). */
+    fun routeEngineName(tripId: String) = SafeName.part(tripId) + ".pengine"
     /** Alle Dateien einer Strecke. */
-    fun routeNames(tripId: String) = listOf(routeName(tripId), routeTimeName(tripId), routeSpeedName(tripId))
-    /** Bei älteren Fahrten fehlen Uhrzeiten und Geschwindigkeiten zu Recht. */
-    fun routeOptional(name: String) = name.endsWith(".ptime") || name.endsWith(".pspeed")
+    fun routeNames(tripId: String) = listOf(routeName(tripId), routeTimeName(tripId), routeSpeedName(tripId), routeEngineName(tripId))
+    /** Alles außer der Linie darf fehlen: bei älteren Fahrten, die Motorwerte auch bei Fahrten ohne Adapter. */
+    fun routeOptional(name: String) = !name.endsWith(".poly")
 
     /** Belege und Dokumente aller nicht gelöschten Einträge der Fahrzeuge, für die [shown] gilt. */
     fun attachments(d: SyncData, shown: (String) -> Boolean = { true }): Set<String> = (

@@ -43,6 +43,8 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var clockError = 0L
     /** Meldet der Adapter Kilometerstände? */
     @Volatile var givesKm = true
+    /** Kühlmittel in °C; wird mit laufendem Motor je Sekunde um 0,2 °C wärmer, höchstens 90. */
+    @Volatile var coolant = 10.0
     private var lat = 54.0
     private val time = Accelerator()
     private var service = start()
@@ -102,6 +104,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     private fun second() {
         ShadowSystemClock.advanceBy(Duration.ofSeconds(1))
         odometer += kmh / 3600.0
+        if (engine) coolant = minOf(90.0, coolant + 0.2)
         lat += kmh / 3.6 / 111_195
         shadowOf(ctx.getSystemService(LocationManager::class.java)).simulateLocation(
             Location(LocationManager.GPS_PROVIDER).apply {
@@ -161,6 +164,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
             adapter == Adapter.SILENT -> "NO DATA"
             c == "010C" -> "410C%04X".format(if (engine) (900 + kmh * 20) * 4 else 0)
             c == "010D" -> "410D%02X".format(kmh)
+            c == "0105" -> "4105%02X".format(coolant.toInt() + 40)
             c == "01A6" && givesKm -> "41A6%08X".format((odometer * 10).roundToInt())
             else -> "NO DATA"
         }

@@ -14,14 +14,18 @@ import kotlin.math.roundToInt
 // Streckendateien auf dem Gerät; Format und Rechnung stehen in [Route] (gemeinsam mit Garage).
 
 fun Route.dir(ctx: Context) = File(ctx.filesDir, DIR).apply { mkdirs() }
-/** Linie, Uhrzeiten und Geschwindigkeiten einer Fahrt; die letzten beiden fehlen bei älteren Fahrten. */
+/** Linie, Uhrzeiten, Geschwindigkeiten und Motorwerte einer Fahrt; bis auf die Linie darf alles fehlen. */
 fun Route.files(ctx: Context, tripId: String) = SyncFiles.routeNames(tripId).map { File(dir(ctx), it) }
 
-fun Route.save(ctx: Context, tripId: String, points: List<GeoPt>) {
+fun Route.save(ctx: Context, tripId: String, points: List<GeoPt>, engine: EngineLog = EngineLog()) {
     val text = pack(simplify(points))
-    files(ctx, tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (f, s) -> if (s != null) f.writeSafely(s.toByteArray()) else f.delete() }
+    files(ctx, tripId).zip(listOf(text.line, text.times, text.speeds, engine.encode())).forEach { (f, s) -> if (s != null) f.writeSafely(s.toByteArray()) else f.delete() }
     routeCache.remove(tripId)
 }
+
+/** Motorwerte der Fahrt; leer, wenn keine gelesen wurden. */
+fun Route.engine(ctx: Context, tripId: String): EngineLog =
+    EngineLog.decode(File(dir(ctx), SyncFiles.routeEngineName(tripId)).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() })
 
 private val routeCache = android.util.LruCache<String, List<GeoPt>>(64)
 

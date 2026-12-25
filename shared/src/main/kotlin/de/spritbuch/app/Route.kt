@@ -120,6 +120,9 @@ object Route {
     fun encodeSpeeds(kmh: List<Int?>) = differences(kmh.map { it?.plus(1L) ?: 0L })
     fun decodeSpeeds(s: String): List<Int?> = sums(s).map { v -> (v - 1).toInt().takeIf { it >= 0 } }
 
+    fun encodeValues(values: List<Int>) = differences(values.map { it.toLong() })
+    fun decodeValues(s: String) = sums(s).map { it.toInt() }
+
     /** Google-Polyline (5 Nachkommastellen ≈ 1 m). */
     fun encode(points: List<GeoPt>): String {
         val sb = StringBuilder()

@@ -270,11 +270,13 @@ class ManualScreenshots {
         }
         step("24f-trip-speed") {
             go("tripMap/demo-trip-5")
-            val chart = SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(s(R.string.speed_chart)))
+            val chart = SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(ctx.getString(R.string.curve_chart, s(R.string.curve_speed))))
             rule.waitUntil(10_000) { rule.onAllNodes(chart).fetchSemanticsNodes().isNotEmpty() }
             rule.onNode(chart).performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.3f, height / 2f)) }
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
+        step("24h-trip-rpm") { click(s(R.string.curve_rpm)); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+        step("24i-trip-coolant") { click(s(R.string.curve_coolant)); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
         step("24e-gpx-import", idle = false) {
             Prefs(ctx).tripDayView = false
             // Beispiel-GPX (wie ein Dawarich-Export) an einem Tag ohne andere Fahrten
@@ -348,6 +350,27 @@ class ManualScreenshots {
         }
     }
 
+    /** Motorwerte zur Strecke: Automatikgetriebe mit acht Gängen, Kaltstart. */
+    private fun demoEngine(route: List<GeoPt>): EngineLog {
+        val speed = RouteSpeed.of(route)!!
+        val start = route.first().t
+        return EngineRecorder().apply {
+            var gear = 0
+            var before = 0
+            for (t in start..route.last().t step 1000) {
+                if (speed.points.zipWithNext().any { (a, b) -> b.t - a.t >= Route.PAUSE_MS && t in a.t..b.t }) continue
+                val kmh = speed.at(t).kmh ?: 0
+                val faster = (kmh - before).coerceAtLeast(0)
+                before = kmh
+                fun rpm(g: Int) = kmh * listOf(125, 82, 56, 44, 34, 27, 22, 18)[g]
+                while (gear < 7 && rpm(gear) > 2100 + faster * 220) gear++
+                while (gear > 0 && rpm(gear) < 1250) gear--
+                rpm(t - start, maxOf(790 + (t / 1000 % 3).toInt() * 15, rpm(gear)))
+                if ((t - start) % 10_000 == 0L) coolant(t - start, (89 - 80 * kotlin.math.exp(-(t - start) / 330_000.0)).toInt())
+            }
+        }.log { start + it }
+    }
+
     private fun demoTrips() {
         val p = Prefs(ctx)
         p.tripLog = true
@@ -373,7 +396,8 @@ class ManualScreenshots {
                     // Gestern: drei aneinander anschließende Fahrten mit Uhrzeiten (Tagesansicht mit Pins); in der zweiten
                     // ein 6-min-Halt (wie eine zusammengeführte Fahrt), Ampeln und stockender Verkehr
                     val stands = if (i == 5) mapOf(0.04 to 35, 0.09 to 70, 0.5 to 360, 0.78 to 40, 0.787 to 25, 0.794 to 45, 0.801 to 30, 0.93 to 25) else mapOf(0.05 to 30, 0.95 to 45)
-                    Route.save(ctx, "demo-trip-$i", demoRoute(chain.first, chain.second, start, start + t.min * 60_000L, stands))
+                    val route = demoRoute(chain.first, chain.second, start, start + t.min * 60_000L, stands)
+                    Route.save(ctx, "demo-trip-$i", route, demoEngine(route))
                 } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
                 ctx.repo.db.trips().upsert(
                     Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,

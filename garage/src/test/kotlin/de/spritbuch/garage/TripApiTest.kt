@@ -1,6 +1,10 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.EngineCurve
+import de.spritbuch.app.EngineLog
+import de.spritbuch.app.EngineRecorder
 import de.spritbuch.app.GeoPt
+import de.spritbuch.app.Sample
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
@@ -23,12 +27,14 @@ class TripApiTest {
     fun mergeJoinsTracksAndCountsThePause() {
         val a = Trip(id = "a", vehicleId = "v", startTime = t0, endTime = t0 + 20 * min, startKm = 100, endKm = 120, startPlace = "A", endPlace = "B", route = true)
         val b = Trip(id = "b", vehicleId = "v", startTime = t0 + 30 * min, endTime = t0 + 50 * min, startKm = 120, endKm = 140, startPlace = "B", endPlace = "C", route = true)
-        tracks.save("a", line(0.0, a.startTime)); tracks.save("b", line(0.2, b.startTime))
+        fun engine(rpm: Int, from: Long) = EngineLog(EngineCurve(listOf(listOf(Sample(from, rpm), Sample(from + min, rpm)))))
+        tracks.save("a", line(0.0, a.startTime), engine(1500, a.startTime)); tracks.save("b", line(0.2, b.startTime), engine(2500, b.startTime))
         val x = mergeWithPrevious(base.copy(trips = listOf(b, a)), tracks, "b", 9)
         val m = x.trips.single { !it.deleted }
         assertEquals(listOf("A", "C", 100, 140, 10 * min), listOf(m.startPlace, m.endPlace, m.startKm, m.endKm, m.pauseMs))
         assertEquals(setOf("a", "b"), x.trips.filter { it.deleted }.map { it.id }.toSet())
         assertEquals(b.endTime, tracks.load(m.id).last().t)
+        assertEquals(engine(1500, a.startTime) + engine(2500, b.startTime), tracks.engine(m.id))
         assertFailsWith<IllegalArgumentException> { mergeWithPrevious(base.copy(trips = listOf(a)), tracks, "a", 9) }
     }
 
@@ -55,6 +61,17 @@ class TripApiTest {
         assertEquals("Halt 45 s", s.stops.single().text)
         assertEquals("Stillstand 45 s · 1×", s.standing)
         assertEquals(null, TrackView.of(pts.map { GeoPt(it.lat, it.lon) }).speed)
+        assertEquals(emptyList(), v.engine)
+    }
+
+    @Test
+    fun engineValuesBelowTheMap() {
+        val pts = (0..40).map { GeoPt(54.0 + it * 0.0009, 9.0, t0 + it * 7_200L, 50) }
+        val e = EngineRecorder().apply { for (s in 0L..290) { rpm(s * 1000, if (s == 100L) 4150 else 2000); if (s % 10 == 0L) coolant(s * 1000, 20 + (s / 4).toInt()) } }.log { t0 + it }
+        val (rpm, coolant) = TrackView.of(pts, e).engine
+        assertEquals(listOf("Drehzahl", "U/min", "Höchstwert 4.150 U/min"), listOf(rpm.name, rpm.unit, rpm.facts.first()))
+        assertEquals(listOf("Kühlmittel", "°C", "80 °C nach 4 min"), listOf(coolant.name, coolant.unit, coolant.facts.last()))
+        assertEquals(true, rpm.sections.flatten().all { it[0] in pts.first().t..pts.last().t })
     }
 
     private fun gpx(points: List<GeoPt>) = Base64.getEncoder().encodeToString(

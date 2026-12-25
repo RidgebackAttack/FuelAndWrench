@@ -1,5 +1,7 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.EngineCurve
+import de.spritbuch.app.EngineLog
 import de.spritbuch.app.GeoPt
 import de.spritbuch.app.GpxImport
 import de.spritbuch.app.Route as Track
@@ -21,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.util.Base64
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -41,9 +44,9 @@ data class GpxTrip(
 @Serializable
 data class GpxTrips(val trips: List<GpxTrip>)
 
-/** Strecke für Karte und Verlauf im Fahrtenbuch, an Pausen geteilt; [LatLon] = Breite und Länge. */
+/** Strecke für Karte und Verlauf im Fahrtenbuch, an Pausen geteilt; [LatLon] = Breite und Länge, [engine] = Motorwerte. */
 @Serializable
-data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val speed: Speed?) {
+data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val speed: Speed?, val engine: List<Curve> = emptyList()) {
     @Serializable
     data class Pause(val at: LatLon, val ms: Long)
 
@@ -61,23 +64,46 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
         val sections: List<List<Point>>, val stops: List<Stop>, val standing: String?,
     )
 
+    /** Motorwert über die Fahrt; [sections] aus Zeitpunkt und Wert, [facts] = Kennwerte als Text. */
+    @Serializable
+    data class Curve(val name: String, val unit: String, val sections: List<List<List<Long>>>, val facts: List<String>)
+
     companion object {
         private fun GeoPt.at(): LatLon = listOf(lat, lon).map { (it * 1e6).roundToLong() / 1e6 }
 
-        fun of(points: List<GeoPt>) = TrackView(
-            Track.splitAtPauses(points).map { part -> part.map { it.at() } },
-            Track.pauses(points).map { (p, ms) -> Pause(p.at(), ms) },
-            RouteSpeed.of(points)?.let { s ->
-                val runs = s.runs.groupBy { it.level }
-                Speed(
-                    s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
-                    RouteSpeed.COLORS.indices.map { i -> runs[i].orEmpty().map { run -> run.points.map { it.at() } } },
-                    s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
-                    s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, it.labelled, text(it)) },
-                    if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
-                )
-            },
-        )
+        fun of(points: List<GeoPt>, engine: EngineLog = EngineLog()): TrackView {
+            val speed = RouteSpeed.of(points)
+            return TrackView(
+                Track.splitAtPauses(points).map { part -> part.map { it.at() } },
+                Track.pauses(points).map { (p, ms) -> Pause(p.at(), ms) },
+                speed?.let(::speed),
+                speed?.let { s -> curves(engine, s.points.first().t, s.points.last().t) }.orEmpty(),
+            )
+        }
+
+        private fun speed(s: RouteSpeed): Speed {
+            val runs = s.runs.groupBy { it.level }
+            return Speed(
+                s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
+                RouteSpeed.COLORS.indices.map { i -> runs[i].orEmpty().map { run -> run.points.map { it.at() } } },
+                s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
+                s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, it.labelled, text(it)) },
+                if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
+            )
+        }
+
+        private fun curves(e: EngineLog, from: Long, to: Long): List<Curve> {
+            fun of(curve: EngineCurve?, name: String, unit: String, more: (EngineCurve) -> String?): Curve? {
+                val c = curve?.between(from, to)?.takeIf { it.sections.isNotEmpty() } ?: return null
+                val top = Texts.of("curve_max", "%,d %s".format(Locale.GERMAN, c.max, unit))
+                return Curve(Texts.of(name), unit, c.sections.map { part -> part.map { listOf(it.t, it.value.toLong()) } }, listOfNotNull(top, more(c)))
+            }
+            val rpm = Texts.of("curve_rpm_unit")
+            return listOfNotNull(
+                of(e.rpm, "curve_rpm", rpm) { "Ø %,d %s".format(Locale.GERMAN, it.mean, rpm) },
+                of(e.coolant, "curve_coolant", "°C") { e.warmAfter?.let { ms -> Texts.of("curve_warm", EngineLog.WARM, RouteSpeed.duration(ms)) } },
+            )
+        }
 
         private fun text(s: RouteSpeed.Stop) = Texts.of(if (s.stopAndGo) "speed_stop_go" else "speed_stop", RouteSpeed.duration(s.to - s.from))
     }
@@ -94,9 +120,11 @@ class Tracks(private val files: FileStore, private val userId: String) {
         return line?.let { runCatching { Track.unpack(it, times, speeds) }.getOrNull() }.orEmpty()
     }
 
-    fun save(tripId: String, points: List<GeoPt>) {
+    fun engine(tripId: String) = EngineLog.decode(files.file(userId, SyncFiles.ROUTES, SyncFiles.routeEngineName(tripId)).takeIf { it.isFile }?.readText())
+
+    fun save(tripId: String, points: List<GeoPt>, engine: EngineLog = EngineLog()) {
         val text = Track.pack(Track.simplify(points))
-        SyncFiles.routeNames(tripId).zip(listOf(text.line, text.times, text.speeds)).forEach { (name, s) ->
+        SyncFiles.routeNames(tripId).zip(listOf(text.line, text.times, text.speeds, engine.encode())).forEach { (name, s) ->
             if (s != null) files.write(userId, SyncFiles.ROUTES, name, s.toByteArray())
         }
     }
@@ -112,7 +140,7 @@ fun mergeWithPrevious(data: SyncData, tracks: Tracks, id: String, now: Long): Sy
     }
     val points = tracks.load(first.id) + tracks.load(second.id)
     val merged = mergedTrip(first, second, hasRoute = points.size >= 2).copy(updatedAt = now)
-    if (merged.route) tracks.save(merged.id, points)
+    if (merged.route) tracks.save(merged.id, points, tracks.engine(first.id) + tracks.engine(second.id))
     return SyncData(trips = listOf(merged) + listOf(first, second).map { it.copy(deleted = true, updatedAt = now) })
 }
 
@@ -170,9 +198,10 @@ fun Route.tripApi(g: Garage) = route("/trips") {
     get("/{id}/track") {
         val tracks = Tracks(g.files, call.webUser().id)
         val view = withContext(Dispatchers.IO) {
-            val points = tracks.load(call.parameters["id"].orEmpty())
+            val id = call.parameters["id"].orEmpty()
+            val points = tracks.load(id)
             require(points.size >= 2) { "Strecke nicht lesbar." }
-            TrackView.of(points)
+            TrackView.of(points, tracks.engine(id))
         }
         call.respond(view)
     }

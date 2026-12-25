@@ -48,6 +48,13 @@ class ObdSession(private val elm: Elm327, private val bike: Boolean, var method:
         return ObdParse.mode01(elm.cmd("010D", 1500), 0x0D)?.firstOrNull()
     }
 
+    /** Kühlmitteltemperatur in °C (PID 05); null = keine Antwort. */
+    suspend fun coolant(): Int? {
+        init()
+        standard()
+        return ObdParse.mode01(elm.cmd("0105", 1500), 0x05)?.let { ObdParse.coolant(it) }
+    }
+
     suspend fun km(): Int? {
         init()
         if (method != "bmw") {

@@ -61,7 +61,7 @@ class Repository(
         val (first, second) = if (a.startTime <= b.startTime) a to b else b to a
         val pts = (Route.load(ctx, first.id).orEmpty()) + (Route.load(ctx, second.id).orEmpty())
         val merged = mergedTrip(first, second, hasRoute = pts.size >= 2)
-        if (merged.route) Route.save(ctx, merged.id, pts)
+        if (merged.route) Route.save(ctx, merged.id, pts, Route.engine(ctx, first.id) + Route.engine(ctx, second.id))
         val t = now()
         db.withTransaction {
             db.trips().upsert(merged.copy(updatedAt = t))
