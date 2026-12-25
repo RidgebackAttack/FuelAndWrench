@@ -1,0 +1,5 @@
+• Schweigt der Adapter im Festeinbau, erkennt das GPS die Fahrt. Die Kilometer sind geschätzt und werden beim nächsten echten Stand berichtigt.
+• Fehlende Kilometer stehen im Fahrtenbuch und lassen sich nachtragen.
+• Falsch gehende Uhr am Gerät: GPS und Server liefern die richtige Zeit.
+• Belege und Dawarich-Punkte überstehen einen Stromausfall.
+• Garage: Zustand aller Geräte; das Protokoll nennt, warum Android die App beendet hat.

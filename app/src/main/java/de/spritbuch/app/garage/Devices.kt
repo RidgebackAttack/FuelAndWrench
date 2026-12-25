@@ -41,12 +41,15 @@ suspend fun deviceStatus(ctx: Context): DeviceStatus {
     )
 }
 
+/** Woher die Geräteliste kommt (für das Handbuch durch Beispiele ersetzbar). */
+@Volatile internal var deviceSource: (Prefs) -> List<DeviceInfo> = { GarageClient.of(it).devices() }
+
 /** Geräte des Kontos mit dem, was sie zuletzt gemeldet haben; leer, solange Garage nicht erreichbar oder zu alt ist. */
 @Composable
 fun DevicesCard() {
     val ctx = LocalContext.current
     val devices by produceState(emptyList<DeviceInfo>()) {
-        value = withContext(Dispatchers.IO) { runCatching { GarageClient.of(Prefs(ctx)).devices() }.getOrDefault(emptyList()) }
+        value = withContext(Dispatchers.IO) { runCatching { deviceSource(Prefs(ctx)) }.getOrDefault(emptyList()) }
     }
     val names by produceState(emptyMap<String, String>()) { value = ctx.repo.db.vehicles().getAllRaw().associate { it.id to it.name } }
     if (devices.isNotEmpty()) DevicesCard(devices, names)

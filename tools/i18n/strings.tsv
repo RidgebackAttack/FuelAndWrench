@@ -140,6 +140,17 @@ garage_device_odometer	Odometer read %1$s	Kilometerstand gelesen %1$s	Kilometert
 garage_device_trip	Last drive %1$s	Letzte Fahrt %1$s	Seneste tur %1$s
 garage_device_battery	Battery optimisation is active: Android may stop the app in standby.	Die Akku-Optimierung ist aktiv: Android kann die App im Standby beenden.	Batterioptimering er aktiv: Android kan stoppe appen på standby.
 garage_device_exit	App stopped %1$s: %2$s	App beendet %1$s: %2$s	App stoppet %1$s: %2$s
+exit_anr	not responding	reagierte nicht	reagierede ikke
+exit_crash	crash	Absturz	nedbrud
+exit_memory	out of memory	zu wenig Arbeitsspeicher	for lidt hukommelse
+exit_usage	excessive resource usage	zu hoher Verbrauch	for højt forbrug
+exit_user	closed by the user	vom Nutzer beendet	lukket af brugeren
+exit_permission	permission changed	Berechtigung geändert	tilladelse ændret
+exit_frozen	frozen by the system	vom System eingefroren	frosset af systemet
+exit_update	update	Update	opdatering
+exit_self	closed by itself	selbst beendet	lukkede selv
+exit_system	stopped by the system (signal %1$d)	vom System beendet (Signal %1$d)	stoppet af systemet (signal %1$d)
+exit_other	reason %1$d	Grund %1$d	årsag %1$d
 user	User	Benutzer	Bruger
 app_password	App password	App-Passwort	App-adgangskode
 folder	Folder	Ordner	Mappe

@@ -1,0 +1,5 @@
+• If the adapter of an installed device is silent, GPS detects the drive. The distance is estimated and corrected with the next real reading.
+• Missing distance is shown in the trip log and can be added.
+• Wrong device clock: GPS and server provide the right time.
+• Receipts and Dawarich points survive a power cut.
+• Garage: status of all devices; the log says why Android stopped the app.

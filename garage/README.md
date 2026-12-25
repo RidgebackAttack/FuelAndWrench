@@ -74,7 +74,12 @@ Abschnitten zum Verschieben; Dokumente als Fotos oder PDF.
 
 ## Datensicherung
 
-Unter „Einstellungen“ als ZIP, im selben Format wie in der App und in beide Richtungen austauschbar. Beim Wiederherstellen gewinnt
+Jede Nacht nach 3 Uhr sichert Garage jedes Konto, bei dem sich etwas geändert hat, unter `data/backups`: die letzten sieben Tage und
+davor je Woche einen Stand, insgesamt fünf Wochen. „Zurückholen“ in den Einstellungen stellt Inhalte und Gelöschtes von damals
+wieder her, auch auf den Geräten; seitdem Dazugekommenes bleibt. Die Dateien liegen auf demselben Server – gegen einen
+Plattenschaden hilft nur eine Kopie des Datenordners an einem anderen Ort.
+
+Von Hand unter „Einstellungen“ als ZIP, im selben Format wie in der App und in beide Richtungen austauschbar. Beim Wiederherstellen gewinnt
 je Eintrag die neuere Fassung. Hochgeladen wird in Stücken von 8 MB, `client_max_body_size` muss also mindestens so groß sein.
 
 ## Reifen, Service und Erinnerungen
@@ -96,6 +101,13 @@ CSV, wahlweise für ein einzelnes Jahr. Aus der Übersicht kommt die Fahrzeugakt
 zusätzlich die Strecken als GPX, aus den Dokumenten alle Dateien als ZIP. Die Dateien entstehen auf dem eigenen Server.
 Schrift im PDF: Liberation Sans (SIL Open Font License, siehe `src/main/resources/fonts/LICENSE.txt`).
 
+## Protokoll und neue Versionen
+
+Verwalter sehen in den Einstellungen das Protokoll, das live mitläuft: Anmeldungen, Abgleich der Geräte, Änderungen und Fehler (die letzten
+2000 Meldungen seit dem Start; vollständig in `docker compose logs garage`). Links unten steht für sie die Version mit einem
+Hinweis, sobald es ein neueres Image gibt. Dazu fragt Garage alle sechs Stunden bei `ghcr.io` nach der Liste der Versionen;
+`GARAGE_UPDATE_CHECK=false` schaltet das ab.
+
 ## Einstellungen
 
 | Variable | Bedeutung |
@@ -106,6 +118,7 @@ Schrift im PDF: Liberation Sans (SIL Open Font License, siehe `src/main/resource
 | `GARAGE_OIDC_AUTO_CREATE` | Unbekannte Nutzer beim ersten Login anlegen (Standard `true`) |
 | `GARAGE_LOCAL_LOGIN` | Eigene Konten mit Passwort und TOTP (Standard `true`) |
 | `GARAGE_PORT` | Port im Container (Standard 8080) |
+| `GARAGE_UPDATE_CHECK` | Nach neueren Versionen sehen (Standard `true`) |
 | `GARAGE_DATA_DIR` | Ordner für Fotos, Belege und Strecken (Standard `/data`) |
 
 Jede Variable kann statt direkt auch als Datei kommen: `GARAGE_OIDC_CLIENT_SECRET_FILE=/run/secrets/oidc`.

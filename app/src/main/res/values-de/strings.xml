@@ -143,6 +143,17 @@
     <string name="garage_device_trip">Letzte Fahrt %1$s</string>
     <string name="garage_device_battery">Die Akku-Optimierung ist aktiv: Android kann die App im Standby beenden.</string>
     <string name="garage_device_exit">App beendet %1$s: %2$s</string>
+    <string name="exit_anr">reagierte nicht</string>
+    <string name="exit_crash">Absturz</string>
+    <string name="exit_memory">zu wenig Arbeitsspeicher</string>
+    <string name="exit_usage">zu hoher Verbrauch</string>
+    <string name="exit_user">vom Nutzer beendet</string>
+    <string name="exit_permission">Berechtigung geändert</string>
+    <string name="exit_frozen">vom System eingefroren</string>
+    <string name="exit_update">Update</string>
+    <string name="exit_self">selbst beendet</string>
+    <string name="exit_system">vom System beendet (Signal %1$d)</string>
+    <string name="exit_other">Grund %1$d</string>
     <string name="user">Benutzer</string>
     <string name="app_password">App-Passwort</string>
     <string name="folder">Ordner</string>

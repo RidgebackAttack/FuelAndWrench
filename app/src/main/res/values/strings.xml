@@ -143,6 +143,17 @@
     <string name="garage_device_trip">Last drive %1$s</string>
     <string name="garage_device_battery">Battery optimisation is active: Android may stop the app in standby.</string>
     <string name="garage_device_exit">App stopped %1$s: %2$s</string>
+    <string name="exit_anr">not responding</string>
+    <string name="exit_crash">crash</string>
+    <string name="exit_memory">out of memory</string>
+    <string name="exit_usage">excessive resource usage</string>
+    <string name="exit_user">closed by the user</string>
+    <string name="exit_permission">permission changed</string>
+    <string name="exit_frozen">frozen by the system</string>
+    <string name="exit_update">update</string>
+    <string name="exit_self">closed by itself</string>
+    <string name="exit_system">stopped by the system (signal %1$d)</string>
+    <string name="exit_other">reason %1$d</string>
     <string name="user">User</string>
     <string name="app_password">App password</string>
     <string name="folder">Folder</string>

@@ -34,19 +34,17 @@ object ExitReasons {
     @RequiresApi(Build.VERSION_CODES.R)
     private fun text(e: ApplicationExitInfo): String {
         val why = when (e.reason) {
-            ApplicationExitInfo.REASON_ANR -> "reagierte nicht"
-            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz"
-            ApplicationExitInfo.REASON_LOW_MEMORY -> "zu wenig Arbeitsspeicher"
-            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "zu hoher Verbrauch"
-            ApplicationExitInfo.REASON_SIGNALED -> "vom System beendet (Signal ${e.status})"
-            ApplicationExitInfo.REASON_USER_REQUESTED -> "vom Nutzer beendet"
-            ApplicationExitInfo.REASON_USER_STOPPED -> "Benutzer abgemeldet"
-            ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "Berechtigung geändert"
-            ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "ein benötigter Dienst wurde beendet"
-            ApplicationExitInfo.REASON_FREEZER -> "vom System eingefroren"
-            ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "Update"
-            ApplicationExitInfo.REASON_EXIT_SELF -> "selbst beendet"
-            else -> "Grund ${e.reason}"
+            ApplicationExitInfo.REASON_ANR -> str(R.string.exit_anr)
+            ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE -> str(R.string.exit_crash)
+            ApplicationExitInfo.REASON_LOW_MEMORY -> str(R.string.exit_memory)
+            ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> str(R.string.exit_usage)
+            ApplicationExitInfo.REASON_SIGNALED -> str(R.string.exit_system, e.status)
+            ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED -> str(R.string.exit_user)
+            ApplicationExitInfo.REASON_PERMISSION_CHANGE -> str(R.string.exit_permission)
+            ApplicationExitInfo.REASON_FREEZER -> str(R.string.exit_frozen)
+            ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> str(R.string.exit_update)
+            ApplicationExitInfo.REASON_EXIT_SELF -> str(R.string.exit_self)
+            else -> str(R.string.exit_other, e.reason)
         }
         return why + e.description?.let { " – $it" }.orEmpty()
     }

@@ -188,7 +188,16 @@ class ManualScreenshots {
                 url = "https://garage.example.org/dav"; server = "https://garage.example.org"; user = "Alex"; password = "demo"
                 isGarage = true; garageCheckedFor = url; lastSyncOk = true; lastSync = "15.06.2026 09:12"
             }
+            val min = 60_000L
+            de.spritbuch.app.garage.deviceSource = {
+                listOf(
+                    DeviceInfo("1", "Headunit", now() - 2 * 60 * min, status = DeviceStatus("1.35.0", "13", fixedVehicle = DemoData.CAR, odometerAt = now() - 125 * min, tripAt = now() - 124 * min)),
+                    DeviceInfo("2", "Alex", now() - 3 * min, self = true, status = DeviceStatus("1.35.0", "16")),
+                    DeviceInfo("3", "Navi", now() - 26 * 60 * min, status = DeviceStatus("1.35.0", "14", fixedVehicle = DemoData.BIKE, exitAt = now() - 27 * 60 * min, exit = "zu wenig Arbeitsspeicher", batteryLimited = true)),
+                )
+            }
             go("settings/sync"); waitText(s(R.string.sync_disconnect))
+            waitText(s(R.string.garage_devices))
         }
         step("17c-sync-setup") { Prefs(ctx).disconnect(); go("settings"); waitText(s(R.string.set_maintenance)); go("settings/sync"); waitText(s(R.string.e2e_title)) }
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
@@ -368,9 +377,10 @@ class ManualScreenshots {
                 } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
                 ctx.repo.db.trips().upsert(
                     Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,
-                        startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver, route = i != 2),
+                        startKm = km, endKm = km + t.dist, startPlace = t.from, endPlace = t.to, driver = t.driver, route = i != 2, estimated = i == 3),
                 )
-                km += t.dist
+                // Zwischen der vierten und fünften Fahrt fehlen Kilometer
+                km += t.dist + if (i == 3) 12 else 0
             }
         }
     }

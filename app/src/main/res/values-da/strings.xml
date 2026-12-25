@@ -143,6 +143,17 @@
     <string name="garage_device_trip">Seneste tur %1$s</string>
     <string name="garage_device_battery">Batterioptimering er aktiv: Android kan stoppe appen på standby.</string>
     <string name="garage_device_exit">App stoppet %1$s: %2$s</string>
+    <string name="exit_anr">reagierede ikke</string>
+    <string name="exit_crash">nedbrud</string>
+    <string name="exit_memory">for lidt hukommelse</string>
+    <string name="exit_usage">for højt forbrug</string>
+    <string name="exit_user">lukket af brugeren</string>
+    <string name="exit_permission">tilladelse ændret</string>
+    <string name="exit_frozen">frosset af systemet</string>
+    <string name="exit_update">opdatering</string>
+    <string name="exit_self">lukkede selv</string>
+    <string name="exit_system">stoppet af systemet (signal %1$d)</string>
+    <string name="exit_other">årsag %1$d</string>
     <string name="user">Bruger</string>
     <string name="app_password">App-adgangskode</string>
     <string name="folder">Mappe</string>

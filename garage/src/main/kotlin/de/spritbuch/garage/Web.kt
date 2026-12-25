@@ -165,7 +165,7 @@ fun Application.garage(g: Garage) {
     }
 
     routing {
-        // Auch die Datenbank muss antworten (Prüfung durch Docker, siehe docker-compose.example.yml)
+        // Auch die Datenbank muss antworten (Prüfung im Dockerfile)
         get("/health") {
             val ok = withContext(Dispatchers.IO) { runCatching { g.db.readSetting("session_key") }.isSuccess }
             call.respondText(if (ok) "ok" else "Datenbank nicht erreichbar", status = if (ok) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable)

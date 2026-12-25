@@ -1,0 +1,5 @@
+• Er adapteren tavs på en fast monteret enhed, registrerer GPS turen. Kilometerne anslås og rettes ved næste rigtige kilometertal.
+• Manglende kilometer vises i kørebogen og kan tilføjes.
+• Forkert ur på enheden: GPS og server giver den rigtige tid.
+• Bilag og Dawarich-punkter overlever strømsvigt.
+• Garage: status for alle enheder; loggen viser, hvorfor Android stoppede appen.
