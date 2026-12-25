@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -105,7 +104,7 @@ class FixedInstallService : Service() {
             watch.push()
             // Nur der Bildschirm war aus, oder die Meldung „Gerät an“ blieb nach dem Standby aus. Nicht im Akkubetrieb
             // (Telefon als Navi, Zündung aus): Die Suche nach dem Adapter hielte es wach und leerte den Akku.
-            if (offAt > 0 && SystemClock.uptimeMillis() - offAt > STILL_ON_MS && getSystemService(BatteryManager::class.java).isCharging) {
+            if (offAt > 0 && SystemClock.uptimeMillis() - offAt > STILL_ON_MS && PowerHelp.powered(this)) {
                 offAt = 0L
                 DebugLog.info("Festeinbau: Gerät läuft weiter – Fahrterkennung wieder an")
                 FixedInstall.vehicle(this)?.let { ObdDriveService.start(this, it) }

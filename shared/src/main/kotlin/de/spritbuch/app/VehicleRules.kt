@@ -76,4 +76,5 @@ fun mergedTrip(first: Trip, second: Trip, hasRoute: Boolean): Trip = Trip(
     startPlace = first.startPlace.ifBlank { second.startPlace }, endPlace = second.endPlace.ifBlank { first.endPlace },
     driver = first.driver.ifBlank { second.driver },
     pauseMs = first.pauseMs + second.pauseMs + (second.startTime - first.endTime).coerceAtLeast(0), route = hasRoute,
+    estimated = first.estimated || second.estimated,
 )

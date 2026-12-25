@@ -393,6 +393,7 @@ private fun Int.toKmOf(v: Vehicle?): String = toUnitOf(v).dist(Units.dist(v))
 fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
 
 /** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
+fun Int.toKm(v: Vehicle?): Int = (this * Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
 fun Int.toUnitOf(v: Vehicle?): Int = (this / Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
 
 /**

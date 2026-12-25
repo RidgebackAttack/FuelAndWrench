@@ -18,12 +18,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 
-/** Verbindung zu einem ELM327 über klassisches Bluetooth (SPP). */
-class Elm327 private constructor(private val socket: BluetoothSocket) {
-    private val input = socket.inputStream
-    private val output = socket.outputStream
+/** Verbindung zu einem ELM327 über klassisches Bluetooth (SPP); in den Testfahrten ein nachgebauter Adapter. */
+class Elm327(private val input: InputStream, private val output: OutputStream, private val disconnect: () -> Unit) {
+    private constructor(socket: BluetoothSocket) : this(socket.inputStream, socket.outputStream, socket::close)
 
     /** Befehl senden und bis zur Eingabeaufforderung „>“ lesen. */
     suspend fun cmd(c: String, timeoutMs: Long = 1500): String = withContext(Dispatchers.IO) {
@@ -33,7 +34,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
     }
 
     /** Alte Antworten verwerfen und Befehl senden – nimmt der Adapter nichts mehr an, bricht das Senden ab. */
-    private suspend fun send(c: String) = BtGuard.run(SEND_MS, { socket.close() }) {
+    private suspend fun send(c: String) = BtGuard.run(SEND_MS, disconnect) {
         while (input.available() > 0) input.read()
         output.write((c + "\r").toByteArray())
         output.flush()
@@ -74,7 +75,7 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
     suspend fun monitor(ms: Long): List<String> =
         sendListen("ATMA", ms).split('\r', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
-    fun close() = runCatching { socket.close() }
+    fun close() = runCatching { disconnect() }
 
     companion object {
         private val SPP: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
@@ -82,8 +83,11 @@ class Elm327 private constructor(private val socket: BluetoothSocket) {
         private const val CONNECT_MS = 15_000L
         private const val SEND_MS = 5_000L
 
+        /** Ersatz für die Bluetooth-Verbindung in Tests. */
+        @Volatile internal var simulated: (() -> Elm327)? = null
+
         @SuppressLint("MissingPermission")
-        suspend fun connect(device: BluetoothDevice): Elm327 = Elm327(
+        suspend fun connect(device: BluetoothDevice): Elm327 = simulated?.invoke() ?: Elm327(
             try {
                 open(device.createRfcommSocketToServiceRecord(SPP))
             } catch (e: BtGuard.HungException) {

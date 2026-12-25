@@ -14,7 +14,13 @@ fun newId(): String = UUID.randomUUID().toString()
 
 /** Einmal übersetzt statt bei jedem Aufruf (wird in Listen für jeden Eintrag geprüft). */
 private val OIL_CHANGE_TITLE = Regex("""öl\s*-?\s*wechsel|oil\s*change|olieskift""", RegexOption.IGNORE_CASE)
-fun now(): Long = System.currentTimeMillis()
+
+/** Uhr für alle Zeitstempel. Die App setzt hier ihre geprüfte Uhr ein, Tests eine eigene. */
+object Clock {
+    @Volatile var source: () -> Long = System::currentTimeMillis
+}
+
+fun now(): Long = Clock.source()
 
 /** Schlüssel der Energieart „Strom“ (Laden statt Tanken). */
 const val ELECTRIC = "Strom"
@@ -311,6 +317,8 @@ data class Trip(
     @ColumnInfo(defaultValue = "0") val route: Boolean = false,
     /** Pausen innerhalb der Fahrt (zusammengeführte Fahrten), ms. */
     @ColumnInfo(defaultValue = "0") val pauseMs: Long = 0,
+    /** Kilometer teilweise aus der GPS-Strecke geschätzt, weil der Adapter keinen Stand lieferte ([TripKm]). */
+    @ColumnInfo(defaultValue = "0") val estimated: Boolean = false,
 ) {
     val distance: Int get() = (endKm - startKm).coerceAtLeast(0)
     val minutes: Long get() = ((endTime - startTime) / 60_000L).coerceAtLeast(0)

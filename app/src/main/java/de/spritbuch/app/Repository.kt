@@ -9,6 +9,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 val Context.repo: Repository get() = (applicationContext as App).repo
 
@@ -33,6 +35,18 @@ class Repository(
     suspend fun saveTrip(t: Trip) {
         db.trips().upsert(t.copy(updatedAt = now()))
         changed()
+    }
+
+    /**
+     * Letzte Fahrt vor [start]. Ist mit [km] wieder ein echter Kilometerstand gelesen, werden zuvor geschätzte Fahrten
+     * daran angepasst.
+     */
+    suspend fun tripBefore(vehicleId: String, start: Long, v: Vehicle?, km: Int?): Trip? {
+        suspend fun earlier() = db.trips().forVehicle(vehicleId).filter { it.startTime < start }
+        val fixed = if (km == null) emptyList() else TripKm.settle(earlier(), km.toUnitOf(v), now())
+        fixed.forEach { db.trips().upsert(it) }
+        if (fixed.isNotEmpty()) DebugLog.info("Fahrtenbuch: geschätzte Kilometer von ${fixed.size} Fahrt(en) berichtigt")
+        return earlier().maxByOrNull { it.startTime }
     }
 
     /** Zeitlich vorige Fahrt desselben Fahrzeugs. */
@@ -465,5 +479,5 @@ class Repository(
     }
 
     /** Für Hintergrundarbeiten, die den Bildschirm überleben sollen. */
-    fun launch(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(block = block)
+    fun launch(on: CoroutineContext = EmptyCoroutineContext, block: suspend CoroutineScope.() -> Unit): Job = scope.launch(on, block = block)
 }

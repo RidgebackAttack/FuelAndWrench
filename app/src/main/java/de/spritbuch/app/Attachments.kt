@@ -64,7 +64,7 @@ object AttachmentStore {
         val type = ctx.contentResolver.getType(uri) ?: ""
         if (type == "application/pdf") {
             val name = newId() + ".pdf"
-            ctx.contentResolver.openInputStream(uri)?.use { input -> file(ctx, name).outputStream().use { input.copyTo(it) } }
+            ctx.contentResolver.openInputStream(uri)?.use { input -> file(ctx, name).writeSafely { input.copyTo(it) } }
                 ?: error(str(R.string.err_image_read))
             name
         } else {
@@ -81,7 +81,7 @@ object AttachmentStore {
             val out = if (rotation != 0) {
                 Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
             } else bmp
-            file(ctx, name).outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            file(ctx, name).writeSafely { out.compress(Bitmap.CompressFormat.JPEG, 85, it) }
             name
         }
     }

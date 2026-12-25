@@ -101,10 +101,17 @@ fun toUtcDate(localMillis: Long): Long {
  * Datei als Ganzes schreiben: Wird die App dabei beendet oder der Strom abgeschaltet, bleibt der alte Inhalt stehen
  * statt einer halben Datei.
  */
-fun File.writeSafely(data: ByteArray) {
+fun File.writeSafely(data: ByteArray) = writeSafely { it.write(data) }
+
+fun File.writeSafely(write: (java.io.OutputStream) -> Unit) {
     parentFile?.mkdirs()
     val tmp = File(parentFile, "$name.tmp")
-    java.io.FileOutputStream(tmp).use { it.write(data); it.fd.sync() }
+    try {
+        java.io.FileOutputStream(tmp).use { write(it); it.fd.sync() }
+    } catch (e: Exception) {
+        tmp.delete()
+        throw e
+    }
     if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw java.io.IOException("$name nicht geschrieben") }
 }
 
@@ -130,9 +137,7 @@ object PhotoStore {
         val finalBmp = if (rotation != 0) {
             Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
         } else bmp
-        val out = file(ctx, vehicleId, version)
-        out.parentFile?.mkdirs()
-        out.outputStream().use { finalBmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        file(ctx, vehicleId, version).writeSafely { finalBmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
         version
     }
 }
@@ -327,6 +332,10 @@ class Prefs(ctx: Context) {
     var tripRoute: Boolean
         get() = sp.getBoolean("tripRoute", false)
         set(v) = sp.edit().putBoolean("tripRoute", v).apply()
+    /** Festeinbau: Schweigt der Adapter, beginnt und endet die Fahrt nach dem GPS. */
+    var tripGpsStart: Boolean
+        get() = sp.getBoolean("tripGpsStart", true)
+        set(v) = sp.edit().putBoolean("tripGpsStart", v).apply()
     /** Hochgeladene Streckendateien. */
     var uploadedRoutes: Set<String>
         get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()

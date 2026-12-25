@@ -1,0 +1,16 @@
+name: Probe
+on:
+  push:
+    branches: [zuverlaessigkeit]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.9.1 }
+      - run: gradle :shared:test testGithubReleaseUnitTest --tests '*DriveSimulationTest*' --tests '*TripLogTest*' --tests '*TripStoreTest*' --tests '*MigrationTest*' --tests '*TripStartTest*' --tests '*FixedWatchTest*' --no-daemon 2>&1 | tail -n 250
+        shell: bash -o pipefail {0}

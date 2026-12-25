@@ -62,7 +62,7 @@ object Backup {
         val data = input.use {
             BackupZip.read(it) { dir, name, content ->
                 val f = stored(ctx, dir, name)
-                if (!f.exists()) { f.parentFile?.mkdirs(); f.outputStream().use { o -> content.copyTo(o) }; files++ }
+                if (!f.exists()) { f.writeSafely { o -> content.copyTo(o) }; files++ }
             }
         }
         val d = data ?: error(str(R.string.backup_invalid))

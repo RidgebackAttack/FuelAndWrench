@@ -41,8 +41,11 @@ fun Route.delete(ctx: Context, tripId: String) {
     routeCache.remove(tripId)
 }
 
+/** Zeitpunkt der Ortung nach der geprüften Uhr – die eigene Zeitangabe der Ortung stimmt nicht auf jedem Gerät. */
+fun Location.takenAt(): Long = now() - (TripStart.ageMs(this).takeIf { it in 0..TripStart.FRESH_MS } ?: 0)
+
 /** Ortung als Streckenpunkt; die Geschwindigkeit misst das GPS selbst (genauer als aus dem Abstand der Punkte). */
-fun Location.toPoint(at: Long = time) = GeoPt(latitude, longitude, at, if (hasSpeed()) (speed * 3.6f).roundToInt() else null)
+fun Location.toPoint(at: Long = takenAt()) = GeoPt(latitude, longitude, at, if (hasSpeed()) (speed * 3.6f).roundToInt() else null)
 
 /** Stufen der Streckenaufzeichnung: Punktabstand (m) und Ortungsintervall (s). */
 enum class GpsPreset(val distM: Int, val sec: Int) {
@@ -76,13 +79,12 @@ class RouteRecorder(
     private var skipped = 0
     private var powerReceiver: android.content.BroadcastReceiver? = null
     @Volatile private var lastPointAt = 0L
+    private val startedAt = SystemClock.elapsedRealtime()
 
     /** Fährt gerade: Neue Punkte kommen nur, wenn sich das Fahrzeug bewegt. */
-    val moving: Boolean get() = lastPointAt > 0 && SystemClock.elapsedRealtime() - lastPointAt < MOVING_MS
-
-    private fun charging(): Boolean = runCatching {
-        ctx.getSystemService(android.os.BatteryManager::class.java).isCharging
-    }.getOrDefault(false)
+    val moving: Boolean get() = lastPointAt > 0 && stillMs < MOVING_MS
+    /** So lange kam kein neuer Punkt. */
+    val stillMs: Long get() = SystemClock.elapsedRealtime() - maxOf(lastPointAt, startedAt)
 
     @SuppressLint("MissingPermission")
     private fun request(charging: Boolean) {
@@ -96,7 +98,7 @@ class RouteRecorder(
 
     fun start(): Boolean = runCatching {
         provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
-        request(charging())
+        request(PowerHelp.powered(ctx))
         if (prefs.tripGpsChargeExact) {
             val r = object : android.content.BroadcastReceiver() {
                 override fun onReceive(c: Context, i: android.content.Intent) {
@@ -116,6 +118,7 @@ class RouteRecorder(
     override fun onLocationChanged(l: Location) {
         // Ungenaue Ortungen (z. B. nur Funkzelle) verwerfen
         if (l.hasAccuracy() && l.accuracy > 60f) return
+        TrueTime.gps(l)
         val p = l.toPoint()
         synchronized(points) {
             // Ohne Empfang (Parkhaus) meldet Android zuerst gern eine gespeicherte, alte Position

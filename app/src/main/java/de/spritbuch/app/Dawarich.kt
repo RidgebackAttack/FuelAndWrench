@@ -83,7 +83,7 @@ object Dawarich {
         }
 
     /** Neuer Punkt der laufenden Fahrt (vom aufzeichnenden Gerät). */
-    fun onFix(ctx: Context, l: Location, time: Long = l.time) {
+    fun onFix(ctx: Context, l: Location, time: Long = l.takenAt()) {
         if (!Prefs(ctx).dawarichOn) return
         scope.launch(writer) { if (enabled(ctx)) queue(ctx, l, time) }
     }
@@ -154,7 +154,7 @@ object Dawarich {
                         val q = queue(ctx)
                         val all = q.readLines().filter { it.isNotBlank() }
                         val rest = all.drop(lines.size)
-                        if (rest.isEmpty()) q.delete() else q.writeText(rest.joinToString("\n", postfix = "\n"))
+                        if (rest.isEmpty()) q.delete() else q.writeSafely(rest.joinToString("\n", postfix = "\n").toByteArray())
                     }
                     Prefs(ctx).apply { dawarichLastSent = System.currentTimeMillis(); dawarichLastError = "" }
                 }

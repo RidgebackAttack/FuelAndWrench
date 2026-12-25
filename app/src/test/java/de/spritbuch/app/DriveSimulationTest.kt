@@ -1,0 +1,145 @@
+package de.spritbuch.app
+
+import de.spritbuch.app.DriveSimulation.Adapter
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.math.abs
+
+/** Ganze Fahrten im Festeinbau, gegen einen nachgebauten Adapter. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class DriveSimulationTest {
+    private lateinit var car: DriveSimulation
+
+    @Before fun build() { car = DriveSimulation() }
+    @After fun end() = car.end()
+
+    /** Genau diese Fahrten (km), nicht mehr und nicht weniger. */
+    private fun assertTrips(vararg km: Int, tolerance: Int = 1) {
+        val trips = car.trips()
+        assertTrue("erwartet ${km.toList()}, war ${trips.map { it.distance }}\n${car.log()}", trips.size == km.size && trips.zip(km.toList()).all { (t, k) -> abs(t.distance - k) <= tolerance })
+    }
+
+    @Test fun ordinaryTrips() {
+        val start = car.now
+        car.drive(30)
+        car.trip(8)
+        car.trip(5)
+        assertTrips(8, 5)
+        val (a, b) = car.trips()
+        assertFalse(a.estimated || b.estimated)
+        assertTrue("Beginn stimmt", abs(a.startTime - start - 30_000) < 10_000)
+        assertTrue("schließt an", abs(a.endKm - b.startKm) <= 1)
+        assertTrue(a.route)
+    }
+
+    @Test fun ignitionWithoutDrivingIsNoTrip() {
+        car.engine = true
+        car.drive(120)
+        car.park()
+        assertTrips()
+    }
+
+    @Test fun trafficLightsDoNotSplit() {
+        car.engine = true
+        repeat(4) { car.drive(60, 50); car.drive(90) }
+        car.park()
+        assertTrips(3)
+    }
+
+    @Test fun silentAdapterIsReplacedByGps() {
+        car.trip(5)
+        car.adapter = Adapter.SILENT
+        car.trip(12)
+        car.drive(240)
+        assertTrips(5, 12, tolerance = 2)
+        assertTrue("als geschätzt markiert", car.trips()[1].estimated)
+        // Der nächste echte Stand berichtigt die Schätzung
+        car.adapter = Adapter.OK
+        car.trip(6)
+        assertTrips(5, 12, 6)
+        assertTrue(car.trips().none { it.estimated })
+        assertEquals(car.trips()[2].startKm, car.trips()[1].endKm)
+    }
+
+    @Test fun missingAdapterIsReplacedByGps() {
+        car.adapter = Adapter.GONE
+        car.drive(30)
+        car.trip(10)
+        car.drive(240)
+        assertTrips(10, tolerance = 2)
+    }
+
+    @Test fun adapterLostOnTheWay() {
+        car.engine = true
+        car.drive(300, 60)
+        car.adapter = Adapter.GONE
+        car.drive(300, 60)
+        car.adapter = Adapter.OK
+        car.drive(300, 60)
+        car.park()
+        assertTrips(15)
+        assertFalse(car.trips().single().estimated)
+    }
+
+    @Test fun adapterDiesOnTheWay() {
+        car.engine = true
+        car.drive(300, 60)
+        car.adapter = Adapter.GONE
+        car.drive(600, 60)
+        car.park(240)
+        assertEquals(15.0, car.trips().sumOf { it.distance }.toDouble(), 2.0)
+    }
+
+    @Test fun carWithoutReadableOdometer() {
+        car.givesKm = false
+        car.trip(9)
+        assertTrips(9, tolerance = 2)
+        assertTrue(car.trips().single().estimated)
+    }
+
+    @Test fun powerCutKeepsTheTrip() {
+        car.engine = true
+        car.drive(400, 60)
+        car.powerCut(3_600)
+        car.engine = false
+        car.kmh = 0
+        car.drive(30)
+        assertEquals(1, car.trips().size)
+        assertTrue("${car.trips()}", car.trips().single().distance in 5..7)
+        car.trip(5)
+        assertEquals("nichts doppelt", 2, car.trips().size)
+    }
+
+    @Test fun wrongClockIsCorrected() {
+        // Das Headunit startet zwei Tage zurück; das GPS kennt die Zeit
+        car.clockError = -2 * 86_400_000L
+        val start = car.now
+        car.trip(8)
+        assertTrips(8)
+        val t = car.trips().single()
+        assertTrue("Beginn ${t.startTime - start} ms daneben", abs(t.startTime - start) < 10_000)
+        assertTrue("Ende", abs(t.endTime - t.startTime - 490_000) < 40_000)
+        assertTrue("Zeitstempel für den Abgleich", abs(t.updatedAt - car.now) < 120_000)
+    }
+
+    @Test fun clockJumpOnTheWay() {
+        // Die Uhr springt unterwegs auf die richtige Zeit
+        car.clockError = -3 * 3_600_000L
+        car.engine = true
+        car.drive(5)
+        car.drive(200, 60)
+        car.clockError = 0
+        car.drive(200, 60)
+        car.park()
+        assertTrips(7)
+        assertTrue(abs(car.trips().single().let { it.endTime - it.startTime } - 405_000) < 40_000)
+    }
+}

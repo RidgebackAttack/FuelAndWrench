@@ -19,19 +19,19 @@ class TripLogTest {
 
     @Test fun tripFromObdReadings() {
         val v = Vehicle(id = "t1", name = "Kombi")
-        val t = TripLog.build(v, 1_000, 2_000, 153_900, 153_931, "A", "B", "Fahrer")!!
+        val t = TripLog.build(v, 1_000, 2_000, TripKm.Span(153_900, 153_931, false), "A", "B", "Fahrer")!!
         assertEquals(31, t.distance)
         assertEquals("Fahrer", t.driver)
         assertEquals("A", t.startPlace)
         // Stillstand oder fehlende Zeit: keine Fahrt
-        assertNull(TripLog.build(v, 1_000, 2_000, 153_900, 153_900, "", "", ""))
-        assertNull(TripLog.build(v, 2_000, 1_000, 153_900, 153_931, "", "", ""))
-        assertNull(TripLog.build(null, 1_000, 2_000, 1, 5, "", "", ""))
+        assertNull(TripLog.build(v, 1_000, 2_000, TripKm.Span(153_900, 153_900, false), "", "", ""))
+        assertNull(TripLog.build(v, 2_000, 1_000, TripKm.Span(153_900, 153_931, false), "", "", ""))
+        assertNull(TripLog.build(null, 1_000, 2_000, TripKm.Span(1, 5, false), "", "", ""))
     }
 
     @Test fun milesVehicleStoresMiles() {
         val v = Vehicle(id = "t2", name = "US", distanceUnit = "mi")
-        val t = TripLog.build(v, 1_000, 2_000, 16_093, 16_254, "", "", "")!!
+        val t = TripLog.build(v, 1_000, 2_000, TripKm.Span(16_093, 16_254, false), "", "", "")!!
         assertEquals(10_000, t.startKm)
         assertEquals(100, t.distance)
     }
@@ -228,7 +228,7 @@ class RouteTimesTest {
 
     @Test fun speedInRunningTripAndGpx() {
         val pts = straight()
-        TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 107, t0 + 300_000, pts, ""))
+        TripStore.save(ctx, TripStore.Saved(t0, "v1", t0, TripKm.Reading(100, t0), TripKm.Reading(107, t0 + 300_000), pts, ""))
         assertEquals(pts, TripStore.all(ctx).single().track)
         TripStore.clear(ctx, t0)
         val t = Trip(id = "g", vehicleId = "v", startTime = t0, endTime = t0 + 300_000, startKm = 100, endKm = 107)
@@ -305,39 +305,39 @@ class TripStoreTest {
     @Test fun saveLoadClear() {
         val t0 = 1_800_000_000_000L
         val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.01, t0 + 30_000))
-        TripStore.save(ctx, TripStore.Saved("v1", t0, 100, 112, t0 + 600_000, pts, "Zuhause"))
-        val s = TripStore.all(ctx).single()
-        assertEquals("v1", s.vehicleId)
-        assertEquals(100, s.firstKm)
-        assertEquals(112, s.lastKm)
-        assertEquals(t0 + 600_000, s.lastAt)
-        assertEquals("Zuhause", s.startPlace)
-        assertEquals(pts, s.track)
-        TripStore.clear(ctx, t0)
+        // Die Kennung bleibt, auch wenn sich der Beginn mit der richtiggestellten Uhr verschiebt
+        val saved = TripStore.Saved(5, "v1", t0, TripKm.Reading(100, t0 + 2_000), TripKm.Reading(112, t0 + 600_000), pts, "Zuhause")
+        TripStore.save(ctx, saved.copy(started = t0 - 86_400_000L))
+        TripStore.save(ctx, saved)
+        assertEquals(listOf(saved), TripStore.all(ctx))
+        TripStore.clear(ctx, 5)
+        // Adapter schwieg: nur die Strecke
+        TripStore.save(ctx, saved.copy(first = null, last = null))
+        assertEquals(listOf(saved.copy(first = null, last = null)), TripStore.all(ctx))
+        TripStore.clear(ctx, 5)
         assertTrue(TripStore.all(ctx).isEmpty())
     }
 
     @Test fun tripsAreBackedUpSeparately() {
         val t0 = 1_800_000_000_000L
-        fun stored(start: Long) = TripStore.Saved("v1", start, 100, 107, start + 60_000, emptyList(), "")
+        fun stored(start: Long) = TripStore.Saved(start, "v1", start, TripKm.Reading(100, start), TripKm.Reading(107, start + 60_000), emptyList(), "")
         // Neue Fahrt beginnt, bevor die vorige gespeichert ist
         TripStore.save(ctx, stored(t0 + 600_000)); TripStore.save(ctx, stored(t0))
         assertEquals(listOf(t0, t0 + 600_000), TripStore.all(ctx).map { it.started })
         TripStore.clear(ctx, t0)
         assertEquals(listOf(t0 + 600_000), TripStore.all(ctx).map { it.started })
         TripStore.clear(ctx, t0 + 600_000)
-        // Sicherung unter dem früheren Namen und eine beschädigte
-        java.io.File(ctx.filesDir, "running_trip.json").writeText("""{"v":"v1","start":$t0,"a":100,"b":107,"at":${t0 + 60_000},"from":"","poly":"","times":""}""")
+        // Sicherung der Version 1.34 und eine beschädigte
+        java.io.File(ctx.filesDir, "running_trip_$t0.json").writeText("""{"v":"v1","start":$t0,"a":100,"b":107,"at":${t0 + 60_000},"from":"","poly":"","times":""}""")
         java.io.File(ctx.filesDir, "running_trip_5.json").writeText("{")
-        assertEquals(listOf(t0), TripStore.all(ctx).map { it.started })
-        assertEquals(listOf(t0), TripStore.all(ctx).map { it.started })
+        assertEquals(listOf(stored(t0)), TripStore.all(ctx))
         TripStore.clear(ctx, t0)
         assertTrue(TripStore.all(ctx).isEmpty())
     }
 
     @Test fun savedTripIsNotAddedTwice() {
         val t0 = 1_800_000_000_000L
-        fun stored(start: Long) = TripStore.Saved("v1", start, 100, 107, t0 + 700_000, emptyList(), "")
+        fun stored(start: Long) = TripStore.Saved(start, "v1", start, TripKm.Reading(100, start), TripKm.Reading(107, t0 + 700_000), emptyList(), "")
         val trip = Trip(id = "a", vehicleId = "v1", startTime = t0, endTime = t0 + 600_000, startKm = 100, endKm = 107)
         assertTrue("dieselbe Fahrt", TripStore.isKnown(stored(t0), listOf(trip)))
         assertTrue("an die vorige angehängt", TripStore.isKnown(stored(t0 + 300_000), listOf(trip)))

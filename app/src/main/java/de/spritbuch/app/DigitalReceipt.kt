@@ -67,7 +67,7 @@ object DigitalReceipt {
             val tmp = AttachmentStore.cameraTarget(ctx).apply { writeBytes(p.data) }
             return AttachmentStore.import(ctx, Uri.fromFile(tmp))
         }
-        return (newId() + ".pdf").also { AttachmentStore.file(ctx, it).writeBytes(p.data) }
+        return (newId() + ".pdf").also { AttachmentStore.file(ctx, it).writeSafely(p.data) }
     }
 
     /** Text eines abgelegten Belegs: jede Seite zeichnen und mit der Texterkennung lesen. */

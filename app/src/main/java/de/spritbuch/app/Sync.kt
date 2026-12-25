@@ -45,7 +45,14 @@ fun httpMessage(code: Int): String = when (code) {
  * (weniger Speicher, offene Verbindungen werden wiederverwendet – auch von Sync zu Sync).
  */
 object Http {
-    val base: OkHttpClient by lazy { OkHttpClient() }
+    val base: OkHttpClient by lazy {
+        OkHttpClient.Builder().addNetworkInterceptor { chain ->
+            chain.proceed(chain.request()).also { r ->
+                // Zwischengespeicherte Antworten (mit „Age“) tragen eine alte Uhrzeit
+                if (r.header("Age") == null) r.headers.getDate("Date")?.let { TrueTime.server(it.time) }
+            }
+        }.build()
+    }
     val short: OkHttpClient by lazy { base.newBuilder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build() }
     val sync: OkHttpClient by lazy {
         base.newBuilder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).build()

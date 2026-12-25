@@ -47,12 +47,14 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        Clock.source = TrueTime::now
         DebugLog.install(this)
         ChartRange.load(Prefs(this))
         repo = Repository(this, AppDatabase.create(this))
         // Alles, was nicht für das erste Bild nötig ist, im Hintergrund (schnellerer Start)
         repo.launch {
             runCatching { Notifications.createChannel(this@App) }
+            ExitReasons.log(this@App)
             runCatching { SyncScheduler.schedulePeriodic(this@App) }
             runCatching { DailyWorker.schedule(this@App) }
             Shortcuts.update(this@App)
