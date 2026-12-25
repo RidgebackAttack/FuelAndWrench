@@ -23,6 +23,8 @@ data class DeviceStatus(
     /** Wann und warum Android die App zuletzt beendet hat. */
     val exitAt: Long = 0,
     val exit: String = "",
+    /** Dabei ist die App abgestürzt oder hängen geblieben: ein Fehler, keine Warnung. */
+    val exitFailed: Boolean = false,
     /** Im Festeinbau: Android darf die App im Standby beenden (Akku-Optimierung aktiv). */
     val batteryLimited: Boolean = false,
 )

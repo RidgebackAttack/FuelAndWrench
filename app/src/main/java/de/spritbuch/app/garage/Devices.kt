@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import de.spritbuch.app.BuildConfig
@@ -37,7 +39,7 @@ suspend fun deviceStatus(ctx: Context): DeviceStatus {
     return DeviceStatus(
         app = BuildConfig.VERSION_NAME, android = Build.VERSION.RELEASE, model = "${Build.MANUFACTURER} ${Build.MODEL}", fixedVehicle = fixed,
         odometerAt = ctx.repo.db.vehicles().getAllRaw().maxOfOrNull { ObdPrefs.lastAt(ctx, it.id) } ?: 0, tripAt = Prefs(ctx).lastTripAt,
-        exitAt = exit?.at ?: 0, exit = exit?.text.orEmpty(), batteryLimited = fixed.isNotEmpty() && !PowerHelp.exempt(ctx),
+        exitAt = exit?.at ?: 0, exit = exit?.text.orEmpty(), exitFailed = exit?.failed == true, batteryLimited = fixed.isNotEmpty() && !PowerHelp.exempt(ctx),
     )
 }
 
@@ -57,9 +59,10 @@ fun DevicesCard() {
 
 @Composable
 fun DevicesCard(devices: List<DeviceInfo>, vehicles: Map<String, String>) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    @Composable fun line(text: String, bad: Boolean = false) =
-        Text(text, style = MaterialTheme.typography.bodySmall, color = if (bad) MaterialTheme.colorScheme.error else muted)
+    val colors = MaterialTheme.colorScheme
+    // Dieselben Gelbtöne wie in der Weboberfläche; Rot bleibt den Fehlern
+    val warning = Color(if (colors.surface.luminance() < 0.5f) 0xFFF2B544 else 0xFF8A5800)
+    @Composable fun line(text: String, color: Color = colors.onSurfaceVariant) = Text(text, style = MaterialTheme.typography.bodySmall, color = color)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(str(R.string.garage_devices), style = MaterialTheme.typography.titleMedium)
@@ -70,8 +73,8 @@ fun DevicesCard(devices: List<DeviceInfo>, vehicles: Map<String, String>) {
                 line(listOfNotNull("App ${s.app}", "Android ${s.android}", vehicles[s.fixedVehicle]?.let { str(R.string.garage_device_fixed, it) }).joinToString(" · "))
                 if (s.odometerAt > 0) line(str(R.string.garage_device_odometer, s.odometerAt.dateTime()))
                 if (s.tripAt > 0) line(str(R.string.garage_device_trip, s.tripAt.dateTime()))
-                if (s.batteryLimited) line(str(R.string.garage_device_battery), bad = true)
-                if (s.exitAt > 0) line(str(R.string.garage_device_exit, s.exitAt.dateTime(), s.exit), bad = true)
+                if (s.batteryLimited) line(str(R.string.garage_device_battery), warning)
+                if (s.exitAt > 0) line(str(R.string.garage_device_exit, s.exitAt.dateTime(), s.exit), if (s.exitFailed) colors.error else warning)
             }
         }
     }

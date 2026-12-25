@@ -8,8 +8,8 @@ import androidx.annotation.RequiresApi
 
 /** Warum Android die App zuletzt beendet hat – Android merkt sich das ab Version 11. */
 object ExitReasons {
-    /** [wanted]: vom Nutzer oder durch ein Update, also kein Zeichen für ein Problem. */
-    class Exit(val at: Long, val text: String, val wanted: Boolean)
+    /** [wanted]: vom Nutzer oder durch ein Update, also kein Zeichen für ein Problem; [failed]: Fehler der App selbst. */
+    class Exit(val at: Long, val text: String, val wanted: Boolean, val failed: Boolean)
 
     /** Letztes Ende der App, das nicht vom Nutzer oder einem Update kam; null = keins bekannt. */
     fun last(ctx: Context): Exit? = recent(ctx).firstOrNull { !it.wanted }
@@ -27,7 +27,7 @@ object ExitReasons {
     private fun recent(ctx: Context): List<Exit> {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptyList()
         return runCatching {
-            ctx.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 10).map { Exit(it.timestamp, text(it), it.reason in WANTED) }
+            ctx.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 10).map { Exit(it.timestamp, text(it), it.reason in WANTED, it.reason in FAILED) }
         }.getOrDefault(emptyList())
     }
 
@@ -53,4 +53,5 @@ object ExitReasons {
         ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_USER_STOPPED, ApplicationExitInfo.REASON_PERMISSION_CHANGE,
         ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE, ApplicationExitInfo.REASON_EXIT_SELF,
     )
+    private val FAILED = setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
 }

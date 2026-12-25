@@ -11,8 +11,9 @@ function deviceFacts(d) {
   const v = s.fixedVehicle && vehicle(s.fixedVehicle);
   const facts = [`App ${esc(s.app)}`, `Android ${esc(s.android)}`, esc(s.model), v && `fest in „${esc(v.name)}“`].filter(Boolean).join(' · ');
   const last = [s.odometerAt && `Kilometerstand gelesen ${dateTime(s.odometerAt)}`, s.tripAt && `letzte Fahrt ${dateTime(s.tripAt)}`].filter(Boolean).join(' · ');
-  const bad = [s.batteryLimited && 'Die Akku-Optimierung ist aktiv, Android kann die App im Standby beenden.', s.exitAt && `App zuletzt beendet ${dateTime(s.exitAt)}: ${esc(s.exit)}`].filter(Boolean);
-  return `<span class="state">${facts}${last ? '<br>' + last : ''}${bad.map(b => `<br><span class="warn">${b}</span>`).join('')}</span>`;
+  const bad = [s.batteryLimited && ['warn', 'Die Akku-Optimierung ist aktiv, Android kann die App im Standby beenden.'],
+    s.exitAt && [s.exitFailed ? 'err' : 'warn', `App zuletzt beendet ${dateTime(s.exitAt)}: ${esc(s.exit)}`]].filter(Boolean);
+  return `<span class="state">${facts}${last ? '<br>' + last : ''}${bad.map(([kind, text]) => `<br><span class="${kind}">${text}</span>`).join('')}</span>`;
 }
 
 const deviceRows = () => S.devices.map(d => `<div class="row"><span><b>${esc(d.name)}</b>
