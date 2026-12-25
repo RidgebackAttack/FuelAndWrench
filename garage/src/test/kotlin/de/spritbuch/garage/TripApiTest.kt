@@ -43,6 +43,20 @@ class TripApiTest {
         assertEquals(emptyList(), tracks.load("t"))
     }
 
+    @Test
+    fun trackForTheMap() {
+        // Je 100 m bei 50 km/h, nach dem zehnten Punkt eine Minute Halt, später zehn Minuten Pause
+        val pts = (0..40).map { GeoPt(54.0 + it * 0.0009, 9.0, t0 + it * 7_200L + (if (it > 10) min else 0) + if (it > 30) 10 * min else 0, 50) }
+        val v = TrackView.of(pts)
+        assertEquals(listOf(2, 1), listOf(v.parts.size, v.pauses.size))
+        assertEquals(listOf(54.0, 9.0), v.parts.first().first())
+        val s = v.speed!!
+        assertEquals(s.colors.size, s.lines.size)
+        assertEquals("Halt 45 s", s.stops.single().text)
+        assertEquals("Stillstand 45 s · 1×", s.standing)
+        assertEquals(null, TrackView.of(pts.map { GeoPt(it.lat, it.lon) }).speed)
+    }
+
     private fun gpx(points: List<GeoPt>) = Base64.getEncoder().encodeToString(
         ("<?xml version=\"1.0\"?><gpx xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>" +
             points.joinToString("") { """<trkpt lat="${it.lat}" lon="${it.lon}"><time>${Instant.ofEpochMilli(it.t)}</time></trkpt>""" } + "</trkseg></trk></gpx>").toByteArray(),

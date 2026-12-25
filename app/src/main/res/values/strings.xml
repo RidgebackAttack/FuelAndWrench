@@ -1037,8 +1037,10 @@
     <string name="speed_hint">Tap the curve</string>
     <string name="speed_max">Top speed %1$s</string>
     <string name="speed_derived">Calculated from distance and time</string>
-    <string name="speed_upto">up to %1$d</string>
-    <string name="speed_over">over %1$d</string>
+    <string name="speed_stops">Stop</string>
+    <string name="speed_stop">Stop %1$s</string>
+    <string name="speed_stop_go">Stop-and-go %1$s</string>
+    <string name="speed_standing">Standing %1$s · %2$d×</string>
     <string name="speed_chart">Speed over the trip</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Break %1$s</string>

@@ -3,6 +3,7 @@ package de.spritbuch.garage
 import de.spritbuch.app.GeoPt
 import de.spritbuch.app.GpxImport
 import de.spritbuch.app.Route as Track
+import de.spritbuch.app.RouteSpeed
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.Trip
@@ -13,6 +14,7 @@ import de.spritbuch.app.odometer
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.util.Base64
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 @Serializable
 data class MergeForm(val id: String)
@@ -37,6 +40,50 @@ data class GpxTrip(
 
 @Serializable
 data class GpxTrips(val trips: List<GpxTrip>)
+
+/** Strecke für Karte und Verlauf im Fahrtenbuch, an Pausen geteilt; [LatLon] = Breite und Länge. */
+@Serializable
+data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val speed: Speed?) {
+    @Serializable
+    data class Pause(val at: LatLon, val ms: Long)
+
+    /** Punkt des Verlaufs. */
+    @Serializable
+    data class Point(val at: LatLon, val t: Long, val kmh: Int)
+
+    @Serializable
+    data class Stop(val from: Long, val to: Long, val path: List<LatLon>, val stopAndGo: Boolean, val text: String)
+
+    /** Siehe [RouteSpeed]; [lines]: zu jeder Farbe aus [colors] die Stücke der Strecke. */
+    @Serializable
+    data class Speed(
+        val measured: Boolean, val max: Int, val low: Int, val high: Int, val colors: List<String>, val lines: List<List<List<LatLon>>>,
+        val sections: List<List<Point>>, val stops: List<Stop>, val standing: String?,
+    )
+
+    companion object {
+        private fun GeoPt.at(): LatLon = listOf(lat, lon).map { (it * 1e6).roundToLong() / 1e6 }
+
+        fun of(points: List<GeoPt>) = TrackView(
+            Track.splitAtPauses(points).map { part -> part.map { it.at() } },
+            Track.pauses(points).map { (p, ms) -> Pause(p.at(), ms) },
+            RouteSpeed.of(points)?.let { s ->
+                val runs = s.runs.groupBy { it.level }
+                Speed(
+                    s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
+                    RouteSpeed.COLORS.indices.map { i -> runs[i].orEmpty().map { run -> run.points.map { it.at() } } },
+                    s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
+                    s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, text(it)) },
+                    if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
+                )
+            },
+        )
+
+        private fun text(s: RouteSpeed.Stop) = Texts.of(if (s.stopAndGo) "speed_stop_go" else "speed_stop", RouteSpeed.duration(s.to - s.from))
+    }
+}
+
+typealias LatLon = List<Double>
 
 /** Streckendateien eines Kontos. */
 class Tracks(private val files: FileStore, private val userId: String) {
@@ -120,6 +167,15 @@ class GpxReader(private val data: SyncData, private val tracks: Tracks, f: GpxFo
 }
 
 fun Route.tripApi(g: Garage) = route("/trips") {
+    get("/{id}/track") {
+        val tracks = Tracks(g.files, call.webUser().id)
+        val view = withContext(Dispatchers.IO) {
+            val points = tracks.load(call.parameters["id"].orEmpty())
+            require(points.size >= 2) { "Strecke nicht lesbar." }
+            TrackView.of(points)
+        }
+        call.respond(view)
+    }
     post("/merge") {
         val id = call.receive<MergeForm>().id
         val tracks = Tracks(g.files, call.webUser().id)

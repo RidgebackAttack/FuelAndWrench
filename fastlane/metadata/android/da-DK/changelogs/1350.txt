@@ -1,0 +1,3 @@
+• Hastighed på kortet: farver fra grøn (langsom) over gul til rød (hurtig), i forhold til den enkelte tur. Kurve og kort har samme farver, forklaringen viser værdierne.
+• Stop er synlige: lyskryds som mørke prikker, kø som "Køkørsel" med mørk kant og varighed. Tryk for at se varighed og klokkeslæt.
+• Turens samlede stilstand ved siden af højeste hastighed og gennemsnit.

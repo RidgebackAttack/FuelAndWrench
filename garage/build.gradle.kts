@@ -6,7 +6,7 @@ plugins {
 }
 
 /** Version des Servers (unabhängig von der App); ein neues Docker-Image entsteht, wenn sie sich ändert. */
-version = "0.11.1"
+version = "0.12.0"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17

@@ -421,7 +421,7 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
 fun RouteMap(
     pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifier,
     segments: List<List<GeoPt>> = listOf(pts), pins: List<TripPin> = emptyList(),
-    speed: RouteSpeed? = null, cursor: GeoPt? = null,
+    speed: RouteSpeed? = null, cursor: GeoPt? = null, onStop: (RouteSpeed.Stop) -> Unit = {},
 ) {
     val pinBg = MaterialTheme.colorScheme.surface.toArgb()
     val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -480,7 +480,7 @@ fun RouteMap(
                 outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
             }
             for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
-            if (speed != null) for (run in speed.runs) mv.overlays.add(line(run.points, SPEED_COLORS[run.level].toArgb(), 4f))
+            if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, onStop))
             else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
             fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
             if (pins.isEmpty()) {
@@ -497,18 +497,8 @@ fun RouteMap(
                     TripPin.Kind.PAUSE -> str(R.string.pin_pause, durText(pin.pauseMs / 60_000L))
                     TripPin.Kind.END -> str(R.string.pin_end, pin.time.time())
                 }
-                mv.overlays.add(org.osmdroid.views.overlay.Marker(mv).apply {
-                    position = org.osmdroid.util.GeoPoint(pin.at.lat, pin.at.lon)
-                    // Ziel-Schild unter dem Punkt, damit es bei Rundfahrten den Start nicht verdeckt
-                    val below = pin.kind == TripPin.Kind.END
-                    val bmp = pinBitmap(label, color, pinBg, pinText, density, below)
-                    icon = android.graphics.drawable.BitmapDrawable(ctx.resources, bmp)
-                    // Punkt auf der Strecke = Mitte des Kreises (unten bzw. oben im Bild)
-                    val dotR = 6f * density
-                    setAnchor(0.5f, (if (below) dotR + 1 else bmp.height - dotR - 1) / bmp.height)
-                    setInfoWindow(null)
-                    title = label
-                })
+                // Ziel-Schild unter dem Punkt, damit es bei Rundfahrten den Start nicht verdeckt
+                mv.overlays.add(mapPin(mv, pin.at, label, color, pinBg, pinText, below = pin.kind == TripPin.Kind.END))
             }
             // Pflichthinweis der OpenStreetMap-Lizenz
             mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(10) })
@@ -518,14 +508,26 @@ fun RouteMap(
     )
 }
 
-/** Runder Punkt auf der Karte. */
-private fun routeDot(mv: org.osmdroid.views.MapView, fill: Int, rim: Int) = org.osmdroid.views.overlay.Marker(mv).apply {
+/** Runder Punkt auf der Karte; [size] in Pixeln. */
+fun routeDot(mv: org.osmdroid.views.MapView, fill: Int, rim: Int, size: Int = 36) = org.osmdroid.views.overlay.Marker(mv).apply {
     icon = android.graphics.drawable.GradientDrawable().apply {
         shape = android.graphics.drawable.GradientDrawable.OVAL
-        setColor(fill); setStroke(4, rim); setSize(36, 36)
+        setColor(fill); setStroke(4, rim); setSize(size, size)
     }
     setAnchor(org.osmdroid.views.overlay.Marker.ANCHOR_CENTER, org.osmdroid.views.overlay.Marker.ANCHOR_CENTER)
     setInfoWindow(null)
+}
+
+/** Punkt mit Schild auf der Karte; der Punkt (unten bzw. oben im Bild) liegt auf der Strecke. */
+fun mapPin(mv: org.osmdroid.views.MapView, at: GeoPt, label: String, color: Int, bg: Int, fg: Int, below: Boolean = false) = org.osmdroid.views.overlay.Marker(mv).apply {
+    val density = mv.resources.displayMetrics.density
+    val bmp = pinBitmap(label, color, bg, fg, density, below)
+    val dotR = 6f * density
+    position = org.osmdroid.util.GeoPoint(at.lat, at.lon)
+    icon = android.graphics.drawable.BitmapDrawable(mv.resources, bmp)
+    setAnchor(0.5f, (if (below) dotR + 1 else bmp.height - dotR - 1) / bmp.height)
+    setInfoWindow(null)
+    title = label
 }
 
 /** Strecke einer Fahrt bildschirmfüllend, verschieb- und zoombar; darunter der Geschwindigkeitsverlauf. */
@@ -562,12 +564,12 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
         } else {
             val pins = remember(pts) { TripGroup(listOf(d.first), mapOf(d.first.id to pts)).pins() }
             val miles = Units.dist(d.second) == "mi"
-            val speed = remember(pts, miles) { RouteSpeed.of(pts, miles) }
+            val speed = remember(pts) { RouteSpeed.of(pts) }
             var cursor by remember(speed) { mutableStateOf<GeoPt?>(null) }
             Column(Modifier.padding(pad).fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
-                    RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor)
-                    if (speed != null) SpeedLegend(miles, Modifier.align(Alignment.TopStart).padding(10.dp))
+                    RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor) { cursor = it.path.first() }
+                    if (speed != null) SpeedLegend(speed, miles, Modifier.align(Alignment.TopStart).padding(10.dp))
                 }
                 if (speed != null) SpeedPanel(speed, d.first, miles, cursor) { cursor = it }
             }

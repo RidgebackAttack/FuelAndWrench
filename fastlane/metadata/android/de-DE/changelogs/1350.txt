@@ -1,0 +1,3 @@
+• Geschwindigkeit auf der Karte: Farben von Grün (langsam) über Gelb bis Rot (schnell), bezogen auf die jeweilige Fahrt. Kurve und Karte haben dieselben Farben, die Legende nennt die Werte.
+• Halte sichtbar: Ampeln als dunkle Punkte, Stau als „Stop-and-go“ mit dunklem Rand und Dauer. Antippen zeigt Dauer und Uhrzeit.
+• Gesamte Standzeit der Fahrt neben Höchstwert und Durchschnitt.

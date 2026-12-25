@@ -1076,8 +1076,10 @@ speed_at	at %1$s	um %1$s	kl. %1$s
 speed_hint	Tap the curve	Verlauf antippen	Tryk på kurven
 speed_max	Top speed %1$s	Höchstwert %1$s	Højeste %1$s
 speed_derived	Calculated from distance and time	Aus Strecke und Zeit berechnet	Beregnet ud fra strækning og tid
-speed_upto	up to %1$d	bis %1$d	op til %1$d
-speed_over	over %1$d	über %1$d	over %1$d
+speed_stops	Stop	Halt	Stop
+speed_stop	Stop %1$s	Halt %1$s	Stop %1$s
+speed_stop_go	Stop-and-go %1$s	Stop-and-go %1$s	Køkørsel %1$s
+speed_standing	Standing %1$s · %2$d×	Stillstand %1$s · %2$d×	Stilstand %1$s · %2$d×
 speed_chart	Speed over the trip	Geschwindigkeit im Verlauf der Fahrt	Hastighed i løbet af turen
 pin_start	Start %1$s	Start %1$s	Start %1$s
 pin_pause	Break %1$s	Pause %1$s	Pause %1$s

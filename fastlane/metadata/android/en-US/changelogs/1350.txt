@@ -1,0 +1,3 @@
+• Speed on the map: colours from green (slow) through yellow to red (fast), relative to each drive. Curve and map share the same colours, the legend shows the values.
+• Stops visible: traffic lights as dark dots, jams as "Stop-and-go" with a dark outline and duration. Tap to see duration and time.
+• Total standing time of the drive next to top speed and average.

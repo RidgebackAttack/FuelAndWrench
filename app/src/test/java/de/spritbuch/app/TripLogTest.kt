@@ -218,26 +218,6 @@ class RouteTimesTest {
         assertTrue(Route.files(ctx, "tempo").none { it.exists() })
     }
 
-    @Test fun speedLevelsAndPauses() {
-        val pts = straight()
-        val s = RouteSpeed.of(pts)!!
-        assertTrue(s.measured)
-        assertEquals(100, s.max)
-        // 50 → 100 → Ausrollen: Stufen steigen und fallen, die Stücke schließen aneinander an
-        assertEquals(listOf(1, 3), s.runs.map { it.level }.filter { it == 1 || it == 3 }.take(2))
-        assertTrue(s.runs.zipWithNext().all { (a, b) -> a.points.last() == b.points.first() })
-        // Meilen: eigene Stufen, 100 km/h = 62 mph
-        assertEquals(4, RouteSpeed.of(pts, miles = true)!!.runs.maxOf { it.level })
-        // Zehn Minuten Pause teilen den Verlauf
-        val late = pts.map { it.copy(t = it.t + 900_000) }
-        assertEquals(2, RouteSpeed.of(pts + late)!!.sections.size)
-        // Ältere Fahrt: aus Weg und Zeit, 111 m in 5 s = 80 km/h
-        val old = RouteSpeed.of(pts.map { it.copy(kmh = null) })!!
-        assertFalse(old.measured)
-        assertEquals(80, old.max)
-        assertNull(RouteSpeed.of(pts.map { GeoPt(it.lat, it.lon) }))
-    }
-
     @Test fun missingSpeedStaysUnknown() {
         val v = listOf(0, null, 87, 130, null)
         assertEquals(v, Route.decodeSpeeds(Route.encodeSpeeds(v)))

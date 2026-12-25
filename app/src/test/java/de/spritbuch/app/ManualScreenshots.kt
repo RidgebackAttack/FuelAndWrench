@@ -310,8 +310,34 @@ class ManualScreenshots {
 
     /** Erfundene Fahrten der letzten Tage (Orte und Fahrer ausgedacht). */
     private val H = GeoPt(50.000, 8.000)
-    private val W = GeoPt(50.080, 8.110)
-    private val B = GeoPt(50.040, 8.170)
+    private val W = GeoPt(50.200, 8.220)
+    private val B = GeoPt(49.960, 7.910)
+
+    /**
+     * Erfundene Strecke von [a] nach [b]: Ortsdurchfahrten, Landstraße und Halte ([stands]: Anteil der Strecke → Sekunden);
+     * die Geschwindigkeiten sind so gewählt, dass die Fahrt genau von [start] bis [end] dauert.
+     */
+    private fun demoRoute(a: GeoPt, b: GeoPt, start: Long, end: Long, stands: Map<Double, Int>): List<GeoPt> {
+        val n = 300
+        val line = (0..n).map { k ->
+            val f = k.toDouble() / n
+            GeoPt(a.lat + (b.lat - a.lat) * f + 0.012 * kotlin.math.sin(f * 9) * (1 - f), a.lon + (b.lon - a.lon) * f + 0.010 * kotlin.math.sin(f * 14) * (1 - f))
+        }
+        val halts = stands.mapKeys { (f, _) -> (f * n).toInt() }
+        val v = (0..n).map { k ->
+            val road = 72 + 34 * kotlin.math.sin(k / 24.0 - 1.2) + 3 * kotlin.math.sin(k / 2.0)
+            // Vor und nach einem Halt, am Anfang und am Ende langsamer
+            val near = (halts.keys.map { minOf(kotlin.math.abs(k - it), kotlin.math.abs(k - it - 1)) } + k + (n - k)).min()
+            minOf(road, 28.0 + near * 14)
+        }
+        val drive = (1..n).map { k -> Route.meters(line[k - 1], line[k]) / ((v[k - 1] + v[k]) / 2) * 3600 }
+        val faster = drive.sum() / (end - start - stands.values.sum() * 1000L)
+        var t = start.toDouble()
+        return line.mapIndexed { k, p ->
+            if (k > 0) t += drive[k - 1] / faster + (halts[k - 1] ?: 0) * 1000
+            p.copy(t = t.toLong(), kmh = (v[k] * faster).toInt())
+        }
+    }
 
     private fun demoTrips() {
         val p = Prefs(ctx)
@@ -332,26 +358,13 @@ class ManualScreenshots {
                 T(1, 17, 0, 14, 9, "Baumarkt, Musterstadt-Süd", "Lindenweg, Musterdorf", "Alex"),
             ).forEachIndexed { i, t ->
                 val start = today - t.d * day + (t.h * 60 + t.m) * 60_000L
-                // Erfundene Strecke (Zickzack um einen Punkt im Nirgendwo des Atlantiks wäre leer – daher Musterkurve)
                 val n = 12
                 val chain = mapOf(4 to (H to W), 5 to (W to B), 6 to (B to H))[i]
                 if (chain != null) {
-                    // Gestern: drei aneinander anschließende Fahrten mit Uhrzeiten (Tagesansicht mit Pins);
-                    // in der zweiten ein 6-min-Halt (wie eine zusammengeführte Fahrt)
-                    val (a, b) = chain
-                    val m = 40
-                    val dur = t.min * 60_000L
-                    Route.save(ctx, "demo-trip-$i", (0..m).map { k ->
-                        val f = k.toDouble() / m
-                        val stop = if (i == 5 && k > m / 2) 6 * 60_000L else 0L
-                        GeoPt(
-                            a.lat + (b.lat - a.lat) * f + 0.006 * kotlin.math.sin(f * 9),
-                            a.lon + (b.lon - a.lon) * f + 0.004 * kotlin.math.cos(f * 7),
-                            start + ((dur - if (i == 5) 6 * 60_000L else 0L) * f).toLong() + stop,
-                            // Ortsdurchfahrten, Landstraße, Halt in der Mitte der zweiten Fahrt
-                            (minOf(1.0, k / 2.0, (m - k) / 2.0, if (i == 5) kotlin.math.abs(k - m / 2) / 2.0 else 1.0) * (67 + 38 * kotlin.math.sin(f * 11 - 1))).toInt(),
-                        )
-                    })
+                    // Gestern: drei aneinander anschließende Fahrten mit Uhrzeiten (Tagesansicht mit Pins); in der zweiten
+                    // ein 6-min-Halt (wie eine zusammengeführte Fahrt), Ampeln und stockender Verkehr
+                    val stands = if (i == 5) mapOf(0.04 to 35, 0.09 to 70, 0.5 to 360, 0.78 to 40, 0.787 to 25, 0.794 to 45, 0.801 to 30, 0.93 to 25) else mapOf(0.05 to 30, 0.95 to 45)
+                    Route.save(ctx, "demo-trip-$i", demoRoute(chain.first, chain.second, start, start + t.min * 60_000L, stands))
                 } else Route.save(ctx, "demo-trip-$i", (0..n).map { k -> GeoPt(50.0 + k * 0.004 * (1 + i % 3), 8.0 + k * 0.006 + if (k % 3 == 0) 0.003 else 0.0) })
                 ctx.repo.db.trips().upsert(
                     Trip(id = "demo-trip-$i", vehicleId = DemoData.CAR, startTime = start, endTime = start + t.min * 60_000L,

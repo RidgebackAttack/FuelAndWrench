@@ -205,8 +205,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
         val name = call.parameters["name"].orEmpty()
         if (dir !in FileStore.DIRS || !FileStore.okName(name)) return@get call.respond(HttpStatusCode.NotFound)
         val f = g.files.file(u.id, dir, name)
-        // Ältere Fahrt ohne Uhrzeiten oder Geschwindigkeiten: kein Fehler (viele davon hielte CrowdSec für einen Angriff)
-        if (!f.isFile) return@get call.respond(if (SyncFiles.routeOptional(name)) HttpStatusCode.NoContent else HttpStatusCode.NotFound)
+        if (!f.isFile) return@get call.respond(HttpStatusCode.NotFound)
         call.response.header(HttpHeaders.CacheControl, FILE_CACHE)
         call.respondFile(f)
     }

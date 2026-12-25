@@ -1037,8 +1037,10 @@
     <string name="speed_hint">Tryk på kurven</string>
     <string name="speed_max">Højeste %1$s</string>
     <string name="speed_derived">Beregnet ud fra strækning og tid</string>
-    <string name="speed_upto">op til %1$d</string>
-    <string name="speed_over">over %1$d</string>
+    <string name="speed_stops">Stop</string>
+    <string name="speed_stop">Stop %1$s</string>
+    <string name="speed_stop_go">Køkørsel %1$s</string>
+    <string name="speed_standing">Stilstand %1$s · %2$d×</string>
     <string name="speed_chart">Hastighed i løbet af turen</string>
     <string name="pin_start">Start %1$s</string>
     <string name="pin_pause">Pause %1$s</string>

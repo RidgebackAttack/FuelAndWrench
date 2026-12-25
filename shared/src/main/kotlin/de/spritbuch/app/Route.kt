@@ -60,6 +60,28 @@ object Route {
 
     const val PAUSE_MS = 5 * 60_000L
 
+    /**
+     * Zeit (ms), die ein Fahrzeug zwischen zwei Punkten gestanden hat; 0 = keine. Im Stand kommen keine neuen Punkte, also
+     * ist es alles, was über Bremsen, Anfahren und die Fahrt dazwischen hinausgeht – im Zweifel eher zu wenig.
+     */
+    fun standing(a: GeoPt, b: GeoPt): Long {
+        if (a.t <= 0 || b.t - a.t < STAND_MS) return 0
+        val va = (a.kmh ?: 0) / 3.6
+        val vb = (b.kmh ?: 0) / 3.6
+        // Aus dem Stand oder ohne Messung ist das Tempo dazwischen unbekannt
+        val speed = if (minOf(va, vb) < 1) maxOf((va + vb) / 2, SLOW) else (va + vb) / 2
+        val way = (meters(a, b) - (va * va + vb * vb) / 2 / BRAKE).coerceAtLeast(0.0)
+        val drive = way / speed * 1.1 + (va + vb) / BRAKE
+        return (b.t - a.t - (drive * 1000).toLong()).takeIf { it >= STAND_MS } ?: 0
+    }
+
+    /** Kürzester Halt, der sich sicher erkennen lässt. */
+    private const val STAND_MS = 10_000L
+    /** Angenommenes Tempo, wo es unbekannt ist (m/s, 15 km/h). */
+    private const val SLOW = 15 / 3.6
+    /** Übliches Bremsen und Anfahren (m/s²). */
+    private const val BRAKE = 1.4
+
     /** Strecke an Pausen teilen (für Abschnittsfarben); der nächste Abschnitt beginnt am letzten Punkt vor der Pause. */
     fun splitAtPauses(points: List<GeoPt>, minMs: Long = PAUSE_MS): List<List<GeoPt>> {
         if (!timed(points) || points.size < 2) return listOf(points)
@@ -170,7 +192,9 @@ object Route {
         for (i in 1 until points.size) way[i] = way[i - 1] + kotlin.math.hypot(x(points[i]) - x(points[i - 1]), y(points[i]) - y(points[i - 1]))
         val keep = BooleanArray(points.size)
         keep[0] = true; keep[points.lastIndex] = true
-        val stack = ArrayDeque<Pair<Int, Int>>().apply { add(0 to points.lastIndex) }
+        // Die Punkte vor und nach einem Halt bleiben, sonst verteilte sich die Standzeit auf den ganzen Abschnitt
+        for (i in 1..points.lastIndex) if (standing(points[i - 1], points[i]) > 0) { keep[i - 1] = true; keep[i] = true }
+        val stack = ArrayDeque(points.indices.filter { keep[it] }.zipWithNext())
         while (stack.isNotEmpty()) {
             val (a, b) = stack.removeLast()
             if (b - a < 2) continue
