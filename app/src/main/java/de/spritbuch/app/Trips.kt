@@ -517,8 +517,8 @@ fun RouteMap(
 private fun org.osmdroid.views.MapView.fitRoute(box: org.osmdroid.util.BoundingBox) {
     var fitted = 0.0
     fun fit() {
-        // Rand für die Schilder von Start und Ziel
-        val border = minOf(40 * resources.displayMetrics.density, minOf(width, height) * 0.15f).toInt()
+        // Rand für die Schilder von Start und Ziel und den Kartenhinweis am unteren Rand
+        val border = minOf(58 * resources.displayMetrics.density, minOf(width, height) * 0.2f).toInt()
         zoomToBoundingBox(box, false, border)
         fitted = zoomLevelDouble
     }
