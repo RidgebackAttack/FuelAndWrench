@@ -1,0 +1,2 @@
+• Test til BMW-dieselbiler: spørger nu direkte efter olietemperaturen, tager kun cirka et minut
+• Enhedsliste: nedbrud med rødt, andre bemærkninger med gult

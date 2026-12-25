@@ -1,0 +1,2 @@
+• Test für BMW-Diesel: fragt die Öltemperatur jetzt gezielt ab, dauert nur noch etwa eine Minute
+• Geräteliste: Abstürze rot, übrige Hinweise gelb

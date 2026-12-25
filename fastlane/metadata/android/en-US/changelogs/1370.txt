@@ -1,0 +1,2 @@
+• Test for BMW diesels: now asks directly for the oil temperature, takes only about a minute
+• Device list: crashes in red, other notes in yellow

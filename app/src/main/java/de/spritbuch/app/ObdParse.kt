@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-import androidx.compose.material3.Text
 import kotlin.math.abs
 
 /** Reine Auswertung der Adapter-Antworten (ohne Bluetooth, testbar). */
@@ -87,6 +86,23 @@ object ObdParse {
             i++
         }
         return payload?.takeIf { it.isNotEmpty() }?.toIntArray()
+    }
+
+    /** Nutzdaten der Antwort eines BMW-Steuergeräts (erweiterte Adressierung). */
+    fun reply(resp: String, ecu: Int): IntArray? = payload(frames(resp, ecu))
+
+    /**
+     * Anfrage [request] (Hex) in rohe CAN-Rahmen zu 8 Bytes zerlegen, jeweils mit [prefix] davor (Zieladresse bei erweiterter
+     * Adressierung). Passt sie nicht in einen, folgen dem Erst-Rahmen Folge-Rahmen.
+     */
+    fun isoFrames(prefix: String, request: String): List<String> {
+        fun frame(s: String) = (prefix + s).padEnd(16, '0')
+        val bytes = request.length / 2
+        val room = 16 - prefix.length
+        if (bytes <= room / 2 - 1) return listOf(frame("%02X".format(bytes) + request))
+        val first = room - 4
+        return listOf(frame("10%02X".format(bytes) + request.take(first))) +
+            request.drop(first).chunked(room - 2).mapIndexed { i, part -> frame("2%X".format((i + 1) % 16) + part) }
     }
 
     private fun udsFrom(fs: List<IntArray>, did: Int): Uds? {

@@ -847,7 +847,7 @@
     <string name="obd_bmw">Search BMW control units</string>
     <string name="obd_bmw_info">For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.</string>
     <string name="obd_oil">Find the oil temperature</string>
-    <string name="obd_oil_info">For BMW F models. Reads the values of the engine control unit, strictly read-only, takes several minutes. Run the test twice while parked with the ignition on: once with a cold engine before the first start and once right after a longer drive. Share the log after each run.</string>
+    <string name="obd_oil_info">For BMW F models with a diesel engine. Asks the engine control unit for the oil temperature. To do so, the app briefly tells it which value it wants to read; nothing is stored or changed. Takes about a minute. Best done with a cold engine before the first start and the ignition on: then the value must be close to the coolant temperature.</string>
     <string name="obd_run">Test</string>
     <string name="obd_connect_failed">No connection to the adapter. Is it plugged in and switched on?</string>
     <string name="obd_auto_info">While your phone is connected to the car\'s hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.</string>

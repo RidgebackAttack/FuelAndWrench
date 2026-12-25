@@ -46,58 +46,93 @@ class ObdProbe(
         progress(0.15f)
     }
 
-    /** BMW (F-Reihe): Steuergeräte nach dem Kilometerstand durchsuchen. */
+    /** BMW (F-Reihe): Steuergeräte per UDS „Daten lesen“ abfragen und nach dem Kilometerstand suchen. */
     suspend fun bmw(km: Int) {
         log("— BMW-Suche (nur Lesen, UDS 0x22) —")
-        val ranges = listOf(0x1700..0x17FF, 0x1000..0x10FF, 0x4000..0x40FF, 0xD000..0xD3FF)
-        var found = 0
-        scan(listOf(0x60 to "KOMBI", 0x40 to "CAS/FEM", 0x10 to "ZGM", 0x72 to "FRM").map { (address, name) -> Ecu(address, name, ranges) }) { ecu, did, data ->
-            val m = ObdParse.kmMatches(data, km)
-            if (m.isNotEmpty()) { found++; summary += "BMW %s DID %04X: %s".format(ecu.name, did, m.first()) }
-            if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else ""
-        }
-        if (found == 0) summary += "BMW: kein passender Wert gefunden"
-    }
-
-    /**
-     * BMW (F-Reihe): alle Werte der Motorsteuerung und die Anzeigewerte des Kombiinstruments lesen. Unter welcher Kennung
-     * die Öltemperatur steht, zeigt der Vergleich zweier Läufe mit kaltem und warmem Motor.
-     */
-    suspend fun oil() {
-        log("— Öltemperatur suchen (nur Lesen, UDS 0x22) —")
-        val before = coolant()
-        var count = 0
-        scan(listOf(Ecu(0x12, "MOTOR", listOf(0xF400..0xF4FF, 0x4000..0x4FFF, 0xD000..0xD3FF)), Ecu(0x60, "KOMBI", listOf(0xD100..0xD1FF)))) { _, _, _ -> count++; "" }
-        val after = coolant()
-        summary += "Öltemperatur: $count Werte gelesen, Kühlmittel ${before ?: "?"} °C, am Ende ${after ?: "?"} °C"
-    }
-
-    private suspend fun coolant(): Int? = ObdParse.mode01(at("0105", 10_000), 0x05)?.let { ObdParse.coolant(it) }.also { log("Kühlmittel: ${it ?: "?"} °C") }
-
-    private class Ecu(val address: Int, val name: String, val ranges: List<IntRange>)
-
-    /** BMW-Steuergeräte per UDS „Daten lesen“ abfragen; [hit] bekommt jeden gelesenen Wert und liefert einen Zusatz fürs Protokoll. */
-    private suspend fun scan(ecus: List<Ecu>, hit: (Ecu, Int, IntArray) -> String) {
         at("ATSP6"); at("ATH1"); at("ATCAF0"); at("ATSH6F1"); at("ATAL"); at("ATST19")
-        val total = ecus.sumOf { e -> e.ranges.sumOf { it.count() } }
+        val ecus = listOf(0x60 to "KOMBI", 0x40 to "CAS/FEM", 0x10 to "ZGM", 0x72 to "FRM")
+        val ranges = listOf(0x1700..0x17FF, 0x1000..0x10FF, 0x4000..0x40FF, 0xD000..0xD3FF)
+        val total = ecus.size * ranges.sumOf { it.count() }
         var done = 0
-        for (ecu in ecus) {
-            at("ATCRA%03X".format(0x600 + ecu.address))
+        var found = 0
+        for ((ecu, name) in ecus) {
+            at("ATCRA%03X".format(0x600 + ecu))
             // Erreichbarkeit prüfen (FIN wird nicht protokolliert)
-            val vin = ObdParse.uds(read(ecu.address, 0xF190), ecu.address, 0xF190)
-            log("${ecu.name} (%02X): ".format(ecu.address) + when {
+            val vin = ObdParse.uds(read(ecu, 0xF190), ecu, 0xF190)
+            log("$name (%02X): ".format(ecu) + when {
                 vin == null -> "keine Antwort"
                 vin.ok -> "antwortet"
                 else -> "antwortet (NRC %02X)".format(vin.nrc ?: 0)
             })
-            if (vin == null) { done += ecu.ranges.sumOf { it.count() }; progress(0.15f + 0.85f * done / total); continue }
-            for (did in ecu.ranges.flatten()) {
-                val res = ObdParse.uds(read(ecu.address, did), ecu.address, did)
-                if (res?.ok == true) log("%s %04X: %s".format(ecu.name, did, ObdParse.hex(res.data)) + hit(ecu, did, res.data))
-                if (++done % 16 == 0) progress(0.15f + 0.85f * done / total)
+            if (vin == null) { done += ranges.sumOf { it.count() }; progress(0.15f + 0.85f * done / total); continue }
+            for (r in ranges) for (did in r) {
+                val res = ObdParse.uds(read(ecu, did), ecu, did)
+                if (res?.ok == true) {
+                    val m = ObdParse.kmMatches(res.data, km)
+                    log("%s %04X: %s".format(name, did, ObdParse.hex(res.data)) + if (m.isNotEmpty()) "   ◀ passt: " + m.joinToString("; ") else "")
+                    if (m.isNotEmpty()) { found++; summary += "BMW %s DID %04X: %s".format(name, did, m.first()) }
+                }
+                done++
+                if (done % 16 == 0) progress(0.15f + 0.85f * done / total)
             }
         }
-        at("ATCAF1"); at("ATH0"); at("ATCRA"); at("ATSH7DF"); at("ATST32"); at("ATSP0")
+        if (found == 0) summary += "BMW: kein passender Wert gefunden"
+        backToObd()
+    }
+
+    /** Nach der BMW-Adressierung wieder auf die genormten Abfragen umstellen. */
+    private suspend fun backToObd() { at("ATCAF1"); at("ATH0"); at("ATCRA"); at("ATSH7DF"); at("ATST32"); at("ATSP0") }
+
+    /** BMW mit Dieselmotor (F-Reihe): Öltemperatur nach [BmwOil] lesen; jede Antwort steht im Protokoll. */
+    suspend fun oil() {
+        log("— Öltemperatur aus der Motorsteuerung —")
+        val water = ObdParse.mode01(at("0105", 10_000), 0x05)?.let { ObdParse.coolant(it) }
+        log("Kühlmittel: ${water ?: "?"} °C")
+        at("ATSP6"); at("ATH1"); at("ATCAF0"); at("ATAL")
+        at("ATSH6F1"); at("ATCRA612")
+        progress(0.3f)
+        var answer = oilVia("%02X".format(BmwOil.ECU)) { ObdParse.reply(it, BmwOil.ECU) }
+        if (!answer.heard) {
+            log("Motorsteuerung meldet sich nicht unter der BMW-Adresse – Versuch unter der genormten")
+            at("ATSH7E0"); at("ATCRA7E8")
+            answer = oilVia("") { ObdParse.reply11(it, 0x7E8) }
+        }
+        if (!answer.heard) {
+            log("Auch dort keine Antwort – wer meldet sich überhaupt?")
+            at("ATSH6F1"); at("ATCRA"); at("ATCF600"); at("ATCM700"); at("ATST32")
+            for (address in 0x10..0x1F) at(ObdParse.isoFrames("%02X".format(address), "22F150").single())
+        }
+        val oil = answer.celsius
+        summary += when {
+            oil != null -> "Öltemperatur: %.1f °C (Kühlmittel ${water ?: "?"} °C)".format(oil)
+            answer.heard -> "Öltemperatur: Die Motorsteuerung antwortet, gibt den Wert aber nicht heraus"
+            else -> "Öltemperatur: keine Antwort der Motorsteuerung"
+        }
+        backToObd()
+    }
+
+    private class OilAnswer(val heard: Boolean, val celsius: Double?)
+
+    /** [prefix]: Zieladresse vor jedem Rahmen (leer bei genormter Adressierung); [reply] liest die Nutzdaten einer Antwort. */
+    private suspend fun oilVia(prefix: String, reply: (String) -> IntArray?): OilAnswer {
+        at("ATSTFF")
+        suspend fun ask(request: String): IntArray? {
+            val frames = ObdParse.isoFrames(prefix, request)
+            if (frames.size == 1) return reply(at(frames.single(), 5_000))
+            // Mehrteilig: Nach der Freigabe durch das Steuergerät muss der Rest binnen einer Sekunde folgen
+            at("ATST19")
+            at(frames.first())
+            at("ATSTFF")
+            return reply(frames.drop(1).map { at(it, 5_000) }.last())
+        }
+        if (listOf(BmwOil.PRESENT, BmwOil.IDENTIFY).map { ask(it) }.all { it == null }) return OilAnswer(false, null)
+        progress(0.6f)
+        ask(BmwOil.CLEAR)
+        ask(BmwOil.DEFINE)
+        val values = List(3) { ask(BmwOil.READ)?.let(BmwOil::celsius) }
+        ask(BmwOil.CLEAR)
+        progress(0.9f)
+        return OilAnswer(true, values.filterNotNull().lastOrNull() ?: ask(BmwOil.READ_OLD)?.let(BmwOil::celsius))
     }
 
     /** Motorrad bzw. allgemein: alle Steuergeräte suchen und auslesen (siehe [EcuSearch]). */
