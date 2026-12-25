@@ -8,8 +8,11 @@ import java.util.UUID
  * Fotos, Belege und Strecken je Konto im Datenordner: `<dataDir>/files/<Konto>/<Ordner>/<Name>`.
  * Gleiche Ordner und Namen wie im Nextcloud-Ordner der App.
  */
-class FileStore(dataDir: File) {
+class FileStore(private val dataDir: File) {
     private val root = File(dataDir, "files")
+
+    /** Nächtliche Sicherungen des Kontos ([Backups]). */
+    fun backupDir(userId: String): File = File(File(dataDir, "backups"), userId.also { require(okName(it)) { "Ungültiges Konto" } })
 
     /** Ordner, die die App benutzt (Fotos, Belege, Strecken). */
     fun file(userId: String, dir: String, name: String): File {
@@ -58,7 +61,8 @@ class FileStore(dataDir: File) {
     /** Darf Garage in den Datenordner schreiben? (Beim Start geprüft, damit es nicht erst beim ersten Foto auffällt.) */
     fun writable(): Boolean = (root.isDirectory || root.mkdirs()) && root.canWrite()
 
-    fun deleteAll(userId: String) = File(root, userId).takeIf { okName(userId) }?.deleteRecursively()
+    /** Alles zu einem gelöschten Konto entfernen, auch die Sicherungen. */
+    fun deleteAll(userId: String) = listOf(File(root, userId), backupDir(userId)).forEach { it.deleteRecursively() }
 
     companion object {
         val DIRS = listOf("photos", "attachments", "routes")

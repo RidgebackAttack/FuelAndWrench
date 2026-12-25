@@ -105,6 +105,10 @@ class Db(val source: DataSource) {
                     expires_at BIGINT NOT NULL
                 )""",
             ),
+            listOf(
+                // Zustand, den das Gerät beim Abgleich meldet (JSON)
+                "ALTER TABLE devices ADD COLUMN status TEXT",
+            ),
         )
     }
 }

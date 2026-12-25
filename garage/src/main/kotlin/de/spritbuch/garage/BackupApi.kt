@@ -6,6 +6,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondOutputStream
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -29,6 +30,24 @@ fun Route.backupApi(g: Garage) = route("/backup") {
         call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "FuelAndWrench-${LocalDate.now()}.zip").toString())
         val data = withContext(Dispatchers.IO) { g.records.all(u.id) }
         call.respondOutputStream(ContentType.Application.Zip) { BackupZip.write(this, data) { dir, name -> g.files.file(u.id, dir, name) } }
+    }
+
+    // Nächtliche Stände: auflisten, herunterladen, zurückholen
+    get("/stands") {
+        val u = call.webUser()
+        call.respond(withContext(Dispatchers.IO) { g.backups.list(u.id) })
+    }
+    get("/stands/{name}") {
+        val u = call.webUser()
+        val f = withContext(Dispatchers.IO) { g.backups.file(u.id, call.parameters["name"].orEmpty()) }
+        call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "FuelAndWrench-${f.name.substringBefore('_')}.zip").toString())
+        call.respondFile(f)
+    }
+    post("/stands/{name}/restore") {
+        val u = call.webUser()
+        val n = withContext(Dispatchers.IO) { g.backups.bringBack(u, call.parameters["name"].orEmpty()) }
+        if (n > 0) g.nextcloud.changed(u.id)
+        call.respond(Message(true, when (n) { 0 -> "Alle Einträge dieses Stands sind unverändert vorhanden."; 1 -> "1 Eintrag zurückgeholt."; else -> "$n Einträge zurückgeholt." }))
     }
 
     // Nächstes Stück; [offset] 0 beginnt von vorn

@@ -72,7 +72,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     }
 
     private fun boot() = Robolectric.buildService(ObdDriveService::class.java, Intent().setAction(ObdDriveService.ACTION_START).putExtra(ObdDriveService.EXTRA_VEHICLE, CAR))
-        .create().startCommand(0, 1)
+        .create().startCommand(0, 1).also { time.advance() }
 
     /** Strom weg und wieder da: Die App verliert alles, was nicht gespeichert ist. */
     fun powerCut(offSeconds: Int) {
@@ -184,11 +184,15 @@ private class Accelerator : CoroutineDispatcher(), Delay {
     private val waiting = ArrayList<Entry>()
     private val busy = HashSet<Job>()
 
-    override fun dispatch(context: CoroutineContext, block: Runnable) = Dispatchers.IO.dispatch(context, block)
+    /** Eine Aufgabe gilt als beschäftigt, bis sie wieder wartet oder fertig ist – auch während sie auf den Adapter oder die Datenbank wartet. */
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+        context[Job]?.let { synchronized(this) { busy += it } }
+        Dispatchers.IO.dispatch(context, block)
+    }
 
     override fun scheduleResumeAfterDelay(timeMillis: Long, continuation: CancellableContinuation<Unit>) {
         val job = continuation.context[Job]
-        val e = Entry(SystemClock.elapsedRealtime() + timeMillis, job) { with(continuation) { resumeUndispatchedOn(this@Accelerator) } }
+        val e = Entry(SystemClock.elapsedRealtime() + timeMillis, job) { dispatch(continuation.context) { continuation.resumeWith(Result.success(Unit)) } }
         add(e)
         continuation.invokeOnCancellation { remove(e) }
     }
@@ -199,8 +203,6 @@ private class Accelerator : CoroutineDispatcher(), Delay {
         return DisposableHandle { remove(e) }
     }
 
-    private fun CancellableContinuation<Unit>.resumeUndispatchedOn(d: CoroutineDispatcher) = d.dispatch(context) { resumeWith(Result.success(Unit)) }
-
     @Synchronized private fun add(e: Entry) { waiting += e; busy -= e.job ?: return }
     @Synchronized private fun remove(e: Entry) { waiting -= e }
     @Synchronized fun clear() { waiting.clear(); busy.clear() }
@@ -209,10 +211,10 @@ private class Accelerator : CoroutineDispatcher(), Delay {
     /** Alles Fällige ausführen und abwarten – höchstens kurz, falls eine Aufgabe auf den Adapter wartet. */
     fun advance() {
         val due = synchronized(this) {
-            waiting.filter { it.at <= SystemClock.elapsedRealtime() }.also { d -> waiting -= d.toSet(); d.mapNotNullTo(busy) { it.job } }
+            waiting.filter { it.at <= SystemClock.elapsedRealtime() }.also { waiting -= it.toSet() }
         }
         due.forEach { it.run() }
-        val until = System.nanoTime() + 40_000_000
+        val until = System.nanoTime() + 60_000_000
         while (!idle() && System.nanoTime() < until) Thread.sleep(0, 200_000)
     }
 }

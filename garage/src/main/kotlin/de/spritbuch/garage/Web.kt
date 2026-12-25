@@ -43,9 +43,11 @@ import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
 import io.ktor.serialization.kotlinx.json.json
+import de.spritbuch.app.DeviceInfo
 import de.spritbuch.app.GarageInfo
 import de.spritbuch.app.SyncRequest
 import de.spritbuch.app.isEmpty
+import de.spritbuch.app.size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -83,6 +85,8 @@ class Garage(val cfg: Config, val db: Db) {
     val oidc = cfg.oidc?.let { Oidc(it, cfg.publicUrl + "/auth/callback") }
     val files = FileStore(cfg.dataDir)
     val previews = Previews(files)
+    val backups = Backups(users, records, files)
+    val updates = Updates()
     val nextcloudLinks = NextcloudLinks(db)
     val nextcloud = NextcloudSync(nextcloudLinks, records, files)
     /** Offene Anmeldungen bei Nextcloud je Konto (Login im Browser noch nicht bestätigt). */
@@ -97,6 +101,7 @@ class Garage(val cfg: Config, val db: Db) {
 
 fun Application.garage(g: Garage) {
     install(XForwardedHeaders)
+    logRequests()
     install(ContentNegotiation) { json(Records.json) }
     install(StatusPages) {
         exception<IllegalArgumentException> { call, e -> call.respondText(e.message ?: "Ungültige Anfrage", status = HttpStatusCode.BadRequest) }
@@ -161,7 +166,11 @@ fun Application.garage(g: Garage) {
     }
 
     routing {
-        get("/health") { call.respondText("ok") }
+        // Auch die Datenbank muss antworten (Prüfung durch Docker, siehe docker-compose.example.yml)
+        get("/health") {
+            val ok = withContext(Dispatchers.IO) { runCatching { g.db.readSetting("session_key") }.isSuccess }
+            call.respondText(if (ok) "ok" else "Datenbank nicht erreichbar", status = if (ok) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable)
+        }
 
         // ---- Anmeldung im Browser ----
         get("/login") {
@@ -246,9 +255,18 @@ fun Application.garage(g: Garage) {
                 post("/sync") {
                     val d = call.principal<DevicePrincipal>()!!.device
                     val req = call.receive<SyncRequest>()
-                    val resp = withContext(Dispatchers.IO) { g.records.sync(d.userId, req) }
+                    val resp = withContext(Dispatchers.IO) {
+                        req.status?.let { g.users.setDeviceStatus(d.id, it) }
+                        g.records.sync(d.userId, req)
+                    }
+                    log.info("Abgleich ${d.name}: ${req.changes.size} erhalten, ${resp.changes.size} geschickt")
                     if (!req.changes.isEmpty()) g.nextcloud.changed(d.userId)
                     call.respond(resp)
+                }
+                // Geräte des Kontos mit ihrem Zustand, für die Anzeige in der App
+                get("/devices") {
+                    val d = call.principal<DevicePrincipal>()!!.device
+                    call.respond(withContext(Dispatchers.IO) { g.users.devices(d.userId).map { DeviceInfo(it.id, it.name, it.lastSeen, it.id == d.id, it.status) } })
                 }
             }
         }

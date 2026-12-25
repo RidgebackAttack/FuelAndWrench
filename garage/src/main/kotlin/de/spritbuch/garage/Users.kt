@@ -1,5 +1,6 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.DeviceStatus
 import java.sql.ResultSet
 import java.util.UUID
 
@@ -19,7 +20,7 @@ data class User(
     val hasLocalLogin: Boolean get() = passwordHash != null && totpSecret != null
 }
 
-data class Device(val id: String, val userId: String, val name: String, val createdAt: Long, val lastSeen: Long)
+data class Device(val id: String, val userId: String, val name: String, val createdAt: Long, val lastSeen: Long, val status: DeviceStatus? = null)
 
 /** Zugangsdaten für ein neues bzw. zurückgesetztes eigenes Konto – nur einmal anzeigen. */
 data class LocalCredentials(val user: User, val password: String, val totpSecret: String)
@@ -175,6 +176,10 @@ class Users(private val db: Db) {
         d
     }
 
+    fun setDeviceStatus(deviceId: String, s: DeviceStatus) = db.tx { c ->
+        c.update("UPDATE devices SET status = ? WHERE id = ?", Records.json.encodeToString(DeviceStatus.serializer(), s), deviceId)
+    }
+
     private fun user(r: ResultSet) = User(
         r.getString("id"), r.getString("name"), r.getString("oidc_sub"),
         r.getString("password_hash"), r.getString("totp_secret"), r.getBoolean("admin"), r.getLong("created_at"),
@@ -183,6 +188,7 @@ class Users(private val db: Db) {
 
     private fun device(r: ResultSet) = Device(
         r.getString("id"), r.getString("user_id"), r.getString("name"), r.getLong("created_at"), r.getLong("last_seen"),
+        r.getString("status")?.let { runCatching { Records.json.decodeFromString(DeviceStatus.serializer(), it) }.getOrNull() },
     )
 }
 

@@ -6,7 +6,30 @@ import kotlinx.serialization.Serializable
 
 /** Anfrage eines Geräts: alles, was sich bei ihm geändert hat, und bis wohin es den Server schon kennt. */
 @Serializable
-data class SyncRequest(val since: Long = 0, val changes: SyncData = SyncData())
+data class SyncRequest(val since: Long = 0, val changes: SyncData = SyncData(), val status: DeviceStatus? = null)
+
+/** Zustand eines Geräts, wie es ihn beim Abgleich meldet. Zeiten in ms, 0 = noch nie. */
+@Serializable
+data class DeviceStatus(
+    val app: String = "",
+    val android: String = "",
+    val model: String = "",
+    /** Fest in diesem Fahrzeug verbaut; leer = nicht fest verbaut. */
+    val fixedVehicle: String = "",
+    /** Letzter Kilometerstand, den der Adapter geliefert hat. */
+    val odometerAt: Long = 0,
+    /** Letzte Fahrt, die dieses Gerät eingetragen hat. */
+    val tripAt: Long = 0,
+    /** Wann und warum Android die App zuletzt beendet hat. */
+    val exitAt: Long = 0,
+    val exit: String = "",
+    /** Im Festeinbau: Android darf die App im Standby beenden (Akku-Optimierung aktiv). */
+    val batteryLimited: Boolean = false,
+)
+
+/** Gerät eines Kontos mit seinem letzten gemeldeten Zustand. */
+@Serializable
+data class DeviceInfo(val id: String, val name: String, val lastSeen: Long, val self: Boolean = false, val status: DeviceStatus? = null)
 
 /** Antwort: was das Gerät noch nicht kennt, und der neue Stand des Servers. */
 @Serializable

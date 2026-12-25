@@ -1,6 +1,7 @@
 package de.spritbuch.garage
 
 import de.spritbuch.app.CostForecast
+import de.spritbuch.app.DeviceStatus
 import de.spritbuch.app.Expense
 import de.spritbuch.app.HU_CATEGORY
 import de.spritbuch.app.OilStats
@@ -17,6 +18,7 @@ import de.spritbuch.app.Stats
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.TireSeason
+import de.spritbuch.app.TripKm
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.computeStats
@@ -92,7 +94,13 @@ data class VehicleSummary(
     /** Fällige Umrüstung („Zeit für Winterreifen …“) oder null. */
     val tiresDue: String?,
     val analysis: AnalysisView,
+    /** Lücken im Fahrtenbuch, die jüngste zuerst. */
+    val gaps: List<GapView>,
 )
+
+/** Gefahrene, aber nicht aufgezeichnete Strecke zwischen zwei Fahrten; dazu die Vorgaben zum Nachtragen. */
+@Serializable
+data class GapView(val from: Long, val to: Long, val startKm: Int, val endKm: Int, val startPlace: String, val endPlace: String)
 
 /** Für die Auswertung: Strecke je Betankung, Hochrechnung fürs laufende Jahr und Nachfüllungen von Öl. */
 @Serializable
@@ -103,13 +111,15 @@ data class AnalysisView(val distances: Map<String, Int>, val forecast: CostForec
 data class PhotoView(val name: String, val large: String, val thumb: String)
 
 @Serializable
-data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long)
+data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long, val status: DeviceStatus?)
 
 /** Alles, was die Weboberfläche beim Öffnen braucht. */
 @Serializable
 data class WebState(
     /** Version des Servers; ändert sie sich, lädt sich die offene Seite neu. */
     val version: String,
+    /** Neuere Version, nur für Verwalter; null = keine bekannt. */
+    val update: String?,
     val user: String,
     val admin: Boolean,
     val email: String?,
@@ -268,6 +278,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     backupApi(g)
     userApi(g)
     accountApi(g)
+    logApi(g)
 
     // Import: Vorschau zu einer Datei (speichert nichts), Übernehmen der ausgewählten Zeilen, letzten Import zurücknehmen
     post("/import/preview") {
@@ -402,7 +413,7 @@ private inline fun <T> nextcloudCall(block: () -> T): T = try {
 private fun syncState(g: Garage, u: User) =
     SyncState(g.records.seq(u.id), FileStore.DIRS.sumOf { g.files.list(u.id, it).size }, g.nextcloud.status(u.id))
 
-fun Device.view() = DeviceView(id, name, createdAt, lastSeen)
+fun Device.view() = DeviceView(id, name, createdAt, lastSeen, status)
 
 private fun export(g: Garage, u: User, content: String, vehicleId: String?, ext: String, year: String?, zoneId: String?): ExportFile {
     val zone = zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
@@ -456,10 +467,12 @@ fun state(g: Garage, u: User): WebState {
             odo, computeStats(refuels, v.batteryCapacity), reminders, documents(v, services, attachments), specs(v), Specs.of(v),
             Options.fuelsFor(v), tireViews(v, sets, services, odo, now), tiresDue(v, sets, services, now),
             analysis(v, refuels, services, data.expenses.filter { it.vehicleId == v.id && !it.deleted }, now),
+            TripKm.gaps(data.trips.filter { it.vehicleId == v.id }).reversed().map { GapView(it.after.endTime, it.before.startTime, it.after.endKm, it.before.startKm, it.after.endPlace, it.before.startPlace) },
         )
     }
     return WebState(
         version = VERSION,
+        update = g.updates.latest.takeIf { u.admin },
         user = u.name,
         admin = u.admin,
         email = u.email,

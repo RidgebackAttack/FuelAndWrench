@@ -16,6 +16,8 @@ fun main(args: Array<String>) {
     val g = Garage(cfg, db)
     if (!g.files.writable()) LoggerFactory.getLogger("garage").error(FileStore.NOT_WRITABLE)
     g.nextcloud.start()
+    g.backups.start()
+    if (cfg.updateCheck) g.updates.start()
     embeddedServer(Netty, port = cfg.port, host = "0.0.0.0") { garage(g) }.start(wait = true)
 }
 

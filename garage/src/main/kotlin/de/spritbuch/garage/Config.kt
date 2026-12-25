@@ -19,6 +19,8 @@ data class Config(
     val localLogin: Boolean,
     /** Fotos, Belege und Strecken (Volume im Container). */
     val dataDir: File = File("/data"),
+    /** Alle sechs Stunden nachsehen, ob es ein neueres Image gibt. */
+    val updateCheck: Boolean = true,
 ) {
     data class Oidc(
         val issuer: String,
@@ -56,6 +58,7 @@ data class Config(
                 oidc = oidc,
                 localLogin = local,
                 dataDir = File(get("GARAGE_DATA_DIR") ?: "/data"),
+                updateCheck = get("GARAGE_UPDATE_CHECK")?.toBooleanStrictOrNull() ?: true,
             )
         }
     }

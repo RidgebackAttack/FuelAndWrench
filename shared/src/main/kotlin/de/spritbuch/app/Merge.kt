@@ -88,6 +88,33 @@ fun stampVehicleParts(v: Vehicle, old: Vehicle?, t: Long): Vehicle {
 }
 
 /**
+ * Einen früheren Stand zurückholen: Einträge aus [stand], die in [current] fehlen, gelöscht oder anders sind, bekommen
+ * den Zeitstempel [t] und setzen sich damit auf allen Geräten durch. Seitdem Dazugekommenes bleibt unberührt.
+ */
+fun bringBack(stand: SyncData, current: SyncData, t: Long): SyncData {
+    fun <T> pick(old: List<T>, now: List<T>, id: (T) -> String, deleted: (T) -> Boolean, stamp: (T, Long) -> T): List<T> {
+        val have = now.associateBy(id)
+        return old.filter { x -> !deleted(x) && have[id(x)]?.let { stamp(it, 0) == stamp(x, 0) } != true }.map { stamp(it, t) }
+    }
+    fun stamp(v: Vehicle, at: Long) = vehicleParts.fold(v.copy(updatedAt = at)) { x, p -> p.stamp(x, at) }
+    // Der Kilometerstand geht nie zurück
+    val odometer = current.vehicles.associate { it.id to it.manualOdometer }
+    val vehicles = stand.vehicles.map { it.copy(manualOdometer = maxOf(it.manualOdometer, odometer[it.id] ?: 0)) }
+    return SyncData(
+        vehicles = pick(vehicles, current.vehicles, { it.id }, { it.deleted }, ::stamp),
+        refuels = pick(stand.refuels, current.refuels, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+        reminders = pick(stand.reminders, current.reminders, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+        services = pick(stand.services, current.services, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+        tireSets = pick(stand.tireSets, current.tireSets, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+        expenses = pick(stand.expenses, current.expenses, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+        trips = pick(stand.trips, current.trips, { it.id }, { it.deleted }) { x, at -> x.copy(updatedAt = at) },
+    )
+}
+
+/** Zahl der Einträge ohne die Vorlagen. */
+val SyncData.size: Int get() = vehicles.size + refuels.size + reminders.size + services.size + tireSets.size + expenses.size + trips.size
+
+/**
  * Fahrzeuge zusammenführen: das Fahrzeug selbst nach updatedAt (Gleichstand: Server), Steckbrief und
  * Dokumente getrennt nach ihren eigenen Zeitstempeln. Liefert den zusammengeführten Stand; geänderte
  * lokale Datensätze werden über [write] gespeichert.

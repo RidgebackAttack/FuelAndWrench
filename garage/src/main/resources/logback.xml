@@ -2,7 +2,9 @@
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
         <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level %logger{20} - %msg%n</pattern></encoder>
     </appender>
-    <root level="INFO"><appender-ref ref="STDOUT"/></root>
+    <!-- Die letzten Meldungen für das Protokoll in der Weboberfläche -->
+    <appender name="LIVE" class="de.spritbuch.garage.LiveLogAppender"/>
+    <root level="INFO"><appender-ref ref="STDOUT"/><appender-ref ref="LIVE"/></root>
     <logger name="io.netty" level="WARN"/>
     <logger name="com.zaxxer.hikari" level="WARN"/>
 </configuration>
