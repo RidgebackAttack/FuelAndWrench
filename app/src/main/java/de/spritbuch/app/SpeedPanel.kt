@@ -69,7 +69,7 @@ fun SpeedLegend(speed: RouteSpeed, miles: Boolean, modifier: Modifier = Modifier
 private fun RouteSpeed.Stop.text() = str(if (stopAndGo) R.string.speed_stop_go else R.string.speed_stop, RouteSpeed.duration(to - from))
 
 /**
- * Strecke für die Karte, nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, ab einer Minute mit Schild,
+ * Strecke für die Karte, nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, lange mit Schild,
  * Stop-and-go zusätzlich dunkel umrandet.
  */
 fun speedOverlays(
@@ -83,17 +83,13 @@ fun speedOverlays(
     track.outlinePaintLists.add(PolychromaticPaintList(paint, { colors[it.coerceIn(colors.indices)] }, false))
     val markers = speed.stops.map { s ->
         val at = s.path[s.path.size / 2]
-        val ms = s.to - s.from
-        val marker = if (s.stopAndGo || ms >= LABEL_MS) mapPin(mv, at, s.text(), stopColor, pinBg, pinText)
-        else routeDot(mv, stopColor, android.graphics.Color.WHITE, ((if (ms < LABEL_MS / 2) 11 else 14) * mv.resources.displayMetrics.density).toInt())
+        val marker = if (s.labelled) mapPin(mv, at, s.text(), stopColor, pinBg, pinText)
+        else routeDot(mv, stopColor, android.graphics.Color.WHITE, ((if (s.standing < 30_000) 11 else 14) * mv.resources.displayMetrics.density).toInt())
             .apply { position = GeoPoint(at.lat, at.lon) }
         marker.apply { setOnMarkerClickListener { _, _ -> onStop(s); true } }
     }
     return speed.stops.filter { it.stopAndGo }.map { line(it.path, stopColor, 9f) } + track + markers
 }
-
-/** Ab dieser Dauer steht sie auch auf der Karte. */
-private const val LABEL_MS = 57_500L
 
 fun speedUnit(miles: Boolean) = if (miles) "mph" else "km/h"
 

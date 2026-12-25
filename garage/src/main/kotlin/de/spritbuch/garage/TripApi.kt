@@ -52,7 +52,7 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
     data class Point(val at: LatLon, val t: Long, val kmh: Int)
 
     @Serializable
-    data class Stop(val from: Long, val to: Long, val path: List<LatLon>, val stopAndGo: Boolean, val text: String)
+    data class Stop(val from: Long, val to: Long, val path: List<LatLon>, val stopAndGo: Boolean, val labelled: Boolean, val text: String)
 
     /** Siehe [RouteSpeed]; [lines]: zu jeder Farbe aus [colors] die Stücke der Strecke. */
     @Serializable
@@ -73,7 +73,7 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
                     s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
                     RouteSpeed.COLORS.indices.map { i -> runs[i].orEmpty().map { run -> run.points.map { it.at() } } },
                     s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
-                    s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, text(it)) },
+                    s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, it.labelled, text(it)) },
                     if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
                 )
             },

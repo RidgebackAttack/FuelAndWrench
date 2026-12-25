@@ -53,14 +53,14 @@ function speedLegend(speed, v) {
   return c;
 }
 
-/** Strecke nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, ab einer Minute mit Schild, Stop-and-go dunkel umrandet. */
+/** Strecke nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, lange mit Schild, Stop-and-go dunkel umrandet. */
 function speedLines(map, speed, line, choose) {
   speed.stops.filter(s => s.stopAndGo).forEach(s => line(s.path, PIN.stop, 10));
   speed.lines.forEach((parts, i) => { if (parts.length) line(parts, speed.colors[i], 5); });
   speed.stops.forEach(s => {
-    const at = s.path[s.path.length >> 1], ms = s.to - s.from;
-    if (s.stopAndGo || ms >= 57500) pin(at, 'stop', s.text).addTo(map);
-    L.circleMarker(at, { radius: ms < 30000 ? 5 : 7, color: '#fff', weight: 2, fillColor: PIN.stop, fillOpacity: 1, bubblingMouseEvents: false }).on('click', () => choose(s)).addTo(map);
+    const at = s.path[s.path.length >> 1];
+    if (s.labelled) pin(at, 'stop', s.text).addTo(map);
+    L.circleMarker(at, { radius: s.to - s.from < 30000 ? 5 : 7, color: '#fff', weight: 2, fillColor: PIN.stop, fillOpacity: 1, bubblingMouseEvents: false }).on('click', () => choose(s)).addTo(map);
   });
 }
 

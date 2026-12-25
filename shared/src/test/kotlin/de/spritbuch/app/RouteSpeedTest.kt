@@ -40,7 +40,7 @@ class RouteSpeedTest {
     @Test fun trafficLightIsAStop() {
         val s = RouteSpeed.of(track(List(30) { 50 }, mapOf(12 to 60)))!!
         val stop = s.stops.single()
-        assertFalse(stop.stopAndGo)
+        assertFalse(stop.stopAndGo || stop.labelled)
         assertTrue(stop.standing in 45_000L..60_000L, "${stop.standing}")
         assertEquals(stop.standing, s.standing)
         // Der Verlauf fällt dort auf 0, und die Stelle liegt zwischen den beiden Punkten
@@ -55,6 +55,7 @@ class RouteSpeedTest {
         val s = RouteSpeed.of(track(List(40) { if (it in 9..17) 12 else 90 }, jam + (30 to 60)))!!
         assertEquals(listOf(true, false), s.stops.map { it.stopAndGo })
         assertEquals(7, s.stops[0].count)
+        assertTrue(s.stops[0].labelled)
         assertTrue(s.stops[0].let { it.to - it.from > it.standing })
         assertTrue(s.stops[0].path.size > 7)
     }

@@ -25,6 +25,8 @@ class RouteSpeed private constructor(
         val to get() = path.last().t
         /** Mehrere Halte dicht hintereinander, sonst ein einzelner wie an einer Ampel. */
         val stopAndGo get() = count > 1
+        /** Lang genug für ein Schild auf der Karte; gewöhnliche Ampeln bekommen nur einen Punkt. */
+        val labelled get() = stopAndGo || standing >= LABEL_MS
     }
 
     val points: List<GeoPt> = sections.flatten()
@@ -97,6 +99,7 @@ class RouteSpeed private constructor(
             }
         }
         const val MIN_SPAN = 30
+        private const val LABEL_MS = 90_000L
         private const val SAMPLE_M = 50.0
         /** Halte, zwischen denen höchstens so viele Meter liegen, gehören zusammen – ab [GROUP] sind sie Stop-and-go. */
         private const val GROUP_M = 300.0
