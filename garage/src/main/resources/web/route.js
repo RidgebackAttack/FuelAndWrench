@@ -208,9 +208,15 @@ async function showRoute() {
     pauses.forEach(p => pin(p.at, 'pause', 'Pause ' + minutesText(Math.round(p.ms / 60000))).addTo(map));
     pin(pts[0], 'start', 'Start ' + clock(t.startTime)).addTo(map);
     pin(pts.at(-1), 'end', 'Ziel ' + clock(t.endTime)).addTo(map);
-    const bounds = L.latLngBounds(pts);
-    map.fitBounds(bounds, SMALL);
-    map.on('click', () => { if (!el.classList.contains('full')) enlargeMap(el, map, bounds, t); });
+    // Ganze Strecke zeigen, auch nachdem die Karte ihre Größe geändert hat – solange niemand selbst gezoomt hat
+    let fitted;
+    const fit = () => {
+      map.fitBounds(L.latLngBounds(pts), el.classList.contains('full') ? LARGE : SMALL);
+      fitted = map.getZoom();
+    };
+    fit();
+    map.on('resize', () => { if (map.getZoom() === fitted) fit(); });
+    map.on('click', () => { if (!el.classList.contains('full')) enlargeMap(el, map, fit, t); });
   } catch {
     el.innerHTML = '<div class="empty">Strecke nicht lesbar.</div>';
   }
@@ -220,7 +226,7 @@ const SMALL = { padding: [50, 45], animate: false };
 const LARGE = { paddingTopLeft: [30, 130], paddingBottomRight: [30, 60], animate: false };
 
 /** Karte über das ganze Fenster, mit Mausrad und Wischen; zurück mit ✕, Esc oder der Zurück-Taste. */
-function enlargeMap(el, map, bounds, t) {
+function enlargeMap(el, map, fit, t) {
   const v = vehicle(t.vehicleId);
   const bar = document.createElement('div');
   bar.className = 'map-bar';
@@ -232,7 +238,7 @@ function enlargeMap(el, map, bounds, t) {
     map.scrollWheelZoom[full ? 'enable' : 'disable']();
     if (full || !L.Browser.mobile) map.dragging.enable(); else map.dragging.disable();
     map.invalidateSize({ animate: false });
-    map.fitBounds(bounds, full ? LARGE : SMALL);
+    fit();
   };
   const key = e => { if (e.key === 'Escape') history.back(); };
   const close = () => {

@@ -120,7 +120,7 @@ fun TripCurves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Boolean,
             )
         }
         // Was nach Schaltern, Uhrzeit und Zeitachse übrig ist, teilen sich die Kurven
-        val lane = ((maxHeight - 140.dp) / shown.size - FACTS).coerceIn(32.dp, if (shown.size == 1) 100.dp else 66.dp)
+        val lane = ((maxHeight - 124.dp) / shown.size - FACTS).coerceIn(32.dp, if (shown.size == 1) 100.dp else 66.dp)
         CurveChart(shown, speed, selected?.t, lane) { onSelect(speed.at(it)) }
     }
 }

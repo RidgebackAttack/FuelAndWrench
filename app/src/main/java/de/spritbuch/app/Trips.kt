@@ -466,6 +466,42 @@ fun RouteMap(
         factory = { mapView },
         modifier = modifier.clipToBounds(),
         update = { mv ->
+            if (mv.overlays.isEmpty()) {
+                val geo = pts.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
+                // Jede Fahrt und jeder Abschnitt nach einer Pause in der nächsten Farbe, mit weißem Rand darunter
+                val parts = segments.flatMap { Route.splitAtPauses(it) }.filter { it.size >= 2 }
+                fun line(seg: List<GeoPt>, color: Int, width: Float) = org.osmdroid.views.overlay.Polyline(mv).apply {
+                    setPoints(seg.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) })
+                    outlinePaint.color = color
+                    outlinePaint.strokeWidth = width * density
+                    outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
+                    outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
+                }
+                for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
+                if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, onStop))
+                else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
+                fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
+                if (pins.isEmpty()) {
+                    mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
+                    mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
+                } else for (pin in pins) {
+                    val color = when (pin.kind) {
+                        TripPin.Kind.START -> ROUTE_START
+                        TripPin.Kind.PAUSE -> ROUTE_PAUSE
+                        TripPin.Kind.END -> ROUTE_END
+                    }.toArgb()
+                    val label = when (pin.kind) {
+                        TripPin.Kind.START -> str(R.string.pin_start, pin.time.time())
+                        TripPin.Kind.PAUSE -> str(R.string.pin_pause, durText(pin.pauseMs / 60_000L))
+                        TripPin.Kind.END -> str(R.string.pin_end, pin.time.time())
+                    }
+                    // Ziel-Schild unter dem Punkt, damit es bei Rundfahrten den Start nicht verdeckt
+                    mv.overlays.add(mapPin(mv, pin.at, label, color, pinBg, pinText, below = pin.kind == TripPin.Kind.END))
+                }
+                // Pflichthinweis der OpenStreetMap-Lizenz
+                mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(10) })
+                mv.fitRoute(org.osmdroid.util.BoundingBox.fromGeoPointsSafe(geo))
+            }
             // Gewählter Punkt: liegt immer obenauf
             mv.overlays.remove(cursorDot)
             if (cursor != null) {
@@ -473,44 +509,24 @@ fun RouteMap(
                 mv.overlays.add(cursorDot)
                 mv.invalidate()
             }
-            if (mv.overlays.isNotEmpty()) return@AndroidView
-            val geo = pts.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) }
-            // Jede Fahrt und jeder Abschnitt nach einer Pause in der nächsten Farbe, mit weißem Rand darunter
-            val parts = segments.flatMap { Route.splitAtPauses(it) }.filter { it.size >= 2 }
-            fun line(seg: List<GeoPt>, color: Int, width: Float) = org.osmdroid.views.overlay.Polyline(mv).apply {
-                setPoints(seg.map { org.osmdroid.util.GeoPoint(it.lat, it.lon) })
-                outlinePaint.color = color
-                outlinePaint.strokeWidth = width * density
-                outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
-                outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
-            }
-            for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
-            if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, onStop))
-            else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
-            fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
-            if (pins.isEmpty()) {
-                mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
-                mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
-            } else for (pin in pins) {
-                val color = when (pin.kind) {
-                    TripPin.Kind.START -> ROUTE_START
-                    TripPin.Kind.PAUSE -> ROUTE_PAUSE
-                    TripPin.Kind.END -> ROUTE_END
-                }.toArgb()
-                val label = when (pin.kind) {
-                    TripPin.Kind.START -> str(R.string.pin_start, pin.time.time())
-                    TripPin.Kind.PAUSE -> str(R.string.pin_pause, durText(pin.pauseMs / 60_000L))
-                    TripPin.Kind.END -> str(R.string.pin_end, pin.time.time())
-                }
-                // Ziel-Schild unter dem Punkt, damit es bei Rundfahrten den Start nicht verdeckt
-                mv.overlays.add(mapPin(mv, pin.at, label, color, pinBg, pinText, below = pin.kind == TripPin.Kind.END))
-            }
-            // Pflichthinweis der OpenStreetMap-Lizenz
-            mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(10) })
-            val zoom = { mv.zoomToBoundingBox(org.osmdroid.util.BoundingBox.fromGeoPointsSafe(geo).increaseByScale(1.25f), false) }
-            if (mv.width > 0 && mv.height > 0) zoom() else mv.addOnFirstLayoutListener { _, _, _, _, _ -> zoom() }
         },
     )
+}
+
+/** Ganze Strecke zeigen, auch nachdem die Karte ihre Größe geändert hat – solange niemand selbst gezoomt hat. */
+private fun org.osmdroid.views.MapView.fitRoute(box: org.osmdroid.util.BoundingBox) {
+    var fitted = 0.0
+    fun fit() {
+        // Rand für die Schilder von Start und Ziel
+        val border = minOf(40 * resources.displayMetrics.density, minOf(width, height) * 0.15f).toInt()
+        zoomToBoundingBox(box, false, border)
+        fitted = zoomLevelDouble
+    }
+    if (width > 0 && height > 0) fit() else addOnFirstLayoutListener { _, _, _, _, _ -> fit() }
+    addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+        val resized = oldR > oldL && (r - l != oldR - oldL || b - t != oldB - oldT)
+        if (resized && zoomLevelDouble == fitted) post { fit() }
+    }
 }
 
 /** Runder Punkt auf der Karte; [size] in Pixeln. */
