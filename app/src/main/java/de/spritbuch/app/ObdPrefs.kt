@@ -42,6 +42,14 @@ object ObdPrefs {
     fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""
     fun setMethod(ctx: Context, vehicleId: String, m: String) = sp(ctx).edit().putString("method.$vehicleId", m).apply()
 
+    /** Weg zur Öltemperatur, ermittelt von „Fahrzeug prüfen“ (siehe [ObdSession.oilWay]); leer = keine Öltemperatur. */
+    fun oilWay(ctx: Context, vehicleId: String): String = sp(ctx).getString("oil.$vehicleId", "") ?: ""
+    fun setOilWay(ctx: Context, vehicleId: String, way: String) = sp(ctx).edit().putString("oil.$vehicleId", way).apply()
+
+    /** „Fahrzeug prüfen“ hat eine andere Marke als BMW erkannt: keine BMW-Abfragen an dieses Fahrzeug. */
+    fun notBmw(ctx: Context, vehicleId: String): Boolean = sp(ctx).getBoolean("notBmw.$vehicleId", false)
+    fun setNotBmw(ctx: Context, vehicleId: String, v: Boolean) = sp(ctx).edit().putBoolean("notBmw.$vehicleId", v).apply()
+
     /** Zuletzt gelesener Kilometerstand (in km) und Zeitpunkt. */
     fun lastKm(ctx: Context, vehicleId: String): Int = sp(ctx).getInt("km.$vehicleId", 0)
     fun lastAt(ctx: Context, vehicleId: String): Long = sp(ctx).getLong("at.$vehicleId", 0L)

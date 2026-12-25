@@ -26,12 +26,15 @@ import java.util.UUID
 class Elm327(private val input: InputStream, private val output: OutputStream, private val disconnect: () -> Unit) {
     private constructor(socket: BluetoothSocket) : this(socket.inputStream, socket.outputStream, socket::close)
 
-    /** Befehl senden und bis zur Eingabeaufforderung „>“ lesen. */
-    suspend fun cmd(c: String, timeoutMs: Long = 1500): String = withContext(Dispatchers.IO) {
+    /** Bekommt jeden Befehl mit seiner Antwort (Protokoll beim Prüfen eines Fahrzeugs). */
+    var trace: ((String) -> Unit)? = null
+
+    /** Befehl senden und bis zur Eingabeaufforderung „>“ lesen. [secret]: Die Antwort gehört nicht ins Protokoll. */
+    suspend fun cmd(c: String, timeoutMs: Long = 1500, secret: Boolean = false): String = withContext(Dispatchers.IO) {
         send(c)
         val sb = StringBuilder()
         if (readPrompt(sb, timeoutMs)) sb.toString().trim() else sb.toString().trim() + " [timeout]"
-    }
+    }.also { trace?.invoke("> $c  →  " + if (secret) "(nicht protokolliert)" else it.replace("\r", " | ")) }
 
     /** Alte Antworten verwerfen und Befehl senden – nimmt der Adapter nichts mehr an, bricht das Senden ab. */
     private suspend fun send(c: String) = BtGuard.run(SEND_MS, disconnect) {

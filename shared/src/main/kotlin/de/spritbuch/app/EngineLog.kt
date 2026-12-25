@@ -27,24 +27,9 @@ data class EngineCurve(val sections: List<List<Sample>> = emptyList()) {
         return (a.value + (b.value - a.value) * (t - a.t).toDouble() / (b.t - a.t)).roundToInt()
     }
 
-    /** Nur das Stück zwischen [from] und [to], damit der Verlauf dieselbe Zeit zeigt wie die Strecke. */
-    fun between(from: Long, to: Long) = EngineCurve(sections.map { part -> part.filter { it.t in from..to } }.filter { it.isNotEmpty() })
-}
-
-/**
- * Motorwerte einer Fahrt, über den Adapter gelesen: Drehzahl (1/min) und Kühlmitteltemperatur (°C). Sie liegen als eigene
- * kleine Datei neben der Strecke und haben eigene Uhrzeiten, weil sie auch im Stand weiterlaufen.
- */
-data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = null) {
-    /** Fortsetzung derselben Fahrt anhängen. */
-    operator fun plus(next: EngineLog): EngineLog {
-        fun join(a: EngineCurve?, b: EngineCurve?) = if (a == null || b == null) a ?: b else EngineCurve(a.sections + b.sections)
-        return EngineLog(join(rpm, next.rpm), join(coolant, next.coolant))
-    }
-
-    /** So lange (ms) dauerte es bis zur Betriebstemperatur; null bei warmem Start oder wenn sie nicht erreicht wurde. */
+    /** So lange (ms) dauerte es bis zur Betriebstemperatur [WARM]; null bei warmem Start oder wenn sie nicht erreicht wurde. */
     val warmAfter: Long? get() {
-        val part = coolant?.sections?.first() ?: return null
+        val part = sections.first()
         val start = part.first()
         if (start.value > COLD) return null
         // Auf der geraden Strecke dazwischen liegen keine Messwerte mehr
@@ -52,17 +37,36 @@ data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = n
         return a.t - start.t + (b.t - a.t) * (WARM - a.value) / (b.value - a.value)
     }
 
+    /** Nur das Stück zwischen [from] und [to], damit der Verlauf dieselbe Zeit zeigt wie die Strecke. */
+    fun between(from: Long, to: Long) = EngineCurve(sections.map { part -> part.filter { it.t in from..to } }.filter { it.isNotEmpty() })
+
+    companion object {
+        const val WARM = 80
+        /** Darüber war der Motor beim Start noch warm. */
+        private const val COLD = 60
+    }
+}
+
+/**
+ * Motorwerte einer Fahrt, über den Adapter gelesen: Drehzahl (1/min), Kühlmittel- und Öltemperatur (°C). Sie liegen als eigene
+ * kleine Datei neben der Strecke und haben eigene Uhrzeiten, weil sie auch im Stand weiterlaufen.
+ */
+data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = null, val oil: EngineCurve? = null) {
+    /** Fortsetzung derselben Fahrt anhängen. */
+    operator fun plus(next: EngineLog): EngineLog {
+        fun join(a: EngineCurve?, b: EngineCurve?) = if (a == null || b == null) a ?: b else EngineCurve(a.sections + b.sections)
+        return EngineLog(join(rpm, next.rpm), join(coolant, next.coolant), join(oil, next.oil))
+    }
+
     /** Je Abschnitt eine Zeile: Name, Uhrzeiten und Werte; null ohne Messung. */
-    fun encode(): String? = listOf(RPM to rpm, COOLANT to coolant).flatMap { (name, curve) ->
+    fun encode(): String? = listOf(RPM to rpm, COOLANT to coolant, OIL to oil).flatMap { (name, curve) ->
         curve?.sections.orEmpty().map { part -> "$name ${Route.encodeTimes(part.map { it.t })} ${Route.encodeValues(part.map { it.value })}" }
     }.joinToString("\n").ifEmpty { null }
 
     companion object {
         private const val RPM = "rpm"
         private const val COOLANT = "coolant"
-        const val WARM = 80
-        /** Darüber war der Motor beim Start noch warm. */
-        private const val COLD = 60
+        private const val OIL = "oil"
 
         /** Gegenstück zu [encode]; Unlesbares und unbekannte Werte bleiben weg. */
         fun decode(s: String?): EngineLog {
@@ -75,7 +79,7 @@ data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = n
                     name to t.zip(v, ::Sample)
                 }.getOrNull()
             }.groupBy({ it.first }, { it.second })
-            return EngineLog(parts[RPM]?.let(::EngineCurve), parts[COOLANT]?.let(::EngineCurve))
+            return EngineLog(parts[RPM]?.let(::EngineCurve), parts[COOLANT]?.let(::EngineCurve), parts[OIL]?.let(::EngineCurve))
         }
     }
 }
@@ -98,13 +102,15 @@ class ChartAxis private constructor(val from: Int, val to: Int, val step: Int) {
 class EngineRecorder {
     private val rpm = ArrayList<Sample>()
     private val coolant = ArrayList<Sample>()
+    private val oil = ArrayList<Sample>()
 
     fun rpm(at: Long, value: Int) { rpm += Sample(at, value) }
     fun coolant(at: Long, value: Int) { coolant += Sample(at, value) }
-    fun clear() { rpm.clear(); coolant.clear() }
+    fun oil(at: Long, value: Int) { oil += Sample(at, value) }
+    fun clear() { rpm.clear(); coolant.clear(); oil.clear() }
 
     /** Stand bis jetzt; [clock] macht aus der Zeit seit dem Hochfahren die Uhrzeit. */
-    fun log(clock: (Long) -> Long) = EngineLog(curve(rpm, RPM_TOLERANCE, clock), curve(coolant, COOLANT_TOLERANCE, clock))
+    fun log(clock: (Long) -> Long) = EngineLog(curve(rpm, RPM_TOLERANCE, clock), curve(coolant, TEMPERATURE_TOLERANCE, clock), curve(oil, TEMPERATURE_TOLERANCE, clock))
 
     private fun curve(samples: List<Sample>, tolerance: Double, clock: (Long) -> Long): EngineCurve? {
         if (samples.isEmpty()) return null
@@ -118,7 +124,7 @@ class EngineRecorder {
         const val GAP_MS = 45_000L
         /** Zulässige Abweichung der gespeicherten Kurve; Spitzen bleiben dadurch erhalten. */
         private const val RPM_TOLERANCE = 40.0
-        private const val COOLANT_TOLERANCE = 0.9
+        private const val TEMPERATURE_TOLERANCE = 0.9
 
         /** Punkte weglassen, die auf der Verbindungslinie der übrigen liegen (Douglas-Peucker über die Zeit). */
         fun simplify(samples: List<Sample>, tolerance: Double): List<Sample> {

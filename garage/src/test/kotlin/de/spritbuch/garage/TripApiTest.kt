@@ -67,10 +67,11 @@ class TripApiTest {
     @Test
     fun engineValuesBelowTheMap() {
         val pts = (0..40).map { GeoPt(54.0 + it * 0.0009, 9.0, t0 + it * 7_200L, 50) }
-        val e = EngineRecorder().apply { for (s in 0L..290) { rpm(s * 1000, if (s == 100L) 4150 else 2000); if (s % 10 == 0L) coolant(s * 1000, 20 + (s / 4).toInt()) } }.log { t0 + it }
-        val (rpm, coolant) = TrackView.of(pts, e).engine
+        val e = EngineRecorder().apply { for (s in 0L..290) { rpm(s * 1000, if (s == 100L) 4150 else 2000); if (s % 10 == 0L) { coolant(s * 1000, 20 + (s / 4).toInt()); oil(s * 1000, 20 + (s / 5).toInt()) } } }.log { t0 + it }
+        val (rpm, coolant, oil) = TrackView.of(pts, e).engine
         assertEquals(listOf("Drehzahl", "U/min", "Höchstwert 4.150 U/min"), listOf(rpm.name, rpm.unit, rpm.facts.first()))
         assertEquals(listOf("Kühlmittel", "°C", "80 °C nach 4 min"), listOf(coolant.name, coolant.unit, coolant.facts.last()))
+        assertEquals(listOf("Öl", "°C", "Höchstwert 77 °C"), listOf(oil.name, oil.unit, oil.facts.single()))
         assertEquals(true, rpm.sections.flatten().all { it[0] in pts.first().t..pts.last().t })
     }
 

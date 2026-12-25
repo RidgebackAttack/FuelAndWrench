@@ -348,6 +348,10 @@ class Prefs(ctx: Context) {
     var tripCurves: Set<String>
         get() = sp.getStringSet("tripCurves", null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("tripCurves", v).apply()
+    /** Kühlmittel und Öl gemeinsam in einem Feld. */
+    var tripTempsJoined: Boolean
+        get() = sp.getBoolean("tripTempsJoined", true)
+        set(v) = sp.edit().putBoolean("tripTempsJoined", v).apply()
     /** Streckenaufzeichnung: Mindestabstand zwischen zwei Punkten (m). Standard = bisheriges Verhalten. */
     var tripGpsDist: Int
         get() = sp.getInt("tripGpsDist", GpsPreset.BALANCED.distM)

@@ -89,7 +89,7 @@ class ManualScreenshots {
         step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
         step("25f-land-trip") {
             demoTrips()
-            Prefs(ctx).tripCurves = setOf("speed", "rpm", "coolant")
+            Prefs(ctx).tripCurves = setOf("speed", "rpm", "coolant", "oil")
             go("tripMap/demo-trip-5"); waitText(s(R.string.speed_hint))
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
@@ -231,7 +231,13 @@ class ManualScreenshots {
             go("settings/obd"); waitText(s(R.string.fixed_switch)); scrollTo(s(R.string.fixed_switch))
         }
         Prefs(ctx).fixedVehicle = ""
-        step("21f-obd-test") { go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.obd_oil)); scrollTo(s(R.string.obd_oil_info)) }
+        step("21f-check") {
+            checkPreview = listOf(
+                VehicleCheck.Row(R.string.curve_rpm, "0 " + s(R.string.curve_rpm_unit)), VehicleCheck.Row(R.string.check_speed, "0 km/h"),
+                VehicleCheck.Row(R.string.check_coolant, "10 °C"), VehicleCheck.Row(R.string.check_oil, "10 °C", VehicleCheck.Way.BMW),
+                VehicleCheck.Row(R.string.obd_km_mode, 153_973.dist("km"), VehicleCheck.Way.BMW),
+            )
+            go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.check_run)); scrollTo(s(R.string.check_saved)) }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }
@@ -283,7 +289,7 @@ class ManualScreenshots {
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
         step("24h-trip-curves") {
-            click(s(R.string.curve_rpm)); click(s(R.string.curve_coolant))
+            listOf(R.string.curve_rpm, R.string.curve_coolant, R.string.curve_oil).forEach { click(s(it)) }
             rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         }
         step("24e-gpx-import", idle = false) {
@@ -375,7 +381,10 @@ class ManualScreenshots {
                 while (gear < 7 && rpm(gear) > 2100 + faster * 220) gear++
                 while (gear > 0 && rpm(gear) < 1250) gear--
                 rpm(t - start, maxOf(790 + (t / 1000 % 3).toInt() * 15, rpm(gear)))
-                if ((t - start) % 10_000 == 0L) coolant(t - start, (89 - 80 * kotlin.math.exp(-(t - start) / 330_000.0)).toInt())
+                if ((t - start) % 10_000 == 0L) {
+                    coolant(t - start, (89 - 80 * kotlin.math.exp(-(t - start) / 330_000.0)).toInt())
+                    oil(t - start, (99 - 90 * kotlin.math.exp(-(t - start) / 520_000.0)).toInt())
+                }
             }
         }.log { start + it }
     }

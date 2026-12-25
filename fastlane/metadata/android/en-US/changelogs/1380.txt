@@ -1,0 +1,4 @@
+• New: "Check vehicle" shows which values the adapter gets from the vehicle and remembers them
+• Trips: oil temperature curve, optionally in one chart with the coolant (tap "Check vehicle" once first)
+• BMW diesels: oil temperature from the engine control unit
+• Control unit search now under "Advanced"

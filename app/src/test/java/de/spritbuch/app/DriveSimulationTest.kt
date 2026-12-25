@@ -51,7 +51,8 @@ class DriveSimulationTest {
         assertEquals("Höchstdrehzahl", 3300, e.rpm!!.max)
         assertEquals("ohne Lücke", 1, e.rpm!!.sections.size)
         assertEquals(1900, e.rpm!!.at(t.startTime + 120_000))
-        assertTrue("80 °C nach etwa 350 s: ${e.warmAfter}", abs(e.warmAfter!! - 350_000) < 20_000)
+        assertTrue("80 °C nach etwa 350 s: ${e.coolant?.warmAfter}", abs(e.coolant!!.warmAfter!! - 350_000) < 20_000)
+        assertEquals("Öl bleibt etwas kühler", 74, e.oil!!.max)
     }
 
     @Test fun engineValuesSurviveAPowerCut() {

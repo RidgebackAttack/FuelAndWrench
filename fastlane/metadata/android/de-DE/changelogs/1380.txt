@@ -1,0 +1,4 @@
+• Neu: „Fahrzeug prüfen“ zeigt, welche Werte der Adapter aus dem Fahrzeug bekommt, und merkt sie sich
+• Fahrten: Öltemperatur im Verlauf, wahlweise mit dem Kühlmittel in einem Feld (vorher einmal „Fahrzeug prüfen“ antippen)
+• BMW-Diesel: Öltemperatur aus der Motorsteuerung
+• Suche in den Steuergeräten jetzt unter „Erweitert“

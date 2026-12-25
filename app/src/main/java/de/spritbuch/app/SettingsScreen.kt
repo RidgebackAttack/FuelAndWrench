@@ -291,7 +291,7 @@ fun SettingsScreen(nav: NavController, section: String? = null) {
             }
             if (section == "maintenance") MaintenanceSection(nav)
             if (section == "obd") ObdSection(nav)
-            if (section == "obdtest") ObdTestSection()
+            if (section == "obdtest") VehicleCheckSection()
             if (section == "updates") {
                 if (UpdateChecker.isDirectInstall(ctx)) {
                     var updateCheck by remember { mutableStateOf(prefs.updateCheck) }

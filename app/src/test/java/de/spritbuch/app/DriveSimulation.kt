@@ -45,6 +45,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var givesKm = true
     /** Kühlmittel in °C; wird mit laufendem Motor je Sekunde um 0,2 °C wärmer, höchstens 90. */
     @Volatile var coolant = 10.0
+    private val oil = FakeDde { 10.0 + (coolant - 10) * 0.8 }
     private var lat = 54.0
     private val time = Accelerator()
     private var service = start()
@@ -68,6 +69,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
         shadowOf(ctx.getSystemService(android.os.BatteryManager::class.java)).setIsCharging(true)
         runBlocking { ctx.repo.db.vehicles().upsert(Vehicle(id = CAR, name = "Kombi", manualOdometer = odometerAtStart.toInt())) }
         ObdPrefs.setAdapter(ctx, CAR, ADDRESS)
+        ObdPrefs.setOilWay(ctx, CAR, ObdSession.OIL_BMW_LIST)
         Prefs(ctx).run { fixedVehicle = CAR; tripLog = true; tripRoute = true; tripPlaces = false; tripMergeMin = 0; debugLog = true }
         DebugLog.setEnabled(ctx, true)
         return boot()
@@ -159,14 +161,14 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
 
         private fun reply(c: String): String = when {
             c == "ATDPN" -> "A6"
-            c == "ATZ" -> "ELM327 v1.5"
+            c == "ATZ" || c.startsWith("ATSH") -> { oil.address(c); "OK" }
             c.startsWith("AT") -> "OK"
             adapter == Adapter.SILENT -> "NO DATA"
             c == "010C" -> "410C%04X".format(if (engine) (900 + kmh * 20) * 4 else 0)
             c == "010D" -> "410D%02X".format(kmh)
             c == "0105" -> "4105%02X".format(coolant.toInt() + 40)
             c == "01A6" && givesKm -> "41A6%08X".format((odometer * 10).roundToInt())
-            else -> "NO DATA"
+            else -> oil.reply(c) ?: "NO DATA"
         }
     }
 

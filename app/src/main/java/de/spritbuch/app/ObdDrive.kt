@@ -170,7 +170,7 @@ class ObdDriveService : Service() {
     private var tripKey = 0L
     private val track = ArrayList<GeoPt>()
     private val engineValues = EngineRecorder()
-    private var lastCoolantAt = 0L
+    private var lastTemperaturesAt = 0L
     private var startPlace: kotlinx.coroutines.Deferred<String>? = null
     /** Ortung, aus der [startPlace] entsteht – beim Speichern auf Plausibilität geprüft. */
     @Volatile private var startAt: GeoPt? = null
@@ -214,7 +214,7 @@ class ObdDriveService : Service() {
         track.clear()
         track += points
         engineValues.clear()
-        lastCoolantAt = 0
+        lastTemperaturesAt = 0
         endPlace = null
         startAt = null
         startPlace = if (TripLog.placesOn(this)) scope.async {
@@ -262,7 +262,6 @@ class ObdDriveService : Service() {
      */
     private suspend fun driveFixed() {
         val v = repo.db.vehicles().get(vehicleId)
-        val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
@@ -281,7 +280,7 @@ class ObdDriveService : Service() {
         DebugLog.info("Festeinbau: Akku-Optimierung " + if (PowerHelp.exempt(this)) "ausgenommen" else "AKTIV – Android kann die App beenden")
         DebugLog.info("Festeinbau: warte auf laufenden Motor")
         // Lesepunkt: richtet den Adapter auf bewährtem Weg ein (wie „jetzt lesen“) und liefert gleich einen Stand
-        if (!counting) readKm(bike)
+        if (!counting) readKm()
         while (scope.isActive) {
             // Pause für die Testseite: keine Abfrage – fehlende Drehzahl hieße sonst „Motor aus“
             if (paused) { delay(PAUSE_POLL_MS); continue }
@@ -295,7 +294,7 @@ class ObdDriveService : Service() {
             // Bluetooth aus oder Adapter nicht gekoppelt: melden statt still weiterzuversuchen; läuft eine Fahrt, bleibt sie offen
             if (!bluetoothOk()) { dropSession(); delay(RPM_MS); continue }
             val read = lock.withLock {
-                runCatching { connect(bike)?.rpm() }.onFailure {
+                runCatching { connect()?.rpm() }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     if (fails++ < 3 || fails % 20 == 0) DebugLog.info("OBD: Drehzahl nicht lesbar ($fails. Versuch): ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
@@ -317,7 +316,7 @@ class ObdDriveService : Service() {
                 // Der Adapter braucht einen Moment, bis er die nächste Verbindung annimmt (sonst „Broken pipe“)
                 delay(REOPEN_MS)
                 renewals++
-                if (!counting) readKm(bike)
+                if (!counting) readKm()
                 silentSince = SystemClock.elapsedRealtime()
             }
             motion.set(!engine && nowMs - lastRpmAt >= SILENT_MS && gpsMayHelp())
@@ -335,17 +334,17 @@ class ObdDriveService : Service() {
                 if (counting) countStart()
                 lastKmAt = 0L
             }
-            if (engine && on && rpm != null) recordEngine(bike, rpm)
-            if (engine && on && counting) countStep(bike)
+            if (engine && on && rpm != null) recordEngine(rpm)
+            if (engine && on && counting) countStep()
             if (engine && on && SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) {
-                if (counting) countDeliver() else readKm(bike)
+                if (counting) countDeliver() else readKm()
                 persist()
                 lastKmAt = SystemClock.elapsedRealtime()
             }
             if (engine && !on) {
                 engine = false
                 DebugLog.info("Festeinbau: " + (if (byGps) "steht laut GPS" else "Motor aus") + " – Fahrt endet")
-                if (counting) countEnd() else readKm(bike)
+                if (counting) countEnd() else readKm()
                 endFixedTrip(ended = byGps)
                 byGps = false
             }
@@ -353,8 +352,8 @@ class ObdDriveService : Service() {
         }
     }
 
-    private suspend fun connect(bike: Boolean): ObdSession? =
-        session ?: ObdReader.device(this, vehicleId)?.let { ObdSession(Elm327.connect(it), bike, ObdPrefs.method(this, vehicleId)) }?.also { session = it }
+    private suspend fun connect(): ObdSession? =
+        session ?: ObdReader.device(this, vehicleId)?.let { ObdSession.open(this, vehicleId, it) }?.also { session = it }
 
     /** Beobachtet das Losfahren, solange der Adapter schweigt. */
     private var watch: MotionWatch? = null
@@ -363,9 +362,9 @@ class ObdDriveService : Service() {
     /** Zeit im Tiefschlaf seit dem Hochfahren. */
     private fun deepSleepMs() = SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()
 
-    private suspend fun readKm(bike: Boolean) {
+    private suspend fun readKm() {
         val km = lock.withLock {
-            runCatching { connect(bike)?.let { s -> s.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) } } }
+            runCatching { connect()?.let { s -> s.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) } } }
                 .onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
                     DebugLog.info("OBD: Lesen fehlgeschlagen: ${it.javaClass.simpleName} ${it.message}")
@@ -415,18 +414,19 @@ class ObdDriveService : Service() {
         last = r
     }
 
-    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden die Kühlmitteltemperatur. */
-    private suspend fun recordEngine(bike: Boolean, rpm: Int) {
+    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden Kühlmittel- und Öltemperatur. */
+    private suspend fun recordEngine(rpm: Int) {
         if (recorder == null) return
         val at = SystemClock.elapsedRealtime()
-        val coolant = if (at - lastCoolantAt < COOLANT_MS) null else {
-            lastCoolantAt = at
-            lock.withLock { runCatching { connect(bike)?.coolant() }.getOrNull() }
+        val (coolant, oil) = if (at - lastTemperaturesAt < TEMPERATURES_MS) null to null else {
+            lastTemperaturesAt = at
+            lock.withLock { runCatching { connect()?.let { it.coolant() to it.oil() } }.getOrNull() } ?: (null to null)
         }
         synchronized(tripLock) {
             if (!tripOpen) return
             engineValues.rpm(at, rpm)
             coolant?.let { engineValues.coolant(at, it) }
+            oil?.let { engineValues.oil(at, it) }
         }
     }
 
@@ -437,7 +437,6 @@ class ObdDriveService : Service() {
         if (!resume) resetTrip()
         startRecorder()
         val v = repo.db.vehicles().get(vehicleId)
-        val bike = v?.vehicleType == "Motorrad"
         name = v?.name ?: ""
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         var fails = 0
@@ -449,15 +448,15 @@ class ObdDriveService : Service() {
             if (paused) { delay(PAUSE_POLL_MS); continue }
             // Mitzählen: jede Sekunde die Geschwindigkeit, alle 30 s den Stand weitergeben
             if (counting) {
-                countStep(bike)
-                lock.withLock { runCatching { connect(bike)?.rpm() }.getOrNull() }?.let { recordEngine(bike, it) }
+                countStep()
+                lock.withLock { runCatching { connect()?.rpm() }.getOrNull() }?.let { recordEngine(it) }
                 if (SystemClock.elapsedRealtime() - lastKmAt >= FIXED_KM_MS) { countDeliver(); lastKmAt = SystemClock.elapsedRealtime() }
                 delay(RPM_MS)
                 continue
             }
             val km = lock.withLock {
                 runCatching {
-                    val s = connect(bike)
+                    val s = connect()
                     s?.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) }
                 }.onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
@@ -492,8 +491,8 @@ class ObdDriveService : Service() {
     }
 
     /** Eine Geschwindigkeit lesen und die Strecke seit der letzten Messung aufsummieren. */
-    private suspend fun countStep(bike: Boolean) {
-        val kmh = lock.withLock { runCatching { connect(bike)?.speed() }.getOrNull() }
+    private suspend fun countStep() {
+        val kmh = lock.withLock { runCatching { connect()?.speed() }.getOrNull() }
         val at = SystemClock.elapsedRealtime()
         if (kmh != null && lastSpeedAt > 0) count = count.add(kmh, minOf(at - lastSpeedAt, KmCount.MAX_STEP_MS), now())
         lastSpeedAt = if (kmh != null) at else 0L
@@ -685,7 +684,7 @@ class ObdDriveService : Service() {
         // Festeinbau: Drehzahl jede Sekunde (Fahrtbeginn und -ende), Kilometerstand alle 30 s
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
-        private const val COOLANT_MS = 10_000L
+        private const val TEMPERATURES_MS = 10_000L
         private const val RETRY_MS = 30_000L
         private const val REOPEN_MS = 1_500L
         /** Ab dieser Dauer gilt das Gerät als eingeschlafen (kurze Aussetzer schaden der Verbindung nicht). */

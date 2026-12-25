@@ -17,7 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -64,10 +71,10 @@ internal fun BluetoothDevice.label(): String {
     return "$n (…${address.takeLast(5)})"
 }
 
-/** Testseite: Testlauf mit Protokoll. */
+/** Seite „Fahrzeug prüfen“: welche Werte das Fahrzeug liefert; darunter die Suche in den Steuergeräten für Unbekanntes. */
 @SuppressLint("MissingPermission")
 @Composable
-fun ObdTestSection() {
+fun VehicleCheckSection() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
@@ -75,20 +82,13 @@ fun ObdTestSection() {
     var permission by remember { mutableStateOf(hasBtPermission(ctx)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = it }
     var vehicleId by remember { mutableStateOf("") }
-    LaunchedEffect(active) { if (vehicleId.isEmpty()) vehicleId = active.firstOrNull()?.id ?: "" }
+    LaunchedEffect(active) { if (vehicleId.isEmpty()) vehicleId = FixedInstall.vehicle(ctx) ?: active.firstOrNull()?.id ?: "" }
     val vehicle = active.firstOrNull { it.id == vehicleId }
     var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
     LaunchedEffect(permission) { devices = bondedDevices(ctx) }
     var address by remember { mutableStateOf("") }
-    var km by remember { mutableStateOf("") }
-    LaunchedEffect(vehicleId) {
-        if (vehicleId.isNotEmpty()) {
-            address = ObdPrefs.adapter(ctx, vehicleId)
-            km = ctx.repo.currentOdometer(vehicleId).takeIf { it > 0 }?.toString() ?: ""
-        }
-    }
-    var bmw by remember { mutableStateOf(false) }
-    var oil by remember { mutableStateOf(false) }
+    LaunchedEffect(vehicleId) { if (vehicleId.isNotEmpty()) address = ObdPrefs.adapter(ctx, vehicleId) }
+    var rows by remember { mutableStateOf(checkPreview) }
     val log = remember { mutableStateListOf<String>() }
     val summary = remember { mutableStateListOf<String>() }
     // Letzten Lauf wiederherstellen (übersteht Minimieren, Neustart, Absturz)
@@ -99,7 +99,36 @@ fun ObdTestSection() {
     var job by remember { mutableStateOf<Job?>(null) }
     var prog by remember { mutableStateOf(0f) }
 
-    Text(str(R.string.obd_test_info), style = MaterialTheme.typography.bodyMedium)
+    /** Adapter für einen Lauf verbinden; [block] liefert die Zusammenfassung. */
+    fun start(block: suspend (Elm327) -> List<String>) {
+        val dev = devices.firstOrNull { it.address == address } ?: return
+        log.clear(); summary.clear(); rows = emptyList(); prog = 0f
+        TestLogFile.start(ctx)
+        job = scope.launch {
+            addLog("Fuel & Wrench ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE}")
+            addLog("Fahrzeug: ${vehicle?.vehicleType ?: "?"} · Adapter: ${runCatching { dev.name }.getOrNull()} · Typ ${dev.type}")
+            var elm: Elm327? = null
+            // Der Adapter erlaubt nur eine Verbindung: laufende Fahrterkennung (z. B. Festeinbau) solange anhalten
+            val paused = ObdDriveService.pause()
+            try {
+                if (paused) { addLog("Fahrterkennung solange angehalten."); delay(1500) }
+                elm = Elm327.connect(dev)
+                addLog("Verbunden.")
+                summary += block(elm)
+                prog = 1f
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) { addLog("Abgebrochen."); throw e }
+                addLog("Fehler: ${e.javaClass.simpleName}: ${e.message}")
+                summary += str(R.string.obd_connect_failed)
+            } finally {
+                TestLogFile.summary(ctx, summary)
+                elm?.close()
+                if (paused) ObdDriveService.resume()
+            }
+        }
+    }
+
+    Text(str(R.string.check_info), style = MaterialTheme.typography.bodyMedium)
     if (!permission) {
         Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
         Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
@@ -123,79 +152,94 @@ fun ObdTestSection() {
         }
         Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
     }
+    val running = job?.isActive == true
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (running) OutlinedButton(onClick = { job?.cancel() }) { Text(str(R.string.cancel)) }
+        else Button(enabled = address.isNotEmpty() && vehicle != null, onClick = {
+            val v = vehicle ?: return@Button
+            start { elm ->
+                val r = VehicleCheck(elm, ::addLog) { prog = it }.run(v, VehicleCheck.maybeBmw(ctx, v))
+                if (r == null) listOf(str(R.string.check_silent))
+                else {
+                    VehicleCheck.remember(ctx, v.id, r)
+                    rows = r.rows
+                    r.rows.map { "${str(it.name)}: ${it.text ?: str(R.string.check_none)}" }
+                }
+            }
+        }) { Text(str(R.string.check_run)) }
+        if (log.isNotEmpty() && !running) TextButton(onClick = { shareLog(ctx, summary + listOf("") + log) }) { Text(str(R.string.share)) }
+    }
+    if (running) LinearProgressIndicator(progress = { prog }, modifier = Modifier.fillMaxWidth())
+    if (rows.isNotEmpty()) CheckResult(rows)
+    else if (summary.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            summary.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        }
+    }
+
+    var advanced by remember { mutableStateOf(false) }
+    TextButton(onClick = { advanced = !advanced }) {
+        Text(str(R.string.trip_gps_advanced))
+        Icon(if (advanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+    }
+    if (!advanced) return
+    val bike = vehicle?.vehicleType == "Motorrad"
+    var km by remember { mutableStateOf("") }
+    LaunchedEffect(vehicleId) { if (vehicleId.isNotEmpty()) km = ctx.repo.currentOdometer(vehicleId).takeIf { it > 0 }?.toString() ?: "" }
+    Text(str(if (bike) R.string.obd_bike_search_info else R.string.obd_bmw_info), style = MaterialTheme.typography.bodySmall)
     OutlinedTextField(
         km, { km = it.filter(Char::isDigit) }, label = { Text(str(R.string.obd_km_now)) },
         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),
     )
-    val isBike = vehicle?.vehicleType == "Motorrad"
-    LabeledSwitch(str(if (isBike) R.string.obd_bike_search else R.string.obd_bmw), bmw) { bmw = it }
-    Text(str(if (isBike) R.string.obd_bike_search_info else R.string.obd_bmw_info), style = MaterialTheme.typography.bodySmall)
-    if (!isBike) {
-        LabeledSwitch(str(R.string.obd_oil), oil) { oil = it }
-        Text(str(R.string.obd_oil_info), style = MaterialTheme.typography.bodySmall)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (job?.isActive == true) {
-            OutlinedButton(onClick = { job?.cancel() }) { Text(str(R.string.cancel)) }
-        } else {
-            Button(enabled = address.isNotEmpty(), onClick = {
-                log.clear(); summary.clear(); prog = 0f
-                TestLogFile.start(ctx)
-                val dev = devices.firstOrNull { it.address == address } ?: return@Button
-                job = scope.launch {
-                    addLog("Fuel & Wrench ${BuildConfig.VERSION_NAME} · Android ${Build.VERSION.RELEASE}")
-                    addLog("Fahrzeug: ${vehicle?.vehicleType ?: "?"} · Adapter: ${runCatching { dev.name }.getOrNull()} · Typ ${dev.type}")
-                    var elm: Elm327? = null
-                    var probe: ObdProbe? = null
-                    // Der Adapter erlaubt nur eine Verbindung: laufende Fahrterkennung (z. B. Festeinbau) solange anhalten
-                    val paused = ObdDriveService.pause()
-                    try {
-                        if (paused) { addLog("Fahrterkennung für den Test angehalten."); delay(1500) }
-                        elm = Elm327.connect(dev)
-                        addLog("Verbunden.")
-                        val p = ObdProbe(elm, { addLog(it) }, { prog = it }).also { probe = it }
-                        if (bmw && isBike) {
-                            // Wartet selbst auf „Zündung an“ – Test bei ausgeschalteter Zündung starten
-                            p.bike(km.toIntOrNull() ?: 0, ObdPrefs.searchMemory(ctx, vehicleId))
-                        } else {
-                            p.standard()
-                            val answers = p.summary.none { it.startsWith("Fahrzeug antwortet nicht") }
-                            if (bmw && answers) p.bmw(km.toIntOrNull() ?: 0)
-                            if (oil && answers && !isBike) p.oil()
-                        }
-                        summary += p.summary
-                        TestLogFile.summary(ctx, summary)
-                        prog = 1f
-                    } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) {
-                            addLog("Abgebrochen."); probe?.let { summary += it.summary }; TestLogFile.summary(ctx, summary); throw e
-                        }
-                        addLog("Fehler: ${e.javaClass.simpleName}: ${e.message}")
-                        summary += str(R.string.obd_connect_failed)
-                        TestLogFile.summary(ctx, summary)
-                    } finally {
-                        elm?.close()
-                        if (paused) ObdDriveService.resume()
-                    }
-                }
-            }) { Text(str(R.string.obd_run)) }
+    OutlinedButton(enabled = address.isNotEmpty() && !running, onClick = {
+        start { elm ->
+            val probe = ObdProbe(elm, ::addLog) { prog = it }
+            // Die Suche am Motorrad wartet selbst auf „Zündung an“
+            try {
+                if (bike) probe.bike(km.toIntOrNull() ?: 0, ObdPrefs.searchMemory(ctx, vehicleId)) else probe.bmw(km.toIntOrNull() ?: 0)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                summary += probe.summary
+                throw e
+            }
+            probe.summary
         }
-        if (log.isNotEmpty() && job?.isActive != true) {
-            TextButton(onClick = { shareLog(ctx, summary + listOf("") + log) }) { Text(str(R.string.share)) }
-        }
-    }
-    if (job?.isActive == true) LinearProgressIndicator(progress = { prog }, modifier = Modifier.fillMaxWidth())
-    if (summary.isNotEmpty()) Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            summary.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
+    }) { Text(str(if (bike) R.string.obd_bike_search else R.string.obd_bmw)) }
     if (log.isNotEmpty()) {
         Text(
             log.takeLast(60).joinToString("\n"),
             style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
         )
+    }
+}
+
+/** Beispielergebnis fürs Handbuch; sonst leer. */
+@Volatile internal var checkPreview: List<VehicleCheck.Row> = emptyList()
+
+/** Gelesene Werte mit dem Weg, auf dem sie kamen. */
+@Composable
+private fun CheckResult(rows: List<VehicleCheck.Row>) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (r in rows) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (r.text != null) Icons.Default.CheckCircle else Icons.Default.RemoveCircleOutline, contentDescription = null,
+                    tint = if (r.text != null) MaterialTheme.colorScheme.primary else muted,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(str(r.name), style = MaterialTheme.typography.bodyLarge)
+                    val way = when {
+                        r.text == null -> R.string.check_none
+                        r.way == VehicleCheck.Way.BMW -> R.string.check_bmw
+                        else -> R.string.check_standard
+                    }
+                    Text(str(way), style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                r.text?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            }
+            Text(str(R.string.check_saved), style = MaterialTheme.typography.bodySmall, color = muted)
+        }
     }
 }
 

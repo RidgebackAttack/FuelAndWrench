@@ -62,7 +62,7 @@ Fahrten kommen als GPX-Datei mit Uhrzeiten dazu (z. B. aus Dawarich). Kilometers
 Orte aus den eigenen Fahrten; ein Kartendienst wird dafür nicht gefragt.
 
 Unter der Karte im Fahrtenbuch steht der Verlauf der Fahrt: Geschwindigkeit und, wenn die App sie über den Adapter gelesen hat,
-Drehzahl und Kühlmitteltemperatur.
+Drehzahl, Kühlmittel- und Öltemperatur.
 
 ## Fahrzeuge, Steckbrief und Dokumente
 

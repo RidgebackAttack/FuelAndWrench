@@ -873,19 +873,25 @@ specs_section_title	Heading	Überschrift	Overskrift
 specs_section_info	Entries below it belong to the section up to the next line or section and move with it. Without a heading it becomes a plain line.	Die Einträge darunter gehören bis zur nächsten Linie oder zum nächsten Abschnitt dazu und wandern beim Verschieben mit. Ohne Überschrift wird daraus eine einfache Linie.	Posterne nedenunder hører til afsnittet indtil næste linje eller afsnit og flytter med. Uden overskrift bliver det en almindelig linje.
 set_obd	OBD2 adapter	OBD2-Adapter	OBD2-adapter
 set_obd_sub	Read the odometer from the vehicle – test	Kilometerstand aus dem Fahrzeug lesen – Test	Læs kilometertallet fra køretøjet – test
-obd_test_info	Tests what your OBD2 adapter can read from the vehicle. Only reads data, changes nothing in the vehicle. Switch the ignition on first.	Testet, was Ihr OBD2-Adapter aus dem Fahrzeug lesen kann. Es werden nur Daten abgefragt, im Fahrzeug wird nichts verändert. Vorher die Zündung einschalten.	Tester, hvad din OBD2-adapter kan læse fra køretøjet. Der læses kun data, intet ændres i køretøjet. Slå tændingen til først.
 obd_permission_info	The app needs access to nearby devices to talk to the adapter. It is only used for this.	Für die Verbindung zum Adapter braucht die App Zugriff auf Geräte in der Nähe. Er wird nur dafür genutzt.	Appen skal have adgang til enheder i nærheden for at tale med adapteren. Den bruges kun til dette.
 obd_permission	Allow access	Zugriff erlauben	Tillad adgang
 obd_vehicle	Vehicle	Fahrzeug	Køretøj
 obd_adapter	Adapter	Adapter	Adapter
 obd_no_devices	No paired Bluetooth devices. Pair the adapter in the Android Bluetooth settings first (PIN usually 1234 or 0000).	Keine gekoppelten Bluetooth-Geräte. Koppeln Sie den Adapter zuerst in den Bluetooth-Einstellungen von Android (PIN meist 1234 oder 0000).	Ingen parrede Bluetooth-enheder. Par først adapteren i Androids Bluetooth-indstillinger (PIN normalt 1234 eller 0000).
 obd_pair_hint	The adapter must be paired in the Android Bluetooth settings. The choice is remembered for this vehicle on this device.	Der Adapter muss in den Bluetooth-Einstellungen von Android gekoppelt sein. Die Auswahl merkt sich die App für dieses Fahrzeug auf diesem Gerät.	Adapteren skal være parret i Androids Bluetooth-indstillinger. Valget huskes for dette køretøj på denne enhed.
+check_info	Checks which values your OBD2 adapter gets from the vehicle and remembers them for odometer and trips. If the vehicle does not provide a value the standard way, the app also asks the manufacturer's way if it knows the make (BMW so far). Nothing in the vehicle is stored or changed. Switch on the ignition first; the engine may stay off.	Prüft, welche Werte Ihr OBD2-Adapter aus dem Fahrzeug bekommt, und merkt sie sich für Kilometerstand und Fahrten. Gibt das Fahrzeug einen Wert nicht genormt heraus, fragt die App auch auf Herstellerart, wenn sie die Marke kennt (bisher BMW). Im Fahrzeug wird nichts gespeichert oder verstellt. Schalten Sie vorher die Zündung ein; der Motor kann aus bleiben.	Tjekker, hvilke værdier din OBD2-adapter får fra køretøjet, og husker dem til kilometertal og ture. Giver køretøjet ikke en værdi på standardmåden, spørger appen også på producentens måde, hvis den kender mærket (indtil videre BMW). Intet i køretøjet gemmes eller ændres. Slå tændingen til først; motoren kan være slukket.
+check_run	Check	Prüfen	Tjek
+check_silent	The vehicle does not answer. Is the ignition on?	Das Fahrzeug antwortet nicht. Ist die Zündung an?	Køretøjet svarer ikke. Er tændingen slået til?
+check_speed	Speed	Geschwindigkeit	Hastighed
+check_coolant	Coolant temperature	Kühlmitteltemperatur	Kølevæsketemperatur
+check_oil	Oil temperature	Öltemperatur	Olietemperatur
+check_standard	standard query	genormte Abfrage	standardforespørgsel
+check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
+check_none	not available	nicht verfügbar	ikke tilgængelig
+check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
 obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.
-obd_oil	Find the oil temperature	Öltemperatur suchen	Find olietemperaturen
-obd_oil_info	For BMW F models with a diesel engine. Asks the engine control unit for the oil temperature. To do so, the app briefly tells it which value it wants to read; nothing is stored or changed. Takes about a minute. Best done with a cold engine before the first start and the ignition on: then the value must be close to the coolant temperature.	Für BMW der F-Reihe mit Dieselmotor. Fragt die Motorsteuerung nach der Öltemperatur. Dafür teilt die App ihr kurz mit, welchen Wert sie lesen möchte; gespeichert oder verstellt wird nichts. Dauert etwa eine Minute. Am besten mit kaltem Motor vor dem ersten Start bei eingeschalteter Zündung: Dann muss der Wert nahe an der Kühlmitteltemperatur liegen.	Til BMW F-serien med dieselmotor. Spørger motorstyringen om olietemperaturen. Appen fortæller den kort, hvilken værdi den vil læse; intet gemmes eller ændres. Tager cirka et minut. Gøres bedst med kold motor før første start og med tændingen slået til: så skal værdien ligge tæt på kølevæskens temperatur.
-obd_run	Test	Testen	Test
 obd_connect_failed	No connection to the adapter. Is it plugged in and switched on?	Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?	Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?
 obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.	Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.
 obd_trigger	Detect drive by	Fahrt erkennen an	Genkend kørsel ved
@@ -898,7 +904,7 @@ obd_km_count	Count via speed	Mitzählen über die Geschwindigkeit	Tæl via hasti
 obd_km_count_info	For vehicles that do not reveal their odometer: the app adds up the distance from the speed and calibrates itself with every odometer you enter when refuelling.	Für Fahrzeuge, die ihren Stand nicht herausgeben: Die App summiert die gefahrene Strecke aus der Geschwindigkeit und gleicht sich bei jedem Stand ab, den Sie beim Tanken eingeben.	For køretøjer, der ikke oplyser kilometertallet: Appen lægger strækningen sammen ud fra hastigheden og justerer sig ved hvert kilometertal, du indtaster ved tankning.
 obd_km_counted	Counted: %1$s · since entry on %2$s: +%3$s · calibration %4$s	Gezählt: %1$s · seit Eingabe am %2$s: +%3$s · Abgleich %4$s	Talt: %1$s · siden indtastning %2$s: +%3$s · justering %4$s
 obd_last	Last read: %1$s · %2$s	Zuletzt gelesen: %1$s · %2$s	Sidst læst: %1$s · %2$s
-obd_test_link	Test adapter	Adapter testen	Test adapter
+obd_test_link	Check vehicle	Fahrzeug prüfen	Tjek køretøj
 obd_reading	Reading odometer from the vehicle …	Lese Kilometerstand vom Fahrzeug …	Læser kilometertal fra køretøjet …
 obd_read_failed	No answer – ignition on?	Keine Antwort – Zündung an?	Intet svar – tænding slået til?
 obd_read_ago	Read from the vehicle %1$s	Vom Fahrzeug gelesen %1$s	Læst fra køretøjet %1$s
@@ -1110,10 +1116,13 @@ speed_stop	Stop %1$s	Halt %1$s	Stop %1$s
 speed_stop_go	Stop-and-go %1$s	Stop-and-go %1$s	Køkørsel %1$s
 speed_standing	Standing %1$s · %2$d×	Stillstand %1$s · %2$d×	Stilstand %1$s · %2$d×
 curve_chart	%1$s over the trip	%1$s im Verlauf der Fahrt	%1$s i løbet af turen
-curve_speed	Speed	Geschwindigkeit	Hastighed
+curve_speed	Speed	Tempo	Fart
 curve_rpm	Engine speed	Drehzahl	Omdrejninger
 curve_rpm_unit	rpm	U/min	o/min
 curve_coolant	Coolant	Kühlmittel	Kølevæske
+curve_oil	Oil	Öl	Olie
+temps_split	Separate temperatures	Temperaturen trennen	Del temperaturerne
+temps_join	Combine temperatures	Temperaturen vereinen	Saml temperaturerne
 curve_warm	%1$d °C after %2$s	%1$d °C nach %2$s	%1$d °C efter %2$s
 pin_start	Start %1$s	Start %1$s	Start %1$s
 pin_pause	Break %1$s	Pause %1$s	Pause %1$s

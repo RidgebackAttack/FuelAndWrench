@@ -22,8 +22,8 @@ object ObdParse {
     /** PID 0C: Drehzahl in 1/min. */
     fun rpm(b: IntArray): Int? = if (b.size < 2) null else ((b[0] shl 8) or b[1]) / 4
 
-    /** PID 05: Kühlmitteltemperatur in °C. */
-    fun coolant(b: IntArray): Int? = b.firstOrNull()?.minus(40)
+    /** PID 05 und 5C: Kühlmittel- und Öltemperatur in °C. */
+    fun celsius(b: IntArray): Int? = b.firstOrNull()?.minus(40)
 
     /** PID A6: Kilometerstand in 0,1 km. */
     fun odometer(b: IntArray): Double? =
@@ -88,22 +88,22 @@ object ObdParse {
         return payload?.takeIf { it.isNotEmpty() }?.toIntArray()
     }
 
-    /** Nutzdaten der Antwort eines BMW-Steuergeräts (erweiterte Adressierung). */
-    fun reply(resp: String, ecu: Int): IntArray? = payload(frames(resp, ecu))
+    /** Anfrage [request] (Hex), die nicht in einen CAN-Rahmen passt, in Erst- und Folge-Rahmen zu 8 Bytes zerlegen. */
+    fun longRequest(request: String): List<String> =
+        listOf("10%02X".format(request.length / 2) + request.take(12)) +
+            request.drop(12).chunked(14).mapIndexed { i, part -> ("2%X".format((i + 1) % 16) + part).padEnd(16, '0') }
 
-    /**
-     * Anfrage [request] (Hex) in rohe CAN-Rahmen zu 8 Bytes zerlegen, jeweils mit [prefix] davor (Zieladresse bei erweiterter
-     * Adressierung). Passt sie nicht in einen, folgen dem Erst-Rahmen Folge-Rahmen.
-     */
-    fun isoFrames(prefix: String, request: String): List<String> {
-        fun frame(s: String) = (prefix + s).padEnd(16, '0')
-        val bytes = request.length / 2
-        val room = 16 - prefix.length
-        if (bytes <= room / 2 - 1) return listOf(frame("%02X".format(bytes) + request))
-        val first = room - 4
-        return listOf(frame("10%02X".format(bytes) + request.take(first))) +
-            request.drop(first).chunked(room - 2).mapIndexed { i, part -> frame("2%X".format((i + 1) % 16) + part) }
+    /** FIN aus der Antwort auf 09 02, ein- oder mehrzeilig; null, wenn das Fahrzeug sie nicht nennt. */
+    fun vin(resp: String): String? {
+        val rows = resp.split('\r', '\n').map { it.trim().replace(" ", "").uppercase() }
+        val can = rows.filter { ':' in it }.joinToString("") { it.substringAfter(':') }.removePrefix("4902").drop(2)
+        val hex = can.ifEmpty { rows.filter { it.startsWith("4902") }.joinToString("") { it.drop(6) } }
+        if (!hex.all { it.isDigit() || it in 'A'..'F' }) return null
+        return bytes(hex).map { it.toChar() }.filter { it in '0'..'9' || it in 'A'..'Z' }.joinToString("").takeIf { it.length >= 17 }?.take(17)
     }
+
+    /** BMW und Mini nach dem Herstellerkürzel der FIN (ohne Motorräder). */
+    fun isBmw(vin: String) = vin.take(3) in setOf("WBA", "WBS", "WBX", "WBY", "WMW", "WMZ", "4US", "5UX", "5UM", "5YM", "3MW", "LBV")
 
     private fun udsFrom(fs: List<IntArray>, did: Int): Uds? {
         val p = payload(fs) ?: return null

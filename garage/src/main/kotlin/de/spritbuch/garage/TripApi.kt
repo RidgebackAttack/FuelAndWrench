@@ -64,9 +64,9 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
         val sections: List<List<Point>>, val stops: List<Stop>, val standing: String?,
     )
 
-    /** Motorwert über die Fahrt; [sections] aus Zeitpunkt und Wert, [facts] = Kennwerte als Text. */
+    /** Motorwert über die Fahrt; [tint] = Farbname bei Temperaturen, [sections] aus Zeitpunkt und Wert, [facts] = Kennwerte als Text. */
     @Serializable
-    data class Curve(val name: String, val unit: String, val sections: List<List<List<Long>>>, val facts: List<String>)
+    data class Curve(val name: String, val unit: String, val tint: String?, val sections: List<List<List<Long>>>, val facts: List<String>)
 
     companion object {
         private fun GeoPt.at(): LatLon = listOf(lat, lon).map { (it * 1e6).roundToLong() / 1e6 }
@@ -93,15 +93,19 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
         }
 
         private fun curves(e: EngineLog, from: Long, to: Long): List<Curve> {
-            fun of(curve: EngineCurve?, name: String, unit: String, more: (EngineCurve) -> String?): Curve? {
+            fun of(curve: EngineCurve?, name: String, unit: String, tint: String? = null, more: (EngineCurve) -> String?): Curve? {
                 val c = curve?.between(from, to)?.takeIf { it.sections.isNotEmpty() } ?: return null
                 val top = Texts.of("curve_max", "%,d %s".format(Locale.GERMAN, c.max, unit))
-                return Curve(Texts.of(name), unit, c.sections.map { part -> part.map { listOf(it.t, it.value.toLong()) } }, listOfNotNull(top, more(c)))
+                return Curve(Texts.of(name), unit, tint, c.sections.map { part -> part.map { listOf(it.t, it.value.toLong()) } }, listOfNotNull(top, more(c)))
+            }
+            fun temperature(curve: EngineCurve?, name: String, tint: String) = of(curve, name, "°C", tint) {
+                curve?.warmAfter?.let { ms -> Texts.of("curve_warm", EngineCurve.WARM, RouteSpeed.duration(ms)) }
             }
             val rpm = Texts.of("curve_rpm_unit")
             return listOfNotNull(
                 of(e.rpm, "curve_rpm", rpm) { "Ø %,d %s".format(Locale.GERMAN, it.mean, rpm) },
-                of(e.coolant, "curve_coolant", "°C") { e.warmAfter?.let { ms -> Texts.of("curve_warm", EngineLog.WARM, RouteSpeed.duration(ms)) } },
+                temperature(e.coolant, "curve_coolant", "coolant"),
+                temperature(e.oil, "curve_oil", "oil"),
             )
         }
 

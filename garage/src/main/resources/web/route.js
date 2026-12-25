@@ -96,47 +96,56 @@ function placeAt(sections, t) {
 function tripCurves(speed, engine, t, v) {
   const drive = (t.endTime - t.startTime - t.pauseMs) / 3600000, km = Math.max(0, t.endKm - t.startKm);
   return [{
-    name: 'Geschwindigkeit', unit: speedUnit(v), colors: [speed.low, speed.high].map(s => shownSpeed(s, v)), sections: speed.sections.map(s => s.map(p => [p.t, shownSpeed(p.kmh, v)])),
+    name: 'Tempo', unit: speedUnit(v), colors: [speed.low, speed.high].map(s => shownSpeed(s, v)), sections: speed.sections.map(s => s.map(p => [p.t, shownSpeed(p.kmh, v)])),
     facts: [speed.measured ? `Höchstwert ${shownSpeed(speed.max, v)} ${speedUnit(v)}` : 'Aus Strecke und Zeit berechnet',
       drive > 0 && km ? `Ø ${nf(km / drive)} ${speedUnit(v)}` : '', speed.standing].filter(Boolean),
   }, ...engine];
 }
 
 /**
- * Verlauf unter der Karte: Die gewählten Kurven stehen mit eigener Achse untereinander über derselben Zeit. Zeigen, Antippen
+ * Verlauf unter der Karte: Die gewählten Kurven stehen mit eigener Achse untereinander über derselben Zeit, die beiden
+ * Temperaturen auf Wunsch in einem gemeinsamen Feld. Zeigen, Antippen
  * oder Pfeiltasten wählen einen Zeitpunkt, den auch die Karte markiert. Liefert die Auswahl eines Halts.
  */
 function drawCurves(box, map, speed, curves) {
-  const points = speed.sections.flat(), from = points[0].t, span = Math.max(1, points.at(-1).t - from), LEFT = 40, FACTS = 28, FOOT = 20;
+  const points = speed.sections.flat(), from = points[0].t, span = Math.max(1, points.at(-1).t - from), LEFT = 40, FOOT = 20;
   const marker = L.circleMarker(points[0].at, { radius: 8, color: '#1b1b1f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false });
   const several = curves.length > 1;
-  let chosen = null, lanes = [], width = 0;
+  let chosen = null, lanes = [], width = 0, joined = store.get('temperatures', 'joined') === 'joined';
   let shown = curves.filter(c => store.get('curves', []).includes(c.name));
   if (!shown.length) shown = [curves[0]];
   box.hidden = false;
   box.innerHTML = `${several ? `<div class="curves">${curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>` : ''}
-    <div class="speed-now"></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
-  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('button')];
+    <div class="speed-line"><div class="speed-now"></div><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
+  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], join = box.querySelector('.link');
   const x = ms => LEFT + (width - LEFT - 6) * (ms - from) / span;
-  /** Eine Kurve mit Kennwerten, Hilfslinien und Halten ab Höhe [top]. */
-  const lane = (c, top, height) => {
-    const values = c.sections.flat().map(p => p[1]), bottom = top + FACTS + height;
+  /** Platz für die Kennwerte über einem Feld, je Kurve eine Zeile. */
+  const factsHeight = set => 12 + 16 * set.length;
+  /** Ein Feld für die Kurven [set] mit Kennwerten, Hilfslinien und Halten ab Höhe [top]. */
+  const lane = (set, top, height) => {
+    const values = set.flatMap(c => c.sections.flat()).map(p => p[1]), bottom = top + factsHeight(set) + height;
     const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : 4);
     const y = s => bottom - (height - 4) * (s - axis.from) / (axis.to - axis.from);
     const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - 6}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s)}</text>`);
+    // Beide Temperaturen haben dieselbe Einheit: Name und Farbe sagen, welche gemeint ist
+    const facts = set.map((c, i) => `${c.tint ? `<circle class="dot ${c.tint}" cx="4" cy="${top + 14 + 16 * i}" r="4"/>` : ''}<text x="${c.tint ? 14 : 0}" y="${top + 18 + 16 * i}">${esc((c.tint ? c.name + ': ' : '') + c.facts.join(' · '))}</text>`);
     // Die Höhe bestimmt die Geschwindigkeit und damit die Farbe – wie auf der Karte
-    const colors = c.colors ? `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(c.colors[0])}" y2="${y(c.colors[1])}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '';
-    const lines = c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ''} points="${s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
+    const gradient = c => c.colors ? `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(c.colors[0])}" y2="${y(c.colors[1])}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '';
+    const lines = c => c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ` class="${c.tint || ''}"`} points="${s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
     // Halte als Balken auf der Grundlinie, so lang wie die Standzeit
     const stops = speed.stops.map(s => `<rect x="${x(s.from)}" y="${bottom - 2.5}" width="${Math.max(2, x(s.to) - x(s.from))}" height="5"/>`);
-    return { curve: c, y, bottom, svg: [`<text x="0" y="${top + 18}">${esc(c.facts.join(' · '))}</text>`, colors, ...grid, ...lines, ...stops].join('') };
+    return { set, y, bottom, svg: [...facts, ...set.map(gradient), ...grid, ...set.flatMap(lines), ...stops].join('') };
   };
   const draw = () => {
     width = chart.clientWidth;
-    const height = [100, 76, 62][shown.length - 1], all = shown.length * (FACTS + height) + FOOT;
+    const warm = shown.filter(c => c.tint);
+    const sets = joined && warm.length > 1 ? [...shown.filter(c => !c.tint).map(c => [c]), warm] : shown.map(c => [c]);
+    const height = [100, 76, 62, 52][sets.length - 1], all = sets.reduce((sum, set) => sum + factsHeight(set) + height, FOOT);
+    join.hidden = warm.length < 2;
+    join.textContent = joined ? 'Temperaturen trennen' : 'Temperaturen vereinen';
     chart.setAttribute('height', all);
     chart.setAttribute('aria-label', shown.map(c => c.name).join(', ') + ' im Verlauf der Fahrt');
-    lanes = shown.map((c, i) => lane(c, i * (FACTS + height), height));
+    lanes = sets.reduce((done, set) => [...done, lane(set, done.at(-1)?.bottom ?? 0, height)], []);
     const times = [[0, 'start'], [0.5, 'middle'], [1, 'end']].map(([f, a]) => `<text x="${x(from + span * f)}" y="${all - 3}" text-anchor="${a}">${clock(from + span * f)}</text>`);
     base.innerHTML = lanes.map(l => l.svg).join('') + times.join('');
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', shown.includes(curves[i])));
@@ -152,10 +161,10 @@ function drawCurves(box, map, speed, curves) {
     const values = curves.map(c => valueAt(c.sections, t)), text = curves.map((c, i) => values[i] == null ? '–' : `${nf(values[i])} ${c.unit}`);
     buttons.forEach((b, i) => { b.lastChild.textContent = text[i]; });
     now.innerHTML = `${several ? '' : `<b>${text[0]}</b> `}<span class="muted">um ${clock(t)}${stop ? ' · ' + esc(stop.text) : ''}</span>`;
-    cursor.innerHTML = `<line class="cursor" x1="${x(t)}" x2="${x(t)}" y1="${FACTS - 5}" y2="${lanes.at(-1).bottom}"/>` + lanes.map(l => {
-      const value = values[curves.indexOf(l.curve)];
-      return value == null ? '' : `<circle cx="${x(t)}" cy="${l.y(value)}" r="5"/>`;
-    }).join('');
+    cursor.innerHTML = `<line class="cursor" x1="${x(t)}" x2="${x(t)}" y1="${factsHeight(lanes[0].set) - 5}" y2="${lanes.at(-1).bottom}"/>` + lanes.flatMap(l => l.set.map(c => {
+      const value = values[curves.indexOf(c)];
+      return value == null ? '' : `<circle class="${c.tint || ''}" cx="${x(t)}" cy="${l.y(value)}" r="5"/>`;
+    })).join('');
   };
   const choose = p => {
     chosen = p;
@@ -182,6 +191,11 @@ function drawCurves(box, map, speed, curves) {
     store.set('curves', shown.map(c => c.name));
     draw();
   }));
+  join.addEventListener('click', () => {
+    joined = !joined;
+    store.set('temperatures', joined ? 'joined' : 'apart');
+    draw();
+  });
   new ResizeObserver(draw).observe(chart);
   return stop => choose(points.find(p => p.t === stop.from));
 }
