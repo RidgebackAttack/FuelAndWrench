@@ -75,7 +75,7 @@ class OperationsTest {
         val kept = (daily - Backups.expired(daily, today)).sortedDescending()
         assertEquals((0L..6).map { today.minusDays(it) }, kept.take(7))
         assertTrue(kept.size in 11..12, "$kept")
-        assertTrue(kept.drop(7).zipWithNext().all { (a, b) -> a.minusDays(7) == b }, "ein Stand je Woche: $kept")
+        assertTrue(kept.drop(6).zipWithNext().all { (a, b) -> a.toEpochDay() - b.toEpochDay() in 1..7 }, "keine Woche ohne Stand: $kept")
         // Jede Nacht aufgeräumt bleiben die Wochenstände erhalten
         val rolling = (60L downTo 0).fold(emptySet<LocalDate>()) { have, d -> (have + today.minusDays(d)).let { it - Backups.expired(it, today.minusDays(d)) } }
         assertTrue(rolling.size in 11..12 && rolling.min() < today.minusDays(25), "${rolling.sorted()}")

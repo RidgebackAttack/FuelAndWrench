@@ -538,7 +538,9 @@ class ObdDriveService : Service() {
             val v = repo.db.vehicles().get(t.vehicleId)
             val prev = repo.tripBefore(t.vehicleId, t.started, v, t.first?.let { TripKm.start(it, t.track) })
             val known = prev?.endKm?.toKm(v) ?: 0
-            val km = TripKm.span(t.first, t.last, t.track, if (t.first == null) maxOf(known, repo.currentOdometer(t.vehicleId).toKm(v)) else known)
+            // Ohne zugeordneten Adapter erfasst ein anderes Gerät die Fahrt – hier würde sie doppelt geschätzt
+            val km = if (t.first == null && ObdPrefs.adapter(this, t.vehicleId).isEmpty()) null
+            else TripKm.span(t.first, t.last, t.track, if (t.first == null) maxOf(known, repo.currentOdometer(t.vehicleId).toKm(v)) else known)
             if (km == null) { DebugLog.info("Fahrtenbuch: keine Fahrt eingetragen – nicht gefahren oder kein Kilometerstand bekannt"); return@runCatching }
             if (km.estimated) DebugLog.info("Fahrtenbuch: Adapter lieferte keine oder zu wenige Stände – Kilometer aus der GPS-Strecke geschätzt")
             val (parkedAt, parkedPlace) = parked(v, prev, km.first) ?: (null to "")
