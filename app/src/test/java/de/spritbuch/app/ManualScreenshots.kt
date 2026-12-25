@@ -233,11 +233,11 @@ class ManualScreenshots {
         Prefs(ctx).fixedVehicle = ""
         step("21f-check") {
             checkPreview = listOf(
-                VehicleCheck.Row(R.string.curve_rpm, "0 " + s(R.string.curve_rpm_unit)), VehicleCheck.Row(R.string.check_speed, "0 km/h"),
-                VehicleCheck.Row(R.string.check_coolant, "10 °C"), VehicleCheck.Row(R.string.check_oil, "10 °C", VehicleCheck.Way.BMW),
+                VehicleCheck.Row(R.string.curve_rpm, "0 " + s(R.string.curve_rpm_unit)), VehicleCheck.Row(R.string.vehicle_check_speed, "0 km/h"),
+                VehicleCheck.Row(R.string.vehicle_check_coolant, "10 °C"), VehicleCheck.Row(R.string.vehicle_check_oil, "10 °C", VehicleCheck.Way.BMW),
                 VehicleCheck.Row(R.string.obd_km_mode, 153_973.dist("km"), VehicleCheck.Way.BMW),
             )
-            go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.check_run)); scrollTo(s(R.string.check_saved)) }
+            go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.vehicle_check_run)); scrollTo(s(R.string.vehicle_check_saved)) }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
         // Einrichtungsassistent: Begrüßung, Steckbrief, Erklärung und Vorlagen der Erinnerungen, Zusatzfunktionen
         step("23-wizard-1") { go("wizard"); waitText(s(R.string.wiz_never)) }

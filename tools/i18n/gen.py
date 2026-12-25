@@ -6,6 +6,10 @@ for line in open(os.path.dirname(os.path.abspath(__file__)) + '/strings.tsv', en
     if line.strip() and not line.startswith('#'):
         rows.append(line.rstrip('\n').split('\t'))
 
+keys = [r[0] for r in rows]
+if len(set(keys)) < len(keys):
+    raise SystemExit('doppelt: ' + ', '.join(sorted({k for k in keys if keys.count(k) > 1})))
+
 def esc(v):
     v = v.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
     v = v.replace('\\', '\\\\').replace("'", "\\'").replace('"', '\\"')

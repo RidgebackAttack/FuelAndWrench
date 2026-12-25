@@ -879,16 +879,16 @@ obd_vehicle	Vehicle	Fahrzeug	Køretøj
 obd_adapter	Adapter	Adapter	Adapter
 obd_no_devices	No paired Bluetooth devices. Pair the adapter in the Android Bluetooth settings first (PIN usually 1234 or 0000).	Keine gekoppelten Bluetooth-Geräte. Koppeln Sie den Adapter zuerst in den Bluetooth-Einstellungen von Android (PIN meist 1234 oder 0000).	Ingen parrede Bluetooth-enheder. Par først adapteren i Androids Bluetooth-indstillinger (PIN normalt 1234 eller 0000).
 obd_pair_hint	The adapter must be paired in the Android Bluetooth settings. The choice is remembered for this vehicle on this device.	Der Adapter muss in den Bluetooth-Einstellungen von Android gekoppelt sein. Die Auswahl merkt sich die App für dieses Fahrzeug auf diesem Gerät.	Adapteren skal være parret i Androids Bluetooth-indstillinger. Valget huskes for dette køretøj på denne enhed.
-check_info	Checks which values your OBD2 adapter gets from the vehicle and remembers them for odometer and trips. If the vehicle does not provide a value the standard way, the app also asks the manufacturer's way if it knows the make (BMW so far). Nothing in the vehicle is stored or changed. Switch on the ignition first; the engine may stay off.	Prüft, welche Werte Ihr OBD2-Adapter aus dem Fahrzeug bekommt, und merkt sie sich für Kilometerstand und Fahrten. Gibt das Fahrzeug einen Wert nicht genormt heraus, fragt die App auch auf Herstellerart, wenn sie die Marke kennt (bisher BMW). Im Fahrzeug wird nichts gespeichert oder verstellt. Schalten Sie vorher die Zündung ein; der Motor kann aus bleiben.	Tjekker, hvilke værdier din OBD2-adapter får fra køretøjet, og husker dem til kilometertal og ture. Giver køretøjet ikke en værdi på standardmåden, spørger appen også på producentens måde, hvis den kender mærket (indtil videre BMW). Intet i køretøjet gemmes eller ændres. Slå tændingen til først; motoren kan være slukket.
-check_run	Check	Prüfen	Tjek
-check_silent	The vehicle does not answer. Is the ignition on?	Das Fahrzeug antwortet nicht. Ist die Zündung an?	Køretøjet svarer ikke. Er tændingen slået til?
-check_speed	Speed	Geschwindigkeit	Hastighed
-check_coolant	Coolant temperature	Kühlmitteltemperatur	Kølevæsketemperatur
-check_oil	Oil temperature	Öltemperatur	Olietemperatur
-check_standard	standard query	genormte Abfrage	standardforespørgsel
-check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
-check_none	not available	nicht verfügbar	ikke tilgængelig
-check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
+vehicle_check_info	Checks which values your OBD2 adapter gets from the vehicle and remembers them for odometer and trips. If the vehicle does not provide a value the standard way, the app also asks the manufacturer's way if it knows the make (BMW so far). Nothing in the vehicle is stored or changed. Switch on the ignition first; the engine may stay off.	Prüft, welche Werte Ihr OBD2-Adapter aus dem Fahrzeug bekommt, und merkt sie sich für Kilometerstand und Fahrten. Gibt das Fahrzeug einen Wert nicht genormt heraus, fragt die App auch auf Herstellerart, wenn sie die Marke kennt (bisher BMW). Im Fahrzeug wird nichts gespeichert oder verstellt. Schalten Sie vorher die Zündung ein; der Motor kann aus bleiben.	Tjekker, hvilke værdier din OBD2-adapter får fra køretøjet, og husker dem til kilometertal og ture. Giver køretøjet ikke en værdi på standardmåden, spørger appen også på producentens måde, hvis den kender mærket (indtil videre BMW). Intet i køretøjet gemmes eller ændres. Slå tændingen til først; motoren kan være slukket.
+vehicle_check_run	Check	Prüfen	Tjek
+vehicle_check_silent	The vehicle does not answer. Is the ignition on?	Das Fahrzeug antwortet nicht. Ist die Zündung an?	Køretøjet svarer ikke. Er tændingen slået til?
+vehicle_check_speed	Speed	Geschwindigkeit	Hastighed
+vehicle_check_coolant	Coolant temperature	Kühlmitteltemperatur	Kølevæsketemperatur
+vehicle_check_oil	Oil temperature	Öltemperatur	Olietemperatur
+vehicle_check_standard	standard query	genormte Abfrage	standardforespørgsel
+vehicle_check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
+vehicle_check_none	not available	nicht verfügbar	ikke tilgængelig
+vehicle_check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
 obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.

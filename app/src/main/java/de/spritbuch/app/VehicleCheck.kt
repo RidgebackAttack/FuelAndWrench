@@ -34,9 +34,9 @@ class VehicleCheck(private val elm: Elm327, private val log: (String) -> Unit, p
         return Result(
             listOf(
                 Row(R.string.curve_rpm, "%,d %s".format(rpm, str(R.string.curve_rpm_unit))),
-                Row(R.string.check_speed, speed?.let { "$it km/h" }),
-                Row(R.string.check_coolant, celsius(coolant)),
-                Row(R.string.check_oil, celsius(oil), if (s.oilWay == ObdSession.OIL_STANDARD) Way.STANDARD else Way.BMW),
+                Row(R.string.vehicle_check_speed, speed?.let { "$it km/h" }),
+                Row(R.string.vehicle_check_coolant, celsius(coolant)),
+                Row(R.string.vehicle_check_oil, celsius(oil), if (s.oilWay == ObdSession.OIL_STANDARD) Way.STANDARD else Way.BMW),
                 Row(R.string.obd_km_mode, km?.toUnitOf(v)?.dist(v.distanceUnit), if (s.method == "bmw") Way.BMW else Way.STANDARD),
             ),
             s.bmw, km, s.method, s.oilWay,

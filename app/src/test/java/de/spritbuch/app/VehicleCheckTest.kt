@@ -65,7 +65,7 @@ class VehicleCheckTest {
         val r = check(adapter(BMW, dde))!!
         assertTrue(r.bmw)
         assertEquals(ObdSession.OIL_BMW_LIST, r.oilWay)
-        assertEquals("10 °C", r.text(R.string.check_oil))
+        assertEquals("10 °C", r.text(R.string.vehicle_check_oil))
         assertEquals("140.000 km", r.text(R.string.obd_km_mode))
         assertEquals("erst genormt, dann einfach, dann die Liste", listOf("015C", BmwOil.READ, BmwOil.READ_LIST), asked.filter { it in setOf("015C", BmwOil.READ, BmwOil.READ_LIST) }.distinct())
         assertTrue("FIN bleibt aus dem Protokoll", log.none { "WBA" in it || "574241" in it })
@@ -81,7 +81,7 @@ class VehicleCheckTest {
     @Test fun otherMakesGetNoBmwRequests() {
         val r = check(adapter(OTHER, null, mapOf("015C" to "415C7B", "01A6" to "41A60012D687")), maybeBmw = true)!!
         assertFalse(r.bmw)
-        assertEquals("83 °C", r.text(R.string.check_oil))
+        assertEquals("83 °C", r.text(R.string.vehicle_check_oil))
         assertEquals("123.457 km", r.text(R.string.obd_km_mode))
         assertTrue(asked.none { it == "ATSH6F1" || it == "ATSH7E0" })
         VehicleCheck.remember(ctx, "v", r)
@@ -91,7 +91,7 @@ class VehicleCheckTest {
     }
 
     @Test fun missingValuesAndSilentVehicle() {
-        assertNull(check(adapter(null, null))!!.text(R.string.check_oil))
+        assertNull(check(adapter(null, null))!!.text(R.string.vehicle_check_oil))
         assertNull("Zündung aus", check(adapter(null, null, mapOf("010C" to "NO DATA"))))
     }
 

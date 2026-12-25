@@ -128,7 +128,7 @@ fun VehicleCheckSection() {
         }
     }
 
-    Text(str(R.string.check_info), style = MaterialTheme.typography.bodyMedium)
+    Text(str(R.string.vehicle_check_info), style = MaterialTheme.typography.bodyMedium)
     if (!permission) {
         Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
         Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
@@ -159,14 +159,14 @@ fun VehicleCheckSection() {
             val v = vehicle ?: return@Button
             start { elm ->
                 val r = VehicleCheck(elm, ::addLog) { prog = it }.run(v, VehicleCheck.maybeBmw(ctx, v))
-                if (r == null) listOf(str(R.string.check_silent))
+                if (r == null) listOf(str(R.string.vehicle_check_silent))
                 else {
                     VehicleCheck.remember(ctx, v.id, r)
                     rows = r.rows
-                    r.rows.map { "${str(it.name)}: ${it.text ?: str(R.string.check_none)}" }
+                    r.rows.map { "${str(it.name)}: ${it.text ?: str(R.string.vehicle_check_none)}" }
                 }
             }
-        }) { Text(str(R.string.check_run)) }
+        }) { Text(str(R.string.vehicle_check_run)) }
         if (log.isNotEmpty() && !running) TextButton(onClick = { shareLog(ctx, summary + listOf("") + log) }) { Text(str(R.string.share)) }
     }
     if (running) LinearProgressIndicator(progress = { prog }, modifier = Modifier.fillMaxWidth())
@@ -230,15 +230,15 @@ private fun CheckResult(rows: List<VehicleCheck.Row>) {
                 Column(Modifier.weight(1f)) {
                     Text(str(r.name), style = MaterialTheme.typography.bodyLarge)
                     val way = when {
-                        r.text == null -> R.string.check_none
-                        r.way == VehicleCheck.Way.BMW -> R.string.check_bmw
-                        else -> R.string.check_standard
+                        r.text == null -> R.string.vehicle_check_none
+                        r.way == VehicleCheck.Way.BMW -> R.string.vehicle_check_bmw
+                        else -> R.string.vehicle_check_standard
                     }
                     Text(str(way), style = MaterialTheme.typography.bodySmall, color = muted)
                 }
                 r.text?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             }
-            Text(str(R.string.check_saved), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(str(R.string.vehicle_check_saved), style = MaterialTheme.typography.bodySmall, color = muted)
         }
     }
 }
