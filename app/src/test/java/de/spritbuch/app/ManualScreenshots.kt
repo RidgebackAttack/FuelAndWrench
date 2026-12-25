@@ -197,7 +197,7 @@ class ManualScreenshots {
                 )
             }
             go("settings/sync"); waitText(s(R.string.sync_disconnect))
-            waitText(s(R.string.garage_devices))
+            scrollTo(s(R.string.garage_devices))
         }
         step("17c-sync-setup") { Prefs(ctx).disconnect(); go("settings"); waitText(s(R.string.set_maintenance)); go("settings/sync"); waitText(s(R.string.e2e_title)) }
         step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }

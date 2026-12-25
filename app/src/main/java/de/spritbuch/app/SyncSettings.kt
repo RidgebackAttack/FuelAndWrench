@@ -148,7 +148,6 @@ fun SyncSettings(prefs: Prefs, status: String) {
 
     if (target == connected && !editing) {
         ConnectionCard(target, access, status, prefs.lastSyncOk != false)
-        if (target == SyncTarget.GARAGE) DevicesCard()
         if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(onClick = { attempt { ensureLan(access.server); sync() } }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
             Text(str(R.string.sync_now_button))
@@ -158,6 +157,7 @@ fun SyncSettings(prefs: Prefs, status: String) {
             Text(str(R.string.sync_disconnect), color = MaterialTheme.colorScheme.error)
         }
         Text(str(R.string.sync_auto_info), style = MaterialTheme.typography.bodySmall)
+        if (target == SyncTarget.GARAGE) DevicesCard()
     } else {
         Text(str(target.info), style = MaterialTheme.typography.bodySmall)
         connected?.takeIf { it != target }?.let {
