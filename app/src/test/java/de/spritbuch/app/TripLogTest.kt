@@ -190,7 +190,7 @@ class RouteTimesTest {
     @Test fun saveLoadWithTimes() {
         val pts = listOf(GeoPt(54.0, 9.0, t0), GeoPt(54.01, 9.02, t0 + 60_000), GeoPt(54.03, 9.0, t0 + 120_000))
         Route.save(ctx, "timed", pts)
-        assertEquals("Linie und Uhrzeiten, keine Geschwindigkeit", listOf(true, true, false), Route.files(ctx, "timed").map { it.isFile })
+        assertEquals("Linie und Uhrzeiten, keine Geschwindigkeit und keine Motorwerte", listOf(true, true, false, false), Route.files(ctx, "timed").map { it.isFile })
         assertEquals(pts, Route.load(ctx, "timed"))
         Route.delete(ctx, "timed")
         assertTrue(Route.files(ctx, "timed").none { it.exists() })
@@ -237,7 +237,7 @@ class RouteTimesTest {
 
     @Test fun oldRoutesWithoutTimesStillLoad() {
         Route.save(ctx, "old", listOf(GeoPt(54.0, 9.0), GeoPt(54.01, 9.02)))
-        assertEquals(listOf(true, false, false), Route.files(ctx, "old").map { it.isFile })
+        assertEquals(listOf(true, false, false, false), Route.files(ctx, "old").map { it.isFile })
         val pts = Route.load(ctx, "old")!!
         assertFalse(Route.timed(pts))
         // Zeiten gleichmäßig verteilt
