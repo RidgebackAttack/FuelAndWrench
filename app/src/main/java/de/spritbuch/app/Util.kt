@@ -344,6 +344,10 @@ class Prefs(ctx: Context) {
     var uploadedRoutes: Set<String>
         get() = sp.getStringSet("uploadedRoutes", emptySet()) ?: emptySet()
         set(v) = sp.edit().putStringSet("uploadedRoutes", v).apply()
+    /** Welche Kurven der Verlauf einer Fahrt zeigt ([TripCurves]). */
+    var tripCurves: Set<String>
+        get() = sp.getStringSet("tripCurves", null)?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("tripCurves", v).apply()
     /** Streckenaufzeichnung: Mindestabstand zwischen zwei Punkten (m). Standard = bisheriges Verhalten. */
     var tripGpsDist: Int
         get() = sp.getInt("tripGpsDist", GpsPreset.BALANCED.distM)

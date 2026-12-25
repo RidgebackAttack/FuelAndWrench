@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.Checkbox
@@ -571,12 +573,23 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
             val miles = Units.dist(d.vehicle) == "mi"
             val speed = remember(pts) { RouteSpeed.of(pts) }
             var cursor by remember(speed) { mutableStateOf<GeoPt?>(null) }
-            Column(Modifier.padding(pad).fillMaxSize()) {
-                Box(Modifier.fillMaxWidth().weight(1f)) {
+            val map: @Composable (Modifier) -> Unit = { m ->
+                Box(m) {
                     RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor) { cursor = it.path.first() }
                     if (speed != null) SpeedLegend(speed, miles, Modifier.align(Alignment.TopStart).padding(10.dp))
                 }
-                if (speed != null) SpeedPanel(speed, d.engine, d.trip, miles, cursor) { cursor = it }
+            }
+            BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
+                val height = maxHeight
+                if (speed == null) map(Modifier.fillMaxSize())
+                // Im Querformat (Headunit, Tablet) nimmt der Verlauf der Karte sonst die ganze Höhe
+                else if (maxWidth > height) Row(Modifier.fillMaxSize()) {
+                    map(Modifier.weight(1f).fillMaxHeight())
+                    TripCurves(speed, d.engine, d.trip, miles, cursor, height, Modifier.weight(1f).fillMaxHeight()) { cursor = it }
+                } else Column(Modifier.fillMaxSize()) {
+                    map(Modifier.fillMaxWidth().weight(1f))
+                    TripCurves(speed, d.engine, d.trip, miles, cursor, height * 0.55f, Modifier.fillMaxWidth()) { cursor = it }
+                }
             }
         }
     }

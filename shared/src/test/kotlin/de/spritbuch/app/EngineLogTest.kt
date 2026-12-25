@@ -65,6 +65,14 @@ class EngineLogTest {
         assertEquals(EngineLog(), EngineLog.decode("oil ? ?\nrpm ?? ?"))
     }
 
+    @Test fun axisHasRoundLines() {
+        fun lines(min: Int, max: Int, most: Int) = ChartAxis.of(min, max, most).lines.toList()
+        assertEquals(listOf(0, 50, 100), lines(0, 124, 5))
+        assertEquals(listOf(0, 1000, 2000, 3000), lines(790, 3125, 4))
+        assertEquals(listOf(-20, 0, 20, 40, 60, 80), lines(-12, 88, 5))
+        assertTrue(ChartAxis.of(0, 0, 4).let { it.to > it.from })
+    }
+
     @Test fun winter() {
         val r = EngineRecorder().apply { coolant(0, -12); coolant(10_000, -8) }
         assertEquals(-12, EngineLog.decode(r.log { t0 + it }.encode()).coolant!!.at(t0))

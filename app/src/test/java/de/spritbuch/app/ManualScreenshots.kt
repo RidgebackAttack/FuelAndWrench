@@ -87,6 +87,12 @@ class ManualScreenshots {
         step("25c-land-overview") { Prefs(ctx).visibleVehicles = null; go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)) }
         step("25d-land-refuels") { click(s(R.string.tab_refuels_short)); waitText("2026", true) }
         step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
+        step("25f-land-trip") {
+            demoTrips()
+            Prefs(ctx).tripCurves = setOf("speed", "rpm", "coolant")
+            go("tripMap/demo-trip-5"); waitText(s(R.string.speed_hint))
+            rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
+        }
     }
 
     /** Tablet quer: zwei Fahrzeuge füllen die Breite (hochkant bleiben sie untereinander). */
@@ -276,8 +282,10 @@ class ManualScreenshots {
             rule.onNode(chart).performTouchInput { click(androidx.compose.ui.geometry.Offset(width * 0.3f, height / 2f)) }
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
-        step("24h-trip-rpm") { click(s(R.string.curve_rpm)); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
-        step("24i-trip-coolant") { click(s(R.string.curve_coolant)); rule.mainClock.advanceTimeBy(500); rule.waitForIdle() }
+        step("24h-trip-curves") {
+            click(s(R.string.curve_rpm)); click(s(R.string.curve_coolant))
+            rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        }
         step("24e-gpx-import", idle = false) {
             Prefs(ctx).tripDayView = false
             // Beispiel-GPX (wie ein Dawarich-Export) an einem Tag ohne andere Fahrten

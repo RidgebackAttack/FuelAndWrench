@@ -80,14 +80,15 @@ data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = n
     }
 }
 
-/** Senkrechte Achse eines Verlaufs mit runden Hilfslinien [lines]; beginnt bei 0, unter 0 bei der nächsten Linie darunter. */
+/** Senkrechte Achse eines Verlaufs mit runden Hilfslinien; beginnt bei 0, unter 0 bei der nächsten Linie darunter. */
 class ChartAxis private constructor(val from: Int, val to: Int, val step: Int) {
     val lines: IntProgression get() = from..to step step
 
     companion object {
-        fun of(min: Int, max: Int): ChartAxis {
+        /** [most]: höchstens so viele Hilfslinien über der Null. */
+        fun of(min: Int, max: Int, most: Int): ChartAxis {
             val top = max.coerceAtLeast(10)
-            val step = listOf(5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000).firstOrNull { top <= it * 5 } ?: (top / 5)
+            val step = listOf(5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000).firstOrNull { top <= it * most } ?: (top / most)
             return ChartAxis(if (min < 0) Math.floorDiv(min, step) * step else 0, (top * 1.05).roundToInt().coerceAtLeast(top + 1), step)
         }
     }
