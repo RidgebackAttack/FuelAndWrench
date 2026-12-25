@@ -82,7 +82,6 @@ function formDialog({ title, intro = '', fields, rec, v, save, submit = 'Speiche
     box.innerHTML = files[f.key].map((x, i) => `<span class="receipt">${typeof x !== 'string' ? (x.type === 'application/pdf' ? 'PDF' : `<img src="${x.url ||= URL.createObjectURL(x.file)}" alt="">`)
       : S.attachments.includes(x) ? fileThumb(x) : 'fehlt'}<button type="button" data-drop="${i}" title="Entfernen" aria-label="Beleg ${i + 1} entfernen">×</button></span>`).join('') +
       '<label class="receipt add" title="Foto oder PDF hinzufügen">+<input type="file" accept="image/*,application/pdf" multiple aria-label="Foto oder PDF hinzufügen"></label>';
-    bindThumbs();
     box.querySelectorAll('[data-drop]').forEach(b => b.addEventListener('click', () => { files[f.key].splice(+b.dataset.drop, 1); showFiles(f); }));
     box.querySelector('input').addEventListener('change', e => { files[f.key].push(...[...e.target.files].map(file => ({ file, type: file.type }))); showFiles(f); });
   };

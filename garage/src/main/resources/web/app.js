@@ -80,9 +80,7 @@ function fileThumb(name) {
   return esc(ext.toUpperCase());
 }
 /** Lässt sich ein PDF nicht darstellen, steht statt des Bildes der Dateityp da. */
-function bindThumbs() {
-  document.querySelectorAll('[data-instead]').forEach(i => i.addEventListener('error', () => i.replaceWith(i.dataset.instead)));
-}
+document.addEventListener('error', e => { if (e.target.dataset?.instead) e.target.replaceWith(e.target.dataset.instead); }, true);
 const receipts = names => (names || '').split('|').filter(n => n && S.attachments.includes(n));
 /** Spalte mit den Belegen eines Eintrags, klein und zum Öffnen. */
 const receiptColumn = ['Belege', x => receipts(x.attachments).length, x => `<div class="receipts">${receipts(x.attachments).map((n, i) =>
@@ -146,6 +144,11 @@ function renderSidebar() {
 }
 
 // ---------------- Tabellen ----------------
+/** So viele Zeilen stehen sofort da, der Rest folgt in Portionen – lange Listen halten die Seite sonst spürbar an. */
+const ROWS = 100;
+let waiting = [];       // noch nicht gezeichnete Zeilen je Tabelle
+let drawn = {};         // schon gezeichnete Zeilen je Tabelle dieser Ansicht: Nach dem Speichern bleibt man an derselben Stelle
+
 /** cols: [Titel, Wert(x) für Sortierung, Anzeige(x) als HTML, 'num'?]; edit: Art der Einträge (Zeile anklickbar) */
 function table(key, rows, cols, defaultSort, edit) {
   if (!rows.length) return '<div class="table-wrap"><div class="empty">Keine Einträge.</div></div>';
@@ -155,9 +158,26 @@ function table(key, rows, cols, defaultSort, edit) {
     return (x > y ? 1 : x < y ? -1 : 0) * s.dir;
   });
   const head = cols.map((c, i) => `<th data-t="${key}" data-i="${i}" class="${c[3] || ''}" ${i === s.i ? `aria-sort="${s.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${c[0]}${i === s.i ? ` <span class="arrow">${s.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('');
-  const body = sorted.map(r => (edit ? `<tr class="editable" data-edit="${edit}" data-id="${esc(r.id)}" tabindex="0">` : '<tr>') +
+  const draw = list => list.map(r => (edit ? `<tr class="editable" data-edit="${edit}" data-id="${esc(r.id)}" tabindex="0">` : '<tr>') +
     cols.map(c => `<td class="${c[3] || ''}">${c[2](r)}</td>`).join('') + '</tr>').join('');
-  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const now = Math.max(ROWS, drawn[key] || 0), rest = sorted.slice(now);
+  if (rest.length) waiting.push({ key, rest, draw });
+  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody data-rows="${key}">${draw(sorted.slice(0, now))}</tbody></table></div>`;
+}
+const soon = window.requestIdleCallback || (f => setTimeout(f, 30));
+/** Übrige Zeilen nachreichen, sobald der Browser Zeit hat. */
+function fillTables() {
+  for (const { key, rest, draw } of waiting) {
+    const body = document.querySelector(`tbody[data-rows="${key}"]`);
+    const more = () => {
+      if (!body?.isConnected || !rest.length) return;
+      body.insertAdjacentHTML('beforeend', draw(rest.splice(0, ROWS)));
+      drawn[key] = body.rows.length;
+      soon(more);
+    };
+    soon(more);
+  }
+  waiting = [];
 }
 function bindSort() {
   document.querySelectorAll('th[data-t]').forEach(th => th.addEventListener('click', () => {
@@ -169,12 +189,35 @@ function bindSort() {
 
 function bindTables() {
   bindSort();
-  bindThumbs();
-  document.querySelectorAll('tr[data-edit]').forEach(tr => {
-    const open = e => { if (e.target.closest('a')) return; openForm(tr.dataset.edit, tr.dataset.id); };
-    tr.addEventListener('click', open);
-    tr.addEventListener('keydown', e => { if (e.key === 'Enter') open(e); });
-  });
+  fillTables();
+}
+/** Zeile öffnen: ein Zuhörer für alle, auch für nachgereichte Zeilen. */
+function openRow(e) {
+  const tr = e.target.closest?.('tr[data-edit]');
+  if (tr && !e.target.closest('a')) openForm(tr.dataset.edit, tr.dataset.id);
+}
+document.getElementById('content').addEventListener('click', openRow);
+document.getElementById('content').addEventListener('keydown', e => { if (e.key === 'Enter') openRow(e); });
+document.getElementById('content').addEventListener('click', e => {
+  const a = e.target.closest('[data-trip]');
+  if (!a) return;
+  e.preventDefault();
+  selectTrip(a.dataset.trip);
+});
+/** Andere Fahrt auf der Karte zeigen, ohne die Liste neu zu zeichnen. */
+function selectTrip(id) {
+  tripSel = id;
+  document.querySelectorAll('[data-trip]').forEach(a => a.classList.toggle('sel', a.dataset.trip === id));
+  mapObj?.remove();
+  mapObj = null;
+  for (const [el, hidden] of [['map', false], ['speed', true]]) {
+    const old = document.getElementById(el), fresh = old.cloneNode(false);
+    fresh.className = el;
+    fresh.removeAttribute('style');
+    fresh.hidden = hidden;
+    old.replaceWith(fresh);
+  }
+  showRoute();
 }
 
 // ---------------- Ansichten je Fahrzeug ----------------
@@ -540,7 +583,6 @@ function render() {
   document.querySelectorAll('[data-new]').forEach(b => b.addEventListener('click', () => openForm(b.dataset.new, null)));
   if (v) bindReminders(v);
   if (mapObj && !document.getElementById('map')?.contains(mapObj.getContainer())) { mapObj.remove(); mapObj = null; }
-  document.querySelectorAll('[data-trip]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); tripSel = x.dataset.trip; render(); }));
   if (route.view === 'fahrtenbuch') { showRoute(); bindGaps(v); }
   // Nur die Tabelle neu: Das Suchfeld bleibt stehen, sonst bricht die Wischeingabe am Handy ab
   document.getElementById('q')?.addEventListener('input', e => {
@@ -615,7 +657,7 @@ async function reload() {
   render();
 }
 
-window.addEventListener('hashchange', () => { parseHash(); nextPhoto(); render(); });
+window.addEventListener('hashchange', () => { parseHash(); nextPhoto(); drawn = {}; render(); });
 document.getElementById('menuToggle').addEventListener('click', () => {
   const sb = document.getElementById('sidebar');
   const open = sb.classList.toggle('open');

@@ -55,6 +55,8 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     testLogging { events("passed", "failed", "skipped"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    // Gemessene Zeiten (LoadTest) im Protokoll des Builds zeigen
+    addTestOutputListener { _, e -> if (e.message.startsWith("Dauer:")) logger.lifecycle(e.message.trim()) }
 }
 
 // Sprachmodelle der App für die Texterkennung (Dockerfile setzt TESSDATA_PREFIX)
