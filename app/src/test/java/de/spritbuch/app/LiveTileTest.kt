@@ -43,7 +43,7 @@ class LiveTileTest {
 
     @After fun end() = tile.close()
 
-    private fun wait(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+    private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
     private fun texts(v: View): List<TextView> = if (v is ViewGroup) (0 until v.childCount).flatMap { texts(v.getChildAt(it)) } else listOfNotNull(v as? TextView)
     private fun answer(text: String) = overlays().flatMap { texts(it) }.single { it.text == text }.performClick()
     private val asked get() = overlays().any { it is ViewGroup }
@@ -61,9 +61,9 @@ class LiveTileTest {
         prefs.liveStart = LiveTile.Start.ASK
         tile.tripStarted(CAR)
         assertTrue(asked)
-        wait(9)
+        pass(9)
         assertTrue("fragt noch", asked)
-        wait(2)
+        pass(2)
         assertTrue("Frage weg, Kachel aus", overlays().isEmpty())
         assertFalse(tile.visible)
     }
@@ -78,7 +78,7 @@ class LiveTileTest {
         answer("Ja")
         assertFalse(asked)
         assertTrue(tile.visible)
-        wait(60)
+        pass(60)
         assertTrue("bleibt", tile.visible)
     }
 
@@ -93,11 +93,11 @@ class LiveTileTest {
         // Der Dienst meldet das Ende beim Trennen noch einmal
         tile.tripEnded()
         assertFalse(tile.visible)
-        wait(600)
+        pass(600)
         tile.tripStarted(CAR)
         assertTrue("ohne neue Frage wieder da", tile.visible && !asked)
         tile.tripEnded()
-        wait(3600)
+        pass(3600)
         tile.tripStarted(CAR)
         assertTrue("nach langer Pause neue Frage", asked && !tile.visible)
     }
@@ -116,7 +116,7 @@ class LiveTileTest {
         assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
         tile.update(1500, null, null)
         assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
-        wait(40)
+        pass(40)
         assertEquals("Öl –, Kühlmittel –", overlays().single().contentDescription)
         tile.toggle(CAR)
         tile.toggle("motorrad")
