@@ -1,29 +1,11 @@
 package de.spritbuch.app
 
-import android.content.Context
-import android.content.Intent
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,51 +16,25 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "de-w411dp-h2000dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class RefuelFormUiTest {
-    @get:Rule val rule = createEmptyComposeRule()
-    private val ctx: Context = ApplicationProvider.getApplicationContext()
-    private val db get() = ctx.repo.db
-    private lateinit var scenario: ActivityScenario<MainActivity>
-
-    @Before fun seed() {
-        runBlocking {
-            db.vehicles().upsert(Vehicle(id = "v1", name = "Kombi", initialOdometer = 1000, defaultFuelType = "Diesel"))
-            db.vehicles().upsert(Vehicle(id = "v2", name = "Hybrid", initialOdometer = 500, driveType = "Plug-in-Hybrid", defaultFuelType = "Super E10", consumptionFormat = "perUnit"))
-            db.refuels().upsert(FULL)
-            db.refuels().upsert(FOREIGN)
-            db.refuels().upsert(CHARGE)
-        }
-        Prefs(ctx).wizardSeen = true
-        scenario = ActivityScenario.launch(Intent(ctx, MainActivity::class.java))
-        waitFor("Kombi")
+class RefuelFormUiTest : AppUiTest() {
+    override suspend fun seed() {
+        db.vehicles().upsert(Vehicle(id = "v1", name = "Kombi", initialOdometer = 1000, defaultFuelType = "Diesel"))
+        db.vehicles().upsert(Vehicle(id = "v2", name = "Hybrid", initialOdometer = 500, driveType = "Plug-in-Hybrid", defaultFuelType = "Super E10", consumptionFormat = "perUnit"))
+        listOf(FULL, FOREIGN, CHARGE).forEach { db.refuels().upsert(it) }
     }
 
-    @After fun close() = scenario.close()
-
-    private fun s(id: Int, vararg args: Any) = ctx.getString(id, *args)
-    private fun waitFor(text: String) = rule.waitUntil(10_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
-    private fun field(label: String) = rule.onNode(hasSetTextAction() and hasText(label))
-    private fun value(label: String) = field(label).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-    private fun tap(text: String) = rule.onAllNodes(hasText(text) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
-
-    private fun open(vehicle: String, id: String) {
-        rule.runOnUiThread { NavHook.get()!!.navigate("refuelEdit/$vehicle/$id") }
-        rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction() and hasText(s(R.string.note))).fetchSemanticsNodes().isNotEmpty() }
-        rule.waitForIdle()
-    }
-
-    private fun save() = rule.onNodeWithContentDescription(s(R.string.save)).performClick()
+    private fun openRefuel(vehicle: String, id: String) = open("refuelEdit/$vehicle/$id", s(R.string.scan_receipt))
 
     private fun unchangedAfterSaving(r: Refuel) {
-        open(r.vehicleId, r.id)
+        openRefuel(r.vehicleId, r.id)
         save()
-        rule.waitUntil(10_000) { runBlocking { db.refuels().get(r.id)!!.updatedAt != r.updatedAt } }
+        waitUntil { db.refuels().get(r.id)!!.updatedAt != r.updatedAt }
         assertEquals(r, runBlocking { db.refuels().get(r.id)!! }.copy(updatedAt = r.updatedAt))
     }
 
     private fun added(): Refuel {
         val old = setOf(FULL.id, FOREIGN.id, CHARGE.id)
-        rule.waitUntil(10_000) { runBlocking { db.refuels().getAllRaw().any { it.id !in old } } }
+        waitUntil { db.refuels().getAllRaw().any { it.id !in old } }
         return runBlocking { db.refuels().getAllRaw().single { it.id !in old } }
     }
 
@@ -87,7 +43,7 @@ class RefuelFormUiTest {
     @Test fun chargeKeepsItsFields() = unchangedAfterSaving(CHARGE)
 
     @Test fun newRefuelStartsWithTheLastChoices() {
-        open("v1", "new")
+        openRefuel("v1", "new")
         field(s(R.string.odometer)).performTextReplacement("3500")
         field(s(R.string.amount)).performTextInput("40")
         field(s(R.string.price_per_unit, "l")).performTextInput("1,5")
@@ -103,7 +59,7 @@ class RefuelFormUiTest {
     }
 
     @Test fun newChargeKnowsTheUsualPlace() {
-        open("v2", "new")
+        openRefuel("v2", "new")
         if (rule.onAllNodesWithText(s(R.string.charge_new)).fetchSemanticsNodes().isEmpty()) tap(s(R.string.charge))
         waitFor(s(R.string.charge_location))
         field(s(R.string.odometer)).performTextReplacement("950")
@@ -118,7 +74,7 @@ class RefuelFormUiTest {
     }
 
     @Test fun missingValuesAreReported() {
-        open("v1", "new")
+        openRefuel("v1", "new")
         field(s(R.string.odometer)).performTextReplacement("")
         save()
         waitFor(s(R.string.err_enter_odometer))
@@ -128,14 +84,14 @@ class RefuelFormUiTest {
     }
 
     @Test fun inputSurvivesRecreation() {
-        open("v1", "new")
+        openRefuel("v1", "new")
         field(s(R.string.odometer)).performTextReplacement("3500")
         field(s(R.string.amount)).performTextInput("41,5")
         field(s(R.string.note)).performTextInput("Autohof")
         tap("Anhänger")
         tap("Zügig")
         scenario.recreate()
-        rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction() and hasText(s(R.string.note))).fetchSemanticsNodes().isNotEmpty() }
+        waitFor(s(R.string.scan_receipt))
         assertEquals(listOf("3500", "41,5", "Autohof"), listOf(s(R.string.odometer), s(R.string.amount), s(R.string.note)).map(::value))
         field(s(R.string.total)).performTextInput("60")
         save()
@@ -144,11 +100,9 @@ class RefuelFormUiTest {
     }
 
     @Test fun deleting() {
-        open("v1", FULL.id)
-        rule.onNodeWithContentDescription(s(R.string.delete)).performClick()
-        waitFor(s(R.string.refuel_delete_q))
-        rule.onAllNodes(hasText(s(R.string.delete)) and hasClickAction()).onLast().performClick()
-        rule.waitUntil(10_000) { runBlocking { db.refuels().get(FULL.id)!!.deleted } }
+        openRefuel("v1", FULL.id)
+        delete(s(R.string.refuel_delete_q))
+        waitUntil { db.refuels().get(FULL.id)!!.deleted }
     }
 
     private companion object {
