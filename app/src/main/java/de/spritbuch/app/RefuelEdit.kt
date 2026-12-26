@@ -83,12 +83,14 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     }
     SharedReceipt(scan, form.loaded)
 
+    suspend fun leave() = withContext(Dispatchers.Main) { nav.popBackStack() }
+
     fun save() {
         val d = data ?: return
         form.missing?.let { error = str(it); return }
         scope.launch {
             repo.saveRefuel(form.toRefuel(d))
-            withContext(Dispatchers.Main) { nav.popBackStack() }
+            leave()
         }
     }
 
@@ -158,7 +160,7 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
         confirmButton = {
             TextButton(onClick = {
                 confirmDelete = false
-                scope.launch { repo.deleteRefuel(refuelId); nav.popBackStack() }
+                scope.launch { repo.deleteRefuel(refuelId); leave() }
             }) { Text(str(R.string.delete)) }
         },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } },
