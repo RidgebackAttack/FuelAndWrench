@@ -1,0 +1,73 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=249.0)px
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+       | Actions = [ScrollBy, ScrollByOffset]
+       |  |-Node at (l=16.0, t=72.0, r=346.0, b=104.0)px
+       |  | Text = '[Willkommen bei Fuel & Wrench]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=116.0, r=1264.0, b=156.0)px
+       |  | Text = '[Dieser Assistent führt Sie in wenigen Schritten durch die Einrichtung: Fahrzeug, Steckbrief, Erinnerungen, Reifen und Zusatzfunktionen. Jeder Schritt lässt sich überspringen, alles ist später in den Einstellungen änderbar.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=168.0, r=1264.0, b=192.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=2)'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | Role = 'Checkbox'
+       |  | ToggleableState = 'Off'
+       |  | Actions = [OnClick, OnFillData, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=40.0, t=168.0, r=295.0, b=192.0)px
+       |  |    Text = '[Nicht mehr automatisch anzeigen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=204.0, r=580.0, b=221.0)px
+       |    Text = '[Den Assistenten können Sie jederzeit über Einstellungen → Einrichtungsassistent erneut aufrufen.]'
+       |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       | IsTraversalGroup = 'true'
+       |  |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       |    Shape = 'RectangleShape'
+       |     |-Node at (l=16.0, t=22.0, r=109.0, b=42.0)px
+       |     |  |-Node at (l=16.0, t=22.0, r=109.0, b=42.0)px
+       |     |    Text = '[Schritt 1 von 8]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1163.0, t=12.0, r=1276.0, b=52.0)px
+       |       Focused = 'false'
+       |       Role = 'Button'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=1175.0, t=22.0, r=1264.0, b=42.0)px
+       |          Text = '[Überspringen]'
+       |          Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=591.0, t=717.0, r=598.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=604.0, t=717.0, r=611.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=617.0, t=717.0, r=624.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=630.0, t=717.0, r=637.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=643.0, t=717.0, r=650.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=656.0, t=717.0, r=663.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=669.0, t=717.0, r=676.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=682.0, t=717.0, r=689.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=16.0, t=740.0, r=1264.0, b=780.0)px
+         Focused = 'false'
+         Role = 'Button'
+         Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+         Actions = [OnClick, RequestFocus]
+         MergeDescendants = 'true'
+          |-Node at (l=571.0, t=750.0, r=710.0, b=770.0)px
+            Text = '[Einrichtung beginnen]'
+            Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]

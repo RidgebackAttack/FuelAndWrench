@@ -1,0 +1,76 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
+ |-Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
+    |-Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=411.0, b=636.0)px
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+       | Actions = [ScrollBy, ScrollByOffset]
+       |  |-Node at (l=16.0, t=88.0, r=107.0, b=108.0)px
+       |  | Text = '[Datenprüfung]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=116.0, r=349.0, b=136.0)px
+       |  | Text = '[1 Auffälligkeit in den Daten – antippen zum Ansehen]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=148.0, r=122.0, b=188.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=40.0, t=158.0, r=98.0, b=178.0)px
+       |  |    Text = '[Ansehen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=217.0, r=148.0, b=237.0)px
+       |  | Text = '[Speicher aufräumen]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=245.0, r=395.0, b=293.0)px
+       |  | Text = '[Sucht Belege und Fotos, die zu keinem Eintrag mehr gehören (z. B. von gelöschten Einträgen oder ersetzten Fotos) – auf diesem Gerät und auf dem Server.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=305.0, r=109.0, b=345.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=40.0, t=315.0, r=85.0, b=335.0)px
+       |  |    Text = '[Prüfen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=366.0, r=395.0, b=414.0)px
+       |  | Text = '[Gelöschte Einträge bleiben ein Jahr als Löschvermerk erhalten, damit jedes Gerät die Löschung mitbekommt. Danach werden sie automatisch endgültig entfernt.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=439.0, r=111.0, b=459.0)px
+       |  | Text = '[Sync-Protokoll]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=467.0, r=29.0, b=491.0)px
+       |  | Text = '[–]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=516.0, r=121.0, b=536.0)px
+       |  | Text = '[Absturzberichte]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=544.0, r=113.0, b=564.0)px
+       |  | Text = '[Keine Abstürze]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=572.0, r=395.0, b=620.0)px
+       |    Text = '[Stürzt die App ab, wird der Fehler nur auf diesem Gerät gespeichert. Über „Teilen“ können Sie ihn weitergeben – sonst verlässt er das Gerät nicht.]'
+       |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=411.0, b=64.0)px
+         IsTraversalGroup = 'true'
+          |-Node at (l=0.0, t=0.0, r=411.0, b=64.0)px
+            Shape = 'RectangleShape'
+             |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+             | Focused = 'false'
+             | Role = 'Button'
+             | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+             | Actions = [OnClick, RequestFocus]
+             | MergeDescendants = 'true'
+             |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+             |    ContentDescription = '[Zurück]'
+             |    Role = 'Image'
+             |-Node at (l=56.0, t=18.0, r=174.0, b=46.0)px
+                |-Node at (l=56.0, t=18.0, r=174.0, b=46.0)px
+                  Text = '[Datenpflege]'
+                  Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]

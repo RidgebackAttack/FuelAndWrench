@@ -1,0 +1,101 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=496.0)px
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+       | Actions = [ScrollBy, ScrollByOffset]
+       |  |-Node at (l=16.0, t=72.0, r=336.0, b=104.0)px
+       |  | Text = '[So funktionieren Erinnerungen]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=116.0, r=217.0, b=136.0)px
+       |  | Text = '[Nach Kilometern und/oder Zeit]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=138.0, r=1264.0, b=178.0)px
+       |  | Text = '[Beispiel: Ölwechsel alle 15.000 km oder alle 12 Monate – je nachdem, was zuerst eintritt. Die App berechnet die Fälligkeit aus dem letzten Erledigen und dem aktuellen Kilometerstand und warnt rechtzeitig vorher.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=190.0, r=138.0, b=210.0)px
+       |  | Text = '[Nach Ablaufdatum]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=212.0, r=1187.0, b=232.0)px
+       |  | Text = '[Für Dinge mit festem Datum, etwa Verbandskasten, Feuerlöscher, Garantie oder Vignette. Sie werden 30 Tage vorher erinnert; nach dem Erneuern tragen Sie einfach das neue Datum ein.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=244.0, r=212.0, b=264.0)px
+       |  | Text = '[Hauptuntersuchung (HU/TÜV)]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=266.0, r=968.0, b=286.0)px
+       |  | Text = '[Tragen Sie den Fälligkeitstermin einmal ein. Erfassen Sie die HU später mit dem Ergebnis „bestanden“, setzt die App den nächsten Termin automatisch.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=298.0, r=99.0, b=318.0)px
+       |  | Text = '[Automatisch]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=320.0, r=1264.0, b=360.0)px
+       |  | Text = '[Nach einem Radwechsel, neuen Reifen oder Arbeiten an Bremsen bzw. Fahrwerk erinnert die App ans Nachziehen der Radschrauben (nach 75 km, überfällig ab 100 km). Bei zwei Radsätzen erinnert sie außerdem an den Wechsel von O bis O.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=372.0, r=68.0, b=392.0)px
+       |  | Text = '[Erledigt]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=394.0, r=1064.0, b=414.0)px
+       |  | Text = '[Ein Tipp auf „Erledigt“ trägt die Arbeit in die Service-Historie ein und startet das nächste Intervall. Ein Service-Eintrag mit gleichem Titel bewirkt dasselbe automatisch.]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=426.0, r=101.0, b=446.0)px
+       |  | Text = '[Mitteilungen]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=448.0, r=941.0, b=468.0)px
+       |    Text = '[Fällige und überfällige Erinnerungen erscheinen in der Übersicht mit farbigem Balken und als Mitteilung – bei Saisonkennzeichen nur in der Saison.]'
+       |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       | IsTraversalGroup = 'true'
+       |  |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       |    Shape = 'RectangleShape'
+       |     |-Node at (l=16.0, t=22.0, r=109.0, b=42.0)px
+       |     |  |-Node at (l=16.0, t=22.0, r=109.0, b=42.0)px
+       |     |    Text = '[Schritt 5 von 8]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1163.0, t=12.0, r=1276.0, b=52.0)px
+       |       Focused = 'false'
+       |       Role = 'Button'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=1175.0, t=22.0, r=1264.0, b=42.0)px
+       |          Text = '[Überspringen]'
+       |          Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=591.0, t=717.0, r=598.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=604.0, t=717.0, r=611.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=617.0, t=717.0, r=624.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=630.0, t=717.0, r=637.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=643.0, t=717.0, r=650.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=656.0, t=717.0, r=663.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=669.0, t=717.0, r=676.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=682.0, t=717.0, r=689.0, b=724.0)px
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |-Node at (l=16.0, t=740.0, r=636.0, b=780.0)px
+       | Focused = 'false'
+       | Role = 'Button'
+       | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       | Actions = [OnClick, RequestFocus]
+       | MergeDescendants = 'true'
+       |  |-Node at (l=304.0, t=750.0, r=349.0, b=770.0)px
+       |    Text = '[Zurück]'
+       |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=644.0, t=740.0, r=1264.0, b=780.0)px
+         Focused = 'false'
+         Role = 'Button'
+         Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+         Actions = [OnClick, RequestFocus]
+         MergeDescendants = 'true'
+          |-Node at (l=932.0, t=750.0, r=976.0, b=770.0)px
+            Text = '[Weiter]'
+            Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]

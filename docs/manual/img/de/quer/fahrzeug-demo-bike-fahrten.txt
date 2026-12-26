@@ -1,0 +1,3 @@
+FEHLER java.lang.AssertionError: Failed to perform OnClick action.
+Can't retrieve node at index '0' of '(Text + InputText + EditableText contains 'Fahrten' (ignoreCase: false)) && (OnClick is defined)'
+There are no existing nodes for that selector.
