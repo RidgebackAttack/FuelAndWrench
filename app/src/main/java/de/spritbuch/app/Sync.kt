@@ -513,7 +513,7 @@ object SyncManager {
         }
 
     /**
-     * Streckenverläufe des Fahrtenbuchs: kleine Dateien je Fahrt (Linie, Uhrzeiten, Geschwindigkeiten).
+     * Streckenverläufe des Fahrtenbuchs: kleine Dateien je Fahrt (Linie, Uhrzeiten, Geschwindigkeiten, Motorwerte).
      * Gelöschte Fahrten: Strecke auch auf dem Server und lokal entfernen.
      */
     private fun syncRoutes(ctx: Context, dav: Dav, prefs: Prefs, crypt: Crypt, reupload: Boolean, trips: List<Trip>): Pair<Int, Int> =
