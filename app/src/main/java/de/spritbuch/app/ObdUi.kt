@@ -1,9 +1,6 @@
 package de.spritbuch.app
 
-import android.Manifest
 import android.bluetooth.BluetoothDevice
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,16 +38,11 @@ fun ObdSection(nav: NavController) {
     val ctx = LocalContext.current
     val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
     var permission by remember { mutableStateOf(hasBtPermission(ctx)) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = it }
     var devices by remember { mutableStateOf<List<BluetoothDevice>>(emptyList()) }
     LaunchedEffect(permission) { devices = bondedDevices(ctx) }
 
     Text(str(R.string.obd_auto_info), style = MaterialTheme.typography.bodyMedium)
-    if (!permission) {
-        Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
-        return
-    }
+    if (!permission) { BluetoothPermission { permission = it }; return }
     if (devices.isEmpty()) Text(str(R.string.obd_no_devices), style = MaterialTheme.typography.bodySmall)
     // Festeinbau: höchstens ein Fahrzeug je Gerät
     var fixed by remember { mutableStateOf(Prefs(ctx).fixedVehicle) }

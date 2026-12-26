@@ -60,6 +60,15 @@ internal fun hasBtPermission(ctx: Context) =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
+/** Bitte um die Bluetooth-Freigabe. Es gibt sie erst ab Android 12, vorher ist [hasBtPermission] immer wahr. */
+@SuppressLint("InlinedApi")
+@Composable
+internal fun BluetoothPermission(onResult: (Boolean) -> Unit) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), onResult)
+    Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
+    Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
+}
+
 @SuppressLint("MissingPermission")
 internal fun bondedDevices(ctx: Context): List<BluetoothDevice> =
     if (!hasBtPermission(ctx)) emptyList()
@@ -165,7 +174,6 @@ fun VehicleCheckSection() {
     val run = remember { CheckRun(ctx, scope) }
     LaunchedEffect(Unit) { run.load() }
     var permission by remember { mutableStateOf(hasBtPermission(ctx)) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permission = it }
     val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
     val active = vehicles.filter { !it.archived }
     var vehicleId by remember { mutableStateOf("") }
@@ -178,11 +186,7 @@ fun VehicleCheckSection() {
     val device = devices.firstOrNull { it.address == address }
 
     Text(str(R.string.vehicle_check_info), style = MaterialTheme.typography.bodyMedium)
-    if (!permission) {
-        Text(str(R.string.obd_permission_info), style = MaterialTheme.typography.bodySmall)
-        Button(onClick = { launcher.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text(str(R.string.obd_permission)) }
-        return
-    }
+    if (!permission) { BluetoothPermission { permission = it }; return }
     if (active.isNotEmpty()) ChoiceField(str(R.string.obd_vehicle), vehicle?.name ?: "", active.map { it.name }) { n ->
         active.firstOrNull { it.name == n }?.let { vehicleId = it.id }
     }

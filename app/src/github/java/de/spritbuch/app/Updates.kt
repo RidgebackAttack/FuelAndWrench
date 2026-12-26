@@ -8,13 +8,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
+import androidx.core.net.toUri
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -113,7 +113,7 @@ object UpdateChecker {
     fun open(ctx: Context, info: UpdateInfo) {
         if (info.apkUrl != null) { UpdateInstaller.start(ctx, info); return }
         runCatching {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl ?: info.pageUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, info.pageUrl.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
 
@@ -234,7 +234,7 @@ object UpdateInstaller {
         if (!f.isFile) { state.value = State.Idle; return }
         val pm = ctx.packageManager
         val intent = if (!pm.canRequestPackageInstalls()) {
-            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${ctx.packageName}".toUri())
         } else {
             Intent(Intent.ACTION_VIEW)
                 .setDataAndType(AttachmentStore.uri(ctx, f), "application/vnd.android.package-archive")

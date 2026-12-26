@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.View
+import androidx.core.graphics.withScale
+import androidx.core.graphics.withTranslation
 
 /** Grenzen einer Temperatur in °C: betriebswarm ab [warm], zu heiß ab [hot]. */
 data class TempLimits(val warm: Int, val hot: Int) {
@@ -74,9 +76,7 @@ class LiveTileView(ctx: Context) : View(ctx) {
     /** Liegt die Stelle auf dem Kreuz? */
     fun onCross(x: Float, y: Float) = closable && x > (columns * CELL - CROSS) * unit && y < CROSS * unit
 
-    override fun onDraw(c: Canvas) {
-        c.save()
-        c.scale(unit, unit)
+    override fun onDraw(c: Canvas) = c.withScale(unit, unit) {
         fill.color = Color.argb(97, 14, 22, 38)
         c.drawRoundRect(0f, 0f, columns * CELL, rows * ROW, 14f, 14f, fill)
         cells.chunked(columns).forEachIndexed { r, row ->
@@ -93,12 +93,9 @@ class LiveTileView(ctx: Context) : View(ctx) {
             c.drawLine(x - 8, 18f, x + 8, 34f, fill)
             c.drawLine(x - 8, 34f, x + 8, 18f, fill)
         }
-        c.restore()
     }
 
-    private fun draw(c: Canvas, cell: Cell, left: Float, top: Float) {
-        c.save()
-        c.translate(left, top)
+    private fun draw(c: Canvas, cell: Cell, left: Float, top: Float) = c.withTranslation(left, top) {
         if (cell.alarm) {
             fill.color = Color.argb(225, 163, 45, 45)
             c.drawRoundRect(3f, 3f, CELL - 3, ROW - 3, 12f, 12f, fill)
@@ -120,7 +117,6 @@ class LiveTileView(ctx: Context) : View(ctx) {
             null -> {}
         }
         cell.word?.let { write(c, it, if (cell.scale == null) 90f else 106f, 14f) }
-        c.restore()
     }
 
     private fun bar(c: Canvas, from: Float, to: Float, color: Int) {
