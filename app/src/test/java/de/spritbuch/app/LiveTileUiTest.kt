@@ -31,7 +31,7 @@ class LiveTileUiTest {
     @Before fun show() {
         ShadowSettings.setCanDrawOverlays(true)
         prefs.fixedVehicle = CAR
-        prefs.tripLog = true
+        ObdPrefs.setAdapter(ctx, CAR, "00:1D:A5:00:00:09")
         ObdPrefs.setWays(ctx, CAR, DriveSimulation.WAYS)
         rule.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { LiveTileCard(listOf(Vehicle(id = CAR, name = "Kombi"))) } }
     }
