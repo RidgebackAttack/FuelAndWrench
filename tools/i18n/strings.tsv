@@ -887,6 +887,7 @@ vehicle_check_oil	Oil temperature	Öltemperatur	Olietemperatur
 vehicle_check_standard	standard query	genormte Abfrage	standardforespørgsel
 vehicle_check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
 vehicle_check_none	not available	nicht verfügbar	ikke tilgængelig
+vehicle_check_engine_needed	can only be checked with the engine running	nur mit laufendem Motor prüfbar	kan kun tjekkes med motoren i gang
 vehicle_check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
@@ -1109,6 +1110,7 @@ speed_at	at %1$s	um %1$s	kl. %1$s
 speed_hint	Tap · zoom with 2 fingers	Antippen · mit 2 Fingern zoomen	Tryk · zoom med 2 fingre
 curve_whole	Whole trip	Ganze Fahrt	Hele turen
 curve_max	Highest %1$s	Höchstwert %1$s	Højeste %1$s
+curve_min	Lowest %1$s	Tiefstwert %1$s	Laveste %1$s
 speed_derived	Calculated from distance and time	Aus Strecke und Zeit berechnet	Beregnet ud fra strækning og tid
 speed_stops	Stop	Halt	Stop
 speed_stop	Stop %1$s	Halt %1$s	Stop %1$s
@@ -1120,6 +1122,10 @@ curve_rpm	Engine speed	Drehzahl	Omdrejninger
 curve_rpm_unit	rpm	U/min	o/min
 curve_coolant	Coolant	Kühlmittel	Kølevæske
 curve_oil	Oil	Öl	Olie
+curve_boost	Boost	Ladedruck	Ladetryk
+curve_rail	Rail pressure	Raildruck	Railtryk
+curve_oil_pressure	Oil pressure	Öldruck	Olietryk
+curve_battery	Battery	Batterie	Batteri
 temps_split	Separate temperatures	Temperaturen trennen	Del temperaturerne
 temps_join	Combine temperatures	Temperaturen vereinen	Saml temperaturerne
 curve_warm	%1$d °C after %2$s	%1$d °C nach %2$s	%1$d °C efter %2$s
@@ -1213,7 +1219,7 @@ bon_offline	The page cannot be reached. Try again or open the browser.	Die Seite
 bon_failed	The page could not be saved. Please open it in the browser.	Die Seite ließ sich nicht übernehmen. Bitte im Browser öffnen.	Siden kunne ikke gemmes. Åbn den i browseren.
 bon_reload	Reload	Neu laden	Genindlæs
 live_title	Live tile	Live-Kachel	Live-felt
-live_info	Shows oil and coolant temperature while driving as a see-through tile over other apps, for example over the navigation. Drag it anywhere with your finger; tap it to show a cross for closing. If the vehicle provides no oil temperature, the tile shows the engine speed instead. Works on permanently installed devices and when counting by speed.	Zeigt Öl- und Kühlmitteltemperatur während der Fahrt als durchsichtige Kachel über anderen Apps, zum Beispiel über der Navigation. Mit dem Finger schieben Sie sie an jede Stelle; Antippen blendet ein Kreuz zum Schließen ein. Liefert das Fahrzeug keine Öltemperatur, steht dort die Drehzahl. Gibt es auf fest verbauten Geräten und beim Mitzählen über die Geschwindigkeit.	Viser olie- og kølevæsketemperatur under kørslen som et gennemsigtigt felt over andre apps, f.eks. over navigationen. Træk det hvorhen du vil med fingeren; tryk på det for at få et kryds til at lukke. Leverer køretøjet ingen olietemperatur, vises omdrejningerne i stedet. Findes på fast monterede enheder og ved tælling via hastigheden.
+live_info	Shows values of the current drive as a see-through tile over other apps, for example over the navigation. Drag it anywhere with your finger; tap it to show a cross for closing. You can choose from the values that “Check vehicle” has found. Works on permanently installed devices and when counting by speed.	Zeigt Messwerte der laufenden Fahrt als durchsichtige Kachel über anderen Apps, zum Beispiel über der Navigation. Mit dem Finger schieben Sie sie an jede Stelle; Antippen blendet ein Kreuz zum Schließen ein. Zur Auswahl stehen die Werte, die „Fahrzeug prüfen“ gefunden hat. Gibt es auf fest verbauten Geräten und beim Mitzählen über die Geschwindigkeit.	Viser værdier fra den aktuelle tur som et gennemsigtigt felt over andre apps, f.eks. over navigationen. Træk det hvorhen du vil med fingeren; tryk på det for at få et kryds til at lukke. Du kan vælge mellem de værdier, som »Tjek køretøj« har fundet. Findes på fast monterede enheder og ved tælling via hastigheden.
 live_permission_info	Android has to allow the app to appear over other apps for this.	Dafür muss Android der App erlauben, über anderen Apps zu erscheinen.	Android skal give appen lov til at blive vist over andre apps.
 live_permission_failed	This device offers no such permission page. Look for “Display over other apps” in the Android settings.	Dieses Gerät bietet die Freigabe nicht direkt an. Suchen Sie in den Android-Einstellungen nach „Über anderen Apps anzeigen“.	Enheden tilbyder ikke tilladelsen direkte. Søg efter »Vis over andre apps« i Androids indstillinger.
 live_permission	Allow	Freigabe erteilen	Giv tilladelse
@@ -1222,18 +1228,27 @@ live_manual	Do not show (only by hand)	Nicht anzeigen (nur von Hand)	Vis ikke (k
 live_ask	Ask every time	Jedes Mal fragen	Spørg hver gang
 live_auto	Show automatically	Automatisch anzeigen	Vis automatisk
 live_ask_info	If you do not answer within 10 seconds, the tile stays off.	Antworten Sie nicht innerhalb von 10 Sekunden, bleibt die Kachel aus.	Svarer du ikke inden for 10 sekunder, vises feltet ikke.
+live_values	The tile shows	Das zeigt die Kachel	Feltet viser
+live_rows	Arrangement	Anordnung	Placering
+live_one_row	One row	Eine Reihe	Én række
+live_two_rows	Two rows	Zwei Reihen	To rækker
 live_size	Size	Größe	Størrelse
 live_small	Small	Klein	Lille
 live_medium	Medium	Mittel	Mellem
 live_large	Large	Groß	Stor
 live_warm_from	warm from	warm ab	varm fra
 live_hot_from	too hot from	zu heiß ab	for varm fra
+live_low_below	warning below	Warnung unter	advarsel under
 live_show	Show live tile	Live-Kachel anzeigen	Vis live-felt
 live_hide	Hide live tile	Live-Kachel ausblenden	Skjul live-felt
 live_not_running	The app is not connected to the adapter of this vehicle right now.	Die App ist gerade nicht mit dem Adapter dieses Fahrzeugs verbunden.	Appen er ikke forbundet med dette køretøjs adapter lige nu.
-live_question	Show temperatures?	Temperaturen anzeigen?	Vis temperaturer?
+live_question	Show live tile?	Live-Kachel anzeigen?	Vis live-felt?
 live_yes	Yes	Ja	Ja
 live_no	No	Nein	Nej
 live_cold	still cold	noch kalt	stadig kold
 live_warm	warm	warm	varm
 live_hot	too hot	zu heiß	for varm
+live_max	max. %1$s	max. %1$s	maks. %1$s
+live_charging	charging	lädt	lader
+live_fine	OK	in Ordnung	i orden
+live_low	low	niedrig	lav

@@ -135,7 +135,7 @@ private class CheckRun(private val ctx: Context, private val scope: CoroutineSco
 
     /** Alle Werte lesen, die die App im Alltag braucht. */
     fun check(v: Vehicle, dev: BluetoothDevice) = start(v, dev) { elm ->
-        val r = VehicleCheck(elm, ::add) { progress = it }.run(v, VehicleCheck.maybeBmw(ctx, v)) ?: return@start listOf(str(R.string.vehicle_check_silent))
+        val r = VehicleCheck(elm, ::add) { progress = it }.run(v, VehicleCheck.maybeBmw(ctx, v), ObdPrefs.ways(ctx, v.id)) ?: return@start listOf(str(R.string.vehicle_check_silent))
         VehicleCheck.remember(ctx, v.id, r)
         rows = r.rows
         r.rows.map { "${str(it.name)}: ${it.text ?: str(R.string.vehicle_check_none)}" }
@@ -262,9 +262,10 @@ private fun CheckResult(rows: List<VehicleCheck.Row>) {
                 Column(Modifier.weight(1f)) {
                     Text(str(r.name), style = MaterialTheme.typography.bodyLarge)
                     val way = when {
+                        r.hint != null -> r.hint
                         r.text == null -> R.string.vehicle_check_none
-                        r.way == VehicleCheck.Way.BMW -> R.string.vehicle_check_bmw
-                        else -> R.string.vehicle_check_standard
+                        r.way == ReadWay.STANDARD -> R.string.vehicle_check_standard
+                        else -> R.string.vehicle_check_bmw
                     }
                     Text(str(way), style = MaterialTheme.typography.bodySmall, color = muted)
                 }

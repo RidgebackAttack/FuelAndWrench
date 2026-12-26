@@ -1,45 +1,62 @@
 package de.spritbuch.app
 
 import android.content.Context
+import de.spritbuch.app.EngineValue.BATTERY
+import de.spritbuch.app.EngineValue.BOOST
+import de.spritbuch.app.EngineValue.COOLANT
+import de.spritbuch.app.EngineValue.OIL
+import de.spritbuch.app.EngineValue.OIL_PRESSURE
+import de.spritbuch.app.EngineValue.RAIL
+import kotlin.math.abs
 
 /** Prüft, welche Werte ein Fahrzeug herausgibt und auf welchem Weg – mit denselben Abfragen wie bei der Fahrt ([ObdSession]). */
 class VehicleCheck(private val elm: Elm327, private val log: (String) -> Unit, private val progress: (Float) -> Unit) {
-    enum class Way { STANDARD, BMW }
-
-    /** [text]: gelesener Wert; null = gibt das Fahrzeug nicht heraus. */
-    class Row(val name: Int, val text: String?, val way: Way = Way.STANDARD)
+    /** [text]: gelesener Wert; null = gibt das Fahrzeug nicht heraus oder, mit [hint], erst unter anderen Umständen. */
+    class Row(val name: Int, val text: String?, val way: ReadWay = ReadWay.STANDARD, val hint: Int? = null)
 
     /** Ergebnis; [km] in Kilometern. */
-    class Result(val rows: List<Row>, val bmw: Boolean, val km: Int?, val kmMethod: String, val oilWay: String)
+    class Result(val rows: List<Row>, val bmw: Boolean, val km: Int?, val kmMethod: String, val ways: EngineWays)
 
-    /** null = Das Fahrzeug antwortet nicht. [maybeBmw]: gilt, wenn das Fahrzeug seine FIN nicht nennt. */
-    suspend fun run(v: Vehicle, maybeBmw: Boolean): Result? {
+    /** null = Das Fahrzeug antwortet nicht. [maybeBmw]: gilt, wenn das Fahrzeug seine FIN nicht nennt; [known]: Ergebnis der letzten Prüfung. */
+    suspend fun run(v: Vehicle, maybeBmw: Boolean, known: EngineWays = EngineWays()): Result? {
         elm.trace = log
-        val s = ObdSession(elm, bmw = false, method = "", oilWay = "")
+        val s = ObdSession(elm, bmw = false, method = "", ways = EngineWays())
         val rpm = s.rpm() ?: return null
         for (c in listOf("ATI", "AT@1", "ATRV")) elm.cmd(c)
-        log("Genormte Werte: " + supported().joinToString(" ") { "%02X".format(it) })
-        progress(0.3f)
+        val standard = supported()
+        log("Genormte Werte: " + standard.joinToString(" ") { "%02X".format(it) })
+        progress(0.2f)
         val speed = s.speed()
-        val coolant = s.coolant()
+        val coolant = s.readStandard(COOLANT)
         val vin = s.vin()
-        s.bmw = v.vehicleType != "Motorrad" && (vin?.let(ObdParse::isBmw) ?: maybeBmw)
+        val bike = v.vehicleType == "Motorrad"
+        s.bmw = !bike && (vin?.let(ObdParse::isBmw) ?: maybeBmw)
         log("Marke: " + (if (s.bmw) "BMW" else "andere") + if (vin == null) " (FIN nicht lesbar)" else "")
-        progress(0.5f)
-        val oil = s.findOil()
-        log("Weg zur Öltemperatur: " + s.oilWay.ifEmpty { "keiner" })
+        progress(0.3f)
+        val search = Search(s, standard, running = rpm > 0, turbo = !bike, known)
+        search.run()
+        s.ways = search.ways
+        log("Wege: " + s.ways.encode())
         progress(0.8f)
+        // Zum Schluss so lesen wie bei der Fahrt: Das legt auch die endgültige Leseliste an
+        val values = s.read(s.ways.ways.keys - COOLANT)
+        progress(0.9f)
         val km = s.km()
-        fun celsius(t: Int?) = t?.let { "$it °C" }
+        fun row(value: EngineValue, name: Int = value.label) = Row(name, values[value]?.let(value::text), s.ways[value] ?: ReadWay.STANDARD)
         return Result(
-            listOf(
-                Row(R.string.curve_rpm, "%,d %s".format(rpm, str(R.string.curve_rpm_unit))),
+            listOfNotNull(
+                Row(EngineValue.RPM.label, EngineValue.RPM.text(rpm)),
                 Row(R.string.vehicle_check_speed, speed?.let { "$it km/h" }),
-                Row(R.string.vehicle_check_coolant, celsius(coolant)),
-                Row(R.string.vehicle_check_oil, celsius(oil), if (s.oilWay == ObdSession.OIL_STANDARD) Way.STANDARD else Way.BMW),
-                Row(R.string.obd_km_mode, km?.toUnitOf(v)?.dist(v.distanceUnit), if (s.method == "bmw") Way.BMW else Way.STANDARD),
+                Row(R.string.vehicle_check_coolant, coolant?.let(COOLANT::text)),
+                row(OIL, R.string.vehicle_check_oil),
+                row(BOOST).takeIf { BOOST in s.ways },
+                row(RAIL).takeIf { RAIL in s.ways },
+                if (OIL_PRESSURE in s.ways) row(OIL_PRESSURE)
+                else Row(OIL_PRESSURE.label, null, ReadWay.BMW, if (search.oilPressureOpen) R.string.vehicle_check_engine_needed else null).takeIf { s.bmw },
+                row(BATTERY).takeIf { BATTERY in s.ways },
+                Row(R.string.obd_km_mode, km?.toUnitOf(v)?.dist(v.distanceUnit), if (s.method == "bmw") ReadWay.BMW else ReadWay.STANDARD),
             ),
-            s.bmw, km, s.method, s.oilWay,
+            s.bmw, km, s.method, s.ways,
         )
     }
 
@@ -54,7 +71,62 @@ class VehicleCheck(private val elm: Elm327, private val log: (String) -> Unit, p
         return all
     }
 
+    /**
+     * Sucht zu jedem Motorwert den Weg, den schonendsten zuerst: genormt, einfache Leseanfrage, Leseliste. Nur beim Ladedruck geht
+     * der BMW-Wert vor, weil der genormte bei 2,55 bar absolut endet. [running]: Motor läuft; [turbo]: Ladedruck ist möglich; [known]: von früher bekannt.
+     */
+    private class Search(
+        private val s: ObdSession, private val standard: List<Int>, private val running: Boolean, private val turbo: Boolean, private val known: EngineWays,
+    ) {
+        var ways = EngineWays()
+            private set
+        /** Die Motorsteuerung kennt einen Öldruck; ob er echt ist, zeigt sich nur bei laufendem Motor. */
+        var oilPressureOpen = false
+            private set
+
+        suspend fun run() {
+            for (value in listOf(OIL, RAIL, BATTERY)) if (s.readStandard(value) != null) found(value, ReadWay.STANDARD)
+            if (OIL !in ways && s.bmw) ask(DdeValue.OIL)?.let { (_, way) -> found(OIL, way) }
+            if (turbo) boost()
+            if (s.bmw) oilPressure()
+        }
+
+        private fun found(value: EngineValue, way: ReadWay, wide: Boolean = ways.wideBoost) { ways = EngineWays(ways.ways + (value to way), wide) }
+
+        /** Wert der BMW-Motorsteuerung mit dem Weg, auf dem sie ihn herausgibt. */
+        private suspend fun ask(value: DdeValue): Pair<Double, ReadWay>? = s.atEngine {
+            s.readPlain(value)?.let { it to ReadWay.BMW } ?: s.defineList(listOf(value))?.let { it.getValue(value) to ReadWay.BMW_LIST }
+        }
+
+        /** Der Messbereich des BMW-Werts zeigt sich im Vergleich mit dem genormten: Im Stand müssen beide übereinstimmen. */
+        private suspend fun boost() {
+            val normal = if (0x0B in standard) s.manifold() else null
+            if (normal != null && 0x33 in standard) found(BOOST, ReadWay.STANDARD)
+            if (!s.bmw || normal == null) return
+            val (six, way) = ask(DdeValue.PRESSURE_6) ?: return
+            val ten = six / DdeValue.PRESSURE_6.convert(1) * DdeValue.PRESSURE_10.convert(1)
+            val (air, airWay) = ask(DdeValue.AMBIENT) ?: return
+            if (airWay != way || air !in 60.0..110.0) return
+            val wide = abs(ten - normal) < abs(six - normal)
+            if (abs((if (wide) ten else six) - normal) <= SAME_KPA) found(BOOST, way, wide)
+        }
+
+        private suspend fun oilPressure() {
+            val (kpa, way) = ask(DdeValue.OIL_PRESSURE) ?: return
+            when {
+                // Ein Schalter kennt nur „Druck da“: Auch bei laufendem Motor kommt dann 0 oder ein Füllwert
+                running -> if (kpa in REAL_OIL_KPA) found(OIL_PRESSURE, way)
+                OIL_PRESSURE in known -> found(OIL_PRESSURE, way)
+                else -> oilPressureOpen = true
+            }
+        }
+    }
+
     companion object {
+        /** So genau müssen zwei Messungen desselben Drucks übereinstimmen. */
+        private const val SAME_KPA = 10.0
+        private val REAL_OIL_KPA = 50.0..1000.0
+
         /** Bekannt aus einer früheren Lesung oder am Namen zu erkennen. */
         fun maybeBmw(ctx: Context, v: Vehicle) =
             ObdPrefs.method(ctx, v.id) == "bmw" || Regex("\\b(bmw|mini)\\b", RegexOption.IGNORE_CASE).containsMatchIn(v.name)
@@ -62,7 +134,7 @@ class VehicleCheck(private val elm: Elm327, private val log: (String) -> Unit, p
         /** Für Fahrten und neue Einträge merken. */
         fun remember(ctx: Context, vehicleId: String, r: Result) {
             ObdPrefs.setNotBmw(ctx, vehicleId, !r.bmw)
-            ObdPrefs.setOilWay(ctx, vehicleId, r.oilWay)
+            ObdPrefs.setWays(ctx, vehicleId, r.ways)
             r.km?.let { ObdReader.remember(ctx, vehicleId, it, r.kmMethod) }
         }
     }

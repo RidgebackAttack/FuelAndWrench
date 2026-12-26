@@ -357,6 +357,14 @@ class Prefs(ctx: Context) {
     var tripTempsJoined: Boolean
         get() = sp.getBoolean("tripTempsJoined", true)
         set(v) = sp.edit().putBoolean("tripTempsJoined", v).apply()
+    /** Was die [LiveTile] zeigt, als Namen von [LiveValue]; leer = nichts gewählt. */
+    var liveValues: Set<String>
+        get() = sp.getStringSet("liveValues", null)?.toSet() ?: emptySet()
+        set(v) = sp.edit().putStringSet("liveValues", v).apply()
+    /** Reihen der [LiveTile]: 1 oder 2. */
+    var liveRows: Int
+        get() = sp.getInt("liveRows", 1)
+        set(v) = sp.edit().putInt("liveRows", v).apply()
     /** [LiveTile]: Verhalten beim Motorstart, Größe und Lage (Anteil des freien Platzes, 0–1). */
     var liveStart: LiveTile.Start
         get() = LiveTile.Start.entries.firstOrNull { it.name == sp.getString("liveStart", null) } ?: LiveTile.Start.MANUAL

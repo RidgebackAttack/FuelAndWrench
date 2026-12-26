@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 
 /** Knopf in der Übersicht: Live-Kachel von Hand ein- und ausblenden. */
 @Composable
@@ -89,17 +94,54 @@ fun LiveTileCard(vehicles: List<Vehicle>) {
                 prefs.liveStart = start
             }
             if (start == LiveTile.Start.ASK) Text(str(R.string.live_ask_info), style = small, color = muted)
+            ValueChoice(mine)
+            var rows by remember { mutableIntStateOf(prefs.liveRows) }
+            val arrangements = listOf(str(R.string.live_one_row), str(R.string.live_two_rows))
+            Text(str(R.string.live_rows), style = small, color = muted)
+            SegmentedChoice(arrangements, arrangements[rows - 1]) { l -> rows = arrangements.indexOf(l) + 1; prefs.liveRows = rows }
             var size by remember { mutableStateOf(prefs.liveSize) }
             val sizes = LiveSize.entries.associateWith { str(it.label) }
             Text(str(R.string.live_size), style = small, color = muted)
             SegmentedChoice(sizes.values.toList(), sizes.getValue(size)) { l -> sizes.entries.firstOrNull { it.value == l }?.let { size = it.key; prefs.liveSize = it.key } }
             for (v in mine) key(v.id) {
                 if (mine.size > 1) Text(v.name, style = MaterialTheme.typography.titleSmall)
-                if (ObdPrefs.oilWay(ctx, v.id).isNotEmpty()) LimitFields(str(R.string.curve_oil), ObdPrefs.oilLimits(ctx, v.id)) { ObdPrefs.setOilLimits(ctx, v.id, it) }
+                val ways = remember { ObdPrefs.ways(ctx, v.id) }
+                if (EngineValue.OIL in ways) LimitFields(str(R.string.curve_oil), ObdPrefs.oilLimits(ctx, v.id)) { ObdPrefs.setOilLimits(ctx, v.id, it) }
                 LimitFields(str(R.string.curve_coolant), ObdPrefs.coolantLimits(ctx, v.id)) { ObdPrefs.setCoolantLimits(ctx, v.id, it) }
+                if (EngineValue.BATTERY in ways) BatteryField(ObdPrefs.batteryLimit(ctx, v.id)) { ObdPrefs.setBatteryLimit(ctx, v.id, it) }
             }
         }
     }
+}
+
+/** Welche Werte die Kachel zeigt: alles, was die Fahrzeuge dieses Geräts liefern; einer bleibt immer stehen. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ValueChoice(vehicles: List<Vehicle>) {
+    val ctx = LocalContext.current
+    val available = remember(vehicles) { vehicles.flatMap { LiveValue.available(ctx, it.id) }.distinct().sorted() }
+    var chosen by remember(vehicles) { mutableStateOf(LiveValue.chosen(ctx, vehicles.first().id)) }
+    Text(str(R.string.live_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (value in available) FilterChip(
+            selected = value in chosen, label = { Text(str(value.label)) },
+            onClick = {
+                val next = if (value in chosen) chosen - value else chosen + value
+                if (next.isNotEmpty()) { chosen = next; Prefs(ctx).liveValues = next.map { it.name }.toSet() }
+            },
+        )
+    }
+}
+
+/** Spannung, unter der die Batterie rot wird; [limit] in Hundertstel Volt. */
+@Composable
+private fun BatteryField(limit: Int, onChange: (Int) -> Unit) {
+    var text by remember { mutableStateOf(EngineValue.BATTERY.number(limit, appLocale())) }
+    fun volts(s: String) = s.toDoubleDe()?.let { (it * 100).roundToInt() }?.takeIf { it in 900..1400 }
+    OutlinedTextField(
+        text, { s -> text = s.take(5); volts(text)?.let(onChange) }, label = { Text(str(R.string.curve_battery) + ": " + str(R.string.live_low_below)) }, suffix = { Text("V") },
+        singleLine = true, isError = volts(text) == null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 /** „warm ab“ und „zu heiß ab“ einer Temperatur; gespeichert wird nur, was zusammenpasst. */

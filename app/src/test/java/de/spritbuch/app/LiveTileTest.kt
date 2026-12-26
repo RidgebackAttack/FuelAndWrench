@@ -37,7 +37,7 @@ class LiveTileTest {
     @Before fun build() {
         ShadowSettings.setCanDrawOverlays(true)
         prefs.tripMergeMin = 0
-        ObdPrefs.setOilWay(ctx, CAR, ObdSession.OIL_BMW_LIST)
+        ObdPrefs.setWays(ctx, CAR, DriveSimulation.WAYS)
         tile = LiveTile(ctx)
     }
 
@@ -132,16 +132,66 @@ class LiveTileTest {
 
     @Test fun valuesAgeAndVehiclesWithoutOil() {
         tile.toggle(CAR)
-        tile.update(1500, 62, 48)
+        tile.update(mapOf(EngineValue.RPM to 1500, EngineValue.COOLANT to 62, EngineValue.OIL to 48), null)
         assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
-        tile.update(1500, null, null)
+        tile.update(mapOf(EngineValue.RPM to 1500), null)
         assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
         pass(40)
         assertEquals("Öl –, Kühlmittel –", overlays().single().contentDescription)
         tile.toggle(CAR)
         tile.toggle("motorrad")
-        tile.update(4200, 85, null)
+        tile.update(mapOf(EngineValue.RPM to 4200, EngineValue.COOLANT to 85), null)
         assertEquals("Kühlmittel 85°, Drehzahl 4.200", overlays().single().contentDescription)
+    }
+
+    /** Auswahl in den Einstellungen: gilt sofort, und nur, was das Fahrzeug liefert. */
+    @Test fun chosenValues() {
+        tile.toggle(CAR)
+        prefs.liveValues = setOf(LiveValue.BOOST, LiveValue.OIL_PRESSURE, LiveValue.BATTERY, LiveValue.SPEED).map { it.name }.toSet()
+        fun shown(boost: Int, battery: Int, kmh: Int): String {
+            tile.update(mapOf(EngineValue.BOOST to boost, EngineValue.BATTERY to battery), kmh)
+            return overlays().single().contentDescription.toString()
+        }
+        assertEquals("Ladedruck 1,9, Batterie 14,3, Tempo 97", shown(188, 1430, 97))
+        assertEquals("Ladedruck 0,4, Batterie 11,8, Tempo 50", shown(41, 1180, 50))
+        tile.miles = true
+        assertEquals("Ladedruck 0,4, Batterie 11,8, Tempo 31", shown(41, 1180, 50))
+    }
+
+    @Test fun boostRemembersItsPeakUntilTheNextStart() {
+        val cells = LiveCells(ctx)
+        prefs.liveValues = setOf(LiveValue.BOOST.name)
+        listOf(20, 192, 60).forEach { cells.put(LiveValue.BOOST, it) }
+        assertEquals("max. 1,9 bar", cells.cells(CAR).single().word)
+        cells.engineStarted()
+        cells.put(LiveValue.BOOST, 30)
+        assertEquals("max. 0,3 bar", cells.cells(CAR).single().word)
+    }
+
+    @Test fun batteryWarnsBelowTheLimit() {
+        val cells = LiveCells(ctx)
+        prefs.liveValues = setOf(LiveValue.BATTERY.name)
+        fun cell(volts: Int) = cells.run { put(LiveValue.BATTERY, volts); cells(CAR).single() }
+        assertEquals(listOf("lädt" to false, "in Ordnung" to false, "niedrig" to true), listOf(1430, 1250, 1190).map { v -> cell(v).let { it.word to it.alarm } })
+        ObdPrefs.setBatteryLimit(ctx, CAR, 1150)
+        assertFalse(cell(1190).alarm)
+    }
+
+    /** Zwei Reihen auf Wunsch; ohne Platz für alle nebeneinander auch von selbst. */
+    @Test fun rowsOfTheTile() {
+        prefs.liveValues = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY).map { it.name }.toSet()
+        tile.toggle(CAR)
+        fun size() = overlays().single().run { measuredWidth to measuredHeight }
+        val one = size()
+        prefs.liveRows = 2
+        tile.update(emptyMap(), null)
+        val two = size()
+        assertTrue("$one, $two", two.first < one.first * 0.6 && two.second > one.second * 1.8)
+        prefs.liveRows = 1
+        prefs.liveSize = LiveSize.entries.last()
+        prefs.liveValues = LiveValue.entries.map { it.name }.toSet()
+        tile.update(emptyMap(), null)
+        assertTrue("passt auf den Bildschirm: ${size()}", size().first <= ctx.resources.displayMetrics.widthPixels)
     }
 
     @Test fun dragAndClose() {

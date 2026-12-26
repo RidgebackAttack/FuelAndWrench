@@ -87,10 +87,10 @@ function speedLines(map, speed, line, choose) {
   };
 }
 
-/** Runde Hilfslinien für die senkrechte Achse, höchstens [most] über der Null – wie in der App (ChartAxis). */
-function chartAxis(min, max, most) {
-  const top = Math.max(10, max), step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => top <= s * most) || Math.floor(top / most);
-  const from = min < 0 ? Math.floor(min / step) * step : 0, to = Math.max(top + 1, Math.round(top * 1.05)), lines = [];
+/** Runde Hilfslinien für die senkrechte Achse, höchstens [most] über dem Anfang; [first]–[last] ist immer zu sehen – wie in der App (ChartAxis). */
+function chartAxis(min, max, most, [first, last]) {
+  const top = Math.max(last, max) - first, step = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000].find(s => top <= s * most) || Math.floor(top / most);
+  const from = min < first ? Math.floor(min / step) * step : first, to = first + Math.max(top + 1, Math.round(top * 1.05)), lines = [];
   for (let s = from; s <= to; s += step) lines.push(s);
   return { from, to, lines };
 }
@@ -115,11 +115,16 @@ function placeAt(sections, t) {
   return { at: [mid(a.at[0], b.at[0]), mid(a.at[1], b.at[1])], t, kmh: Math.round(mid(a.kmh, b.kmh)) };
 }
 
+/** Kühlmittel und Öl teilen sich auf Wunsch ein Feld. */
+const isTemperature = c => c.key === 'coolant' || c.key === 'oil';
+/** Name und Farbe vor den Kennwerten: Mehrere Werte haben dieselbe Einheit. */
+const isNamed = c => c.key !== 'speed' && c.key !== 'rpm';
+
 /** Kurven des Verlaufs: Geschwindigkeit in den Farben der Karte ([langsam, schnell]), dazu die Motorwerte der Fahrt. */
 function tripCurves(speed, engine, t, v) {
   const drive = (t.endTime - t.startTime - t.pauseMs) / 3600000, km = Math.max(0, t.endKm - t.startKm);
   return [{
-    name: 'Tempo', unit: speedUnit(v), colors: [speed.low, speed.high].map(s => shownSpeed(s, v)), sections: speed.sections.map(s => s.map(p => [p.t, shownSpeed(p.kmh, v)])),
+    key: 'speed', name: 'Tempo', unit: speedUnit(v), divisor: 1, digits: 0, axis: [0, 10], colors: [speed.low, speed.high].map(s => shownSpeed(s, v)), sections: speed.sections.map(s => s.map(p => [p.t, shownSpeed(p.kmh, v)])),
     facts: [speed.measured ? `Höchstwert ${shownSpeed(speed.max, v)} ${speedUnit(v)}` : 'Aus Strecke und Zeit berechnet',
       drive > 0 && km ? `Ø ${nf(km / drive)} ${speedUnit(v)}` : '', speed.standing].filter(Boolean),
   }, ...engine];
@@ -151,10 +156,10 @@ function drawCurves(box, map, speed, curves, highlight) {
   const several = curves.length > 1;
   let from = first, span = last - first;   // gezeigter Ausschnitt
   let chosen = null, lanes = [], width = 0, joined = store.get('temperatures', 'joined') === 'joined';
-  let shown = curves.filter(c => store.get('curves', []).includes(c.name));
+  let shown = curves.filter(c => store.get('curves', []).some(k => k === c.key || k === c.name));   // früher stand hier der Name
   if (!shown.length) shown = [curves[0]];
   box.hidden = false;
-  box.innerHTML = `${several ? `<div class="curves">${curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>` : ''}
+  box.innerHTML = `${several ? `<div class="curves" style="--per-row:${curves.length > 4 ? Math.ceil(curves.length / 2) : curves.length};--all:${curves.length}">${curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>` : ''}
     <div class="speed-line"><div class="speed-now"></div><button type="button" class="step" aria-label="Verlauf verkleinern">−</button><button type="button" class="step" aria-label="Verlauf vergrößern">+</button><button type="button" class="link" hidden>Ganze Fahrt</button><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
   const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], [whole, join] = box.querySelectorAll('.link'), [less, more] = box.querySelectorAll('.step');
   const x = ms => LEFT + (width - LEFT - RIGHT) * (ms - from) / span;
@@ -164,23 +169,22 @@ function drawCurves(box, map, speed, curves, highlight) {
   /** Ein Feld für die Kurven [set] mit Kennwerten, Hilfslinien und Halten ab Höhe [top]. */
   const lane = (set, top, height) => {
     const values = set.flatMap(c => c.sections.flat()).map(p => p[1]), bottom = top + factsHeight(set) + height;
-    const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : 4);
+    const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : 4, set[0].axis);
     const y = s => bottom - (height - 4) * (s - axis.from) / (axis.to - axis.from);
-    const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - RIGHT}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s)}</text>`);
-    // Beide Temperaturen haben dieselbe Einheit: Name und Farbe sagen, welche gemeint ist
-    const facts = set.map((c, i) => `${c.tint ? `<circle class="dot ${c.tint}" cx="4" cy="${top + 14 + 16 * i}" r="4"/>` : ''}<text x="${c.tint ? 14 : 0}" y="${top + 18 + 16 * i}">${esc((c.tint ? c.name + ': ' : '') + c.facts.join(' · '))}</text>`);
+    const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - RIGHT}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s / set[0].divisor, Math.min(1, set[0].digits))}</text>`);
+    const facts = set.map((c, i) => `${isNamed(c) ? `<circle class="dot ${c.key}" cx="4" cy="${top + 14 + 16 * i}" r="4"/>` : ''}<text x="${isNamed(c) ? 14 : 0}" y="${top + 18 + 16 * i}">${esc((isNamed(c) ? c.name + ': ' : '') + c.facts.join(' · '))}</text>`);
     // Die Höhe bestimmt die Geschwindigkeit und damit die Farbe – wie auf der Karte
     const gradient = c => c.colors ? `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(c.colors[0])}" y2="${y(c.colors[1])}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '';
-    const lines = c => c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ` class="${c.tint || ''}"`} points="${pointsInside(s, { from, to: from + span }).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
+    const lines = c => c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ` class="${c.key}"`} points="${pointsInside(s, { from, to: from + span }).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
     // Halte als Balken auf der Grundlinie, so lang wie die Standzeit
     const stops = speed.stops.map(s => `<rect x="${x(s.from)}" y="${bottom - 2.5}" width="${Math.max(2, x(s.to) - x(s.from))}" height="5"/>`);
     return { set, y, bottom, svg: [...facts, ...set.map(gradient), ...grid, '<g clip-path="url(#curve-area)">', ...set.flatMap(lines), ...stops, '</g>'].join('') };
   };
   const draw = () => {
     width = chart.clientWidth;
-    const warm = shown.filter(c => c.tint);
-    const sets = joined && warm.length > 1 ? [...shown.filter(c => !c.tint).map(c => [c]), warm] : shown.map(c => [c]);
-    const height = [100, 76, 62, 52][sets.length - 1], all = sets.reduce((sum, set) => sum + factsHeight(set) + height, FOOT);
+    const warm = shown.filter(isTemperature);
+    const sets = joined && warm.length > 1 ? [...shown.filter(c => !isTemperature(c)).map(c => [c]), warm] : shown.map(c => [c]);
+    const height = [100, 76, 62][sets.length - 1] ?? 52, all = sets.reduce((sum, set) => sum + factsHeight(set) + height, FOOT);
     join.hidden = warm.length < 2;
     join.textContent = joined ? 'Temperaturen trennen' : 'Temperaturen vereinen';
     chart.setAttribute('height', all);
@@ -203,13 +207,13 @@ function drawCurves(box, map, speed, curves, highlight) {
       return;
     }
     const { t } = chosen, stop = chosen.kmh ? null : speed.stops.find(s => s.from <= t && t <= s.to);
-    const values = curves.map(c => valueAt(c.sections, t)), text = curves.map((c, i) => values[i] == null ? '–' : `${nf(values[i])} ${c.unit}`);
+    const values = curves.map(c => valueAt(c.sections, t)), text = curves.map((c, i) => values[i] == null ? '–' : `${nf(values[i] / c.divisor, c.digits)} ${c.unit}`);
     buttons.forEach((b, i) => { b.lastChild.textContent = text[i]; });
     now.innerHTML = `${several ? '' : `<b>${text[0]}</b> `}<span class="muted">um ${shownClock(t)}${stop ? ' · ' + esc(stop.text) : ''}</span>`;
     if (t < from || t > from + span) return;
     cursor.innerHTML = `<line class="cursor" x1="${x(t)}" x2="${x(t)}" y1="${factsHeight(lanes[0].set) - 5}" y2="${lanes.at(-1).bottom}"/>` + lanes.flatMap(l => l.set.map(c => {
       const value = values[curves.indexOf(c)];
-      return value == null ? '' : `<circle class="${c.tint || ''}" cx="${x(t)}" cy="${l.y(value)}" r="5"/>`;
+      return value == null ? '' : `<circle class="${isNamed(c) ? c.key : ''}" cx="${x(t)}" cy="${l.y(value)}" r="5"/>`;
     })).join('');
   };
   const choose = p => {
@@ -298,7 +302,7 @@ function drawCurves(box, map, speed, curves, highlight) {
     const next = curves.filter((c, k) => shown.includes(c) !== (k === i));
     if (!next.length) return;
     shown = next;
-    store.set('curves', shown.map(c => c.name));
+    store.set('curves', shown.map(c => c.key));
     draw();
   }));
   join.addEventListener('click', () => {

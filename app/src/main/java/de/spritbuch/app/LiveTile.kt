@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Live-Kachel: Temperaturen der laufenden Fahrt als kleines, verschiebbares Fenster über anderen Apps. Gehört dem Dienst der
+ * Live-Kachel: Motorwerte der laufenden Fahrt als kleines, verschiebbares Fenster über anderen Apps. Gehört dem Dienst der
  * Fahrterkennung; Fenster fasst sie nur im Hauptthread an.
  */
 class LiveTile(private val ctx: Context) {
@@ -40,23 +40,29 @@ class LiveTile(private val ctx: Context) {
     private var vehicleId = ""
     private var tile: LiveTileView? = null
     private var question: View? = null
-    private var rpm: Reading? = null
-    private var coolant: Reading? = null
-    private var oil: Reading? = null
+    private val cells = LiveCells(ctx)
     private var driving = false
 
-    private class Reading(val value: Int, val at: Long)
     private class End(val vehicleId: String, val at: Long, var shown: Boolean)
 
-    /** Kachel ist zu sehen: Die Temperaturen werden dann öfter gelesen. */
+    /** Kachel ist zu sehen: Die trägen Werte werden dann öfter gelesen. */
     val visible: Boolean get() = shown.value
+    /** Gewählte Werte. */
+    val values: Set<LiveValue> get() = LiveValue.chosen(ctx, vehicleId)
+    var miles by cells::miles
+
+    private fun use(vehicleId: String) {
+        if (vehicleId != this.vehicleId) cells.clear()
+        this.vehicleId = vehicleId
+    }
 
     fun tripStarted(vehicleId: String) = onMain {
-        this.vehicleId = vehicleId
+        use(vehicleId)
         driving = true
         main.removeCallbacks(hideLater)
         // Kurzer Halt mit Motor aus: Es bleibt, wie es war, ohne neue Frage
         val stop = lastEnd?.takeIf { it.vehicleId == vehicleId && SystemClock.elapsedRealtime() - it.at in 0 until prefs.tripMergeMin * 60_000L }
+        if (stop == null) cells.engineStarted()
         when {
             stop != null -> if (stop.shown) show()
             prefs.liveStart == Start.AUTO -> show()
@@ -77,7 +83,7 @@ class LiveTile(private val ctx: Context) {
 
     /** Von Hand ein- oder ausblenden. */
     fun toggle(vehicleId: String) = onMain {
-        this.vehicleId = vehicleId
+        use(vehicleId)
         closeQuestion()
         main.removeCallbacks(hideLater)
         if (tile == null) show() else dismiss()
@@ -89,13 +95,19 @@ class LiveTile(private val ctx: Context) {
         hide()
     }
 
-    /** Neue Werte; null = gerade nicht gelesen. */
-    fun update(rpm: Int, coolant: Int?, oil: Int?) = onMain {
-        val now = SystemClock.elapsedRealtime()
-        this.rpm = Reading(rpm, now)
-        coolant?.let { this.coolant = Reading(it, now) }
-        oil?.let { this.oil = Reading(it, now) }
-        tile?.cells = cells()
+    /** Neue Werte; [kmh] nur, wenn die Kachel sie zeigt. */
+    fun update(read: Map<EngineValue, Int>, kmh: Int?) = onMain {
+        for (v in LiveValue.entries) (if (v == LiveValue.SPEED) kmh else read[v.engine])?.let { cells.put(v, it) }
+        refill()
+    }
+
+    /** Werte neu zeichnen; mit anderer Auswahl in den Einstellungen ändert sich auch die Größe. */
+    private fun refill() {
+        val v = tile ?: return
+        val before = v.measuredWidth to v.measuredHeight
+        v.fill(cells.cells(vehicleId), prefs.liveRows, prefs.liveSize.scale)
+        v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        if (v.measuredWidth to v.measuredHeight != before) screenTurned()
     }
 
     /** Bildschirm gedreht: Die Kachel behält ihre Lage im Verhältnis zum Rand. */
@@ -105,18 +117,6 @@ class LiveTile(private val ctx: Context) {
     fun close() = onMain { main.removeCallbacks(hideLater); closeQuestion(); hide() }
 
     private fun onMain(block: () -> Unit) { if (Looper.myLooper() == main.looper) block() else main.post(block) }
-
-    private fun cells(): List<LiveTileView.Cell> {
-        val now = SystemClock.elapsedRealtime()
-        fun live(r: Reading?) = r?.takeIf { now - it.at < STALE_MS }?.value
-        fun temperature(name: Int, r: Reading?, limits: TempLimits): LiveTileView.Cell {
-            val t = live(r)
-            return LiveTileView.Cell(ctx.getString(name), t?.let { "$it°" } ?: "–", t, limits)
-        }
-        val water = temperature(R.string.curve_coolant, coolant, ObdPrefs.coolantLimits(ctx, vehicleId))
-        return if (ObdPrefs.oilWay(ctx, vehicleId).isNotEmpty()) listOf(temperature(R.string.curve_oil, oil, ObdPrefs.oilLimits(ctx, vehicleId)), water)
-        else listOf(water, LiveTileView.Cell(ctx.getString(R.string.curve_rpm), live(rpm)?.let { "%,d".format(it) } ?: "–"))
-    }
 
     private fun params(gravity: Int) = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -129,8 +129,8 @@ class LiveTile(private val ctx: Context) {
     private fun show() {
         if (tile != null) return
         if (!allowed(ctx)) { DebugLog.info("Live-Kachel: Freigabe „Über anderen Apps anzeigen“ fehlt"); return }
-        val v = LiveTileView(ctx, prefs.liveSize.scale)
-        v.cells = cells()
+        val v = LiveTileView(ctx)
+        v.fill(cells.cells(vehicleId), prefs.liveRows, prefs.liveSize.scale)
         v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
         val p = place(v, params(Gravity.TOP or Gravity.START))
         v.setOnTouchListener(Drag(v, p))
@@ -144,7 +144,7 @@ class LiveTile(private val ctx: Context) {
     /** Schweigt der Adapter, verschwinden die alten Werte. */
     private val refresh = object : Runnable {
         override fun run() {
-            tile?.cells = cells()
+            refill()
             main.postDelayed(this, REFRESH_MS)
         }
     }
@@ -207,7 +207,7 @@ class LiveTile(private val ctx: Context) {
         }
     }
 
-    /** „Temperaturen anzeigen?“ – ohne Antwort verschwindet die Frage, und die Kachel bleibt aus. */
+    /** „Live-Kachel anzeigen?“ – ohne Antwort verschwindet die Frage, und die Kachel bleibt aus. */
     private fun ask() {
         if (question != null || !allowed(ctx)) return
         val dp = ctx.resources.displayMetrics.density
@@ -262,8 +262,6 @@ class LiveTile(private val ctx: Context) {
         private const val TICK_MS = 100L
         private const val CROSS_MS = 4_000L
         private const val HIDE_MS = 60_000L
-        /** Ältere Werte gelten nicht mehr als „live“. */
-        private const val STALE_MS = 30_000L
         private const val REFRESH_MS = 5_000L
         private const val QUESTION_COLOR = 0xF20E1626.toInt()
 

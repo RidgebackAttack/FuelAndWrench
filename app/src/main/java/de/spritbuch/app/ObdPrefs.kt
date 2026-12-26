@@ -42,9 +42,15 @@ object ObdPrefs {
     fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""
     fun setMethod(ctx: Context, vehicleId: String, m: String) = sp(ctx).edit().putString("method.$vehicleId", m).apply()
 
-    /** Weg zur Öltemperatur, ermittelt von „Fahrzeug prüfen“ (siehe [ObdSession.oilWay]); leer = keine Öltemperatur. */
-    fun oilWay(ctx: Context, vehicleId: String): String = sp(ctx).getString("oil.$vehicleId", "") ?: ""
-    fun setOilWay(ctx: Context, vehicleId: String, way: String) = sp(ctx).edit().putString("oil.$vehicleId", way).apply()
+    /** Motorwerte, die das Fahrzeug herausgibt. Bis App 1.38 war nur der Weg zur Öltemperatur gespeichert. */
+    fun ways(ctx: Context, vehicleId: String): EngineWays =
+        sp(ctx).getString("ways.$vehicleId", null)?.let(EngineWays::decode)
+            ?: EngineWays().run { copy(ways = ways + EngineWays.decode("oil=" + sp(ctx).getString("oil.$vehicleId", "")).ways) }
+    fun setWays(ctx: Context, vehicleId: String, ways: EngineWays) = sp(ctx).edit().putString("ways.$vehicleId", ways.encode()).remove("oil.$vehicleId").apply()
+
+    /** Batteriespannung in Hundertstel Volt, unter der die Live-Kachel warnt. */
+    fun batteryLimit(ctx: Context, vehicleId: String): Int = sp(ctx).getInt("battery.$vehicleId", 1200)
+    fun setBatteryLimit(ctx: Context, vehicleId: String, limit: Int) = sp(ctx).edit().putInt("battery.$vehicleId", limit).apply()
 
     /** Grenzen für „warm“ und „zu heiß“ in der Live-Kachel. */
     fun coolantLimits(ctx: Context, vehicleId: String) = limits(ctx, "coolant.$vehicleId", TempLimits.COOLANT)

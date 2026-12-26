@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /** Reine Auswertung der Adapter-Antworten (ohne Bluetooth, testbar). */
 object ObdParse {
@@ -17,6 +18,20 @@ object ObdParse {
         return bytes(l.substring(4))
     }
 
+    /**
+     * Daten einer Antwort, die mit [head] beginnt, ein- oder mehrzeilig (Länge, dann „0:…“, „1:…“); null bei jeder anderen.
+     */
+    fun message(resp: String, head: String): IntArray? {
+        val rows = resp.replace(">", "").split('\r', '\n').map { it.trim().replace(" ", "").uppercase() }
+        val parts = rows.filter { ':' in it }
+        val hex = if (parts.isEmpty()) lines(resp).firstOrNull { it.startsWith(head) } ?: return null else {
+            val size = rows.firstOrNull { it.length == 3 }?.toIntOrNull(16) ?: return null
+            parts.joinToString("") { it.substringAfter(':') }.take(2 * size)
+        }
+        if (!hex.startsWith(head) || hex.length % 2 != 0 || !hex.all { it in '0'..'9' || it in 'A'..'F' }) return null
+        return bytes(hex.drop(head.length))
+    }
+
     fun bytes(hex: String): IntArray = IntArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16) }
 
     /** PID 0C: Drehzahl in 1/min. */
@@ -24,6 +39,9 @@ object ObdParse {
 
     /** PID 05 und 5C: Kühlmittel- und Öltemperatur in °C. */
     fun celsius(b: IntArray): Int? = b.firstOrNull()?.minus(40)
+
+    /** PID 23 (Raildruck in 0,1 bar) und 42 (Spannung in mV): zwei Bytes, geteilt durch 10. */
+    fun tenth(b: IntArray): Int? = if (b.size < 2) null else (((b[0] shl 8) or b[1]) / 10.0).roundToInt()
 
     /** PID A6: Kilometerstand in 0,1 km. */
     fun odometer(b: IntArray): Double? =

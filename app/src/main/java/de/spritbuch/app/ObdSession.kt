@@ -12,9 +12,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Eine offene Verbindung zum Adapter, die Kilometerstand und Motorwerte liest: zuerst genormt, bei BMW ([bmw]) sonst
- * auf Herstellerart. [method] und [oilWay] nennen die Wege, die bei diesem Fahrzeug zu Kilometerstand und Öltemperatur führen.
+ * auf Herstellerart. [method] und [ways] nennen die Wege, die bei diesem Fahrzeug zu Kilometerstand und Motorwerten führen.
  */
-class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, var oilWay: String) {
+class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, var ways: EngineWays) {
     private var mode = ""
     /** Erkanntes OBD-Protokoll (ATDPN), damit nach dem BMW-Modus nicht jedes Mal neu gesucht wird. */
     private var proto = ""
@@ -49,51 +49,84 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
         return ObdParse.mode01(elm.cmd("010D", 1500), 0x0D)?.firstOrNull()
     }
 
-    /** Kühlmitteltemperatur in °C (PID 05); null = keine Antwort. */
-    suspend fun coolant(): Int? = temperature(0x05)
+    /** Luftdruck in kPa, zuletzt genormt gelesen; ändert sich nur mit Höhe und Wetter. */
+    private var ambient: Int? = null
+    /** So viele Lesungen lang bleibt die Leseliste in Ruhe, nachdem sie sich nicht anlegen ließ. */
+    private var pause = 0
 
-    private suspend fun temperature(pid: Int): Int? {
+    /** Motorwerte [wanted] auf den bekannten Wegen lesen; was nicht antwortet, fehlt. */
+    suspend fun read(wanted: Set<EngineValue>): Map<EngineValue, Int> {
+        val standard = wanted.filter { ways[it] == ReadWay.STANDARD }
+        // Den Luftdruck mit den trägen Werten auffrischen
+        if (EngineValue.BOOST in standard && EngineValue.COOLANT in wanted) ambient = null
+        val single = wanted.filter { ways[it] == ReadWay.BMW }.flatMap(ways::dde)
+        val list = ways.list.takeIf { wanted.any { v -> ways[v] == ReadWay.BMW_LIST } }.orEmpty()
+        val byNorm = standard.mapNotNull { v -> readStandard(v)?.let { v to it } }.toMap()
+        if (single.isEmpty() && list.isEmpty()) return byNorm
+        val dde = atEngine {
+            val plain = single.mapNotNull { v -> readPlain(v)?.let { v to it } }.toMap()
+            if (list.isEmpty()) plain else plain + readList(list).orEmpty()
+        }
+        return byNorm + wanted.mapNotNull { v -> fromDde(v, dde)?.let { v to it } }
+    }
+
+    private suspend fun pid(pid: Int): IntArray? {
         init()
         standard()
-        return ObdParse.mode01(elm.cmd("01%02X".format(pid), 1500), pid)?.let { ObdParse.celsius(it) }
+        return ObdParse.mode01(elm.cmd("01%02X".format(pid), 1500), pid)
     }
 
-    /** Öltemperatur in °C auf dem bekannten Weg; null = keine Antwort oder kein Weg bekannt. */
-    suspend fun oil(): Int? = when (oilWay) {
-        OIL_STANDARD -> temperature(0x5C)
-        OIL_BMW -> atEngine { BmwOil.celsius(elm.cmd(BmwOil.READ)) }
-        OIL_BMW_LIST -> atEngine { oilFromList() }
-        else -> null
-    }
-
-    /** Weg zur Öltemperatur suchen, den schonendsten zuerst. */
-    suspend fun findOil(): Int? {
-        for (way in if (bmw) listOf(OIL_STANDARD, OIL_BMW, OIL_BMW_LIST) else listOf(OIL_STANDARD)) {
-            oilWay = way
-            oil()?.let { return it }
+    /** Genormt lesen; null = keine Antwort oder kein genormter Wert. */
+    suspend fun readStandard(value: EngineValue): Int? = when (value) {
+        EngineValue.RPM -> rpm()
+        EngineValue.COOLANT -> pid(0x05)?.let(ObdParse::celsius)
+        EngineValue.OIL -> pid(0x5C)?.let(ObdParse::celsius)
+        EngineValue.RAIL -> pid(0x23)?.let(ObdParse::tenth)
+        EngineValue.BATTERY -> pid(0x42)?.let(ObdParse::tenth)
+        EngineValue.BOOST -> {
+            val air = ambient ?: pid(0x33)?.firstOrNull()?.also { ambient = it }
+            if (air == null) null else manifold()?.let { (it - air).coerceAtLeast(0) }
         }
-        oilWay = ""
-        return null
+        EngineValue.OIL_PRESSURE -> null
     }
 
-    /** Anfrage nur an die Motorsteuerung statt an alle Steuergeräte. */
-    private suspend fun atEngine(ask: suspend () -> Double?): Int? {
+    /** Druck im Saugrohr in kPa, absolut (PID 0B); endet bei 255. */
+    suspend fun manifold(): Int? = pid(0x0B)?.firstOrNull()
+
+    private fun fromDde(value: EngineValue, dde: Map<DdeValue, Double>): Int? {
+        val parts = ways.dde(value).map { dde[it] ?: return null }
+        return when (parts.size) {
+            1 -> parts[0].roundToInt()
+            // Ladedruck: Druck im Saugrohr über dem Luftdruck
+            2 -> (parts[0] - parts[1]).roundToInt().coerceAtLeast(0)
+            else -> null
+        }
+    }
+
+    /** Anfragen nur an die Motorsteuerung statt an alle Steuergeräte. */
+    suspend fun <T> atEngine(ask: suspend () -> T): T {
         init()
         standard()
         elm.cmd("ATSH7E0")
-        val v = ask()
-        elm.cmd("ATSH7DF")
-        return v?.roundToInt()
+        return ask().also { elm.cmd("ATSH7DF") }
     }
 
-    /** Die Leseliste besteht, bis die Zündung ausgeht: nur anlegen, wenn sie (noch) nichts liefert. */
-    private suspend fun oilFromList(): Double? {
-        BmwOil.celsius(elm.cmd(BmwOil.READ_LIST))?.let { return it }
-        elm.cmd(BmwOil.CLEAR_LIST)
+    /** Einen Wert der BMW-Motorsteuerung mit einfacher Leseanfrage holen; nur innerhalb von [atEngine]. */
+    suspend fun readPlain(value: DdeValue): Double? = Dde.parse(elm.cmd(Dde.read(value)), Dde.read(value), listOf(value))?.get(value)
+
+    /** Die Leseliste besteht, bis die Zündung ausgeht: nur anlegen, wenn sie (noch) nichts Passendes liefert. */
+    private suspend fun readList(values: List<DdeValue>): Map<DdeValue, Double>? {
+        if (pause > 0) { pause--; return null }
+        return (Dde.parse(elm.cmd(Dde.READ_LIST), Dde.READ_LIST, values) ?: defineList(values)).also { if (it == null) pause = LIST_PAUSE }
+    }
+
+    /** Leseliste mit [values] neu anlegen und lesen; nur innerhalb von [atEngine]. */
+    suspend fun defineList(values: List<DdeValue>): Map<DdeValue, Double>? {
+        elm.cmd(Dde.CLEAR_LIST)
         elm.cmd("ATCAF0")
-        ObdParse.longRequest(BmwOil.DEFINE_LIST).forEach { elm.cmd(it) }
+        ObdParse.longRequest(Dde.define(values)).forEach { elm.cmd(it) }
         elm.cmd("ATCAF1")
-        return BmwOil.celsius(elm.cmd(BmwOil.READ_LIST))
+        return Dde.parse(elm.cmd(Dde.READ_LIST), Dde.READ_LIST, values)
     }
 
     /** FIN (genormte Abfrage 09 02) – nur, um die Marke zu erkennen; null, wenn das Fahrzeug sie nicht nennt. */
@@ -134,15 +167,12 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
     fun close() = elm.close()
 
     companion object {
-        /** Wege zur Öltemperatur: genormt (PID 5C), einfache Leseanfrage an BMW-Diesel oder dort über eine Leseliste ([BmwOil]). */
-        const val OIL_STANDARD = "pid"
-        const val OIL_BMW = "bmw"
-        const val OIL_BMW_LIST = "bmw-list"
+        private const val LIST_PAUSE = 10
 
         /** Verbinden, mit allem, was über dieses Fahrzeug schon bekannt ist. */
         suspend fun open(ctx: Context, vehicleId: String, device: BluetoothDevice): ObdSession {
             val bike = ctx.repo.db.vehicles().get(vehicleId)?.vehicleType == "Motorrad"
-            return ObdSession(Elm327.connect(device), !bike && !ObdPrefs.notBmw(ctx, vehicleId), ObdPrefs.method(ctx, vehicleId), ObdPrefs.oilWay(ctx, vehicleId))
+            return ObdSession(Elm327.connect(device), !bike && !ObdPrefs.notBmw(ctx, vehicleId), ObdPrefs.method(ctx, vehicleId), ObdPrefs.ways(ctx, vehicleId))
         }
     }
 }

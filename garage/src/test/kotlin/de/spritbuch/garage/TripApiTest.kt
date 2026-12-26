@@ -3,6 +3,7 @@ package de.spritbuch.garage
 import de.spritbuch.app.EngineCurve
 import de.spritbuch.app.EngineLog
 import de.spritbuch.app.EngineRecorder
+import de.spritbuch.app.EngineValue
 import de.spritbuch.app.GeoPt
 import de.spritbuch.app.Sample
 import de.spritbuch.app.SyncData
@@ -27,7 +28,7 @@ class TripApiTest {
     fun mergeJoinsTracksAndCountsThePause() {
         val a = Trip(id = "a", vehicleId = "v", startTime = t0, endTime = t0 + 20 * min, startKm = 100, endKm = 120, startPlace = "A", endPlace = "B", route = true)
         val b = Trip(id = "b", vehicleId = "v", startTime = t0 + 30 * min, endTime = t0 + 50 * min, startKm = 120, endKm = 140, startPlace = "B", endPlace = "C", route = true)
-        fun engine(rpm: Int, from: Long) = EngineLog(EngineCurve(listOf(listOf(Sample(from, rpm), Sample(from + min, rpm)))))
+        fun engine(rpm: Int, from: Long) = EngineLog(mapOf(EngineValue.RPM to EngineCurve(listOf(listOf(Sample(from, rpm), Sample(from + min, rpm))))))
         tracks.save("a", line(0.0, a.startTime), engine(1500, a.startTime)); tracks.save("b", line(0.2, b.startTime), engine(2500, b.startTime))
         val x = mergeWithPrevious(base.copy(trips = listOf(b, a)), tracks, "b", 9)
         val m = x.trips.single { !it.deleted }
@@ -68,8 +69,20 @@ class TripApiTest {
     @Test
     fun engineValuesBelowTheMap() {
         val pts = (0..40).map { GeoPt(54.0 + it * 0.0009, 9.0, t0 + it * 7_200L, 50) }
-        val e = EngineRecorder().apply { for (s in 0L..290) { rpm(s * 1000, if (s == 100L) 4150 else 2000); if (s % 10 == 0L) { coolant(s * 1000, 20 + (s / 4).toInt()); oil(s * 1000, 20 + (s / 5).toInt()) } } }.log { t0 + it }
-        val (rpm, coolant, oil) = TrackView.of(pts, e).engine
+        val e = EngineRecorder().apply {
+            for (s in 0L..290) {
+                add(EngineValue.RPM, s * 1000, if (s == 100L) 4150 else 2000)
+                add(EngineValue.BOOST, s * 1000, if (s == 100L) 188 else 50)
+                if (s % 10 != 0L) continue
+                add(EngineValue.COOLANT, s * 1000, 20 + (s / 4).toInt())
+                add(EngineValue.OIL, s * 1000, 20 + (s / 5).toInt())
+                add(EngineValue.BATTERY, s * 1000, if (s == 0L) 1190 else 1430)
+            }
+        }.log { t0 + it }
+        val (rpm, boost, coolant, oil, battery) = TrackView.of(pts, e).engine
+        assertEquals(listOf("boost", "Ladedruck", "bar", 100, 2, listOf(0, 50)), listOf(boost.key, boost.name, boost.unit, boost.divisor, boost.digits, boost.axis))
+        assertEquals(listOf("Höchstwert 1,88 bar", "Ø 0,50 bar"), boost.facts)
+        assertEquals(listOf("Batterie", "Tiefstwert 11,9 V", "Ø 14,3 V"), listOf(battery.name) + battery.facts)
         assertEquals(listOf("Drehzahl", "U/min", "Höchstwert 4.150 U/min"), listOf(rpm.name, rpm.unit, rpm.facts.first()))
         assertEquals(listOf("Kühlmittel", "°C", "80 °C nach 4 min"), listOf(coolant.name, coolant.unit, coolant.facts.last()))
         assertEquals(listOf("Öl", "°C", "Höchstwert 78 °C"), listOf(oil.name, oil.unit, oil.facts.single()))

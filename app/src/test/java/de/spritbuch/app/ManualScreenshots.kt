@@ -10,8 +10,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -94,15 +94,15 @@ class ManualScreenshots {
         step("25e-land-service") { click(s(R.string.tab_service)); waitText(s(R.string.tire_sets)) }
         step("25f-land-trip") {
             demoTrips()
-            Prefs(ctx).tripCurves = setOf("speed", "rpm", "coolant", "oil")
+            Prefs(ctx).tripCurves = (EngineValue.entries.map { it.key } + "speed").toSet()
             go("tripMap/demo-trip-5"); waitText(s(R.string.speed_hint))
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
         step("27f-live-land") {
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
-            ObdPrefs.setOilWay(ctx, DemoData.CAR, ObdSession.OIL_BMW_LIST)
+            ObdPrefs.setWays(ctx, DemoData.CAR, DriveSimulation.WAYS)
             Prefs(ctx).run { liveSize = LiveSize.LARGE; liveX = 0.02f; liveY = 0.95f }
-            LiveTile(ctx).run { toggle(DemoData.CAR); update(1800, 84, 71) }
+            LiveTile(ctx).run { toggle(DemoData.CAR); demoValues() }
             overlayShot = true
         }
     }
@@ -246,8 +246,10 @@ class ManualScreenshots {
         step("21f-check") {
             checkPreview = listOf(
                 VehicleCheck.Row(R.string.curve_rpm, "0 " + s(R.string.curve_rpm_unit)), VehicleCheck.Row(R.string.vehicle_check_speed, "0 km/h"),
-                VehicleCheck.Row(R.string.vehicle_check_coolant, "10 °C"), VehicleCheck.Row(R.string.vehicle_check_oil, "10 °C", VehicleCheck.Way.BMW),
-                VehicleCheck.Row(R.string.obd_km_mode, 153_973.dist("km"), VehicleCheck.Way.BMW),
+                VehicleCheck.Row(R.string.vehicle_check_coolant, "10 °C"), VehicleCheck.Row(R.string.vehicle_check_oil, "10 °C", ReadWay.BMW_LIST),
+                VehicleCheck.Row(R.string.curve_boost, EngineValue.BOOST.text(0), ReadWay.BMW_LIST), VehicleCheck.Row(R.string.curve_rail, EngineValue.RAIL.text(4)),
+                VehicleCheck.Row(R.string.curve_oil_pressure, null, ReadWay.BMW, R.string.vehicle_check_engine_needed), VehicleCheck.Row(R.string.curve_battery, EngineValue.BATTERY.text(1246)),
+                VehicleCheck.Row(R.string.obd_km_mode, 153_973.dist("km"), ReadWay.BMW),
             )
             go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.vehicle_check_run)); scrollTo(s(R.string.vehicle_check_saved)) }
         step("22-refuel-obd") { go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.obd_read_again)) }
@@ -301,11 +303,15 @@ class ManualScreenshots {
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
         step("24h-trip-curves") {
-            listOf(R.string.curve_rpm, R.string.curve_coolant, R.string.curve_oil).forEach { click(s(it)) }
+            listOf(R.string.curve_rpm, R.string.curve_boost, R.string.curve_coolant, R.string.curve_oil).forEach { click(s(it)) }
             rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         }
         step("24i-trip-zoom") {
             zoomCurves()
+            rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        }
+        step("24j-trip-all") {
+            listOf(R.string.curve_rail, R.string.curve_battery).forEach { click(s(it)) }
             rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         }
         liveTile()
@@ -382,13 +388,14 @@ class ManualScreenshots {
         }
     }
 
-    /** Motorwerte zur Strecke: Automatikgetriebe mit acht Gängen, Kaltstart. */
+    /** Motorwerte zur Strecke: Diesel mit Automatikgetriebe, Kaltstart. */
     private fun demoEngine(route: List<GeoPt>): EngineLog {
         val speed = RouteSpeed.of(route)!!
         val start = route.first().t
         return EngineRecorder().apply {
             var gear = 0
             var before = 0
+            var boost = 0.0
             for (t in start..route.last().t step 1000) {
                 if (speed.points.zipWithNext().any { (a, b) -> b.t - a.t >= Route.PAUSE_MS && t in a.t..b.t }) continue
                 val kmh = speed.at(t).kmh ?: 0
@@ -397,10 +404,16 @@ class ManualScreenshots {
                 fun rpm(g: Int) = kmh * listOf(125, 82, 56, 44, 34, 27, 22, 18)[g]
                 while (gear < 7 && rpm(gear) > 2100 + faster * 220) gear++
                 while (gear > 0 && rpm(gear) < 1250) gear--
-                rpm(t - start, maxOf(790 + (t / 1000 % 3).toInt() * 15, rpm(gear)))
-                if ((t - start) % 10_000 == 0L) {
-                    coolant(t - start, (89 - 80 * kotlin.math.exp(-(t - start) / 330_000.0)).toInt())
-                    oil(t - start, (99 - 90 * kotlin.math.exp(-(t - start) / 520_000.0)).toInt())
+                val at = t - start
+                val rpm = maxOf(790 + (t / 1000 % 3).toInt() * 15, rpm(gear))
+                boost += (minOf(195.0, faster * 30.0 + (rpm - 900).coerceAtLeast(0) * 0.05) - boost) * 0.35
+                add(EngineValue.RPM, at, rpm)
+                add(EngineValue.BOOST, at, boost.toInt())
+                add(EngineValue.RAIL, at, 280 + rpm / 6 + (boost * 5).toInt())
+                if (at % 10_000 == 0L) {
+                    add(EngineValue.COOLANT, at, (89 - 80 * kotlin.math.exp(-at / 330_000.0)).toInt())
+                    add(EngineValue.OIL, at, (99 - 90 * kotlin.math.exp(-at / 520_000.0)).toInt())
+                    add(EngineValue.BATTERY, at, if (at == 0L) 1214 else 1448 - (at / 60_000).toInt().coerceAtMost(30))
                 }
             }
         }.log { start + it }
@@ -454,16 +467,27 @@ class ManualScreenshots {
         chart.performTouchInput { click(at(20f)) }
     }
 
+    private fun LiveTile.demoValues(coolant: Int = 84, oil: Int = 71, boost: Int = 131) = update(
+        mapOf(EngineValue.RPM to 1800, EngineValue.COOLANT to coolant, EngineValue.OIL to oil, EngineValue.BOOST to boost, EngineValue.RAIL to 1240, EngineValue.BATTERY to 1431), 97,
+    )
+
     /** Live-Kachel über einer Karte, Frage beim Motorstart und Einstellungen. */
     private fun liveTile() {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
-        ObdPrefs.setOilWay(ctx, DemoData.CAR, ObdSession.OIL_BMW_LIST)
+        ObdPrefs.setWays(ctx, DemoData.CAR, DriveSimulation.WAYS)
         Prefs(ctx).run { fixedVehicle = DemoData.CAR; liveStart = LiveTile.Start.ASK; liveX = 0.5f; liveY = 0.2f }
         val tile = LiveTile(ctx)
         step("27-live-question") { tile.tripStarted(DemoData.CAR); overlayShot = true }
-        step("27b-live-tile") { tile.toggle(DemoData.CAR); tile.update(1800, 84, 71); overlayShot = true }
-        step("27c-live-hot") { tile.update(3200, 114, 96); overlayShot = true }
-        step("27c-live-close") { tile.update(1800, 84, 71); (overlays().single() as LiveTileView).closable = true; overlayShot = true }
+        step("27b-live-tile") { tile.toggle(DemoData.CAR); tile.demoValues(); overlayShot = true }
+        step("27c-live-hot") { tile.demoValues(coolant = 114, oil = 96); overlayShot = true }
+        step("27c-live-close") { tile.demoValues(); (overlays().single() as LiveTileView).closable = true; overlayShot = true }
+        val four = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY)
+        step("27g-live-four") {
+            Prefs(ctx).run { liveValues = four.map { it.name }.toSet(); liveX = 0.1f }
+            tile.demoValues(boost = 192); tile.demoValues()
+            overlayShot = true
+        }
+        step("27h-live-rows") { Prefs(ctx).liveRows = 2; tile.demoValues(); overlayShot = true }
         tile.close()
         step("27d-live-settings") {
             go("settings"); waitText(s(R.string.set_maintenance))

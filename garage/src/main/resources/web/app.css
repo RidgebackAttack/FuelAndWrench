@@ -5,7 +5,7 @@
   --hover: #13233c0d; --selected: #dbe6f5; --mark: #f2b54433; --mark-text: #6b4700;
   --gold: #e5a11f; --on-gold: #1d1500; --blue: #3f7fd6; --bar: #a9c3e4; --red: #d8404d; --green: #2f9e5f; --link: #1c4fa0;
   --art1: #e5a11f; --art2: #ee7fac; --art3: #257de0; --art4: #008a17; --art5: #ec4647; --art6: #6a4ce2; --art7: #00b894; --art8: #f47230; /* Ausgabenarten: benachbarte bleiben auch bei Farbfehlsichtigkeit unterscheidbar */
-  --coolant: #2f6fd0; --oil: #b86e00;
+  --boost: #7a3fa8; --rail: #00796b; --coolant: #2f6fd0; --oil: #b86e00; --oil-pressure: #b3405a; --battery: #56721a;
   --warn: #8a5800; --danger: #b3261e; --ok: #1f7a45; --note: #fff3d3;
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; color: var(--text);
 }
@@ -14,7 +14,7 @@
     --hover: #ffffff0f; --selected: #15305a; --mark: #f2b5441c; --mark-text: #ffe29a;
     --gold: #f2b544; --blue: #6fb1ff; --bar: #3a679f; --red: #ff5a66; --green: #5fd08a; --link: #8fc0ff;
     --art1: #d28e05; --art2: #e24d8b; --art3: #338ced; --art4: #0aac23; --art5: #eb6263; --art6: #9887ef; --art7: #00a888; --art8: #e76624;
-    --coolant: #5a9bf0; --oil: #cf8e1f;
+    --boost: #c08be8; --rail: #4db6ac; --coolant: #5a9bf0; --oil: #cf8e1f; --oil-pressure: #e58a9b; --battery: #9cb85a;
     --warn: #f2b544; --danger: #ff8d95; --ok: #5fd08a; --note: #3a3113; }
 }
 * { box-sizing: border-box; }
@@ -170,16 +170,19 @@ a.page:hover .thumb { outline: 2px solid var(--gold); }
 .speed svg.section:active { cursor: grabbing; }
 .speed svg line { stroke: var(--line); }
 .speed svg text { font-size: 11px; fill: var(--muted); }
-.speed svg polyline:not([stroke]) { stroke: var(--blue); }
+.speed svg .boost { --tint: var(--boost); } .speed svg .rail { --tint: var(--rail); } .speed svg .coolant { --tint: var(--coolant); }
+.speed svg .oil { --tint: var(--oil); } .speed svg .oilPressure { --tint: var(--oil-pressure); } .speed svg .battery { --tint: var(--battery); }
+.speed svg polyline:not([stroke]) { stroke: var(--tint, var(--blue)); }
 .speed svg polyline { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .speed svg rect { fill: var(--text); }
 .speed svg .cursor { stroke: var(--text); }
-.speed svg circle { fill: var(--text); stroke: var(--panel); stroke-width: 2; }
-.speed svg .dot { stroke: none; } .speed svg circle.coolant { fill: var(--coolant); } .speed svg circle.oil { fill: var(--oil); }
-.speed svg polyline.coolant { stroke: var(--coolant); } .speed svg polyline.oil { stroke: var(--oil); }
-.curves { display: flex; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } /* Schalter je Kurve, zugleich Anzeige des Werts */
-.curves button { flex: 1 1 0; min-width: 0; padding: 5px 4px; border: none; border-left: 1px solid var(--line); background: none; line-height: 1.4; cursor: pointer; }
-.curves button:first-child { border-left: none; } .curves button:hover { background: var(--hover); }
+.speed svg circle { fill: var(--tint, var(--text)); stroke: var(--panel); stroke-width: 2; }
+.speed svg .dot { stroke: none; }
+.speed { container-type: inline-size; }
+.curves { display: grid; grid-template-columns: repeat(var(--all), 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; } /* Schalter je Kurve, zugleich Anzeige des Werts */
+@container (max-width: 640px) { .curves { grid-template-columns: repeat(var(--per-row), 1fr); } }
+.curves button { min-width: 0; margin: -1px 0 0 -1px; padding: 6px 4px 5px; border: solid var(--line); border-width: 1px 0 0 1px; background: none; line-height: 1.4; cursor: pointer; }
+.curves button:hover { background: var(--hover); }
 .curves button[aria-pressed=true] { background: var(--selected); }
 .curves span, .curves b { display: block; white-space: nowrap; } .curves span { font-size: 12px; color: var(--muted); } .curves b { font-size: 15px; font-weight: 600; }
 @media (max-width: 480px) { .curves b { font-size: 13px; } }

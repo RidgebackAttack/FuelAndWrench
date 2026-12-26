@@ -32,6 +32,10 @@ class VehicleCheckTest {
                 c == "0100" -> "4100983BA013"
                 c == "0120" -> "4120B019A011"
                 c == "0140" -> "4140CCD00000"
+                c == "010B" -> "410B65"
+                c == "0133" -> "413365"
+                c == "0123" -> "41230BB8"
+                c == "0142" -> "41423138"
                 c == "010C" -> "410C0000"
                 c == "010D" -> "410D00"
                 c == "0105" -> "410532"
@@ -61,19 +65,24 @@ class VehicleCheckTest {
     private fun VehicleCheck.Result.text(name: Int) = rows.single { it.name == name }.text
 
     @Test fun bmwWithReadingList() {
-        val dde = FakeDde { 9.5 }
+        val dde = FakeDde { mapOf(DdeValue.OIL to 9.5, DdeValue.PRESSURE_6 to 101.0, DdeValue.AMBIENT to 101.0) }
         val r = check(adapter(BMW, dde))!!
         assertTrue(r.bmw)
-        assertEquals(ObdSession.OIL_BMW_LIST, r.oilWay)
+        assertEquals(DriveSimulation.WAYS, r.ways)
         assertEquals("10 °C", r.text(R.string.vehicle_check_oil))
         assertEquals("140.000 km", r.text(R.string.obd_km_mode))
-        assertEquals("erst genormt, dann einfach, dann die Liste", listOf("015C", BmwOil.READ, BmwOil.READ_LIST), asked.filter { it in setOf("015C", BmwOil.READ, BmwOil.READ_LIST) }.distinct())
+        assertEquals("0,00 bar", r.text(R.string.curve_boost))
+        assertEquals("300 bar", r.text(R.string.curve_rail))
+        assertEquals("12,6 V", r.text(R.string.curve_battery))
+        assertNull("diese Steuerung kennt keinen", r.text(R.string.curve_oil_pressure))
+        val oil = Dde.read(DdeValue.OIL)
+        assertEquals("erst genormt, dann einfach, dann die Liste", listOf("015C", oil, Dde.READ_LIST), asked.filter { it in setOf("015C", oil, Dde.READ_LIST) }.distinct())
         assertTrue("FIN bleibt aus dem Protokoll", log.none { "WBA" in it || "574241" in it })
     }
 
     @Test fun plainReadingIsEnough() {
-        val dde = FakeDde(plain = true) { 88.0 }
-        assertEquals(ObdSession.OIL_BMW, check(adapter(BMW, dde))!!.oilWay)
+        val dde = FakeDde(plain = true) { mapOf(DdeValue.OIL to 88.0) }
+        assertEquals(ReadWay.BMW, check(adapter(BMW, dde))!!.ways[EngineValue.OIL])
         assertEquals("keine Leseliste", 0, dde.defined)
         assertTrue(asked.none { it.startsWith("2C") })
     }
@@ -86,7 +95,7 @@ class VehicleCheckTest {
         assertTrue(asked.none { it == "ATSH6F1" || it == "ATSH7E0" })
         VehicleCheck.remember(ctx, "v", r)
         assertTrue(ObdPrefs.notBmw(ctx, "v"))
-        assertEquals(ObdSession.OIL_STANDARD, ObdPrefs.oilWay(ctx, "v"))
+        assertEquals(ReadWay.STANDARD, ObdPrefs.ways(ctx, "v")[EngineValue.OIL])
         assertEquals("a6", ObdPrefs.method(ctx, "v"))
     }
 
@@ -96,10 +105,55 @@ class VehicleCheckTest {
     }
 
     @Test fun listIsDefinedOncePerIgnition() {
-        val dde = FakeDde { 50.0 }
-        val s = ObdSession(adapter(BMW, dde), bmw = true, method = "", oilWay = ObdSession.OIL_BMW_LIST)
-        runBlocking { repeat(5) { assertEquals(50, s.oil()) } }
+        val dde = FakeDde { mapOf(DdeValue.OIL to 50.0, DdeValue.PRESSURE_6 to 290.0, DdeValue.AMBIENT to 100.0) }
+        val s = ObdSession(adapter(BMW, dde), bmw = true, method = "", ways = DriveSimulation.WAYS)
+        runBlocking { repeat(5) { assertEquals(mapOf(EngineValue.OIL to 50, EngineValue.BOOST to 190), s.read(setOf(EngineValue.OIL, EngineValue.BOOST))) } }
         assertEquals(1, dde.defined)
+    }
+
+    /** Lässt sich die Leseliste nicht anlegen, fragt die App nicht jede Sekunde neu. */
+    @Test fun refusedListGetsABreak() {
+        val s = ObdSession(adapter(BMW, FakeDde { emptyMap() }), bmw = true, method = "", ways = DriveSimulation.WAYS)
+        runBlocking { repeat(10) { assertEquals(emptyMap<EngineValue, Int>(), s.read(setOf(EngineValue.BOOST))) } }
+        assertEquals(1, asked.count { it == Dde.CLEAR_LIST })
+    }
+
+    /** Der genormte Wert endet bei 255 kPa; ob der BMW-Wert bis 6 oder 10 bar reicht, verrät der Vergleich im Stand. */
+    @Test fun boostRangeIsFoundByComparison() {
+        fun ways(pressure: DdeValue, kpa: Double) = check(adapter(BMW, FakeDde { mapOf(pressure to kpa, DdeValue.AMBIENT to 101.0) }))!!.ways
+        assertEquals(ReadWay.BMW_LIST to true, ways(DdeValue.PRESSURE_10, 102.0).let { it[EngineValue.BOOST] to it.wideBoost })
+        assertEquals("passt zu keinem Messbereich", ReadWay.STANDARD, ways(DdeValue.PRESSURE_6, 140.0)[EngineValue.BOOST])
+    }
+
+    @Test fun motorcyclesHaveNoBoost() {
+        val r = runBlocking { VehicleCheck(adapter(OTHER, null), { log += it }) {}.run(Vehicle(name = "Motorrad", vehicleType = "Motorrad"), maybeBmw = false) }!!
+        assertEquals(setOf(EngineValue.COOLANT, EngineValue.RAIL, EngineValue.BATTERY), r.ways.ways.keys)
+    }
+
+    /** Mancher Motor hat nur einen Schalter: Als Messwert gilt der Öldruck erst, wenn er bei laufendem Motor glaubhaft ist. */
+    @Test fun oilPressureNeedsARunningEngine() {
+        val idling = mapOf("010C" to "410C0C80")
+        fun result(kpa: Double, extra: Map<String, String>, known: EngineWays = EngineWays()) =
+            runBlocking { VehicleCheck(adapter(BMW, FakeDde(plain = true) { mapOf(DdeValue.OIL_PRESSURE to kpa) }, extra), { log += it }) {}.run(Vehicle(name = "Kombi"), maybeBmw = true, known) }!!
+        fun VehicleCheck.Result.row() = rows.single { it.name == R.string.curve_oil_pressure }
+        val off = result(0.0, emptyMap())
+        assertEquals(R.string.vehicle_check_engine_needed, off.row().hint)
+        assertFalse(EngineValue.OIL_PRESSURE in off.ways)
+        val on = result(182.0, idling)
+        assertEquals("1,8 bar", on.row().text)
+        assertEquals(ReadWay.BMW, on.ways[EngineValue.OIL_PRESSURE])
+        assertTrue("bleibt bekannt", EngineValue.OIL_PRESSURE in result(0.0, emptyMap(), known = on.ways).ways)
+        val switch = result(0.0, idling)
+        assertEquals(null to null, switch.row().run { text to hint })
+        assertFalse(EngineValue.OIL_PRESSURE in switch.ways)
+    }
+
+    @Test fun waysAreRemembered() {
+        assertEquals("ohne Prüfung nur das Kühlmittel", EngineWays(), ObdPrefs.ways(ctx, "neu"))
+        val ways = EngineWays(DriveSimulation.WAYS.ways, wideBoost = true)
+        ObdPrefs.setWays(ctx, "v", ways)
+        assertEquals(ways, ObdPrefs.ways(ctx, "v"))
+        assertEquals("Unbekanntes aus einer neueren Version", EngineWays(mapOf(EngineValue.OIL to ReadWay.BMW)), EngineWays.decode("oil=bmw;turbo=pid;rail=neu"))
     }
 
     @Test fun vinFormats() {

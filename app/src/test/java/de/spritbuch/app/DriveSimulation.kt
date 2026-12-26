@@ -47,7 +47,9 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var coolantReads = 0
     /** Kühlmittel in °C; wird mit laufendem Motor je Sekunde um 0,2 °C wärmer, höchstens 90. */
     @Volatile var coolant = 10.0
-    private val oil = FakeDde { 10.0 + (coolant - 10) * 0.8 }
+    /** Ladedruck in kPa: ab 100 km/h 1,9 bar, sonst ein halbes. */
+    private val boost get() = if (!engine) 0.0 else if (kmh >= 100) 190.0 else 50.0
+    private val dde = FakeDde { mapOf(DdeValue.OIL to 10.0 + (coolant - 10) * 0.8, DdeValue.PRESSURE_6 to AIR + boost, DdeValue.AMBIENT to AIR) }
     private var lat = 54.0
     private val time = Accelerator()
     private var service = start()
@@ -71,7 +73,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
         shadowOf(ctx.getSystemService(android.os.BatteryManager::class.java)).setIsCharging(true)
         runBlocking { ctx.repo.db.vehicles().upsert(Vehicle(id = CAR, name = "Kombi", manualOdometer = odometerAtStart.toInt())) }
         ObdPrefs.setAdapter(ctx, CAR, ADDRESS)
-        ObdPrefs.setOilWay(ctx, CAR, ObdSession.OIL_BMW_LIST)
+        ObdPrefs.setWays(ctx, CAR, WAYS)
         Prefs(ctx).run { fixedVehicle = CAR; tripLog = true; tripRoute = true; tripPlaces = false; tripMergeMin = 0; debugLog = true }
         DebugLog.setEnabled(ctx, true)
         return boot()
@@ -163,19 +165,30 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
 
         private fun reply(c: String): String = when {
             c == "ATDPN" -> "A6"
-            c == "ATZ" || c.startsWith("ATSH") -> { oil.address(c); "OK" }
+            c == "ATZ" || c.startsWith("ATSH") -> { dde.address(c); "OK" }
             c.startsWith("AT") -> "OK"
             adapter == Adapter.SILENT -> "NO DATA"
             c == "010C" -> "410C%04X".format(if (engine) (900 + kmh * 20) * 4 else 0)
             c == "010D" -> "410D%02X".format(kmh)
             c == "0105" -> { coolantReads++; "4105%02X".format(coolant.toInt() + 40) }
+            c == "0123" -> "4123%04X".format(if (engine) 6000 + kmh * 100 else 0)
+            c == "0142" -> "4142%04X".format(if (engine) 14_300 else 12_500)
             c == "01A6" && givesKm -> "41A6%08X".format((odometer * 10).roundToInt())
-            else -> oil.reply(c) ?: "NO DATA"
+            else -> dde.reply(c) ?: "NO DATA"
         }
     }
 
     companion object {
         const val CAR = "sim-car"
+        /** Wie ein BMW-Diesel: Öl und Ladedruck über die Leseliste, alles andere genormt. */
+        val WAYS = EngineWays(
+            mapOf(
+                EngineValue.COOLANT to ReadWay.STANDARD, EngineValue.OIL to ReadWay.BMW_LIST, EngineValue.BOOST to ReadWay.BMW_LIST,
+                EngineValue.RAIL to ReadWay.STANDARD, EngineValue.BATTERY to ReadWay.STANDARD,
+            ),
+        )
+        /** Luftdruck in kPa. */
+        private const val AIR = 101.0
         private const val ADDRESS = "00:1D:A5:00:00:09"
         private const val T0 = 1_800_000_000_000L
     }

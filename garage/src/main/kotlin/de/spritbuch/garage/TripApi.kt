@@ -2,6 +2,7 @@ package de.spritbuch.garage
 
 import de.spritbuch.app.EngineCurve
 import de.spritbuch.app.EngineLog
+import de.spritbuch.app.EngineValue
 import de.spritbuch.app.GeoPt
 import de.spritbuch.app.GpxImport
 import de.spritbuch.app.Route as Track
@@ -68,9 +69,12 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
         val sections: List<List<Point>>, val stops: List<Stop>, val standing: String?,
     )
 
-    /** Motorwert über die Fahrt; [tint] = Farbname bei Temperaturen, [sections] aus Zeitpunkt und Wert, [facts] = Kennwerte als Text. */
+    /** Motorwert über die Fahrt, siehe [EngineValue]; [sections] aus Zeitpunkt und Wert, [facts] = Kennwerte als Text, [axis] = mindestens gezeigter Bereich. */
     @Serializable
-    data class Curve(val name: String, val unit: String, val tint: String?, val sections: List<List<List<Long>>>, val facts: List<String>)
+    data class Curve(
+        val key: String, val name: String, val unit: String, val divisor: Int, val digits: Int, val axis: List<Int>,
+        val sections: List<List<List<Long>>>, val facts: List<String>,
+    )
 
     companion object {
         private fun GeoPt.at(): LatLon = listOf(lat, lon).map { (it * 1e6).roundToLong() / 1e6 }
@@ -93,20 +97,17 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
             if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
         )
 
-        private fun curves(e: EngineLog, from: Long, to: Long): List<Curve> {
-            fun of(curve: EngineCurve?, name: String, unit: String, tint: String? = null, more: (EngineCurve) -> String?): Curve? {
-                val c = curve?.between(from, to)?.takeIf { it.sections.isNotEmpty() } ?: return null
-                val top = Texts.of("curve_max", "%,d %s".format(Locale.GERMAN, c.max, unit))
-                return Curve(Texts.of(name), unit, tint, c.sections.map { part -> part.map { listOf(it.t, it.value.toLong()) } }, listOfNotNull(top, more(c)))
-            }
-            fun temperature(curve: EngineCurve?, name: String, tint: String) = of(curve, name, "°C", tint) {
-                curve?.warmAfter?.let { ms -> Texts.of("curve_warm", EngineCurve.WARM, RouteSpeed.duration(ms)) }
-            }
-            val rpm = Texts.of("curve_rpm_unit")
-            return listOfNotNull(
-                of(e.rpm, "curve_rpm", rpm) { "Ø %,d %s".format(Locale.GERMAN, it.mean, rpm) },
-                temperature(e.coolant, "curve_coolant", "coolant"),
-                temperature(e.oil, "curve_oil", "oil"),
+        private fun curves(e: EngineLog, from: Long, to: Long): List<Curve> = EngineValue.entries.mapNotNull { value ->
+            val curve = e[value]?.between(from, to)?.takeIf { it.sections.isNotEmpty() } ?: return@mapNotNull null
+            val unit = value.unit ?: Texts.of("curve_rpm_unit")
+            fun text(v: Int) = "${value.number(v, Locale.GERMAN)} $unit"
+            val facts = listOfNotNull(
+                if (value.lowest) Texts.of("curve_min", text(curve.min)) else Texts.of("curve_max", text(curve.max)),
+                if (value.isTemperature) e[value]?.warmAfter?.let { Texts.of("curve_warm", EngineCurve.WARM, RouteSpeed.duration(it)) } else "Ø " + text(curve.mean),
+            )
+            Curve(
+                value.key, Texts.of("curve_" + value.name.lowercase()), unit, value.divisor, value.digits, value.axis.let { listOf(it.first, it.last) },
+                curve.sections.map { part -> part.map { listOf(it.t, it.value.toLong()) } }, facts,
             )
         }
 

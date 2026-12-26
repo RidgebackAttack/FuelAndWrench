@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -33,43 +32,61 @@ data class TempLimits(val warm: Int, val hot: Int) {
 }
 
 /**
- * Durchsichtige Kachel mit zwei Werten nebeneinander: Name, große Zahl und bei Temperaturen Farbskala und Wort. Schrift und
- * Skala sind dunkel umrandet, damit sie über hellen wie dunklen Karten lesbar bleiben.
+ * Durchsichtige Kachel mit einem Feld je Wert: Name, große Zahl, Skala und Wort oder Einheit. Schrift und Skala sind dunkel
+ * umrandet, damit sie über hellen wie dunklen Karten lesbar bleiben.
  */
-@SuppressLint("ViewConstructor")
-class LiveTileView(ctx: Context, scale: Float) : View(ctx) {
-    /** [t] und [limits] nur bei Temperaturen; [text] = angezeigte Zahl. */
-    class Cell(val name: String, val text: String, val t: Int? = null, val limits: TempLimits? = null)
+class LiveTileView(ctx: Context) : View(ctx) {
+    /** [text] = angezeigte Zahl, [word] steht unter der Skala oder, ohne Skala, als Einheit unter der Zahl; [alarm] färbt das Feld rot. */
+    class Cell(val name: String, val text: String, val word: String? = null, val scale: Scale? = null, val alarm: Boolean = false)
 
-    var cells: List<Cell> = emptyList()
-        set(v) {
-            field = v
-            contentDescription = v.joinToString { "${it.name} ${it.text}" }
-            invalidate()
-        }
+    sealed interface Scale
+    /** Farbige Bereiche mit ihrem Anteil und die Stelle des Werts darauf (0–1). */
+    class Zones(val parts: List<Pair<Int, Float>>, val mark: Float?) : Scale
+    /** Balken, gefüllt bis [now], mit einem Strich beim Höchstwert [top] (0–1). */
+    class Level(val now: Float, val top: Float) : Scale
+
+    private var cells: List<Cell> = emptyList()
+    private var columns = 1
+    private val rows get() = (cells.size + columns - 1) / columns
+    /** Pixel je Einheit der Zeichnung. */
+    private var unit = 1f
+
     /** Kreuz zum Schließen anzeigen. */
     var closable = false
         set(v) { field = v; invalidate() }
 
-    private val unit = ctx.resources.displayMetrics.density * scale
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); strokeJoin = Paint.Join.ROUND }
 
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension((WIDTH * unit).toInt(), (HEIGHT * unit).toInt())
+    /** [rows]: gewünschte Reihen; passt eine nicht auf den Bildschirm, werden es mehr. */
+    fun fill(cells: List<Cell>, rows: Int, scale: Float) {
+        val screen = resources.displayMetrics
+        this.cells = cells
+        unit = screen.density * scale
+        columns = ((cells.size + rows - 1) / rows).coerceAtMost((screen.widthPixels / (CELL * unit)).toInt()).coerceAtLeast(1)
+        contentDescription = cells.joinToString { "${it.name} ${it.text}" }
+        requestLayout()
+        invalidate()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension((columns * CELL * unit).toInt(), (rows * ROW * unit).toInt())
 
     /** Liegt die Stelle auf dem Kreuz? */
-    fun onCross(x: Float, y: Float) = closable && x > (WIDTH - CROSS) * unit && y < CROSS * unit
+    fun onCross(x: Float, y: Float) = closable && x > (columns * CELL - CROSS) * unit && y < CROSS * unit
 
     override fun onDraw(c: Canvas) {
         c.save()
         c.scale(unit, unit)
         fill.color = Color.argb(97, 14, 22, 38)
-        c.drawRoundRect(0f, 0f, WIDTH, HEIGHT, 14f, 14f, fill)
-        val w = WIDTH / cells.size.coerceAtLeast(1)
-        cells.forEachIndexed { i, cell -> draw(c, cell, i * w, w) }
+        c.drawRoundRect(0f, 0f, columns * CELL, rows * ROW, 14f, 14f, fill)
+        cells.chunked(columns).forEachIndexed { r, row ->
+            // Eine unvollständige letzte Reihe steht in der Mitte
+            val left = (columns - row.size) * CELL / 2
+            row.forEachIndexed { i, cell -> draw(c, cell, left + i * CELL, r * ROW) }
+        }
         if (closable) {
             fill.color = DARK
-            val x = WIDTH - 26
+            val x = columns * CELL - 26
             c.drawCircle(x, 26f, 21f, fill)
             fill.color = Color.WHITE
             fill.strokeWidth = 3.5f
@@ -79,60 +96,71 @@ class LiveTileView(ctx: Context, scale: Float) : View(ctx) {
         c.restore()
     }
 
-    private fun draw(c: Canvas, cell: Cell, left: Float, width: Float) {
-        val x = left + width / 2
-        val zone = cell.t?.let { cell.limits?.zone(it) }
-        if (zone == TempLimits.Zone.HOT) {
+    private fun draw(c: Canvas, cell: Cell, left: Float, top: Float) {
+        c.save()
+        c.translate(left, top)
+        if (cell.alarm) {
             fill.color = Color.argb(225, 163, 45, 45)
-            c.drawRoundRect(left + 3, 3f, left + width - 3, HEIGHT - 3, 12f, 12f, fill)
+            c.drawRoundRect(3f, 3f, CELL - 3, ROW - 3, 12f, 12f, fill)
         }
-        write(c, cell.name, x, 24f, 14f)
-        write(c, cell.text, x, 66f, 40f)
-        if (cell.limits == null) return
-        val from = x - BAR / 2
-        var at = from
-        for ((color, part) in listOf(COLD to TempLimits.PARTS.first, OK to TempLimits.PARTS.second, HOT to TempLimits.PARTS.third)) {
-            fill.color = DARK
-            c.drawRect(at - 0.5f, 77.5f, at + part * BAR - 1.5f, 85.5f, fill)
-            fill.color = color
-            c.drawRect(at, 78f, at + part * BAR - 2, 85f, fill)
-            at += part * BAR
+        write(c, cell.name, 24f, 14f)
+        write(c, cell.text, 66f, 40f)
+        when (val scale = cell.scale) {
+            is Zones -> {
+                var at = BAR_LEFT
+                for ((color, part) in scale.parts) { bar(c, at, at + part * BAR - 2, color); at += part * BAR }
+                scale.mark?.let { mark(c, BAR_LEFT + it * BAR, 5f) }
+            }
+            is Level -> {
+                bar(c, BAR_LEFT, BAR_LEFT + BAR, EMPTY)
+                fill.color = LEVEL
+                c.drawRect(BAR_LEFT, 78f, BAR_LEFT + scale.now * BAR, 85f, fill)
+                if (scale.top > 0) mark(c, BAR_LEFT + scale.top * BAR, 2.5f)
+            }
+            null -> {}
         }
-        if (cell.t == null || zone == null) return
-        val mark = from + cell.limits.position(cell.t) * BAR
-        fill.color = DARK
-        c.drawRoundRect(mark - 3.5f, 73f, mark + 3.5f, 90f, 3f, 3f, fill)
-        fill.color = Color.WHITE
-        c.drawRoundRect(mark - 2.5f, 74f, mark + 2.5f, 89f, 2f, 2f, fill)
-        val word = when (zone) {
-            TempLimits.Zone.COLD -> R.string.live_cold
-            TempLimits.Zone.WARM -> R.string.live_warm
-            TempLimits.Zone.HOT -> R.string.live_hot
-        }
-        write(c, context.getString(word), x, 106f, 14f)
+        cell.word?.let { write(c, it, if (cell.scale == null) 90f else 106f, 14f) }
+        c.restore()
     }
 
-    private fun write(c: Canvas, s: String, x: Float, y: Float, size: Float) {
+    private fun bar(c: Canvas, from: Float, to: Float, color: Int) {
+        fill.color = DARK
+        c.drawRect(from - 0.5f, 77.5f, to + 0.5f, 85.5f, fill)
+        fill.color = color
+        c.drawRect(from, 78f, to, 85f, fill)
+    }
+
+    private fun mark(c: Canvas, x: Float, width: Float) {
+        fill.color = DARK
+        c.drawRoundRect(x - width / 2 - 1, 73f, x + width / 2 + 1, 90f, 3f, 3f, fill)
+        fill.color = Color.WHITE
+        c.drawRoundRect(x - width / 2, 74f, x + width / 2, 89f, 2f, 2f, fill)
+    }
+
+    private fun write(c: Canvas, s: String, y: Float, size: Float) {
         text.textSize = size
         text.style = Paint.Style.STROKE
         text.strokeWidth = 3f
         text.color = DARK
-        c.drawText(s, x, y, text)
+        c.drawText(s, CELL / 2, y, text)
         text.style = Paint.Style.FILL
         text.color = Color.WHITE
-        c.drawText(s, x, y, text)
+        c.drawText(s, CELL / 2, y, text)
     }
 
     companion object {
-        /** Grundgröße in dp. */
-        const val WIDTH = 272f
-        const val HEIGHT = 118f
+        /** Größe eines Felds in dp. */
+        const val CELL = 136f
+        const val ROW = 118f
         private const val BAR = 104f
+        private const val BAR_LEFT = (CELL - BAR) / 2
         /** Fläche in der Ecke, die beim Schließen zählt – größer als das gezeichnete Kreuz. */
         private const val CROSS = 64f
         private val DARK = Color.rgb(14, 22, 38)
-        private val COLD = Color.rgb(133, 183, 235)
-        private val OK = Color.rgb(93, 202, 165)
-        private val HOT = Color.rgb(240, 149, 149)
+        private val EMPTY = Color.rgb(112, 118, 132)
+        private val LEVEL = Color.rgb(200, 160, 235)
+        val COLD = Color.rgb(133, 183, 235)
+        val OK = Color.rgb(93, 202, 165)
+        val BAD = Color.rgb(240, 149, 149)
     }
 }

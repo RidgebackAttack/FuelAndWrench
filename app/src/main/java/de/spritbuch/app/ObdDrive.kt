@@ -186,7 +186,7 @@ class ObdDriveService : Service() {
     private var tripKey = 0L
     private val track = ArrayList<GeoPt>()
     private val engineValues = EngineRecorder()
-    private var lastTemperaturesAt = 0L
+    private var lastSlowAt = 0L
     private var startPlace: Deferred<String>? = null
     /** Ortung, aus der [startPlace] entsteht – beim Speichern auf Plausibilität geprüft. */
     @Volatile private var startAt: GeoPt? = null
@@ -230,7 +230,7 @@ class ObdDriveService : Service() {
         track.clear()
         track += points
         engineValues.clear()
-        lastTemperaturesAt = 0
+        lastSlowAt = 0
         endPlace = null
         startAt = null
         startPlace = if (TripLog.placesOn(this)) scope.async {
@@ -279,6 +279,7 @@ class ObdDriveService : Service() {
     private suspend fun driveFixed() {
         val v = repo.db.vehicles().get(vehicleId)
         name = v?.name ?: ""
+        live.miles = Units.dist(v) == "mi"
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
         val counting = ObdPrefs.counting(this, vehicleId)
@@ -432,22 +433,17 @@ class ObdDriveService : Service() {
         last = r
     }
 
-    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden Kühlmittel- und Öltemperatur; die Live-Kachel zeigt sie an. */
+    /** Motorwerte zur Strecke aufzeichnen: [rpm] und die schnellen Werte jedes Mal, die trägen alle paar Sekunden; die Live-Kachel zeigt sie an. */
     private suspend fun recordEngine(rpm: Int) {
-        val live = live.takeIf { it.visible }
-        if (recorder == null && live == null) return
+        val tile = live.takeIf { it.visible }
+        if (recorder == null && tile == null) return
         val at = SystemClock.elapsedRealtime()
-        val (coolant, oil) = if (at - lastTemperaturesAt < (if (live != null) LIVE_MS else TEMPERATURES_MS)) null to null else {
-            lastTemperaturesAt = at
-            lock.withLock { runCatching { connect()?.let { it.coolant() to it.oil() } }.getOrNull() } ?: (null to null)
-        }
-        live?.update(rpm, coolant, oil)
-        synchronized(tripLock) {
-            if (!tripOpen || recorder == null) return
-            engineValues.rpm(at, rpm)
-            coolant?.let { engineValues.coolant(at, it) }
-            oil?.let { engineValues.oil(at, it) }
-        }
+        val slow = at - lastSlowAt >= (if (tile != null) LIVE_MS else SLOW_MS)
+        if (slow) lastSlowAt = at
+        val wanted = (if (recorder != null) EngineValue.entries else tile?.values.orEmpty().mapNotNull { it.engine }).filter { slow || it in FAST }.toSet() - EngineValue.RPM
+        val read = lock.withLock { runCatching { connect()?.read(wanted) }.getOrNull() }.orEmpty() + (EngineValue.RPM to rpm)
+        if (tile != null) tile.update(read, if (LiveValue.SPEED in tile.values) lock.withLock { runCatching { connect()?.speed() }.getOrNull() } else null)
+        synchronized(tripLock) { if (tripOpen && recorder != null) read.forEach { (value, reading) -> engineValues.add(value, at, reading) } }
     }
 
     private suspend fun drive(resume: Boolean) {
@@ -458,6 +454,7 @@ class ObdDriveService : Service() {
         startRecorder()
         val v = repo.db.vehicles().get(vehicleId)
         name = v?.name ?: ""
+        live.miles = Units.dist(v) == "mi"
         runCatching { getSystemService(NotificationManager::class.java).notify(NOTIF_ID, notification(name, null)) }
         var fails = 0
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
@@ -718,7 +715,9 @@ class ObdDriveService : Service() {
         // Festeinbau: Drehzahl jede Sekunde (Fahrtbeginn und -ende), Kilometerstand alle 30 s
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
-        private const val TEMPERATURES_MS = 10_000L
+        // Motorwerte: Drücke springen und werden jede Sekunde gelesen, die trägen seltener, mit Live-Kachel öfter
+        private val FAST = setOf(EngineValue.BOOST, EngineValue.RAIL)
+        private const val SLOW_MS = 10_000L
         private const val LIVE_MS = 3_000L
         private const val RETRY_MS = 30_000L
         private const val REOPEN_MS = 1_500L

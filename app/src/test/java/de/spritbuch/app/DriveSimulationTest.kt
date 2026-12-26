@@ -5,6 +5,7 @@ import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -48,11 +49,15 @@ class DriveSimulationTest {
         car.park()
         val t = car.trips().single()
         val e = Route.engine(car.ctx, t.id)
-        assertEquals("Höchstdrehzahl", 3300, e.rpm!!.max)
-        assertEquals("ohne Lücke", 1, e.rpm!!.sections.size)
-        assertEquals(1900, e.rpm!!.at(t.startTime + 120_000))
-        assertTrue("80 °C nach etwa 350 s: ${e.coolant?.warmAfter}", abs(e.coolant!!.warmAfter!! - 350_000) < 20_000)
-        assertEquals("Öl bleibt etwas kühler", 74, e.oil!!.max)
+        assertEquals("Höchstdrehzahl", 3300, e[EngineValue.RPM]!!.max)
+        assertEquals("ohne Lücke", 1, e[EngineValue.RPM]!!.sections.size)
+        assertEquals(1900, e[EngineValue.RPM]!!.at(t.startTime + 120_000))
+        assertTrue("80 °C nach etwa 350 s: ${e[EngineValue.COOLANT]?.warmAfter}", abs(e[EngineValue.COOLANT]!!.warmAfter!! - 350_000) < 20_000)
+        assertEquals("Öl bleibt etwas kühler", 74, e[EngineValue.OIL]!!.max)
+        assertEquals("Ladedruck folgt dem Gas", listOf(50, 190), listOf(e[EngineValue.BOOST]!!.at(t.startTime + 120_000), e[EngineValue.BOOST]!!.max))
+        assertEquals("Raildruck in bar", listOf(1100, 1800), listOf(e[EngineValue.RAIL]!!.at(t.startTime + 120_000), e[EngineValue.RAIL]!!.max))
+        assertEquals("Batterie", 1430, e[EngineValue.BATTERY]!!.at(t.startTime + 120_000))
+        assertNull(e[EngineValue.OIL_PRESSURE])
     }
 
     @Test fun engineValuesSurviveAPowerCut() {
@@ -63,8 +68,8 @@ class DriveSimulationTest {
         car.drive(200, 60)
         car.park()
         val e = Route.engine(car.ctx, car.trips().single { !it.deleted }.id)
-        assertEquals(2, e.rpm!!.sections.size)
-        assertTrue("kalt gestartet", e.coolant!!.sections.first().first().value < 15)
+        assertEquals(2, e[EngineValue.RPM]!!.sections.size)
+        assertTrue("kalt gestartet", e[EngineValue.COOLANT]!!.sections.first().first().value < 15)
     }
 
     /** Live-Kachel: erscheint mit dem Motor, zeigt gelesene Werte und verschwindet am Ende der Fahrt. */

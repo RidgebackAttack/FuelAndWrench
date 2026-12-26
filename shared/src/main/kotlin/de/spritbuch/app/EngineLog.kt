@@ -1,7 +1,41 @@
 package de.spritbuch.app
 
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+
+/**
+ * Motorwerte, die der Adapter während der Fahrt liefert, in der Reihenfolge der Anzeige. Gerechnet und gespeichert wird in
+ * ganzen Zahlen: [divisor] davon sind eine Einheit, angezeigt wird sie mit [digits] Nachkommastellen. [tolerance] ist die
+ * zulässige Abweichung der gespeicherten Kurve (Spitzen bleiben dadurch erhalten), [axis] der mindestens gezeigte Bereich.
+ * [lowest]: Aufschlussreich ist der niedrigste statt des höchsten Werts. [unit] fehlt, wenn sie je Sprache anders heißt.
+ */
+enum class EngineValue(
+    val key: String, val unit: String?, val tolerance: Double, val divisor: Int = 1, val digits: Int = 0, val axis: IntRange = 0..10, val lowest: Boolean = false,
+) {
+    RPM("rpm", null, 40.0),
+    /** Über dem Luftdruck. */
+    BOOST("boost", "bar", 3.0, divisor = 100, digits = 2, axis = 0..50),
+    /** Kraftstoff vor den Einspritzdüsen. */
+    RAIL("rail", "bar", 20.0),
+    COOLANT("coolant", "°C", 0.9),
+    OIL("oil", "°C", 0.9),
+    OIL_PRESSURE("oilPressure", "bar", 8.0, divisor = 100, digits = 1, axis = 0..100, lowest = true),
+    /** Unter 11 V ist eine Autobatterie leer, deshalb beginnt die Achse dort. */
+    BATTERY("battery", "V", 4.0, divisor = 100, digits = 1, axis = 1100..1450, lowest = true);
+
+    val isTemperature get() = this == COOLANT || this == OIL
+
+    /** Zahl ohne Einheit. */
+    fun number(value: Int, locale: Locale, digits: Int = this.digits): String = "%,.${digits}f".format(locale, value.toDouble() / divisor)
+
+    /** Beschriftung der Hilfslinien. */
+    fun line(value: Int, locale: Locale) = number(value, locale, digits.coerceAtMost(1))
+
+    companion object {
+        fun of(key: String) = entries.firstOrNull { it.key == key }
+    }
+}
 
 /** Messwert zu einem Zeitpunkt (ms). */
 data class Sample(val t: Long, val value: Int)
@@ -9,6 +43,7 @@ data class Sample(val t: Long, val value: Int)
 /** Verlauf eines Motorwerts in zeitlicher Folge; wo länger nicht gemessen wurde, beginnt ein neuer Abschnitt. */
 data class EngineCurve(val sections: List<List<Sample>> = emptyList()) {
     val max: Int get() = sections.maxOf { part -> part.maxOf { it.value } }
+    val min: Int get() = sections.minOf { part -> part.minOf { it.value } }
 
     /** Mittel über die gemessene Zeit. */
     val mean: Int get() {
@@ -58,39 +93,36 @@ data class EngineCurve(val sections: List<List<Sample>> = emptyList()) {
 }
 
 /**
- * Motorwerte einer Fahrt, über den Adapter gelesen: Drehzahl (1/min), Kühlmittel- und Öltemperatur (°C). Sie liegen als eigene
- * kleine Datei neben der Strecke und haben eigene Uhrzeiten, weil sie auch im Stand weiterlaufen.
+ * Motorwerte einer Fahrt, über den Adapter gelesen. Sie liegen als eigene kleine Datei neben der Strecke und haben eigene
+ * Uhrzeiten, weil sie auch im Stand weiterlaufen.
  */
-data class EngineLog(val rpm: EngineCurve? = null, val coolant: EngineCurve? = null, val oil: EngineCurve? = null) {
+data class EngineLog(val curves: Map<EngineValue, EngineCurve> = emptyMap()) {
+    operator fun get(value: EngineValue): EngineCurve? = curves[value]
+
     /** Fortsetzung derselben Fahrt anhängen. */
-    operator fun plus(next: EngineLog): EngineLog {
-        fun join(a: EngineCurve?, b: EngineCurve?) = if (a == null || b == null) a ?: b else EngineCurve(a.sections + b.sections)
-        return EngineLog(join(rpm, next.rpm), join(coolant, next.coolant), join(oil, next.oil))
-    }
+    operator fun plus(next: EngineLog) = EngineLog(
+        (curves.keys + next.curves.keys).associateWith { EngineCurve(this[it]?.sections.orEmpty() + next[it]?.sections.orEmpty()) },
+    )
 
     /** Je Abschnitt eine Zeile: Name, Uhrzeiten und Werte; null ohne Messung. */
-    fun encode(): String? = listOf(RPM to rpm, COOLANT to coolant, OIL to oil).flatMap { (name, curve) ->
-        curve?.sections.orEmpty().map { part -> "$name ${Route.encodeTimes(part.map { it.t })} ${Route.encodeValues(part.map { it.value })}" }
+    fun encode(): String? = curves.toSortedMap().flatMap { (value, curve) ->
+        curve.sections.map { part -> "${value.key} ${Route.encodeTimes(part.map { it.t })} ${Route.encodeValues(part.map { it.value })}" }
     }.joinToString("\n").ifEmpty { null }
 
     companion object {
-        private const val RPM = "rpm"
-        private const val COOLANT = "coolant"
-        private const val OIL = "oil"
-
         /** Gegenstück zu [encode]; Unlesbares und unbekannte Werte bleiben weg. */
-        fun decode(s: String?): EngineLog {
-            val parts = s.orEmpty().lines().mapNotNull { line ->
+        fun decode(s: String?) = EngineLog(
+            s.orEmpty().lines().mapNotNull { line ->
                 val (name, times, values) = line.split(' ').takeIf { it.size == 3 } ?: return@mapNotNull null
+                val value = EngineValue.of(name) ?: return@mapNotNull null
                 runCatching {
                     val t = Route.decodeTimes(times)
                     val v = Route.decodeValues(values)
                     require(t.size == v.size && t.isNotEmpty())
-                    name to t.zip(v, ::Sample)
+                    value to t.zip(v, ::Sample)
                 }.getOrNull()
-            }.groupBy({ it.first }, { it.second })
-            return EngineLog(parts[RPM]?.let(::EngineCurve), parts[COOLANT]?.let(::EngineCurve), parts[OIL]?.let(::EngineCurve))
-        }
+            }.groupBy({ it.first }, { it.second }).mapValues { EngineCurve(it.value) },
+        )
     }
 }
 
@@ -99,31 +131,31 @@ class ChartAxis private constructor(val from: Int, val to: Int, val step: Int) {
     val lines: IntProgression get() = from..to step step
 
     companion object {
-        /** [most]: höchstens so viele Hilfslinien über der Null. */
-        fun of(min: Int, max: Int, most: Int): ChartAxis {
-            val top = max.coerceAtLeast(10)
-            val step = listOf(5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000).firstOrNull { top <= it * most } ?: (top / most)
-            return ChartAxis(if (min < 0) Math.floorDiv(min, step) * step else 0, (top * 1.05).roundToInt().coerceAtLeast(top + 1), step)
+        /** [most]: höchstens so viele Hilfslinien über dem Anfang; [least]: mindestens gezeigter Bereich, sein Anfang ersetzt die 0. */
+        fun of(min: Int, max: Int, most: Int, least: IntRange = 0..10): ChartAxis {
+            val span = maxOf(max, least.last) - least.first
+            val step = listOf(5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000).firstOrNull { span <= it * most } ?: (span / most)
+            val from = if (min < least.first) Math.floorDiv(min, step) * step else least.first
+            return ChartAxis(from, least.first + (span * 1.05).roundToInt().coerceAtLeast(span + 1), step)
         }
     }
 }
 
 /** Sammelt die Motorwerte der laufenden Fahrt; Zeitpunkte in Zeit seit dem Hochfahren. */
 class EngineRecorder {
-    private val rpm = ArrayList<Sample>()
-    private val coolant = ArrayList<Sample>()
-    private val oil = ArrayList<Sample>()
+    private val samples = sortedMapOf<EngineValue, MutableList<Sample>>()
 
-    fun rpm(at: Long, value: Int) { rpm += Sample(at, value) }
-    fun coolant(at: Long, value: Int) { coolant += Sample(at, value) }
-    fun oil(at: Long, value: Int) { oil += Sample(at, value) }
-    fun clear() { rpm.clear(); coolant.clear(); oil.clear() }
+    fun add(value: EngineValue, at: Long, reading: Int) { samples.getOrPut(value, ::mutableListOf) += Sample(at, reading) }
+    fun clear() = samples.clear()
 
     /** Stand bis jetzt; [clock] macht aus der Zeit seit dem Hochfahren die Uhrzeit. */
-    fun log(clock: (Long) -> Long) = EngineLog(curve(rpm, RPM_TOLERANCE, clock), curve(coolant, TEMPERATURE_TOLERANCE, clock), curve(oil, TEMPERATURE_TOLERANCE, clock))
+    fun log(clock: (Long) -> Long) = EngineLog(
+        // Ohne Turbolader baut sich nie Ladedruck auf
+        samples.filterNot { (value, list) -> value == EngineValue.BOOST && list.all { it.value < NO_BOOST } }
+            .mapValues { (value, list) -> curve(list, value.tolerance, clock) },
+    )
 
-    private fun curve(samples: List<Sample>, tolerance: Double, clock: (Long) -> Long): EngineCurve? {
-        if (samples.isEmpty()) return null
+    private fun curve(samples: List<Sample>, tolerance: Double, clock: (Long) -> Long): EngineCurve {
         val sections = mutableListOf(mutableListOf(samples.first()))
         for ((a, b) in samples.zipWithNext()) if (b.t - a.t > GAP_MS) sections += mutableListOf(b) else sections.last() += b
         return EngineCurve(sections.map { part -> simplify(part, tolerance).map { it.copy(t = clock(it.t)) } })
@@ -132,9 +164,8 @@ class EngineRecorder {
     companion object {
         /** Länger ohne Messung (Adapter schweigt) = Lücke im Verlauf. */
         const val GAP_MS = 45_000L
-        /** Zulässige Abweichung der gespeicherten Kurve; Spitzen bleiben dadurch erhalten. */
-        private const val RPM_TOLERANCE = 40.0
-        private const val TEMPERATURE_TOLERANCE = 0.9
+        /** 0,1 bar */
+        private const val NO_BOOST = 10
 
         /** Punkte weglassen, die auf der Verbindungslinie der übrigen liegen (Douglas-Peucker über die Zeit). */
         fun simplify(samples: List<Sample>, tolerance: Double): List<Sample> {
