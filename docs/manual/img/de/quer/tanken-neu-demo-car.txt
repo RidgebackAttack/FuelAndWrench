@@ -1,0 +1,509 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=800.0)px
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=890.0, reverseScrolling=false)'
+       | Actions = [ScrollBy, ScrollByOffset]
+       |  |-Node at (l=16.0, t=80.0, r=1264.0, b=144.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = 'Kombi'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = 'Kombi'
+       |  | IsEditable = 'false'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, OnClick, OnFillData, OnLongClick, PerformImeAction, RequestFocus, SetSelection]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=88.0, r=1264.0, b=144.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=80.0, r=87.0, b=96.0)px
+       |  |  | Text = '[Fahrzeug]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=104.0, r=1212.0, b=128.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=80.0, r=1264.0, b=144.0)px
+       |  | Focused = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |-Node at (l=16.0, t=160.0, r=636.0, b=200.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=293.0, t=170.0, r=390.0, b=190.0)px
+       |  |    Text = '[Beleg scannen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=644.0, t=160.0, r=1264.0, b=200.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=940.0, t=170.0, r=999.0, b=190.0)px
+       |  |    Text = '[QR-Code]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=220.0, r=1264.0, b=260.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=598.0, t=230.0, r=715.0, b=250.0)px
+       |  |    Text = '[26.12.2026, 12:37]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=276.0, r=1264.0, b=340.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=284.0, r=1264.0, b=340.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=300.0, r=147.0, b=324.0)px
+       |  |  | Text = '[Kilometerstand]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=300.0, r=1248.0, b=324.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=352.0, r=129.0, b=368.0)px
+       |  | Text = '[Bisher: 153.931 km]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=380.0, r=1264.0, b=444.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = 'Diesel'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = 'Diesel'
+       |  | IsEditable = 'false'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, OnClick, OnFillData, OnLongClick, PerformImeAction, RequestFocus, SetSelection]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=388.0, r=1264.0, b=444.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=380.0, r=106.0, b=396.0)px
+       |  |  | Text = '[Kraftstoffart]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=404.0, r=1212.0, b=428.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=380.0, r=1264.0, b=444.0)px
+       |  | Focused = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |-Node at (l=16.0, t=456.0, r=1264.0, b=520.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=464.0, r=1264.0, b=520.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=480.0, r=84.0, b=504.0)px
+       |  |  | Text = '[Menge]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=480.0, r=1248.0, b=504.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=532.0, r=636.0, b=596.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=540.0, r=636.0, b=596.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=556.0, r=109.0, b=580.0)px
+       |  |  | Text = '[Preis pro l]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=556.0, r=620.0, b=580.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=644.0, t=532.0, r=1264.0, b=596.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=644.0, t=540.0, r=1264.0, b=596.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=660.0, t=556.0, r=719.0, b=580.0)px
+       |  |  | Text = '[Gesamt]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=660.0, t=556.0, r=1248.0, b=580.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=608.0, r=1264.0, b=672.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = 'EUR'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = 'EUR'
+       |  | IsEditable = 'false'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, OnClick, OnFillData, OnLongClick, PerformImeAction, RequestFocus, SetSelection]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=616.0, r=1264.0, b=672.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=608.0, r=86.0, b=624.0)px
+       |  |  | Text = '[Währung]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=632.0, r=1212.0, b=656.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=608.0, r=1264.0, b=672.0)px
+       |  | Focused = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |-Node at (l=16.0, t=696.0, r=1204.0, b=720.0)px
+       |  | Text = '[Vollgetankt]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=1212.0, t=692.0, r=1264.0, b=724.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=2)'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | Role = 'Switch'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | ToggleableState = 'On'
+       |  | Actions = [OnClick, OnFillData, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=1236.0, t=696.0, r=1260.0, b=720.0)px
+       |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |-Node at (l=16.0, t=756.0, r=1204.0, b=780.0)px
+       |  | Text = '[Vorherige Betankung nicht erfasst]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=1212.0, t=752.0, r=1264.0, b=784.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=2)'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | Role = 'Switch'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | ToggleableState = 'Off'
+       |  | Actions = [OnClick, OnFillData, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=1220.0, t=760.0, r=1236.0, b=776.0)px
+       |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |-Node at (l=16.0, t=804.0, r=1264.0, b=868.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=812.0, r=1264.0, b=868.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=828.0, r=332.0, b=852.0)px
+       |  |  | Text = '[Verbrauch laut Bordcomputer (optional)]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=828.0, r=1248.0, b=852.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=901.0, r=85.0, b=921.0)px
+       |  | Text = '[Tankstelle]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=937.0, r=208.0, b=977.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=947.0, r=184.0, b=967.0)px
+       |  |    Text = '[Aktuelle Position]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=993.0, r=1264.0, b=1057.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = 'Esso'
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = 'Esso'
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=1001.0, r=1264.0, b=1057.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=993.0, r=84.0, b=1009.0)px
+       |  |  | Text = '[Betreiber]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=1017.0, r=1212.0, b=1041.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=1220.0, t=1009.0, r=1260.0, b=1049.0)px
+       |  |    Focused = 'false'
+       |  |    Role = 'Button'
+       |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |    Actions = [OnClick, RequestFocus]
+       |  |    MergeDescendants = 'true'
+       |  |     |-Node at (l=1228.0, t=1017.0, r=1252.0, b=1041.0)px
+       |  |       ContentDescription = '[Auswahl]'
+       |  |       Role = 'Image'
+       |  |-Node at (l=16.0, t=1069.0, r=1264.0, b=1133.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=1077.0, r=1264.0, b=1133.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=1093.0, r=93.0, b=1117.0)px
+       |  |  | Text = '[Adresse]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=1093.0, r=1248.0, b=1117.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=1166.0, r=175.0, b=1186.0)px
+       |  | Text = '[Zusätzliche Verbraucher]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1206.0, r=139.0, b=1238.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Checkbox'
+       |  | Selected = 'false'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=32.0, t=1212.0, r=123.0, b=1232.0)px
+       |  |    Text = '[Standheizung]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=147.0, t=1206.0, r=243.0, b=1238.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Checkbox'
+       |  | Selected = 'false'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=163.0, t=1212.0, r=227.0, b=1232.0)px
+       |  |    Text = '[Anhänger]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=251.0, t=1206.0, r=436.0, b=1238.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Checkbox'
+       |  | Selected = 'false'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=267.0, t=1212.0, r=420.0, b=1232.0)px
+       |  |    Text = '[Dachbox/Fahrradträger]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=444.0, t=1206.0, r=560.0, b=1238.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Checkbox'
+       |  | Selected = 'false'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=460.0, t=1212.0, r=544.0, b=1232.0)px
+       |  |    Text = '[Klimaanlage]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1266.0, r=67.0, b=1286.0)px
+       |  | Text = '[Fahrstil]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1298.0, r=1264.0, b=1330.0)px
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=16.0, t=1298.0, r=328.0, b=1330.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=145.0, t=1306.0, r=199.0, b=1322.0)px
+       |  |  |    Text = '[Sparsam]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=328.0, t=1298.0, r=329.0, b=1330.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=329.0, t=1298.0, r=640.0, b=1330.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=462.0, t=1306.0, r=507.0, b=1322.0)px
+       |  |  |    Text = '[Normal]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=640.0, t=1298.0, r=641.0, b=1330.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=641.0, t=1298.0, r=952.0, b=1330.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=779.0, t=1306.0, r=814.0, b=1322.0)px
+       |  |  |    Text = '[Zügig]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=952.0, t=1298.0, r=953.0, b=1330.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=953.0, t=1298.0, r=1264.0, b=1330.0)px
+       |  |    Focused = 'false'
+       |  |    Shape = 'RectangleShape'
+       |  |    Actions = [OnClick, RequestFocus]
+       |  |    MergeDescendants = 'true'
+       |  |     |-Node at (l=1082.0, t=1306.0, r=1136.0, b=1322.0)px
+       |  |       Text = '[Sportlich]'
+       |  |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1350.0, r=66.0, b=1370.0)px
+       |  | Text = '[Strecke]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1382.0, r=1264.0, b=1414.0)px
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=16.0, t=1382.0, r=328.0, b=1414.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=156.0, t=1390.0, r=189.0, b=1406.0)px
+       |  |  |    Text = '[Stadt]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=328.0, t=1382.0, r=329.0, b=1414.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=329.0, t=1382.0, r=640.0, b=1414.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=451.0, t=1390.0, r=518.0, b=1406.0)px
+       |  |  |    Text = '[Landstraße]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=640.0, t=1382.0, r=641.0, b=1414.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=641.0, t=1382.0, r=952.0, b=1414.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=767.0, t=1390.0, r=826.0, b=1406.0)px
+       |  |  |    Text = '[Autobahn]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=952.0, t=1382.0, r=953.0, b=1414.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=953.0, t=1382.0, r=1264.0, b=1414.0)px
+       |  |    Focused = 'false'
+       |  |    Shape = 'RectangleShape'
+       |  |    Actions = [OnClick, RequestFocus]
+       |  |    MergeDescendants = 'true'
+       |  |     |-Node at (l=1081.0, t=1390.0, r=1137.0, b=1406.0)px
+       |  |       Text = '[Gemischt]'
+       |  |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1434.0, r=60.0, b=1454.0)px
+       |  | Text = '[Reifen]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1466.0, r=1264.0, b=1498.0)px
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=16.0, t=1466.0, r=432.0, b=1498.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=184.0, t=1474.0, r=265.0, b=1490.0)px
+       |  |  |    Text = '[Sommerreifen]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=432.0, t=1466.0, r=433.0, b=1498.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=433.0, t=1466.0, r=848.0, b=1498.0)px
+       |  |  | Focused = 'false'
+       |  |  | Shape = 'RectangleShape'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=605.0, t=1474.0, r=677.0, b=1490.0)px
+       |  |  |    Text = '[Winterreifen]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=848.0, t=1466.0, r=849.0, b=1498.0)px
+       |  |  | Shape = 'RectangleShape'
+       |  |  |-Node at (l=849.0, t=1466.0, r=1264.0, b=1498.0)px
+       |  |    Focused = 'false'
+       |  |    Shape = 'RectangleShape'
+       |  |    Actions = [OnClick, RequestFocus]
+       |  |    MergeDescendants = 'true'
+       |  |     |-Node at (l=1007.0, t=1474.0, r=1107.0, b=1490.0)px
+       |  |       Text = '[Ganzjahresreifen]'
+       |  |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1510.0, r=1264.0, b=1574.0)px
+       |  | ContentDataType = 'AndroidContentDataType(androidAutofillType=1)'
+       |  | EditableText = ''
+       |  | FillableData = 'X'
+       |  | Focused = 'false'
+       |  | ImeAction = 'Default'
+       |  | InputText = ''
+       |  | IsEditable = 'true'
+       |  | TextSelectionRange = 'TextRange(0, 0)'
+       |  | Actions = [GetTextLayoutResult, InsertTextAtCursor, OnClick, OnFillData, OnLongClick, PasteText, PerformImeAction, RequestFocus, SetSelection, SetText]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=16.0, t=1518.0, r=1264.0, b=1574.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 6.0.dp), topEnd = CornerSize(size = 6.0.dp), bottomEnd = CornerSize(size = 6.0.dp), bottomStart = CornerSize(size = 6.0.dp))'
+       |  |  |-Node at (l=32.0, t=1534.0, r=73.0, b=1558.0)px
+       |  |  | Text = '[Notiz]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=1534.0, r=1248.0, b=1558.0)px
+       |  |    Shape = 'RectangleShape'
+       |  |-Node at (l=16.0, t=1594.0, r=63.0, b=1614.0)px
+       |  | Text = '[Belege]'
+       |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1630.0, r=636.0, b=1670.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Button'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=287.0, t=1640.0, r=395.0, b=1660.0)px
+       |  |    Text = '[Foto aufnehmen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=644.0, t=1630.0, r=1264.0, b=1670.0)px
+       |    Focused = 'false'
+       |    Role = 'Button'
+       |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |    Actions = [OnClick, RequestFocus]
+       |    MergeDescendants = 'true'
+       |     |-Node at (l=917.0, t=1640.0, r=1021.0, b=1660.0)px
+       |       Text = '[Datei anhängen]'
+       |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+         IsTraversalGroup = 'true'
+          |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+            Shape = 'RectangleShape'
+             |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+             | Focused = 'false'
+             | Role = 'Button'
+             | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+             | Actions = [OnClick, RequestFocus]
+             | MergeDescendants = 'true'
+             |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+             |    ContentDescription = '[Zurück]'
+             |    Role = 'Image'
+             |-Node at (l=56.0, t=18.0, r=217.0, b=46.0)px
+             |  |-Node at (l=56.0, t=18.0, r=217.0, b=46.0)px
+             |    Text = '[Neue Betankung]'
+             |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+             |-Node at (l=1232.0, t=12.0, r=1272.0, b=52.0)px
+               Focused = 'false'
+               Role = 'Button'
+               Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+               Actions = [OnClick, RequestFocus]
+               MergeDescendants = 'true'
+                |-Node at (l=1240.0, t=20.0, r=1264.0, b=44.0)px
+                  ContentDescription = '[Speichern]'
+                  Role = 'Image'

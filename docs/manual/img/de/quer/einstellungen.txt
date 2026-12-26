@@ -1,0 +1,172 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=800.0)px
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=292.0, reverseScrolling=false)'
+       | Actions = [ScrollBy, ScrollByOffset]
+       |  |-Node at (l=16.0, t=80.0, r=1264.0, b=152.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=94.0, r=196.0, b=118.0)px
+       |  |  | Text = '[Synchronisation]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=118.0, r=221.0, b=138.0)px
+       |  |    Text = '[Noch nicht eingerichtet]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=164.0, r=1264.0, b=236.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=178.0, r=168.0, b=202.0)px
+       |  |  | Text = '[Dieses Gerät]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=202.0, r=309.0, b=222.0)px
+       |  |    Text = '[Sichtbare Fahrzeuge, App-Icon-Menü]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=248.0, r=1264.0, b=320.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=262.0, r=160.0, b=286.0)px
+       |  |  | Text = '[Darstellung]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=286.0, r=227.0, b=306.0)px
+       |  |    Text = '[Design, Farben, Sprache]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=332.0, r=1264.0, b=404.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=346.0, r=246.0, b=370.0)px
+       |  |  | Text = '[Standard-Erinnerungen]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=370.0, r=257.0, b=390.0)px
+       |  |    Text = '[Vorlagen für neue Fahrzeuge]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=416.0, r=1264.0, b=488.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=430.0, r=154.0, b=454.0)px
+       |  |  | Text = '[Spritpreise]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=454.0, r=281.0, b=474.0)px
+       |  |    Text = '[Aus – kein Schlüssel eingetragen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=500.0, r=1264.0, b=572.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=514.0, r=253.0, b=538.0)px
+       |  |  | Text = '[Standort & Datenschutz]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=538.0, r=302.0, b=558.0)px
+       |  |    Text = '[Tankstellensuche, Adressen, Ortung]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=584.0, r=1264.0, b=656.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=598.0, r=259.0, b=622.0)px
+       |  |  | Text = '[Datensicherung & Export]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=622.0, r=334.0, b=642.0)px
+       |  |    Text = '[Sicherung erstellen oder wiederherstellen]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=668.0, r=1264.0, b=740.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=682.0, r=165.0, b=706.0)px
+       |  |  | Text = '[Datenpflege]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=706.0, r=369.0, b=726.0)px
+       |  |    Text = '[Datenprüfung, Speicher aufräumen, Protokolle]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=752.0, r=1264.0, b=824.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=766.0, r=179.0, b=790.0)px
+       |  |  | Text = '[OBD2-Adapter]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=790.0, r=371.0, b=810.0)px
+       |  |    Text = '[Kilometerstand aus dem Fahrzeug lesen – Test]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=836.0, r=1264.0, b=908.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=850.0, r=267.0, b=874.0)px
+       |  |  | Text = '[Updates & Fehlerprotokoll]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=874.0, r=324.0, b=894.0)px
+       |  |    Text = '[Update-Hinweis, lokales Fehlerprotokoll]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=920.0, r=1264.0, b=992.0)px
+       |  | Focused = 'false'
+       |  | IsContainer = 'true'
+       |  | Shape = 'RectangleShape'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=72.0, t=934.0, r=236.0, b=958.0)px
+       |  |  | Text = '[Einrichtungsassistent]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=72.0, t=958.0, r=512.0, b=978.0)px
+       |  |    Text = '[Fahrzeug, Steckbrief, Erinnerungen und Funktionen Schritt für Schritt]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=1004.0, r=1264.0, b=1076.0)px
+       |    Focused = 'false'
+       |    IsContainer = 'true'
+       |    Shape = 'RectangleShape'
+       |    Actions = [OnClick, RequestFocus]
+       |    MergeDescendants = 'true'
+       |     |-Node at (l=72.0, t=1018.0, r=194.0, b=1042.0)px
+       |     | Text = '[Über & Lizenzen]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=72.0, t=1042.0, r=208.0, b=1062.0)px
+       |       Text = '[Fuel & Wrench 1.38.1]'
+       |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+         IsTraversalGroup = 'true'
+          |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+            Shape = 'RectangleShape'
+             |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+             | Focused = 'false'
+             | Role = 'Button'
+             | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+             | Actions = [OnClick, RequestFocus]
+             | MergeDescendants = 'true'
+             |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+             |    ContentDescription = '[Zurück]'
+             |    Role = 'Image'
+             |-Node at (l=56.0, t=18.0, r=186.0, b=46.0)px
+                |-Node at (l=56.0, t=18.0, r=186.0, b=46.0)px
+                  Text = '[Einstellungen]'
+                  Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]

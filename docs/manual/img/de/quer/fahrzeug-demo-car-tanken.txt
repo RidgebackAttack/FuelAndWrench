@@ -1,0 +1,663 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=128.0)px
+       | IsContainer = 'true'
+       | Shape = 'RectangleShape'
+       | [SelectableGroup]
+       |  |-Node at (l=0.0, t=64.0, r=256.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=134.0, t=74.0, r=140.0, b=80.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=101.0, t=102.0, r=155.0, b=118.0)px
+       |  |    Text = '[Übersicht]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=256.0, t=64.0, r=512.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'true'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=364.0, t=102.0, r=404.0, b=118.0)px
+       |  |    Text = '[Tanken]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=512.0, t=64.0, r=768.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=619.0, t=102.0, r=661.0, b=118.0)px
+       |  |    Text = '[Service]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=768.0, t=64.0, r=1024.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=877.0, t=102.0, r=916.0, b=118.0)px
+       |  |    Text = '[Kosten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=1024.0, t=64.0, r=1280.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=1131.0, t=102.0, r=1174.0, b=118.0)px
+       |  |    Text = '[Fahrten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=256.0, t=125.0, r=512.0, b=128.0)px
+       |    Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=128.0, r=1280.0, b=800.0)px
+       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=5)'
+       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=1280.0, maxValue=5120.0, reverseScrolling=false)'
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | Actions = [GetScrollViewportLength, IndexForKey, PageLeft, PageRight, ScrollBy, ScrollByOffset, ScrollToIndex]
+       |  |-Node at (l=0.0, t=128.0, r=1280.0, b=800.0)px
+       |    CollectionInfo = 'CollectionInfo(rowCount=-1, columnCount=-1)'
+       |    IsTraversalGroup = 'true'
+       |    Shape = 'X'
+       |    VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=100.0, reverseScrolling=false)'
+       |    Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+       |     |-Node at (l=16.0, t=152.0, r=54.0, b=176.0)px
+       |     | Text = '[2026]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=182.0, r=129.0, b=202.0)px
+       |     | IsContainer = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=24.0, t=184.0, r=121.0, b=200.0)px
+       |     |    Text = '[16 Betankungen]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=135.0, t=182.0, r=214.0, b=202.0)px
+       |     | IsContainer = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=143.0, t=184.0, r=206.0, b=200.0)px
+       |     |    Text = '[13.510 km]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=220.0, t=182.0, r=278.0, b=202.0)px
+       |     | IsContainer = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=228.0, t=184.0, r=270.0, b=200.0)px
+       |     |    Text = '[869,5 l]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=284.0, t=182.0, r=364.0, b=202.0)px
+       |     | IsContainer = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=292.0, t=184.0, r=356.0, b=200.0)px
+       |     |    Text = '[1.482,48 €]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=370.0, t=182.0, r=481.0, b=202.0)px
+       |     | IsContainer = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=378.0, t=184.0, r=473.0, b=200.0)px
+       |     |    Text = '[Ø 6,44 l/100 km]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=214.0, r=634.0, b=332.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=226.0, r=130.0, b=246.0)px
+       |     |  | Text = '[Do., 19.11.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=138.0, t=226.0, r=176.0, b=246.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=248.0, r=118.0, b=272.0)px
+       |     |  | Text = '[153.931 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=274.0, r=149.0, b=298.0)px
+       |     |  | Text = '[50,90 l · 86,02 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=300.0, r=108.0, b=320.0)px
+       |     |  | Text = '[Esso · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=435.0, t=226.0, r=505.0, b=246.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=443.0, t=228.0, r=497.0, b=244.0)px
+       |     |  |    Text = '[Sportlich]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=430.0, t=250.0, r=505.0, b=270.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=438.0, t=252.0, r=497.0, b=268.0)px
+       |     |  |    Text = '[Autobahn]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=407.0, t=274.0, r=505.0, b=294.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=415.0, t=276.0, r=497.0, b=292.0)px
+       |     |  |    Text = '[Standheizung]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=513.0, t=226.0, r=622.0, b=254.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=523.0, t=230.0, r=612.0, b=250.0)px
+       |     |  |    Text = '[6,31 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=546.0, t=258.0, r=622.0, b=286.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=556.0, t=262.0, r=612.0, b=282.0)px
+       |     |  |    Text = '[+807 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=544.0, t=290.0, r=622.0, b=318.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=554.0, t=294.0, r=612.0, b=314.0)px
+       |     |       Text = '[1,690 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=214.0, r=1264.0, b=332.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=658.0, t=226.0, r=759.0, b=246.0)px
+       |     |  | Text = '[Sa., 24.10.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=767.0, t=226.0, r=805.0, b=246.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=248.0, r=748.0, b=272.0)px
+       |     |  | Text = '[153.124 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=274.0, r=779.0, b=298.0)px
+       |     |  | Text = '[50,50 l · 88,38 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=300.0, r=737.0, b=320.0)px
+       |     |  | Text = '[Shell · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1066.0, t=226.0, r=1135.0, b=246.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1074.0, t=228.0, r=1127.0, b=244.0)px
+       |     |  |    Text = '[Sparsam]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1051.0, t=250.0, r=1135.0, b=270.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1059.0, t=252.0, r=1127.0, b=268.0)px
+       |     |  |    Text = '[Landstraße]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1143.0, t=226.0, r=1252.0, b=254.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1153.0, t=230.0, r=1242.0, b=250.0)px
+       |     |  |    Text = '[6,51 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1176.0, t=258.0, r=1252.0, b=286.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1186.0, t=262.0, r=1242.0, b=282.0)px
+       |     |  |    Text = '[+776 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1174.0, t=290.0, r=1252.0, b=318.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=1184.0, t=294.0, r=1242.0, b=314.0)px
+       |     |       Text = '[1,750 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=344.0, r=634.0, b=462.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=356.0, r=129.0, b=376.0)px
+       |     |  | Text = '[Mi., 07.10.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=137.0, t=356.0, r=175.0, b=376.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=378.0, r=118.0, b=402.0)px
+       |     |  | Text = '[152.348 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=404.0, r=149.0, b=428.0)px
+       |     |  | Text = '[48,40 l · 84,70 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=430.0, r=103.0, b=450.0)px
+       |     |  | Text = '[Aral · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=445.0, t=356.0, r=505.0, b=376.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=453.0, t=358.0, r=497.0, b=374.0)px
+       |     |  |    Text = '[Normal]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=456.0, t=380.0, r=505.0, b=400.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=464.0, t=382.0, r=497.0, b=398.0)px
+       |     |  |    Text = '[Stadt]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=513.0, t=356.0, r=622.0, b=384.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=523.0, t=360.0, r=612.0, b=380.0)px
+       |     |  |    Text = '[6,40 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=546.0, t=388.0, r=622.0, b=416.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=556.0, t=392.0, r=612.0, b=412.0)px
+       |     |  |    Text = '[+756 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=544.0, t=420.0, r=622.0, b=448.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=554.0, t=424.0, r=612.0, b=444.0)px
+       |     |       Text = '[1,750 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=344.0, r=1264.0, b=462.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=658.0, t=356.0, r=759.0, b=376.0)px
+       |     |  | Text = '[Sa., 19.09.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=767.0, t=356.0, r=805.0, b=376.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=378.0, r=748.0, b=402.0)px
+       |     |  | Text = '[151.592 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=404.0, r=779.0, b=428.0)px
+       |     |  | Text = '[56,00 l · 87,92 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=430.0, r=794.0, b=450.0)px
+       |     |  | Text = '[TotalEnergies · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1084.0, t=356.0, r=1135.0, b=376.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1092.0, t=358.0, r=1127.0, b=374.0)px
+       |     |  |    Text = '[Zügig]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1064.0, t=380.0, r=1135.0, b=400.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1072.0, t=382.0, r=1127.0, b=398.0)px
+       |     |  |    Text = '[Gemischt]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1143.0, t=356.0, r=1252.0, b=384.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1153.0, t=360.0, r=1242.0, b=380.0)px
+       |     |  |    Text = '[6,80 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1176.0, t=388.0, r=1252.0, b=416.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1186.0, t=392.0, r=1242.0, b=412.0)px
+       |     |  |    Text = '[+823 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1174.0, t=420.0, r=1252.0, b=448.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=1184.0, t=424.0, r=1242.0, b=444.0)px
+       |     |       Text = '[1,570 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=474.0, r=634.0, b=592.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=486.0, r=133.0, b=506.0)px
+       |     |  | Text = '[Mo., 24.08.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=141.0, t=486.0, r=179.0, b=506.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=508.0, r=118.0, b=532.0)px
+       |     |  | Text = '[150.769 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=534.0, r=149.0, b=558.0)px
+       |     |  | Text = '[58,10 l · 90,64 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=560.0, r=102.0, b=580.0)px
+       |     |  | Text = '[JET · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=435.0, t=486.0, r=505.0, b=506.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=443.0, t=488.0, r=497.0, b=504.0)px
+       |     |  |    Text = '[Sportlich]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=430.0, t=510.0, r=505.0, b=530.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=438.0, t=512.0, r=497.0, b=528.0)px
+       |     |  |    Text = '[Autobahn]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=513.0, t=486.0, r=622.0, b=514.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=523.0, t=490.0, r=612.0, b=510.0)px
+       |     |  |    Text = '[6,20 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=546.0, t=518.0, r=622.0, b=546.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=556.0, t=522.0, r=612.0, b=542.0)px
+       |     |  |    Text = '[+937 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=544.0, t=550.0, r=622.0, b=578.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=554.0, t=554.0, r=612.0, b=574.0)px
+       |     |       Text = '[1,560 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=474.0, r=1264.0, b=592.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=658.0, t=486.0, r=759.0, b=506.0)px
+       |     |  | Text = '[So., 02.08.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=767.0, t=486.0, r=805.0, b=506.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=508.0, r=748.0, b=532.0)px
+       |     |  | Text = '[149.832 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=534.0, r=779.0, b=558.0)px
+       |     |  | Text = '[48,70 l · 80,36 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=560.0, r=738.0, b=580.0)px
+       |     |  | Text = '[Esso · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1066.0, t=486.0, r=1135.0, b=506.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1074.0, t=488.0, r=1127.0, b=504.0)px
+       |     |  |    Text = '[Sparsam]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1051.0, t=510.0, r=1135.0, b=530.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1059.0, t=512.0, r=1127.0, b=528.0)px
+       |     |  |    Text = '[Landstraße]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1143.0, t=486.0, r=1252.0, b=514.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1153.0, t=490.0, r=1242.0, b=510.0)px
+       |     |  |    Text = '[6,30 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1176.0, t=518.0, r=1252.0, b=546.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1186.0, t=522.0, r=1242.0, b=542.0)px
+       |     |  |    Text = '[+773 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1174.0, t=550.0, r=1252.0, b=578.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=1184.0, t=554.0, r=1242.0, b=574.0)px
+       |     |       Text = '[1,650 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=604.0, r=634.0, b=722.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=616.0, r=133.0, b=636.0)px
+       |     |  | Text = '[Mo., 13.07.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=141.0, t=616.0, r=179.0, b=636.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=638.0, r=118.0, b=662.0)px
+       |     |  | Text = '[149.059 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=664.0, r=158.0, b=688.0)px
+       |     |  | Text = '[58,40 l · 104,82 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=690.0, r=96.0, b=710.0)px
+       |     |  | Text = '[Q8 · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=513.0, t=616.0, r=622.0, b=644.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=523.0, t=620.0, r=612.0, b=640.0)px
+       |     |  |    Text = '[6,40 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=546.0, t=648.0, r=622.0, b=676.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=556.0, t=652.0, r=612.0, b=672.0)px
+       |     |  |    Text = '[+912 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=544.0, t=680.0, r=622.0, b=708.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=554.0, t=684.0, r=612.0, b=704.0)px
+       |     |       Text = '[1,795 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=604.0, r=1264.0, b=722.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=658.0, t=616.0, r=756.0, b=636.0)px
+       |     |  | Text = '[Di., 23.06.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=764.0, t=616.0, r=802.0, b=636.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=638.0, r=748.0, b=662.0)px
+       |     |  | Text = '[148.147 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=664.0, r=779.0, b=688.0)px
+       |     |  | Text = '[53,30 l · 83,15 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=690.0, r=733.0, b=710.0)px
+       |     |  | Text = '[Aral · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1084.0, t=616.0, r=1135.0, b=636.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1092.0, t=618.0, r=1127.0, b=634.0)px
+       |     |  |    Text = '[Zügig]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1064.0, t=640.0, r=1135.0, b=660.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1072.0, t=642.0, r=1127.0, b=658.0)px
+       |     |  |    Text = '[Gemischt]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1143.0, t=616.0, r=1252.0, b=644.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1153.0, t=620.0, r=1242.0, b=640.0)px
+       |     |  |    Text = '[6,70 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1176.0, t=648.0, r=1252.0, b=676.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=1186.0, t=652.0, r=1242.0, b=672.0)px
+       |     |  |    Text = '[+795 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1174.0, t=680.0, r=1252.0, b=708.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=1184.0, t=684.0, r=1242.0, b=704.0)px
+       |     |       Text = '[1,560 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=734.0, r=634.0, b=852.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=746.0, r=129.0, b=766.0)px
+       |     |  | Text = '[Mi., 03.06.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=137.0, t=746.0, r=175.0, b=766.0)px
+       |     |  | Text = '[12:00]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=768.0, r=118.0, b=792.0)px
+       |     |  | Text = '[147.352 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=794.0, r=149.0, b=818.0)px
+       |     |  | Text = '[52,50 l · 90,30 €]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=820.0, r=164.0, b=840.0)px
+       |     |  | Text = '[TotalEnergies · Diesel]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=435.0, t=746.0, r=505.0, b=766.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=443.0, t=748.0, r=497.0, b=764.0)px
+       |     |  |    Text = '[Sportlich]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=430.0, t=770.0, r=505.0, b=790.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=438.0, t=772.0, r=497.0, b=788.0)px
+       |     |  |    Text = '[Autobahn]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=513.0, t=746.0, r=622.0, b=774.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=523.0, t=750.0, r=612.0, b=770.0)px
+       |     |  |    Text = '[6,60 l/100 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=546.0, t=778.0, r=622.0, b=806.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=556.0, t=782.0, r=612.0, b=802.0)px
+       |     |  |    Text = '[+795 km]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=544.0, t=810.0, r=622.0, b=838.0)px
+       |     |    IsContainer = 'true'
+       |     |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |     |-Node at (l=554.0, t=814.0, r=612.0, b=834.0)px
+       |     |       Text = '[1,720 €/l]'
+       |     |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=734.0, r=1264.0, b=852.0)px
+       |       Focused = 'false'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=658.0, t=746.0, r=759.0, b=766.0)px
+       |        | Text = '[Sa., 09.05.2026]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=767.0, t=746.0, r=805.0, b=766.0)px
+       |        | Text = '[12:00]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=658.0, t=768.0, r=748.0, b=792.0)px
+       |        | Text = '[146.557 km]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=658.0, t=794.0, r=779.0, b=818.0)px
+       |        | Text = '[59,80 l · 99,87 €]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=658.0, t=820.0, r=732.0, b=840.0)px
+       |        | Text = '[JET · Diesel]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1066.0, t=746.0, r=1135.0, b=766.0)px
+       |        | IsContainer = 'true'
+       |        | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |        |  |-Node at (l=1074.0, t=748.0, r=1127.0, b=764.0)px
+       |        |    Text = '[Sparsam]'
+       |        |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1051.0, t=770.0, r=1135.0, b=790.0)px
+       |        | IsContainer = 'true'
+       |        | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |        |  |-Node at (l=1059.0, t=772.0, r=1127.0, b=788.0)px
+       |        |    Text = '[Landstraße]'
+       |        |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1143.0, t=746.0, r=1252.0, b=774.0)px
+       |        | IsContainer = 'true'
+       |        | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |        |  |-Node at (l=1153.0, t=750.0, r=1242.0, b=770.0)px
+       |        |    Text = '[6,80 l/100 km]'
+       |        |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1176.0, t=778.0, r=1252.0, b=806.0)px
+       |        | IsContainer = 'true'
+       |        | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |        |  |-Node at (l=1186.0, t=782.0, r=1242.0, b=802.0)px
+       |        |    Text = '[+879 km]'
+       |        |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1174.0, t=810.0, r=1252.0, b=838.0)px
+       |          IsContainer = 'true'
+       |          Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |           |-Node at (l=1184.0, t=814.0, r=1242.0, b=834.0)px
+       |             Text = '[1,670 €/l]'
+       |             Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       | IsTraversalGroup = 'true'
+       |  |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       |    Shape = 'RectangleShape'
+       |     |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+       |     |    ContentDescription = '[Zurück]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=56.0, t=18.0, r=119.0, b=46.0)px
+       |     |  |-Node at (l=56.0, t=18.0, r=119.0, b=46.0)px
+       |     |    Text = '[Kombi]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1088.0, t=12.0, r=1128.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1096.0, t=20.0, r=1120.0, b=44.0)px
+       |     |    ContentDescription = '[Synchronisieren]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1136.0, t=12.0, r=1176.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1144.0, t=20.0, r=1168.0, b=44.0)px
+       |     |    ContentDescription = '[Karte]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1184.0, t=12.0, r=1224.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1192.0, t=20.0, r=1216.0, b=44.0)px
+       |     |    ContentDescription = '[Spritmonitor-Import]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1232.0, t=12.0, r=1272.0, b=52.0)px
+       |       Focused = 'false'
+       |       Role = 'Button'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=1240.0, t=20.0, r=1264.0, b=44.0)px
+       |          ContentDescription = '[Fahrzeug bearbeiten]'
+       |          Role = 'Image'
+       |-Node at (l=1121.0, t=728.0, r=1264.0, b=784.0)px
+         Focused = 'false'
+         Role = 'Button'
+         Shape = 'RoundedCornerShape(topStart = CornerSize(size = 22.0.dp), topEnd = CornerSize(size = 22.0.dp), bottomEnd = CornerSize(size = 22.0.dp), bottomStart = CornerSize(size = 22.0.dp))'
+         Actions = [OnClick, RequestFocus]
+         MergeDescendants = 'true'
+          |-Node at (l=1161.0, t=746.0, r=1244.0, b=766.0)px
+             |-Node at (l=1161.0, t=746.0, r=1244.0, b=766.0)px
+               ClearAndSetSemantics = 'true'
+                |-Node at (l=1173.0, t=746.0, r=1244.0, b=766.0)px
+                  Text = '[Betankung]'
+                  Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]

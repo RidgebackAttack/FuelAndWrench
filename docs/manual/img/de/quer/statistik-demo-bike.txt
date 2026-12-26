@@ -1,0 +1,181 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=800.0)px
+       | CollectionInfo = 'CollectionInfo(rowCount=8, columnCount=1)'
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=100.0, reverseScrolling=false)'
+       | Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+       |  |-Node at (l=16.0, t=80.0, r=1264.0, b=352.0)px
+       |  | IsContainer = 'true'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |  |  |-Node at (l=32.0, t=96.0, r=224.0, b=116.0)px
+       |  |  | Text = '[Kosten der letzten 12 Monate]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=272.0, r=134.0, b=288.0)px
+       |  |  | Text = '[Jan]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=134.0, t=272.0, r=236.0, b=288.0)px
+       |  |  | Text = '[Feb]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=236.0, t=272.0, r=338.0, b=288.0)px
+       |  |  | Text = '[Mär]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=338.0, t=272.0, r=440.0, b=288.0)px
+       |  |  | Text = '[Apr]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=440.0, t=272.0, r=541.0, b=288.0)px
+       |  |  | Text = '[Mai]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=541.0, t=272.0, r=642.0, b=288.0)px
+       |  |  | Text = '[Jun]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=642.0, t=272.0, r=743.0, b=288.0)px
+       |  |  | Text = '[Jul]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=743.0, t=272.0, r=844.0, b=288.0)px
+       |  |  | Text = '[Aug]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=844.0, t=272.0, r=945.0, b=288.0)px
+       |  |  | Text = '[Sep]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=945.0, t=272.0, r=1046.0, b=288.0)px
+       |  |  | Text = '[Okt]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=1046.0, t=272.0, r=1147.0, b=288.0)px
+       |  |  | Text = '[Nov]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=1147.0, t=272.0, r=1248.0, b=288.0)px
+       |  |  | Text = '[Dez]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=299.0, r=42.0, b=309.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=46.0, t=296.0, r=124.0, b=312.0)px
+       |  |  | Text = '[Kraftstoff 387]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=136.0, t=299.0, r=146.0, b=309.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=150.0, t=296.0, r=215.0, b=312.0)px
+       |  |  | Text = '[Service 458]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=227.0, t=299.0, r=237.0, b=309.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=241.0, t=296.0, r=320.0, b=312.0)px
+       |  |  | Text = '[Sonstiges 148]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=320.0, r=117.0, b=336.0)px
+       |  |    Text = '[Summe: 993 €]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=364.0, r=1264.0, b=577.0)px
+       |  | IsContainer = 'true'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |  |  |-Node at (l=32.0, t=380.0, r=136.0, b=400.0)px
+       |  |  | Text = '[Kosten pro Jahr]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=406.0, r=209.0, b=422.0)px
+       |  |  | Text = '[Für Details auf ein Jahr tippen]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=428.0, r=1248.0, b=488.0)px
+       |  |  | Focused = 'false'
+       |  |  | Actions = [OnClick, RequestFocus]
+       |  |  | MergeDescendants = 'true'
+       |  |  |  |-Node at (l=32.0, t=428.0, r=1180.0, b=452.0)px
+       |  |  |  | Text = '[2026]'
+       |  |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |  |-Node at (l=1180.0, t=428.0, r=1224.0, b=452.0)px
+       |  |  |  | Text = '[993 €]'
+       |  |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |  |-Node at (l=32.0, t=454.0, r=284.0, b=470.0)px
+       |  |  |  | Text = '[Kraftstoff 387 · Service 458 · Sonstiges 148]'
+       |  |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |  |-Node at (l=32.0, t=472.0, r=282.0, b=488.0)px
+       |  |  |    Text = '[3.536 km · Alle Kosten pro 100 km: 28,09 €]'
+       |  |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=501.0, r=1248.0, b=561.0)px
+       |  |    Focused = 'false'
+       |  |    Actions = [OnClick, RequestFocus]
+       |  |    MergeDescendants = 'true'
+       |  |     |-Node at (l=32.0, t=501.0, r=1180.0, b=525.0)px
+       |  |     | Text = '[2025]'
+       |  |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |     |-Node at (l=1180.0, t=501.0, r=1224.0, b=525.0)px
+       |  |     | Text = '[508 €]'
+       |  |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |     |-Node at (l=32.0, t=527.0, r=269.0, b=543.0)px
+       |  |     | Text = '[Kraftstoff 360 · Service 0 · Sonstiges 148]'
+       |  |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |     |-Node at (l=32.0, t=545.0, r=282.0, b=561.0)px
+       |  |       Text = '[3.044 km · Alle Kosten pro 100 km: 16,70 €]'
+       |  |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=589.0, r=1264.0, b=761.0)px
+       |  | IsContainer = 'true'
+       |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |  |  |-Node at (l=32.0, t=605.0, r=163.0, b=625.0)px
+       |  |  | Text = '[Hochrechnung 2026]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=629.0, r=116.0, b=649.0)px
+       |  |  | Text = '[Bisher: 993 €]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=653.0, r=298.0, b=685.0)px
+       |  |  | Text = '[ca. 993 € fürs ganze Jahr]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=689.0, r=163.0, b=705.0)px
+       |  |  | Text = '[Vorjahr: 508 € (+95 %)]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=709.0, r=297.0, b=725.0)px
+       |  |  | Text = '[Pro km dieses Jahr: 0,281 € · Vorjahr: 0,167 €]'
+       |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |  |-Node at (l=32.0, t=729.0, r=865.0, b=745.0)px
+       |  |    Text = '[Sprit wird aufs Jahr hochgerechnet; Werkstatt und sonstige Kosten zählen wie angefallen, für den Rest des Jahres ergänzt um die des Vorjahres.]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=16.0, t=773.0, r=1264.0, b=945.0)px
+       |    IsContainer = 'true'
+       |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     |-Node at (l=32.0, t=789.0, r=128.0, b=809.0)px
+       |     | Text = '[Gesamtkosten]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=32.0, t=813.0, r=109.0, b=845.0)px
+       |     | Text = '[1.502 €]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=32.0, t=849.0, r=284.0, b=865.0)px
+       |     | Text = '[Kraftstoff 748 · Service 458 · Sonstiges 296]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=32.0, t=869.0, r=132.0, b=889.0)px
+       |     | Text = '[Pro km: 0,228 €]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=32.0, t=893.0, r=150.0, b=909.0)px
+       |     | Text = '[Pro 100 km: 22,82 €]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=32.0, t=913.0, r=263.0, b=929.0)px
+       |       Text = '[Pro Monat seit dem ersten Eintrag: 69 €]'
+       |       Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+         IsTraversalGroup = 'true'
+          |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+            Shape = 'RectangleShape'
+             |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+             | Focused = 'false'
+             | Role = 'Button'
+             | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+             | Actions = [OnClick, RequestFocus]
+             | MergeDescendants = 'true'
+             |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+             |    ContentDescription = '[Zurück]'
+             |    Role = 'Image'
+             |-Node at (l=56.0, t=18.0, r=268.0, b=46.0)px
+             |  |-Node at (l=56.0, t=18.0, r=268.0, b=46.0)px
+             |    Text = '[Statistik – Naked Bike]'
+             |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+             |-Node at (l=1232.0, t=12.0, r=1272.0, b=52.0)px
+               Focused = 'false'
+               Role = 'Button'
+               Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+               Actions = [OnClick, RequestFocus]
+               MergeDescendants = 'true'
+                |-Node at (l=1240.0, t=20.0, r=1264.0, b=44.0)px
+                  ContentDescription = '[Teilen]'
+                  Role = 'Image'

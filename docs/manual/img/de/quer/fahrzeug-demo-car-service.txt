@@ -1,0 +1,380 @@
+Printing with useUnmergedTree = 'true'
+Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+ |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+    |-Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
+      IsContainer = 'true'
+      Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=64.0, r=1280.0, b=128.0)px
+       | IsContainer = 'true'
+       | Shape = 'RectangleShape'
+       | [SelectableGroup]
+       |  |-Node at (l=0.0, t=64.0, r=256.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=134.0, t=74.0, r=140.0, b=80.0)px
+       |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |  |  |-Node at (l=101.0, t=102.0, r=155.0, b=118.0)px
+       |  |    Text = '[Übersicht]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=256.0, t=64.0, r=512.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=364.0, t=102.0, r=404.0, b=118.0)px
+       |  |    Text = '[Tanken]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=512.0, t=64.0, r=768.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'true'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=619.0, t=102.0, r=661.0, b=118.0)px
+       |  |    Text = '[Service]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=768.0, t=64.0, r=1024.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=877.0, t=102.0, r=916.0, b=118.0)px
+       |  |    Text = '[Kosten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=1024.0, t=64.0, r=1280.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=1131.0, t=102.0, r=1174.0, b=118.0)px
+       |  |    Text = '[Fahrten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=512.0, t=125.0, r=768.0, b=128.0)px
+       |    Shape = 'RectangleShape'
+       |-Node at (l=0.0, t=128.0, r=1280.0, b=800.0)px
+       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=5)'
+       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=2560.0, maxValue=5120.0, reverseScrolling=false)'
+       | IsTraversalGroup = 'true'
+       | Shape = 'X'
+       | Actions = [GetScrollViewportLength, IndexForKey, PageLeft, PageRight, ScrollBy, ScrollByOffset, ScrollToIndex]
+       |  |-Node at (l=0.0, t=128.0, r=1280.0, b=800.0)px
+       |    CollectionInfo = 'CollectionInfo(rowCount=-1, columnCount=-1)'
+       |    IsTraversalGroup = 'true'
+       |    Shape = 'X'
+       |    VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=100.0, reverseScrolling=false)'
+       |    Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+       |     |-Node at (l=16.0, t=162.0, r=78.0, b=182.0)px
+       |     | Text = '[Radsätze]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1098.0, t=148.0, r=1201.0, b=188.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1110.0, t=158.0, r=1189.0, b=178.0)px
+       |     |    Text = '[Radwechsel]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1201.0, t=148.0, r=1264.0, b=188.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1213.0, t=158.0, r=1252.0, b=178.0)px
+       |     |    Text = '[+ Neu]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=204.0, r=634.0, b=312.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=28.0, t=217.0, r=551.0, b=237.0)px
+       |     |  | Text = '[Sommerreifen]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=551.0, t=216.0, r=622.0, b=238.0)px
+       |     |  | IsContainer = 'true'
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=561.0, t=219.0, r=612.0, b=235.0)px
+       |     |  |    Text = '[montiert]'
+       |     |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=240.0, r=276.0, b=264.0)px
+       |     |  | Text = '[Michelin Primacy 4 · 225/55 R17]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=266.0, r=332.0, b=282.0)px
+       |     |  | Text = '[3,8 J. · mind. 9.531 km · Profil 6,6 · 6,6 · 6,5 · 6,5 mm]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=28.0, t=284.0, r=171.0, b=300.0)px
+       |     |    Text = '[Montiert seit 02.04.2026]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=646.0, t=204.0, r=1264.0, b=430.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=658.0, t=216.0, r=1185.0, b=236.0)px
+       |     |  | Text = '[Winterreifen]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=1185.0, t=218.0, r=1252.0, b=234.0)px
+       |     |  | Text = '[eingelagert]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=238.0, r=959.0, b=262.0)px
+       |     |  | Text = '[Continental WinterContact · 225/55 R17]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=775.0, t=270.0, r=865.0, b=286.0)px
+       |     |  | Text = '[Alter]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=865.0, t=270.0, r=994.0, b=286.0)px
+       |     |  | Text = '[Gefahren]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=994.0, t=270.0, r=1252.0, b=286.0)px
+       |     |  | Text = '[Profil]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=292.0, r=698.0, b=312.0)px
+       |     |  | Text = '[Vorne]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=775.0, t=292.0, r=865.0, b=308.0)px
+       |     |  | Text = '[8,3 J.]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=865.0, t=292.0, r=994.0, b=308.0)px
+       |     |  | Text = '[6.600 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=994.0, t=292.0, r=1066.0, b=308.0)px
+       |     |  | Text = '[5,6 · 5,6 mm]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=994.0, t=308.0, r=1130.0, b=324.0)px
+       |     |  | Text = '[eingelagert 02.04.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=330.0, r=703.0, b=350.0)px
+       |     |  | Text = '[Hinten]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=775.0, t=330.0, r=865.0, b=346.0)px
+       |     |  | Text = '[7,2 J.]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=865.0, t=330.0, r=994.0, b=346.0)px
+       |     |  | Text = '[6.600 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=994.0, t=330.0, r=1066.0, b=346.0)px
+       |     |  | Text = '[5,5 · 5,5 mm]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=994.0, t=346.0, r=1130.0, b=362.0)px
+       |     |  | Text = '[eingelagert 02.04.2026]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=366.0, r=807.0, b=382.0)px
+       |     |  | Text = '[Reifenalter: bitte erneuern]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=384.0, r=835.0, b=400.0)px
+       |     |  | Text = '[Bis 4 mm: noch ca. 20.000 km]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=658.0, t=402.0, r=835.0, b=418.0)px
+       |     |    Text = '[Abrieb ca. 0,4 mm je 5.000 km]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=450.0, r=1264.0, b=470.0)px
+       |     | Text = '[Service-Historie]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=490.0, r=75.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'true'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=32.0, t=496.0, r=59.0, b=516.0)px
+       |     |    Text = '[Alle]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=83.0, t=490.0, r=203.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=91.0, t=501.0, r=101.0, b=511.0)px
+       |     |  |  |-Node at (l=91.0, t=501.0, r=101.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=109.0, t=496.0, r=187.0, b=516.0)px
+       |     |    Text = '[Wartung (1)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=211.0, t=490.0, r=341.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=219.0, t=501.0, r=229.0, b=511.0)px
+       |     |  |  |-Node at (l=219.0, t=501.0, r=229.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=237.0, t=496.0, r=325.0, b=516.0)px
+       |     |    Text = '[Reparatur (1)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=349.0, t=490.0, r=456.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=357.0, t=501.0, r=367.0, b=511.0)px
+       |     |  |  |-Node at (l=357.0, t=501.0, r=367.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=375.0, t=496.0, r=440.0, b=516.0)px
+       |     |    Text = '[Reifen (2)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=464.0, t=490.0, r=581.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=472.0, t=501.0, r=482.0, b=511.0)px
+       |     |  |  |-Node at (l=472.0, t=501.0, r=482.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=490.0, t=496.0, r=565.0, b=516.0)px
+       |     |    Text = '[HU/TÜV (1)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=589.0, t=490.0, r=745.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=597.0, t=501.0, r=607.0, b=511.0)px
+       |     |  |  |-Node at (l=597.0, t=501.0, r=607.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=615.0, t=496.0, r=729.0, b=516.0)px
+       |     |    Text = '[Öl nachgefüllt (3)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=753.0, t=490.0, r=859.0, b=522.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Checkbox'
+       |     | Selected = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 10.0.dp), topEnd = CornerSize(size = 10.0.dp), bottomEnd = CornerSize(size = 10.0.dp), bottomStart = CornerSize(size = 10.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=761.0, t=501.0, r=771.0, b=511.0)px
+       |     |  |  |-Node at (l=761.0, t=501.0, r=771.0, b=511.0)px
+       |     |  |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |-Node at (l=779.0, t=496.0, r=843.0, b=516.0)px
+       |     |    Text = '[Pflege (1)]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=532.0, r=285.0, b=548.0)px
+       |     | Text = '[Tippen: nur diese · nochmal: ohne · nochmal: aus]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=16.0, t=560.0, r=1264.0, b=580.0)px
+       |     | Text = '[9 Einträge · 771,40 € gesamt]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=20.0, t=600.0, r=1264.0, b=624.0)px
+       |     | Text = '[2026]'
+       |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=48.0, t=636.0, r=1264.0, b=716.0)px
+       |     | Focused = 'false'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=60.0, t=648.0, r=100.0, b=688.0)px
+       |     |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     |  |  |-Node at (l=69.0, t=657.0, r=91.0, b=679.0)px
+       |     |  |    ContentDescription = '[Öl nachgefüllt]'
+       |     |  |    Role = 'Image'
+       |     |  |-Node at (l=112.0, t=648.0, r=1252.0, b=668.0)px
+       |     |  | Text = '[Öl nachgefüllt]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=112.0, t=670.0, r=349.0, b=686.0)px
+       |     |  | Text = '[01.09.2026 · 150.600 km · Öl nachgefüllt]'
+       |     |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |  |-Node at (l=112.0, t=688.0, r=145.0, b=704.0)px
+       |     |    Text = '[0,40 l]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=48.0, t=728.0, r=1264.0, b=794.0)px
+       |       Focused = 'false'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 16.0.dp), topEnd = CornerSize(size = 16.0.dp), bottomEnd = CornerSize(size = 16.0.dp), bottomStart = CornerSize(size = 16.0.dp))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=60.0, t=740.0, r=100.0, b=780.0)px
+       |        | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |        |  |-Node at (l=69.0, t=749.0, r=91.0, b=771.0)px
+       |        |    ContentDescription = '[Pflege]'
+       |        |    Role = 'Image'
+       |        |-Node at (l=112.0, t=740.0, r=1194.0, b=760.0)px
+       |        | Text = '[Wäsche & Pflege]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=1194.0, t=740.0, r=1252.0, b=764.0)px
+       |        | Text = '[24,00 €]'
+       |        | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |        |-Node at (l=112.0, t=766.0, r=305.0, b=782.0)px
+       |          Text = '[04.07.2026 · 148.000 km · Pflege]'
+       |          Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       | IsTraversalGroup = 'true'
+       |  |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
+       |    Shape = 'RectangleShape'
+       |     |-Node at (l=8.0, t=12.0, r=48.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=16.0, t=20.0, r=40.0, b=44.0)px
+       |     |    ContentDescription = '[Zurück]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=56.0, t=18.0, r=119.0, b=46.0)px
+       |     |  |-Node at (l=56.0, t=18.0, r=119.0, b=46.0)px
+       |     |    Text = '[Kombi]'
+       |     |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |     |-Node at (l=1088.0, t=12.0, r=1128.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1096.0, t=20.0, r=1120.0, b=44.0)px
+       |     |    ContentDescription = '[Synchronisieren]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1136.0, t=12.0, r=1176.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1144.0, t=20.0, r=1168.0, b=44.0)px
+       |     |    ContentDescription = '[Suchen]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1184.0, t=12.0, r=1224.0, b=52.0)px
+       |     | Focused = 'false'
+       |     | Role = 'Button'
+       |     | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |     | Actions = [OnClick, RequestFocus]
+       |     | MergeDescendants = 'true'
+       |     |  |-Node at (l=1192.0, t=20.0, r=1216.0, b=44.0)px
+       |     |    ContentDescription = '[Service importieren]'
+       |     |    Role = 'Image'
+       |     |-Node at (l=1232.0, t=12.0, r=1272.0, b=52.0)px
+       |       Focused = 'false'
+       |       Role = 'Button'
+       |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
+       |       Actions = [OnClick, RequestFocus]
+       |       MergeDescendants = 'true'
+       |        |-Node at (l=1240.0, t=20.0, r=1264.0, b=44.0)px
+       |          ContentDescription = '[Fahrzeug bearbeiten]'
+       |          Role = 'Image'
+       |-Node at (l=1143.0, t=728.0, r=1264.0, b=784.0)px
+         Focused = 'false'
+         Role = 'Button'
+         Shape = 'RoundedCornerShape(topStart = CornerSize(size = 22.0.dp), topEnd = CornerSize(size = 22.0.dp), bottomEnd = CornerSize(size = 22.0.dp), bottomStart = CornerSize(size = 22.0.dp))'
+         Actions = [OnClick, RequestFocus]
+         MergeDescendants = 'true'
+          |-Node at (l=1183.0, t=746.0, r=1244.0, b=766.0)px
+             |-Node at (l=1183.0, t=746.0, r=1244.0, b=766.0)px
+               ClearAndSetSemantics = 'true'
+                |-Node at (l=1195.0, t=746.0, r=1244.0, b=766.0)px
+                  Text = '[Service]'
+                  Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
