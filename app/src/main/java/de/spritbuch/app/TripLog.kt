@@ -1,8 +1,10 @@
 package de.spritbuch.app
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.os.Build
 import androidx.core.content.ContextCompat
 import java.io.File
 import java.util.Locale
@@ -12,9 +14,11 @@ import org.json.JSONObject
 object TripLog {
     fun on(ctx: Context) = Prefs(ctx).tripLog
 
-    fun hasBackgroundLocation(ctx: Context) = LocationHelper.hasPermission(ctx) &&
-        ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-        PackageManager.PERMISSION_GRANTED
+    /** „Immer zulassen“; bis Android 9 gibt es dafür keine eigene Freigabe. */
+    fun hasBackgroundLocation(ctx: Context) = LocationHelper.hasPermission(ctx) && (
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        )
 
     /** Orte nur mit Fahrtenbuch, eingeschalteter Option und Standort „Immer zulassen“ (Dienst startet im Hintergrund). */
     fun placesOn(ctx: Context) = on(ctx) && Prefs(ctx).tripPlaces && hasBackgroundLocation(ctx)

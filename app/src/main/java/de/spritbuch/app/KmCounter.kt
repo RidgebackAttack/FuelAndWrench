@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlin.math.roundToInt
 
 /**
@@ -55,9 +56,14 @@ object KmCounter {
             getLong("at.$vehicleId", 0L), getFloat("f.$vehicleId", 1f).toDouble(), getInt("d.$vehicleId", 0))
     }
 
-    fun put(ctx: Context, vehicleId: String, c: KmCount) = sp(ctx).edit()
-        .putInt("base.$vehicleId", c.baseKm).putLong("baseAt.$vehicleId", c.baseAt).putFloat("m.$vehicleId", c.meters.toFloat())
-        .putLong("at.$vehicleId", c.countedAt).putFloat("f.$vehicleId", c.factor.toFloat()).putInt("d.$vehicleId", c.delivered).apply()
+    fun put(ctx: Context, vehicleId: String, c: KmCount) = sp(ctx).edit {
+        putInt("base.$vehicleId", c.baseKm)
+        putLong("baseAt.$vehicleId", c.baseAt)
+        putFloat("m.$vehicleId", c.meters.toFloat())
+        putLong("at.$vehicleId", c.countedAt)
+        putFloat("f.$vehicleId", c.factor.toFloat())
+        putInt("d.$vehicleId", c.delivered)
+    }
 
     /** Zählstand, sofern es einen Ausgangswert gibt. */
     fun estimate(ctx: Context, vehicleId: String): Int? = get(ctx, vehicleId).takeIf { it.baseAt > 0 }?.estimate

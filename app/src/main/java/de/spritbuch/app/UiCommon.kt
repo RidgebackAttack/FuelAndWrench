@@ -258,9 +258,9 @@ fun NumberField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
     suffix: String? = null,
     decimal: Boolean = true,
-    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val suffixContent: (@Composable () -> Unit)? = if (suffix == null) null else { { Text(suffix) } }
     OutlinedTextField(
@@ -270,7 +270,7 @@ fun NumberField(
         singleLine = true,
         suffix = suffixContent,
         keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number),
-        modifier = modifier,
+        modifier = modifier.fillMaxWidth(),
     )
 }
 

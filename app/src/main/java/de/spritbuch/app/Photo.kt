@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -281,10 +282,10 @@ object PhotoRotation {
             PhotoShow.DAILY -> {
                 val day = (now() + TimeZone.getDefault().getOffset(now())) / 86_400_000L
                 if (sp.getLong("day_" + v.id, -1) == day) sp.getInt(v.id, 0)
-                else advance(sp.getInt(v.id, -1), n, show.order).also { sp.edit().putInt(v.id, it).putLong("day_" + v.id, day).apply() }
+                else advance(sp.getInt(v.id, -1), n, show.order).also { sp.edit { putInt(v.id, it); putLong("day_" + v.id, day) } }
             }
             else -> synchronized(chosen) {
-                chosen.getOrPut(v.id) { advance(sp.getInt(v.id, -1), n, show.order).also { sp.edit().putInt(v.id, it).apply() } }
+                chosen.getOrPut(v.id) { advance(sp.getInt(v.id, -1), n, show.order).also { sp.edit { putInt(v.id, it) } } }
             }
         }
         return imgs[idx.coerceIn(0, n - 1)]

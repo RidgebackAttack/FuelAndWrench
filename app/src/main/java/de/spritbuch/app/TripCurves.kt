@@ -52,7 +52,6 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -157,7 +156,7 @@ fun TripCurves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Boolean,
     val temperatures = shown.filter { it.isTemperature }
     val lanes = if (joined && temperatures.size > 1) (shown - temperatures.toSet()).map { listOf(it) } + listOf(temperatures) else shown.map { listOf(it) }
     // Zwei Knöpfe neben der Uhrzeit passen nur auf breite Bildschirme
-    val linksBelow = focus.window.zoomed && temperatures.size > 1 && LocalConfiguration.current.screenWidthDp < 440
+    val linksBelow = focus.window.zoomed && temperatures.size > 1 && windowWidth() < 440.dp
     fun value(c: Curve) = selected?.let { c.at(it.t) }?.let(c.text) ?: "–"
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier.background(MaterialTheme.colorScheme.surface).heightIn(max = maxHeight * MORE_HEIGHT)) {

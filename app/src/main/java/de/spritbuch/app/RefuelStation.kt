@@ -3,7 +3,6 @@ package de.spritbuch.app
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -130,7 +130,7 @@ fun StationFields(form: RefuelForm, brands: List<String>, finder: StationFinder,
             Spacer(Modifier.width(4.dp))
             Text(str(R.string.address))
         }
-        TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon"))) } }) {
+        TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, "geo:$lat,$lon?q=$lat,$lon".toUri())) } }) {
             Icon(Icons.Default.Map, contentDescription = null)
             Spacer(Modifier.width(4.dp))
             Text(str(R.string.map))

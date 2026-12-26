@@ -14,6 +14,7 @@ import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Process
+import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
@@ -126,7 +127,7 @@ object Ocr {
         // Kleine Ausschnitte hochskalieren: Tesseract mag Ziffern ab ca. 30 px Höhe
         val minSide = 1200
         val scale = if (maxOf(w, h) < minSide) minSide.toFloat() / maxOf(w, h) else 1f
-        val out = Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val out = createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
         val canvas = Canvas(out)
         val gray = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }) }
         canvas.drawBitmap(cut, null, Rect(0, 0, out.width, out.height), gray)

@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +55,7 @@ private const val RELOADS = 9
 fun ReceiptWindow(url: String, onReceipt: (file: String, text: String) -> Unit, onBrowser: () -> Unit, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf(R.string.bon_searching) }
+    var status by remember { mutableIntStateOf(R.string.bon_searching) }
     var busy by remember { mutableStateOf(false) }
     var touched by remember { mutableStateOf(false) }
     val web = remember {

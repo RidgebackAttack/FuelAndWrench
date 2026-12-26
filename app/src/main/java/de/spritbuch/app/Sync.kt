@@ -232,7 +232,7 @@ object SyncManager {
         val routes = syncRoutes(ctx, dav, prefs, crypt, reupload, merged.trips)
         if (reupload) prefs.reuploadFiles = false
         details = str(R.string.sync_log_details, down, x.up, photos.second + files.second + routes.second, photos.first + files.first + routes.first) +
-            (if (x.purged > 0) " · " + str(R.string.sync_log_purged, x.purged) else "") +
+            (if (x.purged > 0) " · " + plural(R.plurals.pl_sync_purged, x.purged) else "") +
             (if (unreadable.isNotEmpty()) " · " + str(R.string.e2e_unreadable, unreadable.joinToString(", ")) else "")
         ReminderChecker.checkAll(ctx)
         // TÜV-Berichte von Geräten mit älterer Version in den Service übernehmen (beim nächsten Sync hochgeladen)

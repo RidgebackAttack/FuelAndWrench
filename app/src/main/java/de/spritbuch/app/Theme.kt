@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -65,11 +66,11 @@ object ThemeSettings {
 
     fun update(ctx: Context, cfg: ThemeConfig) {
         state.value = cfg
-        ctx.getSharedPreferences("spritbuch", Context.MODE_PRIVATE).edit()
-            .putString("themeMode", cfg.mode)
-            .putString("themePalette", cfg.palette)
-            .putBoolean("themeAmoled", cfg.amoled)
-            .apply()
+        ctx.getSharedPreferences("spritbuch", Context.MODE_PRIVATE).edit {
+            putString("themeMode", cfg.mode)
+            putString("themePalette", cfg.palette)
+            putBoolean("themeAmoled", cfg.amoled)
+        }
     }
 }
 

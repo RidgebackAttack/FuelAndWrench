@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.edit
 import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,9 +52,7 @@ class FuelWidget : AppWidgetProvider() {
     }
 
     override fun onDeleted(ctx: Context, ids: IntArray) {
-        val sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-        ids.forEach { sp.remove("w$it") }
-        sp.apply()
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { ids.forEach { remove("w$it") } }
     }
 
     companion object {
@@ -74,7 +73,7 @@ class FuelWidget : AppWidgetProvider() {
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("w$id", null)
 
         private fun select(ctx: Context, id: Int, vehicleId: String) =
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("w$id", vehicleId).apply()
+            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString("w$id", vehicleId) }
 
         /** Aktive, auf diesem Gerät sichtbare Fahrzeuge – zuletzt genutztes zuerst. */
         private suspend fun vehicles(ctx: Context): List<Vehicle> {

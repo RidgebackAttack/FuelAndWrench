@@ -60,7 +60,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -165,7 +164,7 @@ fun VehicleListScreen(nav: NavController) {
                 { GridItemSpan(maxLineSpan) }
             // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
             // auf dem Tablet leere Spalten und die Kacheln wirken verloren
-            val maxCols = ((LocalConfiguration.current.screenWidthDp - 20) / 332).coerceAtLeast(1)
+            val maxCols = ((windowWidth() - 20.dp) / 332.dp).toInt().coerceAtLeast(1)
             val cols = if (!wide || single) 1 else minOf(maxCols, activeCount.coerceAtLeast(1))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(cols),

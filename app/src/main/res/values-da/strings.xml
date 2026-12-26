@@ -281,7 +281,6 @@
     <string name="tread_stored">Mønster opbevaret: %1$s mm</string>
     <string name="tread_mounted">Mønster monteret: %1$s mm</string>
     <string name="tread_summary">Mønster: %1$s</string>
-    <string name="entry">Post</string>
     <string name="wheel_change">Hjulskift</string>
     <string name="service_new">Ny servicepost</string>
     <string name="service_entry">Servicepost</string>
@@ -702,7 +701,6 @@
     <string name="purge_info">Slettede poster gemmes et år som sletningsnote, så alle enheder får sletningen med. Derefter fjernes de automatisk for altid.</string>
     <string name="sync_log_title">Synkroniseringslog</string>
     <string name="sync_log_details">modtaget %1$d, sendt %2$d, filer ↓%3$d ↑%4$d</string>
-    <string name="sync_log_purged">%1$d gamle sletningsnoter fjernet</string>
     <string name="crash_title">Nedbrudsrapporter</string>
     <string name="crash_none">Ingen nedbrud</string>
     <string name="crash_info">Hvis appen går ned, gemmes fejlen kun på denne enhed. Med “Del” kan du give den videre – ellers forlader den aldrig enheden.</string>
@@ -1045,7 +1043,7 @@
     <string name="trip_gps_save">Sparsom</string>
     <string name="trip_gps_exact_info">Et punkt hver %1$d m, løbende placering. Mest nøjagtig rute.</string>
     <string name="trip_gps_balanced_info">Et punkt hver %1$d m, løbende placering. Standardindstilling.</string>
-    <string name="trip_gps_save_info">Placering kun hver %2$d s. Sparer batteri, ruten bliver grovere.</string>
+    <string name="trip_gps_save_info">Placering kun hver %1$d s. Sparer batteri, ruten bliver grovere.</string>
     <string name="trip_gps_custom_info">Egen indstilling: et punkt hver %1$d m, tidligst hver %2$d s.</string>
     <string name="trip_gps_charge">Altid nøjagtig ved opladning</string>
     <string name="trip_gps_charge_info">Mens telefonen oplades, optages et punkt hver %1$d m uanset niveauet ovenfor. Skifter automatisk, når kablet sættes i eller tages ud.</string>
@@ -1124,7 +1122,6 @@
     <string name="dw_err_http">Serveren svarede med fejl %1$d</string>
     <string name="dw_last_sent">Sidst sendt: %1$s</string>
     <string name="dw_never_sent">Intet sendt endnu</string>
-    <string name="dw_waiting">%1$d punkter venter</string>
     <string name="dw_send_now">Send nu</string>
     <string name="fixed_switch">Denne enhed er fast monteret i dette køretøj</string>
     <string name="fixed_info">Til en headunit i køretøjet: Appen læser motorens omdrejningstal. Motor tændt = turen starter; motor slukket = turen slutter straks, gemmes og synkroniseres med det samme – så har telefonen kilometertallet, når du tanker. Ingen udløserenhed nødvendig. Display, døre eller at enheden slukkes betyder intet; mister den strømmen, tilføjes turen ved næste start. Slå batterioptimering fra for appen på enheden.</string>
@@ -1277,6 +1274,10 @@
         <item quantity="one">%d afvigelse i dataene – tryk for at se</item>
         <item quantity="other">%d afvigelser i dataene – tryk for at se</item>
     </plurals>
+    <plurals name="pl_sync_purged">
+        <item quantity="one">%d gammel sletningsnote fjernet</item>
+        <item quantity="other">%d gamle sletningsnoter fjernet</item>
+    </plurals>
     <plurals name="pl_crashes">
         <item quantity="one">%d nedbrud gemt</item>
         <item quantity="other">%d nedbrud gemt</item>
@@ -1296,5 +1297,9 @@
     <plurals name="pl_trips">
         <item quantity="one">%d tur</item>
         <item quantity="other">%d ture</item>
+    </plurals>
+    <plurals name="pl_dw_waiting">
+        <item quantity="one">%d punkt venter</item>
+        <item quantity="other">%d punkter venter</item>
     </plurals>
 </resources>

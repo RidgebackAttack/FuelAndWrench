@@ -281,7 +281,6 @@
     <string name="tread_stored">Tread stored: %1$s mm</string>
     <string name="tread_mounted">Tread mounted: %1$s mm</string>
     <string name="tread_summary">Tread: %1$s</string>
-    <string name="entry">Entry</string>
     <string name="wheel_change">Wheel change</string>
     <string name="service_new">New service entry</string>
     <string name="service_entry">Service entry</string>
@@ -702,7 +701,6 @@
     <string name="purge_info">Deleted entries are kept for a year as a deletion note so every device learns about the deletion. After that they are removed for good automatically.</string>
     <string name="sync_log_title">Sync log</string>
     <string name="sync_log_details">received %1$d, sent %2$d, files ↓%3$d ↑%4$d</string>
-    <string name="sync_log_purged">%1$d old deletion notes removed</string>
     <string name="crash_title">Crash reports</string>
     <string name="crash_none">No crashes</string>
     <string name="crash_info">If the app crashes, the error is only saved on this device. Use “Share” to pass it on – otherwise it never leaves the device.</string>
@@ -1045,7 +1043,7 @@
     <string name="trip_gps_save">Economical</string>
     <string name="trip_gps_exact_info">A point every %1$d m, location continuously. Most accurate route.</string>
     <string name="trip_gps_balanced_info">A point every %1$d m, location continuously. Standard setting.</string>
-    <string name="trip_gps_save_info">Location only every %2$d s. Saves battery; the route is drawn more roughly.</string>
+    <string name="trip_gps_save_info">Location only every %1$d s. Saves battery; the route is drawn more roughly.</string>
     <string name="trip_gps_custom_info">Custom: a point every %1$d m, at most every %2$d s.</string>
     <string name="trip_gps_charge">Always accurate when charging</string>
     <string name="trip_gps_charge_info">While the phone is charging, a point is recorded every %1$d m regardless of the level above. Switches automatically when the cable is plugged in or removed.</string>
@@ -1124,7 +1122,6 @@
     <string name="dw_err_http">Server answered with error %1$d</string>
     <string name="dw_last_sent">Last sent: %1$s</string>
     <string name="dw_never_sent">Nothing sent yet</string>
-    <string name="dw_waiting">%1$d points waiting</string>
     <string name="dw_send_now">Send now</string>
     <string name="fixed_switch">This device is permanently installed in this vehicle</string>
     <string name="fixed_info">For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.</string>
@@ -1277,6 +1274,10 @@
         <item quantity="one">%d issue in the data – tap to view</item>
         <item quantity="other">%d issues in the data – tap to view</item>
     </plurals>
+    <plurals name="pl_sync_purged">
+        <item quantity="one">%d old deletion note removed</item>
+        <item quantity="other">%d old deletion notes removed</item>
+    </plurals>
     <plurals name="pl_crashes">
         <item quantity="one">%d crash saved</item>
         <item quantity="other">%d crashes saved</item>
@@ -1296,5 +1297,9 @@
     <plurals name="pl_trips">
         <item quantity="one">%d trip</item>
         <item quantity="other">%d trips</item>
+    </plurals>
+    <plurals name="pl_dw_waiting">
+        <item quantity="one">%d point waiting</item>
+        <item quantity="other">%d points waiting</item>
     </plurals>
 </resources>

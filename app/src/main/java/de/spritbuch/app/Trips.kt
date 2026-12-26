@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
@@ -79,6 +78,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import java.text.SimpleDateFormat
@@ -337,7 +338,7 @@ private fun pinBitmap(label: String, color: Int, bg: Int, fg: Int, density: Floa
     val boxH = text.textSize + 2 * pad
     val w = (tw + 2 * pad + bar).toInt() + 2
     val h = (boxH + 4 * density + 2 * dotR).toInt() + 2
-    val bmp = Bitmap.createBitmap(maxOf(w, (2 * dotR).toInt() + 2), h, Bitmap.Config.ARGB_8888)
+    val bmp = createBitmap(maxOf(w, (2 * dotR).toInt() + 2), h)
     val c = android.graphics.Canvas(bmp)
     // Schild über dem Punkt, beim Ziel darunter
     val top = if (below) h - boxH else 0f
@@ -543,7 +544,7 @@ fun mapPin(mv: MapView, at: GeoPt, label: String, color: Int, bg: Int, fg: Int, 
     val bmp = pinBitmap(label, color, bg, fg, density, below)
     val dotR = 6f * density
     position = GeoPoint(at.lat, at.lon)
-    icon = BitmapDrawable(mv.resources, bmp)
+    icon = bmp.toDrawable(mv.resources)
     setAnchor(0.5f, (if (below) dotR + 1 else bmp.height - dotR - 1) / bmp.height)
     setInfoWindow(null)
     title = label

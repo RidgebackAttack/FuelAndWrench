@@ -278,7 +278,6 @@ all_figures	All figures	Alle Kennzahlen	Alle nøgletal
 tread_stored	Tread stored: %1$s mm	Profil eingelagert: %1$s mm	Mønster opbevaret: %1$s mm
 tread_mounted	Tread mounted: %1$s mm	Profil montiert: %1$s mm	Mønster monteret: %1$s mm
 tread_summary	Tread: %1$s	Profil: %1$s	Mønster: %1$s
-entry	Entry	Eintrag	Post
 wheel_change	Wheel change	Radwechsel	Hjulskift
 service_new	New service entry	Neuer Service-Eintrag	Ny servicepost
 service_entry	Service entry	Service-Eintrag	Servicepost
@@ -731,7 +730,8 @@ cleanup_done	Deleted – %1$s freed	Gelöscht – %1$s frei	Slettet – %1$s fri
 purge_info	Deleted entries are kept for a year as a deletion note so every device learns about the deletion. After that they are removed for good automatically.	Gelöschte Einträge bleiben ein Jahr als Löschvermerk erhalten, damit jedes Gerät die Löschung mitbekommt. Danach werden sie automatisch endgültig entfernt.	Slettede poster gemmes et år som sletningsnote, så alle enheder får sletningen med. Derefter fjernes de automatisk for altid.
 sync_log_title	Sync log	Sync-Protokoll	Synkroniseringslog
 sync_log_details	received %1$d, sent %2$d, files ↓%3$d ↑%4$d	empfangen %1$d, gesendet %2$d, Dateien ↓%3$d ↑%4$d	modtaget %1$d, sendt %2$d, filer ↓%3$d ↑%4$d
-sync_log_purged	%1$d old deletion notes removed	%1$d alte Löschvermerke entfernt	%1$d gamle sletningsnoter fjernet
+pl_sync_purged#one	%d old deletion note removed	%d alter Löschvermerk entfernt	%d gammel sletningsnote fjernet
+pl_sync_purged#other	%d old deletion notes removed	%d alte Löschvermerke entfernt	%d gamle sletningsnoter fjernet
 crash_title	Crash reports	Absturzberichte	Nedbrudsrapporter
 crash_none	No crashes	Keine Abstürze	Ingen nedbrud
 pl_crashes#one	%d crash saved	%d Absturz gespeichert	%d nedbrud gemt
@@ -1084,7 +1084,7 @@ trip_gps_balanced	Balanced	Ausgewogen	Afbalanceret
 trip_gps_save	Economical	Sparsam	Sparsom
 trip_gps_exact_info	A point every %1$d m, location continuously. Most accurate route.	Ein Punkt alle %1$d m, Ortung laufend. Genaueste Strecke.	Et punkt hver %1$d m, løbende placering. Mest nøjagtig rute.
 trip_gps_balanced_info	A point every %1$d m, location continuously. Standard setting.	Ein Punkt alle %1$d m, Ortung laufend. Standardeinstellung.	Et punkt hver %1$d m, løbende placering. Standardindstilling.
-trip_gps_save_info	Location only every %2$d s. Saves battery; the route is drawn more roughly.	Ortung nur alle %2$d s. Spart Akku, die Strecke wird gröber.	Placering kun hver %2$d s. Sparer batteri, ruten bliver grovere.
+trip_gps_save_info	Location only every %1$d s. Saves battery; the route is drawn more roughly.	Ortung nur alle %1$d s. Spart Akku, die Strecke wird gröber.	Placering kun hver %1$d s. Sparer batteri, ruten bliver grovere.
 trip_gps_custom_info	Custom: a point every %1$d m, at most every %2$d s.	Eigene Einstellung: ein Punkt alle %1$d m, frühestens alle %2$d s.	Egen indstilling: et punkt hver %1$d m, tidligst hver %2$d s.
 trip_gps_charge	Always accurate when charging	Am Ladekabel immer genau	Altid nøjagtig ved opladning
 trip_gps_charge_info	While the phone is charging, a point is recorded every %1$d m regardless of the level above. Switches automatically when the cable is plugged in or removed.	Solange das Telefon geladen wird, wird unabhängig von der Stufe oben alle %1$d m ein Punkt aufgezeichnet. Wechselt automatisch beim Ein- und Ausstecken.	Mens telefonen oplades, optages et punkt hver %1$d m uanset niveauet ovenfor. Skifter automatisk, når kablet sættes i eller tages ud.
@@ -1163,7 +1163,8 @@ dw_err_network	No connection to the server	Keine Verbindung zum Server	Ingen for
 dw_err_http	Server answered with error %1$d	Server antwortet mit Fehler %1$d	Serveren svarede med fejl %1$d
 dw_last_sent	Last sent: %1$s	Zuletzt gesendet: %1$s	Sidst sendt: %1$s
 dw_never_sent	Nothing sent yet	Noch nichts gesendet	Intet sendt endnu
-dw_waiting	%1$d points waiting	%1$d Punkte warten	%1$d punkter venter
+pl_dw_waiting#one	%d point waiting	%d Punkt wartet	%d punkt venter
+pl_dw_waiting#other	%d points waiting	%d Punkte warten	%d punkter venter
 dw_send_now	Send now	Jetzt senden	Send nu
 fixed_switch	This device is permanently installed in this vehicle	Dieses Gerät ist fest in diesem Fahrzeug verbaut	Denne enhed er fast monteret i dette køretøj
 fixed_info	For a head unit in the vehicle: the app reads the engine speed. Engine running = drive starts; engine off = drive ends right away, saved and synced at once, so your phone gets the odometer when you refuel. No trigger device needed. Display, doors or the device switching off do not matter; if the device loses power, the drive is added at the next start. Turn off battery optimisation for the app on the device.	Für ein Headunit im Fahrzeug: Die App liest die Drehzahl. Motor an = Fahrt beginnt; Motor aus = Fahrt endet sofort, wird gespeichert und gleich abgeglichen – so hat das Handy beim Tanken den Kilometerstand. Ein Auslöser-Gerät ist nicht nötig. Display, Türen oder Ausschalten des Geräts spielen keine Rolle; verliert es den Strom, wird die Fahrt beim nächsten Start nachgetragen. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.	Til en headunit i køretøjet: Appen læser motorens omdrejningstal. Motor tændt = turen starter; motor slukket = turen slutter straks, gemmes og synkroniseres med det samme – så har telefonen kilometertallet, når du tanker. Ingen udløserenhed nødvendig. Display, døre eller at enheden slukkes betyder intet; mister den strømmen, tilføjes turen ved næste start. Slå batterioptimering fra for appen på enheden.

@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import org.osmdroid.util.BoundingBox
@@ -146,7 +147,7 @@ fun PricesScreen(nav: NavController, vehicleId: String) {
 }
 
 private fun navigateTo(ctx: Context, s: PriceStation) {
-    val uri = Uri.parse("geo:0,0?q=${s.lat},${s.lng}(${Uri.encode(s.label)})")
+    val uri = "geo:0,0?q=${s.lat},${s.lng}(${Uri.encode(s.label)})".toUri()
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
 }
 

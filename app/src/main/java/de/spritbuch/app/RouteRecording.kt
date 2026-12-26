@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.LruCache
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.createBitmap
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
@@ -212,7 +213,7 @@ object RouteThumbs {
         val cy = (wy(pts.minOf { it.lat }, z) + wy(pts.maxOf { it.lat }, z)) / 2
         val ox = cx - px / 2.0
         val oy = cy - px / 2.0
-        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(px, px)
         val c = Canvas(bmp)
         val n = 1 shl z
         for (tx in floor(ox / 256).toInt()..kotlin.math.floor((ox + px) / 256).toInt()) {

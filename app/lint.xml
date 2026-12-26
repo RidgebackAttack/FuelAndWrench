@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Diese Texte lauten bei 1 und bei mehreren gleich, zum Beispiel „1 importiert“, „5 importiert“ -->
+    <issue id="PluralsCandidate">
+        <ignore regexp="imported_n|already_present|trip_import_n|trips_selected" />
+        <ignore regexp="&quot;(imported|already|from|selected)&quot;" />
+    </issue>
+    <!-- „seit dem ersten Eintrag“ ist richtig getrennt -->
+    <issue id="Typos">
+        <ignore regexp="seit dem" />
+    </issue>
+</lint>

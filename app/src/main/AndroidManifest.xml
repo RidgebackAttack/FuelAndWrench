@@ -27,18 +27,21 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Festeinbau (Headunit): nach dem Hochfahren Fahrt-Erkennung starten -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Live-Kachel mit den Temperaturen über anderen Apps (nur auf Wunsch) -->
+    <!-- Live-Kachel mit Motorwerten über anderen Apps (nur auf Wunsch) -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".App"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Fuel &amp; Wrench"
         android:localeConfig="@xml/locales_config"
-        android:theme="@style/Theme.Spritbuch">
+        android:supportsRtl="false"
+        android:theme="@style/Theme.Spritbuch"
+        tools:targetApi="tiramisu">
 
         <activity
             android:name=".MainActivity"
@@ -69,6 +72,7 @@
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
             android:screenOrientation="fullSensor"
+            tools:ignore="DiscouragedApi"
             tools:replace="android:screenOrientation" />
         <receiver
             android:name=".FuelWidget"

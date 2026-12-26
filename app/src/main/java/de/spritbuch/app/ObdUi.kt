@@ -3,6 +3,7 @@ package de.spritbuch.app
 import android.Manifest
 import android.bluetooth.BluetoothDevice
 import android.content.Context
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -198,7 +200,9 @@ private fun TripLogCard() {
         if (!background) { places = false; prefs.tripPlaces = false; route = false; prefs.tripRoute = false }
     }
     val fineLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (LocationHelper.hasPermission(ctx)) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        background = TripLog.hasBackgroundLocation(ctx)
+        if (background) Unit
+        else if (LocationHelper.hasPermission(ctx) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         else { places = false; prefs.tripPlaces = false; route = false; prefs.tripRoute = false }
     }
     fun askLocation() = when {
@@ -206,7 +210,8 @@ private fun TripLogCard() {
         !LocationHelper.hasPermission(ctx) -> fineLauncher.launch(
             arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
         )
-        else -> bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> bgLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        else -> Unit
     }
     // Nach Rückkehr aus den Android-Einstellungen den Stand neu prüfen
     LifecycleResumeEffect(Unit) { background = TripLog.hasBackgroundLocation(ctx); onPauseOrDispose { } }
@@ -271,7 +276,7 @@ private fun DawarichCard(routeOn: Boolean) {
     var enabled by remember { mutableStateOf(prefs.dawarichOn) }
     var url by remember { mutableStateOf(prefs.dawarichUrl) }
     var key by remember { mutableStateOf(prefs.dawarichKey) }
-    var every by remember { mutableStateOf(prefs.dawarichEvery) }
+    var every by remember { mutableIntStateOf(prefs.dawarichEvery) }
     var test by remember { mutableStateOf<String?>(null) }
     var showKey by remember { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth()) {
@@ -324,7 +329,7 @@ private fun DawarichCard(routeOn: Boolean) {
                         val last = prefs.dawarichLastSent
                         status = listOfNotNull(
                             if (last > 0) str(R.string.dw_last_sent, last.dateTime()) else str(R.string.dw_never_sent),
-                            waiting.takeIf { it > 0 }?.let { str(R.string.dw_waiting, it) },
+                            waiting.takeIf { it > 0 }?.let { plural(R.plurals.pl_dw_waiting, it) },
                             prefs.dawarichLastError.takeIf { it.isNotBlank() && waiting > 0 },
                         ).joinToString(" · ")
                         delay(3_000)
@@ -340,8 +345,8 @@ private fun DawarichCard(routeOn: Boolean) {
 /** Genauigkeit der Streckenaufzeichnung: Stufen, Ladekabel-Schalter, eingeklappt die genauen Werte. */
 @Composable
 private fun GpsSettings(prefs: Prefs) {
-    var dist by remember { mutableStateOf(prefs.tripGpsDist) }
-    var sec by remember { mutableStateOf(prefs.tripGpsSec) }
+    var dist by remember { mutableIntStateOf(prefs.tripGpsDist) }
+    var sec by remember { mutableIntStateOf(prefs.tripGpsSec) }
     var charge by remember { mutableStateOf(prefs.tripGpsChargeExact) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     val preset = GpsPreset.of(dist, sec)
@@ -361,16 +366,13 @@ private fun GpsSettings(prefs: Prefs) {
         }
     }
     Text(
-        str(
-            when (preset) {
-                GpsPreset.VERY_EXACT -> R.string.trip_gps_very_exact_info
-                GpsPreset.EXACT -> R.string.trip_gps_exact_info
-                GpsPreset.BALANCED -> R.string.trip_gps_balanced_info
-                GpsPreset.SAVE -> R.string.trip_gps_save_info
-                null -> R.string.trip_gps_custom_info
-            },
-            dist, sec,
-        ),
+        when (preset) {
+            GpsPreset.VERY_EXACT -> str(R.string.trip_gps_very_exact_info, dist, sec)
+            GpsPreset.EXACT -> str(R.string.trip_gps_exact_info, dist, sec)
+            GpsPreset.BALANCED -> str(R.string.trip_gps_balanced_info, dist, sec)
+            GpsPreset.SAVE -> str(R.string.trip_gps_save_info, sec)
+            null -> str(R.string.trip_gps_custom_info, dist, sec)
+        },
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     LabeledSwitch(str(R.string.trip_gps_charge), charge) { charge = it; prefs.tripGpsChargeExact = it }

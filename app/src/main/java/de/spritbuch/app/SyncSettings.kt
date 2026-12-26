@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.spritbuch.app.garage.DevicesCard
 import de.spritbuch.app.garage.GarageClient
@@ -362,7 +363,7 @@ private suspend fun browserLogin(ctx: Context, server: String): Nextcloud.LoginR
     } catch (e: IllegalArgumentException) {
         throw IOException(str(R.string.server_unreachable), e)
     }
-    ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(start.loginUrl)))
+    ctx.startActivity(Intent(Intent.ACTION_VIEW, start.loginUrl.toUri()))
     repeat(600) {
         delay(2000)
         Nextcloud.poll(start)?.let { return it }

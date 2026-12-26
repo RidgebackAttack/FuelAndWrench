@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import androidx.core.content.edit
 
 // Hinweis auf den fälligen Radwechsel in der App; wann er fällig ist, entscheidet [TireSeason] (gemeinsam mit Garage).
 
@@ -27,7 +28,7 @@ suspend fun TireSeason.notifyIfDue(ctx: Context, v: Vehicle) {
     val d = due(ctx, v) ?: return
     val key = "notified_${v.id}_${d.period}"
     if (prefs(ctx).getBoolean(key, false)) return
-    prefs(ctx).edit().putBoolean(key, true).apply()
+    prefs(ctx).edit { putBoolean(key, true) }
     Notifications.show(ctx, ("tires" + v.id).hashCode(), v.name, text(d))
 }
 

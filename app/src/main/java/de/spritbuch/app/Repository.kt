@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.room.withTransaction
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
@@ -258,7 +259,7 @@ class Repository(
                 if (fixed != r) db.refuels().upsert(fixed.copy(updatedAt = t))
             }
         }
-        prefs.edit().putBoolean("repair_v1_done", true).apply()
+        prefs.edit { putBoolean("repair_v1_done", true) }
         changed()
     }
 

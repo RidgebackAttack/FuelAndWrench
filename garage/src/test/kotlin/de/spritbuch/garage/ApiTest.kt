@@ -199,7 +199,7 @@ class ApiTest {
         val a = summaries.getValue("v").analysis
         assertEquals(mapOf("b" to 600), a.distances)
         assertEquals(170.0, a.forecast!!.soFar)
-        assertEquals(170.0 / 600, a.forecast!!.perKm)
+        assertEquals(170.0 / 600, a.forecast.perKm)
         assertEquals(1.0, a.oil.single().per1000)
         assertEquals(null, summaries.getValue("leer").analysis.forecast)
     }

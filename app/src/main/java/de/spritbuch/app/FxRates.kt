@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Request
@@ -31,7 +32,7 @@ object Fx {
             }
         } ?: return null
         val found = EcbRates.parse(res) ?: return null
-        sp.edit().putString(key, "${found.first}|${found.second}").apply()
+        sp.edit { putString(key, "${found.first}|${found.second}") }
         return found
     }
 

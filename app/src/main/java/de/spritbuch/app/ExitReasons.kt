@@ -1,12 +1,15 @@
 package de.spritbuch.app
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.core.content.edit
 
 /** Warum Android die App zuletzt beendet hat – Android merkt sich das ab Version 11. */
+@SuppressLint("InlinedApi")   // Neuere Gründe sind nur Zahlen, die ältere Android-Versionen nie melden
 object ExitReasons {
     /** [wanted]: vom Nutzer oder durch ein Update, also kein Zeichen für ein Problem; [failed]: Fehler der App selbst. */
     class Exit(val at: Long, val text: String, val wanted: Boolean, val failed: Boolean)
@@ -21,7 +24,7 @@ object ExitReasons {
         val new = recent(ctx).filter { it.at > seen }
         if (new.isEmpty()) return
         new.sortedBy { it.at }.forEach { DebugLog.info("App beendet am ${it.at.dateTime()}: ${it.text}") }
-        prefs.edit().putLong("seen", new.maxOf { it.at }).apply()
+        prefs.edit { putLong("seen", new.maxOf { it.at }) }
     }
 
     private fun recent(ctx: Context): List<Exit> {

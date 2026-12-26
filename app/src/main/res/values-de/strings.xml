@@ -281,7 +281,6 @@
     <string name="tread_stored">Profil eingelagert: %1$s mm</string>
     <string name="tread_mounted">Profil montiert: %1$s mm</string>
     <string name="tread_summary">Profil: %1$s</string>
-    <string name="entry">Eintrag</string>
     <string name="wheel_change">Radwechsel</string>
     <string name="service_new">Neuer Service-Eintrag</string>
     <string name="service_entry">Service-Eintrag</string>
@@ -702,7 +701,6 @@
     <string name="purge_info">Gelöschte Einträge bleiben ein Jahr als Löschvermerk erhalten, damit jedes Gerät die Löschung mitbekommt. Danach werden sie automatisch endgültig entfernt.</string>
     <string name="sync_log_title">Sync-Protokoll</string>
     <string name="sync_log_details">empfangen %1$d, gesendet %2$d, Dateien ↓%3$d ↑%4$d</string>
-    <string name="sync_log_purged">%1$d alte Löschvermerke entfernt</string>
     <string name="crash_title">Absturzberichte</string>
     <string name="crash_none">Keine Abstürze</string>
     <string name="crash_info">Stürzt die App ab, wird der Fehler nur auf diesem Gerät gespeichert. Über „Teilen“ können Sie ihn weitergeben – sonst verlässt er das Gerät nicht.</string>
@@ -1045,7 +1043,7 @@
     <string name="trip_gps_save">Sparsam</string>
     <string name="trip_gps_exact_info">Ein Punkt alle %1$d m, Ortung laufend. Genaueste Strecke.</string>
     <string name="trip_gps_balanced_info">Ein Punkt alle %1$d m, Ortung laufend. Standardeinstellung.</string>
-    <string name="trip_gps_save_info">Ortung nur alle %2$d s. Spart Akku, die Strecke wird gröber.</string>
+    <string name="trip_gps_save_info">Ortung nur alle %1$d s. Spart Akku, die Strecke wird gröber.</string>
     <string name="trip_gps_custom_info">Eigene Einstellung: ein Punkt alle %1$d m, frühestens alle %2$d s.</string>
     <string name="trip_gps_charge">Am Ladekabel immer genau</string>
     <string name="trip_gps_charge_info">Solange das Telefon geladen wird, wird unabhängig von der Stufe oben alle %1$d m ein Punkt aufgezeichnet. Wechselt automatisch beim Ein- und Ausstecken.</string>
@@ -1124,7 +1122,6 @@
     <string name="dw_err_http">Server antwortet mit Fehler %1$d</string>
     <string name="dw_last_sent">Zuletzt gesendet: %1$s</string>
     <string name="dw_never_sent">Noch nichts gesendet</string>
-    <string name="dw_waiting">%1$d Punkte warten</string>
     <string name="dw_send_now">Jetzt senden</string>
     <string name="fixed_switch">Dieses Gerät ist fest in diesem Fahrzeug verbaut</string>
     <string name="fixed_info">Für ein Headunit im Fahrzeug: Die App liest die Drehzahl. Motor an = Fahrt beginnt; Motor aus = Fahrt endet sofort, wird gespeichert und gleich abgeglichen – so hat das Handy beim Tanken den Kilometerstand. Ein Auslöser-Gerät ist nicht nötig. Display, Türen oder Ausschalten des Geräts spielen keine Rolle; verliert es den Strom, wird die Fahrt beim nächsten Start nachgetragen. Schalten Sie auf dem Gerät die Akku-Optimierung für die App aus.</string>
@@ -1277,6 +1274,10 @@
         <item quantity="one">%d Auffälligkeit in den Daten – antippen zum Ansehen</item>
         <item quantity="other">%d Auffälligkeiten in den Daten – antippen zum Ansehen</item>
     </plurals>
+    <plurals name="pl_sync_purged">
+        <item quantity="one">%d alter Löschvermerk entfernt</item>
+        <item quantity="other">%d alte Löschvermerke entfernt</item>
+    </plurals>
     <plurals name="pl_crashes">
         <item quantity="one">%d Absturz gespeichert</item>
         <item quantity="other">%d Abstürze gespeichert</item>
@@ -1296,5 +1297,9 @@
     <plurals name="pl_trips">
         <item quantity="one">%d Fahrt</item>
         <item quantity="other">%d Fahrten</item>
+    </plurals>
+    <plurals name="pl_dw_waiting">
+        <item quantity="one">%d Punkt wartet</item>
+        <item quantity="other">%d Punkte warten</item>
     </plurals>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,8 +55,8 @@ fun GapRow(v: Vehicle, gap: TripKm.Gap) {
 private fun GapDialog(v: Vehicle, gap: TripKm.Gap, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var start by remember { mutableStateOf(gap.after.endTime) }
-    var end by remember { mutableStateOf(gap.before.startTime) }
+    var start by remember { mutableLongStateOf(gap.after.endTime) }
+    var end by remember { mutableLongStateOf(gap.before.startTime) }
     var from by remember { mutableStateOf(gap.after.endPlace) }
     var to by remember { mutableStateOf(gap.before.startPlace) }
     var driver by remember { mutableStateOf(Prefs(ctx).tripDriver) }

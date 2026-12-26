@@ -1,5 +1,6 @@
 package de.spritbuch.app
 
+import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -7,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import androidx.core.content.edit
 
 /**
  * Totmannschaltung im Festeinbau: Solange die App lebt, schiebt sie einen Wecker vor sich her ([push], alle [PUSH_MS]).
@@ -24,8 +26,9 @@ class FixedWatch(private val ctx: Context) {
 
     private var restarts: List<Long>
         get() = prefs.getString("restarts", "").orEmpty().split(' ').mapNotNull { it.toLongOrNull() }
-        set(v) = prefs.edit().putString("restarts", v.joinToString(" ")).apply()
+        set(v) = prefs.edit { putString("restarts", v.joinToString(" ")) }
 
+    @SuppressLint("MissingPermission")   // [exact] sieht vorher nach, ob Android einen genauen Wecker erlaubt
     fun push() {
         val now = SystemClock.elapsedRealtime()
         val at = now + waitMs(restarts, now)

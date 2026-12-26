@@ -4,7 +4,10 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * Einträge der Fahrzeugseiten – einspaltig (Hochformat) oder zweispaltig (Querformat, Tablet).
@@ -36,6 +39,10 @@ class GridRows(private val s: LazyStaggeredGridScope) : Rows {
         s.items(items.size, key?.let { k -> { i: Int -> k(items[i]) } }, { i -> contentType(items[i]) }, { span(cell) }) { i -> itemContent(items[i]) }
 }
 
+/** Breite des Fensters, in dem die App läuft. */
+@Composable
+fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
 /** Breite Anzeige (Querformat am Telefon, Tablet): Inhalte nebeneinander. */
 @Composable
-fun isWide(): Boolean = LocalConfiguration.current.screenWidthDp >= 600
+fun isWide(): Boolean = windowWidth() >= 600.dp

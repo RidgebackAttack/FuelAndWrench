@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -69,40 +70,46 @@ object Shortcuts {
             val list = mutableListOf<ShortcutInfoCompat>()
             if (Prefs(ctx).shortcutMode == "perVehicle") {
                 val lastUse = repo.db.refuels().lastUse().associate { it.vehicleId to it.lastTime }
-                vehicles.sortedByDescending { lastUse[it.id] ?: it.updatedAt }.take(3).forEachIndexed { i, v ->
+                vehicles.sortedByDescending { lastUse[it.id] ?: it.updatedAt }.take(3).forEach { v ->
                     val label = str(if (v.isElectric) R.string.charge else R.string.refuel)
-                    list += ShortcutInfoCompat.Builder(ctx, "refuel-${v.id}")
-                        .setShortLabel(v.name.take(12))
-                        .setLongLabel("${v.name}: $label".take(25))
-                        .setIcon(IconCompat.createWithResource(ctx, if (v.isElectric) R.drawable.ic_shortcut_charge else R.drawable.ic_shortcut_fuel))
-                        .setIntent(intent(ctx, REFUEL, v.id))
-                        .setRank(i)
-                        .build()
+                    list += shortcut(ctx, "$REFUEL-${v.id}", v.name.take(12), "${v.name}: $label".take(25), fuelIcon(v.isElectric), REFUEL, v.id, list.size)
                 }
             } else {
-                val allElectric = vehicles.all { it.isElectric }
-                list += ShortcutInfoCompat.Builder(ctx, "refuel")
-                    .setShortLabel(str(if (allElectric) R.string.charge else R.string.refuel))
-                    .setLongLabel(str(if (allElectric) R.string.charge_new else R.string.refuel_new))
-                    .setIcon(IconCompat.createWithResource(ctx, if (allElectric) R.drawable.ic_shortcut_charge else R.drawable.ic_shortcut_fuel))
-                    .setIntent(intent(ctx, REFUEL, vehicles.singleOrNull()?.id))
-                    .setRank(0)
-                    .build()
+                val electric = vehicles.all { it.isElectric }
+                list += shortcut(
+                    ctx, REFUEL, str(if (electric) R.string.charge else R.string.refuel), str(if (electric) R.string.charge_new else R.string.refuel_new),
+                    fuelIcon(electric), REFUEL, vehicles.singleOrNull()?.id, list.size,
+                )
             }
-            list += ShortcutInfoCompat.Builder(ctx, "expense")
-                .setShortLabel(str(R.string.expense))
-                .setLongLabel(str(R.string.expense_new))
-                .setIcon(IconCompat.createWithResource(ctx, R.drawable.ic_shortcut_expense))
-                .setIntent(intent(ctx, EXPENSE, vehicles.singleOrNull()?.id))
-                .setRank(list.size)
-                .build()
+            list += shortcut(ctx, EXPENSE, str(R.string.expense), str(R.string.expense_new), R.drawable.ic_shortcut_expense, EXPENSE, vehicles.singleOrNull()?.id, list.size)
             ShortcutManagerCompat.setDynamicShortcuts(ctx, list)
         }
+    }
+
+    @DrawableRes
+    private fun fuelIcon(electric: Boolean) = if (electric) R.drawable.ic_shortcut_charge else R.drawable.ic_shortcut_fuel
+
+    /** Eintrag; ohne Fahrzeug im Namen heißt er wie seine [action]. */
+    private fun shortcut(ctx: Context, id: String, short: String, long: String, @DrawableRes icon: Int, action: String, vehicleId: String?, rank: Int) =
+        ShortcutInfoCompat.Builder(ctx, id)
+            .setShortLabel(short)
+            .setLongLabel(long)
+            .setIcon(IconCompat.createWithResource(ctx, icon))
+            .setIntent(intent(ctx, action, vehicleId))
+            .setRank(rank)
+            .build()
+
+    /** Der Startbildschirm ordnet die Einträge danach, wie oft sie benutzt werden. */
+    private fun reportUsed(ctx: Context, action: String, vehicleId: String?) {
+        if (action != REFUEL && action != EXPENSE) return
+        val own = action == REFUEL && Prefs(ctx).shortcutMode == "perVehicle"
+        ShortcutManagerCompat.reportShortcutUsed(ctx, if (own) "$REFUEL-$vehicleId" else action)
     }
 
     /** Ziel-Route für einen Kontextmenü-Aufruf. */
     suspend fun route(ctx: Context, action: String, vehicleId: String?): String? {
         if (action != REFUEL && action != RECEIPT && action != EXPENSE && action != VIEW) return null
+        reportUsed(ctx, action, vehicleId)
         val prefs = Prefs(ctx)
         val active = ctx.repo.db.vehicles().getAllRaw().filter { !it.deleted && !it.archived && prefs.shows(it.id) }
         val id = vehicleId?.takeIf { v -> active.any { it.id == v } } ?: active.singleOrNull()?.id

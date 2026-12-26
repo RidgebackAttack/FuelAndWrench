@@ -49,12 +49,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.graphics.createBitmap
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -94,7 +94,7 @@ object PageRenderer {
     }
 
     private fun draw(p: PdfRenderer.Page, scale: Float): Bitmap {
-        val b = Bitmap.createBitmap((p.width * scale).toInt().coerceAtLeast(1), (p.height * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val b = createBitmap((p.width * scale).toInt().coerceAtLeast(1), (p.height * scale).toInt().coerceAtLeast(1))
         b.eraseColor(AColor.WHITE) // PDFs sind oft transparent
         p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
         return b
@@ -176,9 +176,7 @@ fun PageViewer(names: List<String>, startFile: Int, onClose: () -> Unit) {
 
 @Composable
 private fun ZoomablePage(file: File, page: Int) {
-    val width = with(LocalDensity.current) {
-        (LocalConfiguration.current.screenWidthDp.dp.toPx() * 1.5f).toInt()
-    }
+    val width = (LocalWindowInfo.current.containerSize.width * 1.5f).toInt()
     val bmp by produceState<ImageBitmap?>(null, file, page) { value = PageRenderer.render(file, page, width) }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }

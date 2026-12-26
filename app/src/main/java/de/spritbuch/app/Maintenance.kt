@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import androidx.core.content.edit
 import java.io.File
 import java.text.DateFormatSymbols
 import kotlin.math.abs
@@ -124,7 +125,7 @@ object DataCheck {
             val r = repo.getRefuel(id) ?: continue
             if (!isOk(r, kind)) repo.saveRefuelQuiet(r.copy(checkOk = (r.checkOk.split(",").filter { it.isNotBlank() } + kind.name).joinToString(",")))
         }
-        sp.edit().remove("check_ignored").apply()
+        sp.edit { remove("check_ignored") }
     }
 
     /** Offene Auffälligkeiten (ohne die als „passt so“ markierten). */
@@ -146,10 +147,10 @@ object SyncLog {
 
     fun add(ctx: Context, line: String) {
         val l = (listOf(line.replace("\n", " ")) + entries(ctx)).take(MAX)
-        sp(ctx).edit().putString("sync_log", l.joinToString("\n")).apply()
+        sp(ctx).edit { putString("sync_log", l.joinToString("\n")) }
     }
 
-    fun clear(ctx: Context) = sp(ctx).edit().remove("sync_log").apply()
+    fun clear(ctx: Context) = sp(ctx).edit { remove("sync_log") }
 }
 
 /** Abstürze werden immer (auch ohne Fehlerprotokoll) lokal festgehalten – nichts verlässt das Gerät ohne „Teilen“. */

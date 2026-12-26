@@ -10,6 +10,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import java.io.File
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +58,7 @@ object Dossier {
         private var n = 0
         override fun start(n: Int): Canvas {
             this.n = n
-            val b = Bitmap.createBitmap((W * scale).toInt(), (H * scale).toInt(), Bitmap.Config.ARGB_8888).also { bmp = it }
+            val b = createBitmap((W * scale).toInt(), (H * scale).toInt()).also { bmp = it }
             return Canvas(b).apply { drawColor(Color.WHITE); scale(scale, scale) }
         }
         override fun end() {
@@ -266,11 +268,11 @@ object Dossier {
             if (photo != null) {
                 val h = 160f * photo.height / photo.width
                 val r = RectF(W - M - 160f, y, W - M, y + h.coerceAtMost(120f))
-                c.save(); c.clipRect(r)
                 val scale = maxOf(r.width() / photo.width, r.height() / photo.height)
                 val dw = photo.width * scale; val dh = photo.height * scale
-                c.drawBitmap(photo, null, RectF(r.centerX() - dw / 2, r.centerY() - dh / 2, r.centerX() + dw / 2, r.centerY() + dh / 2), Paint(Paint.FILTER_BITMAP_FLAG))
-                c.restore()
+                c.withClip(r) {
+                    drawBitmap(photo, null, RectF(r.centerX() - dw / 2, r.centerY() - dh / 2, r.centerX() + dw / 2, r.centerY() + dh / 2), Paint(Paint.FILTER_BITMAP_FLAG))
+                }
                 yy = maxOf(yy, r.bottom)
             }
             y = yy + 10f

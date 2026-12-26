@@ -1,5 +1,6 @@
 package de.spritbuch.app
 
+import android.annotation.SuppressLint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 
 /** OpenStreetMap-Karte für ein AndroidView; hält an, wenn der Bildschirm verdeckt ist. Ohne [interactive] ist sie nur ein Bild. */
+@SuppressLint("ClickableViewAccessibility")   // Das reine Bild nimmt keine Berührung an, auch keinen Klick
 @Composable
 fun rememberMapView(interactive: Boolean = true): MapView {
     val ctx = LocalContext.current

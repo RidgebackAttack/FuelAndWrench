@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -21,6 +20,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.net.toUri
 import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -275,7 +275,7 @@ class LiveTile(private val ctx: Context) {
         /** Darf die App über anderen Apps erscheinen? */
         fun allowed(ctx: Context) = Settings.canDrawOverlays(ctx)
         /** Androids Seite für diese Freigabe. */
-        fun permissionIntent(ctx: Context) = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+        fun permissionIntent(ctx: Context) = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${ctx.packageName}".toUri())
 
         /** Fahrzeuge, bei denen dieses Gerät jede Sekunde liest: im Festeinbau und beim Mitzählen. */
         fun possible(ctx: Context, vehicleId: String) =

@@ -4,10 +4,10 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.Uri
 import android.os.BatteryManager
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /** Akku-Optimierung: Im Festeinbau soll Android die App nicht im Standby beenden. */
 object PowerHelp {
@@ -24,5 +24,5 @@ object PowerHelp {
     /** Öffnet die Android-Abfrage „Akku-Optimierung ignorieren?“ für diese App. */
     @SuppressLint("BatteryLife")
     fun requestIntent(ctx: Context): Intent =
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${ctx.packageName}".toUri())
 }

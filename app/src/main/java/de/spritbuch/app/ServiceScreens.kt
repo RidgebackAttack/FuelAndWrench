@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 
 fun serviceIcon(category: String): ImageVector = when (category) {
     "Wartung" -> Icons.Default.OilBarrel
@@ -98,7 +99,7 @@ object ServiceFilter {
             .associate { it.substring(1) to (it[0] == '+') }
 
     fun save(ctx: Context, vehicleId: String, f: Map<String, Boolean>) {
-        sp(ctx).edit().putString("svc_filter_$vehicleId", f.entries.joinToString("|") { (if (it.value) "+" else "-") + it.key }).apply()
+        sp(ctx).edit { putString("svc_filter_$vehicleId", f.entries.joinToString("|") { (if (it.value) "+" else "-") + it.key }) }
     }
 
     fun apply(list: List<ServiceEntry>, f: Map<String, Boolean>): List<ServiceEntry> {
@@ -154,10 +155,10 @@ fun ServiceFilterChips(services: List<ServiceEntry>, filter: Map<String, Boolean
 }
 
 @Composable
-fun ServiceCard(v: Vehicle, s: ServiceEntry, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
+fun ServiceCard(v: Vehicle, s: ServiceEntry, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val files = s.attachmentList()
     var viewing by remember { mutableStateOf(false) }
-    Card(onClick = onClick, modifier = modifier) {
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             if (files.isNotEmpty()) {
                 // Vorschau des Belegs bzw. Prüfberichts – antippen öffnet ihn direkt

@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,10 +63,10 @@ import androidx.compose.ui.window.DialogProperties
 @Composable
 fun CropDialog(bitmap: Bitmap, initial: RectF, hint: String, onCancel: () -> Unit, onDone: (RectF) -> Unit) {
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    var l by remember { mutableStateOf(initial.left) }
-    var t by remember { mutableStateOf(initial.top) }
-    var r by remember { mutableStateOf(initial.right) }
-    var b by remember { mutableStateOf(initial.bottom) }
+    var l by remember { mutableFloatStateOf(initial.left) }
+    var t by remember { mutableFloatStateOf(initial.top) }
+    var r by remember { mutableFloatStateOf(initial.right) }
+    var b by remember { mutableFloatStateOf(initial.bottom) }
     val handleRadius = with(LocalDensity.current) { 28.dp.toPx() }
     val accent = MaterialTheme.colorScheme.primary
 
