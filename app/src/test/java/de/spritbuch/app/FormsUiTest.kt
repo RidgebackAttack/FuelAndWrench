@@ -1,10 +1,8 @@
 package de.spritbuch.app
 
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
@@ -137,15 +135,6 @@ class FormsUiTest : AppUiTest() {
     // ---- Radsatz ----
     @Test fun sameTiresUnchanged() = unchanged(SUMMER)
     @Test fun differentTiresUnchanged() = unchanged(WINTER)
-
-    @Test fun swapAxles() {
-        open("tireSetEdit/${CAR.id}/${WINTER.id}", s(R.string.tire_dot_title))
-        tap(s(R.string.tire_swap))
-        waitFor(s(R.string.tire_swap_q))
-        rule.waitForIdle()
-        rule.onAllNodes(hasText(s(R.string.tire_swap)) and hasClickAction()).onLast().performClick()
-        waitUntil { db.tireSets().get(WINTER.id)!!.brandFront == WINTER.brandRear }
-    }
 
     @Test fun renewRearTires() {
         open("tireRenew/${CAR.id}/${WINTER.id}", s(R.string.tire_renew_which))

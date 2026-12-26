@@ -134,7 +134,7 @@ private fun <T : Any> rememberEntryImporter(
 // ---- Betankungen ----
 /** Antworten zum Import der Betankungen: Bedeutung der Codes, Wechselkurse und Verbraucher für alle Einträge. */
 @Stable
-private class RefuelImportAnswers(private val v: Vehicle, private val imp: ImportResult) {
+internal class RefuelImportAnswers(private val v: Vehicle, private val imp: ImportResult) {
     private val codes = mutableStateMapOf<String, String>().apply {
         imp.codes.forEach { (f, list) -> list.forEach { put(key(f, it), it.suggestion) } }
     }
@@ -162,13 +162,7 @@ private fun RefuelImportDialog(v: Vehicle, imp: ImportResult, onClose: () -> Uni
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ImportSummary(v, imp)
-                if (imp.refuels.isNotEmpty()) {
-                    if (imp.codes.isNotEmpty()) CodeQuestions(imp, answers)
-                    if (imp.foreignCurrencies.isNotEmpty()) RateQuestions(v, imp, answers)
-                    SectionTitle(str(R.string.import_extras_all))
-                    Text(str(R.string.import_extras_info), style = MaterialTheme.typography.bodySmall)
-                    MultiChips(Options.extras, answers.extras) { answers.extras = it }
-                }
+                if (imp.refuels.isNotEmpty()) ImportQuestions(v, imp, answers)
             }
         },
         confirmButton = {
@@ -195,6 +189,16 @@ private fun ImportSummary(v: Vehicle, imp: ImportResult) {
         if (imp.missingPrices > 0) add(str(R.string.import_hint_noprice, plural(R.plurals.pl_refuels, imp.missingPrices)))
     }
     if (hints.isNotEmpty()) Text(hints.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall)
+}
+
+/** Was die Datei offen lässt; landet in [answers]. */
+@Composable
+internal fun ImportQuestions(v: Vehicle, imp: ImportResult, answers: RefuelImportAnswers) {
+    if (imp.codes.isNotEmpty()) CodeQuestions(imp, answers)
+    if (imp.foreignCurrencies.isNotEmpty()) RateQuestions(v, imp, answers)
+    SectionTitle(str(R.string.import_extras_all))
+    Text(str(R.string.import_extras_info), style = MaterialTheme.typography.bodySmall)
+    MultiChips(Options.extras, answers.extras) { answers.extras = it }
 }
 
 /** Zahlencodes aus der Datei: was bedeutet z. B. Reifenart „2“? */

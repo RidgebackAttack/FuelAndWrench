@@ -1,8 +1,6 @@
 package de.spritbuch.app
 
 import android.content.Context
-import android.content.pm.ActivityInfo
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,10 +22,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
@@ -38,13 +34,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TripCurvesTest {
     private val ctx: Context = ApplicationProvider.getApplicationContext()
-    /** Leere Activity für [rule]; im Manifest der App steht sie nicht. */
-    @get:Rule(order = 0) val activity = object : ExternalResource() {
-        override fun before() {
-            val info = ActivityInfo().apply { name = ComponentActivity::class.java.name; packageName = ctx.packageName }
-            shadowOf(ctx.packageManager).addOrUpdateActivity(info)
-        }
-    }
+    @get:Rule(order = 0) val activity = EmptyActivity()
     @get:Rule(order = 1) val rule = createComposeRule()
     /** 50 Minuten, alle 10 s ein Punkt. */
     private val speed = RouteSpeed.of((0..300).map { GeoPt(54.0 + it * 0.0014, 9.0, START + it * 10_000L, 50 + it % 20) })!!

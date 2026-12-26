@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,7 +22,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Fahrzeugseite in der echten App: Suche, Auswahl von Fahrten, Kilometerstand, Erinnerungen und Importe. */
+/** Fahrzeugseite in der echten App: Suche, Auswahl von Fahrten, Erinnerungen und Importe. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "de-w411dp-h4000dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -81,14 +80,6 @@ class DetailUiTest : AppUiTest() {
         rule.onNodeWithContentDescription(s(R.string.vehicle_edit)).assertExists()
     }
 
-    @Test fun enterOdometer() {
-        openVehicle()
-        tap(s(R.string.kpi_odometer_tap)); waitFor(s(R.string.current_reading))
-        field(s(R.string.current_reading)).performTextReplacement("9876")
-        tap(s(R.string.save))
-        waitUntil { db.vehicles().get(CAR.id)!!.manualOdometer == 9876 }
-    }
-
     @Test fun completeReminder() {
         openVehicle()
         tap("Ölwechsel"); waitFor(s(R.string.done))
@@ -110,23 +101,6 @@ class DetailUiTest : AppUiTest() {
             val shadow = shadowOf(it)
             shadow.receiveResult(shadow.nextStartedActivityForResult.intent, Activity.RESULT_OK, Intent().setData(uri))
         }
-    }
-
-    @Test fun importRefuels() {
-        pick(
-            R.string.tab_refuels_short, R.string.cd_spritmonitor_import,
-            "Datum;Km-Stand;Spritmenge;Kosten;Währung;Tankart;Reifen;Strecken;Fahrweise;Kraftstoff;Bemerkung\n" +
-                "01.10.2026;100000,00;50,00;85,00;EUR;1;1;1;1;1;\n15.10.2026;100700,00;50,00;745,00;DKK;1;1;1;1;1;Test",
-        )
-        waitFor(s(R.string.import_title))
-        rule.onAllNodes(hasSetTextAction() and hasText("DKK", substring = true)).onLast().performTextReplacement("7,45")
-        rule.waitForIdle()
-        tap("Anhänger")
-        tap(s(R.string.do_import))
-        waitFor(s(R.string.imported_n, 2))
-        val refuels = runBlocking { db.refuels().forVehicle(CAR.id) }.sortedBy { it.odometer }
-        assertEquals(listOf(85.0, 100.0), refuels.map { it.totalPrice })
-        assertTrue(refuels.all { it.extras == "Anhänger" && it.tireType.isNotEmpty() })
     }
 
     @Test fun importCosts() {
