@@ -169,7 +169,7 @@ function drawCurves(box, map, speed, curves, highlight) {
   /** Ein Feld für die Kurven [set] mit Kennwerten, Hilfslinien und Halten ab Höhe [top]. */
   const lane = (set, top, height) => {
     const values = set.flatMap(c => c.sections.flat()).map(p => p[1]), bottom = top + factsHeight(set) + height;
-    const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : 4, set[0].axis);
+    const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : height > 56 ? 4 : 3, set[0].axis);
     const y = s => bottom - (height - 4) * (s - axis.from) / (axis.to - axis.from);
     const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - RIGHT}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s / set[0].divisor, Math.min(1, set[0].digits))}</text>`);
     const facts = set.map((c, i) => `${isNamed(c) ? `<circle class="dot ${c.key}" cx="4" cy="${top + 14 + 16 * i}" r="4"/>` : ''}<text x="${isNamed(c) ? 14 : 0}" y="${top + 18 + 16 * i}">${esc((isNamed(c) ? c.name + ': ' : '') + c.facts.join(' · '))}</text>`);

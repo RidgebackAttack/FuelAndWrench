@@ -1,0 +1,4 @@
+• Ture: ladetryk, railtryk, batterispænding og, hvor det findes, olietryk; kan slås til og fra enkeltvis
+• Live-felt: vælg i indstillingerne, hvilke værdier det viser, i én eller to rækker
+• Batteriet bliver rødt, når spændingen er for lav; ladetrykket viser også højeste værdi
+• Kør »Tjek køretøj« én gang, så appen kender de nye værdier

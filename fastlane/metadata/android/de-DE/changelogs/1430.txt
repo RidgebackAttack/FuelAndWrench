@@ -1,0 +1,4 @@
+• Fahrtenbuch: Ladedruck, Raildruck, Batteriespannung und, wo es ihn gibt, Öldruck zu jeder Fahrt; einzeln zu- und abschaltbar
+• Live-Kachel: Sie wählen in den Einstellungen, welche Werte sie zeigt, in einer oder zwei Reihen
+• Batterie wird rot, wenn die Spannung zu niedrig ist; der Ladedruck zeigt auch den Höchstwert
+• Einmal „Fahrzeug prüfen“ ausführen, damit die App die neuen Werte kennt

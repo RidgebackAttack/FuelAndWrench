@@ -1,0 +1,4 @@
+• Trips: boost pressure, rail pressure, battery voltage and, where available, oil pressure; each can be switched on and off
+• Live tile: choose in the settings which values it shows, in one or two rows
+• The battery turns red when the voltage is too low; boost also shows its peak
+• Run “Check vehicle” once so that the app knows the new values

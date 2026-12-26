@@ -81,8 +81,8 @@ class VehicleCheckTest {
     }
 
     @Test fun plainReadingIsEnough() {
-        val dde = FakeDde(plain = true) { mapOf(DdeValue.OIL to 88.0) }
-        assertEquals(ReadWay.BMW, check(adapter(BMW, dde))!!.ways[EngineValue.OIL])
+        val dde = FakeDde(plain = true) { mapOf(DdeValue.OIL to 88.0, DdeValue.PRESSURE_6 to 101.0, DdeValue.AMBIENT to 101.0, DdeValue.OIL_PRESSURE to 0.0) }
+        assertEquals(listOf(ReadWay.BMW, ReadWay.BMW), check(adapter(BMW, dde))!!.ways.run { listOf(this[EngineValue.OIL], this[EngineValue.BOOST]) })
         assertEquals("keine Leseliste", 0, dde.defined)
         assertTrue(asked.none { it.startsWith("2C") })
     }
