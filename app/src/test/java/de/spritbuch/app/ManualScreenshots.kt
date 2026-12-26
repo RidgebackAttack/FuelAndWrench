@@ -93,6 +93,13 @@ class ManualScreenshots {
             go("tripMap/demo-trip-5"); waitText(s(R.string.speed_hint))
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
+        step("27f-live-land") {
+            org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+            ObdPrefs.setOilWay(ctx, DemoData.CAR, ObdSession.OIL_BMW_LIST)
+            Prefs(ctx).run { liveSize = LiveSize.LARGE; liveX = 0.02f; liveY = 0.95f }
+            LiveTile(ctx).run { toggle(DemoData.CAR); update(1800, 84, 71) }
+            overlayShot = true
+        }
     }
 
     /** Tablet quer: zwei Fahrzeuge füllen die Breite (hochkant bleiben sie untereinander). */
@@ -441,7 +448,7 @@ class ManualScreenshots {
         tile.close()
         step("27d-live-settings") {
             go("settings"); waitText(s(R.string.set_maintenance))
-            go("settings/obd"); waitText(s(R.string.live_title)); scrollTo(s(R.string.live_size))
+            go("settings/obd"); waitText(s(R.string.live_title)); scrollTo(s(R.string.obd_pair_hint))
         }
         step("27e-live-button") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.live_show)) }
         Prefs(ctx).fixedVehicle = ""

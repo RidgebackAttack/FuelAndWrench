@@ -56,7 +56,7 @@ class LiveTile(private val ctx: Context) {
         driving = true
         rpm = null; coolant = null; oil = null
         // Kurzer Halt mit Motor aus: Es bleibt, wie es war, ohne neue Frage
-        val stop = lastEnd?.takeIf { it.vehicleId == vehicleId && SystemClock.elapsedRealtime() - it.at < prefs.tripMergeMin * 60_000L }
+        val stop = lastEnd?.takeIf { it.vehicleId == vehicleId && SystemClock.elapsedRealtime() - it.at in 0 until prefs.tripMergeMin * 60_000L }
         when {
             stop != null -> if (stop.shown) show()
             prefs.liveStart == Start.AUTO -> show()
