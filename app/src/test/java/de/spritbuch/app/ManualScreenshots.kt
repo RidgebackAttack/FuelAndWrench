@@ -218,7 +218,7 @@ class ManualScreenshots {
             scrollTo(s(R.string.garage_devices))
         }
         step("17c-sync-setup") { Prefs(ctx).disconnect(); go("settings"); waitText(s(R.string.set_maintenance)); go("settings/sync"); waitText(s(R.string.e2e_title)) }
-        step("18-maintenance") { go("settings/maintenance"); waitText(s(R.string.check_title)) }
+        step("18-maintenance") { go("settings/maintenance"); waitText(plural(R.plurals.pl_check_issues, 1)) }
         step("19-checks") { go("checks"); waitText(s(R.string.check_title)) }
         step("21-obd") { demoObd(); go("settings/obd"); waitText(s(R.string.obd_km_mode)) }
         // Fahrtenbuch mit Streckenaufzeichnung: Genauigkeit, dann „Erweitert“ aufgeklappt
