@@ -367,7 +367,8 @@ object SyncManager {
         throw IOException(str(R.string.sync_conflict))
     }
 
-    private suspend fun localData(db: AppDatabase, prefs: Prefs) = SyncData(
+    /** Alles, was auf dem Gerät gespeichert ist, auch Gelöschtes. */
+    suspend fun localData(db: AppDatabase, prefs: Prefs) = SyncData(
         vehicles = db.vehicles().getAllRaw(),
         refuels = db.refuels().getAllRaw(),
         reminders = db.reminders().getAllRaw(),

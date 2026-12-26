@@ -4,14 +4,17 @@ import android.content.Context
 
 /*
  * OBD2 über einen ELM327-kompatiblen Bluetooth-Adapter – Übersicht der Dateien:
- *  ObdPrefs   Einstellungen je Fahrzeug (bleiben auf dem Gerät, Bluetooth-Kopplungen sind gerätebezogen)
- *  Elm327     Verbindung zum Adapter
- *  ObdParse   Auswertung der Antworten; ObdSafe lässt nur lesende Anfragen durch
- *  ObdDrive   Fahrten aufzeichnen (Handy/Navi und Festeinbau)
- *  ObdProbe   Adapter-Test: Standard-OBD, BMW-Kilometerstand
- *  EcuSearch  Steuergeräte-Suche (Motorrad)
- *  ObdTest    Testseite mit Protokoll
- * Ins Fahrzeug wird nie geschrieben.
+ *  ObdPrefs      Einstellungen je Fahrzeug (bleiben auf dem Gerät, Bluetooth-Kopplungen sind gerätebezogen)
+ *  Elm327        Verbindung zum Adapter
+ *  ObdSession    Gespräch mit dem Fahrzeug: Kilometerstand und Motorwerte lesen
+ *  ObdParse      Auswertung der Antworten; ObdSafe lässt bei der Steuergeräte-Suche nur lesende Anfragen durch
+ *  EngineWays    Motorwerte eines Fahrzeugs und der Weg zu jedem; Dde = Eigenheiten der BMW-Dieselsteuerung
+ *  ObdDrive      Fahrten aufzeichnen (Handy/Navi und Festeinbau)
+ *  LiveTile      Motorwerte während der Fahrt über anderen Apps
+ *  VehicleCheck  „Fahrzeug prüfen“: welche Werte es gibt und auf welchem Weg
+ *  ObdProbe      Suche nach unbekannten Werten (BMW)
+ *  EcuSearch     Steuergeräte-Suche (Motorrad)
+ * Im Fahrzeug wird nie etwas gespeichert oder verstellt.
  */
 
 /** Gerätebezogene OBD-Einstellungen je Fahrzeug. */
