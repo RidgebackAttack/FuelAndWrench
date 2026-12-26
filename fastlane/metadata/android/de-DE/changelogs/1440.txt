@@ -1,1 +1,3 @@
 • Live-Kachel: Tippen auf die bereits gewählte Anordnung brachte die App zum Absturz; behoben
+• Android 8 und 9: Fahrten werden jetzt auch mit Strecke und Orten aufgezeichnet
+• Code gründlich aufgeräumt, Bibliotheken aktualisiert; Bedienung und Daten bleiben unverändert

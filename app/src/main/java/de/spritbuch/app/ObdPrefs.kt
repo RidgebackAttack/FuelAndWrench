@@ -10,7 +10,10 @@ import androidx.core.content.edit
  *  ObdSession    Gespräch mit dem Fahrzeug: Kilometerstand und Motorwerte lesen
  *  ObdParse      Auswertung der Antworten; ObdSafe lässt bei der Steuergeräte-Suche nur lesende Anfragen durch
  *  EngineWays    Motorwerte eines Fahrzeugs und der Weg zu jedem; Dde = Eigenheiten der BMW-Dieselsteuerung
- *  ObdDrive      Fahrten aufzeichnen (Handy/Navi und Festeinbau)
+ *  ObdDrive      Dienst der Fahrterkennung (Handy/Navi und Festeinbau); ObdTrigger startet und beendet ihn
+ *  TripRecording Die laufende Fahrt mit Strecke, Orten und Motorwerten; TripSaver speichert sie
+ *  KmCounter     Kilometerstand über die Geschwindigkeit mitzählen
+ *  DriveNotification  Benachrichtigungen des Dienstes
  *  LiveTile      Motorwerte während der Fahrt über anderen Apps
  *  VehicleCheck  „Fahrzeug prüfen“: welche Werte es gibt und auf welchem Weg
  *  ObdProbe      Suche nach unbekannten Werten (BMW)

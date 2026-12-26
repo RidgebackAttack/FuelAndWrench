@@ -29,7 +29,7 @@ async function loadStands() {
     : '<p class="muted">Noch keine – die erste entsteht in der kommenden Nacht.</p>';
   box.querySelectorAll('[data-stand]').forEach(b => b.addEventListener('click', () => bringBack(stands.find(s => s.name === b.dataset.stand))));
 }
-const bringBack = s => formDialog({
+const bringBack = s => new FormDialog({
   title: 'Stand zurückholen', submit: 'Zurückholen', rec: {},
   intro: `Einträge bekommen wieder den Inhalt vom ${dateTime(s.at)}, seitdem gelöschte kommen zurück – auch auf allen Geräten. Was seitdem neu dazugekommen ist, bleibt, und der Kilometerstand geht nicht zurück. Der jetzige Stand wird vorher gesichert.`,
   fields: [], save: () => post(`/api/web/backup/stands/${encodeURIComponent(s.name)}/restore`), done: r => toast(r.message),

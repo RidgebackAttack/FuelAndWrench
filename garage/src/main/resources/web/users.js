@@ -28,7 +28,7 @@ function bindUsers() {
 
 function addUser() {
   const both = accounts?.oidc && accounts?.local, OIDC = 'Über Authelia', LOCAL = 'Eigenes Passwort mit Code';
-  formDialog({
+  new FormDialog({
     title: 'Benutzer anlegen', submit: 'Anlegen', rec: { name: '', login: accounts?.oidc ? OIDC : LOCAL, admin: false, email: '', invite: !!accounts?.mail },
     fields: [
       field('name', 'Name', 'text', { req: true, wide: true, hint: x => x.login === LOCAL ? '' : 'Genau wie der Benutzername in Authelia. Bei der ersten Anmeldung wird das Konto damit verknüpft.' }),
@@ -45,7 +45,7 @@ function addUser() {
 
 function editUser(u) {
   const path = '/api/web/users/' + encodeURIComponent(u.id);
-  formDialog({
+  new FormDialog({
     title: esc(u.name), rec: { name: u.name, admin: u.admin, email: u.email || '' }, remove: u.self ? null : () => api(path, { method: 'DELETE' }),
     removeNote: `Alle Fahrzeuge, Einträge, Fotos und Belege von „${u.name}“ in Garage werden gelöscht. Das lässt sich nicht rückgängig machen. Die Daten in der App und in Nextcloud bleiben.` +
       (accounts.oidc ? ' Wer in Authelia weiter Zugang hat, kann sich später neu anmelden und beginnt dann leer.' : ''),

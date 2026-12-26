@@ -10,7 +10,7 @@ const myAvatar = () => avatar(S.user, S.photo && `/api/web/account/photo?v=${S.p
 /** Foto wählen, im runden Rahmen zurechtschieben, als kleines Bild speichern. */
 async function editAvatar(file) {
   const img = await openImage(file), p = { thumb: '0,0,1' }, url = URL.createObjectURL(file);
-  formDialog({
+  new FormDialog({
     title: 'Profilbild', rec: {}, fields: [field('photo', '', 'custom', { wide: true, mount: box => {
       box.innerHTML = `<div class="crop round"><div class="frame"><img src="${url}" alt="" draggable="false" style="${posStyle(p.thumb)}"></div>
         <input type="range" min="1" max="5" step="0.05" value="1" data-zoom="thumb" aria-label="Zoom"></div><p class="hint">Bild im Rahmen verschieben, mit dem Regler vergrößern.</p>`;
@@ -28,11 +28,11 @@ async function editAvatar(file) {
 function bindAccount() {
   document.getElementById('myPhoto').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) editAvatar(f).catch(x => toast(x.message)); });
   document.getElementById('noPhoto')?.addEventListener('click', async () => { const r = await api('/api/web/account/photo', { method: 'DELETE' }); await reload(); toast(r.message); });
-  document.getElementById('myMail').addEventListener('click', () => formDialog({
+  document.getElementById('myMail').addEventListener('click', () => new FormDialog({
     title: 'Mailadresse', rec: { email: S.email || '' }, fields: [field('email', 'Mailadresse', 'text', { wide: true, hint: 'Für vergessene Passwörter und Hinweise auf Änderungen am Konto. Leer lassen, um sie zu entfernen.' })],
     save: x => post('/api/web/account/email', { email: x.email }), done: r => toast(r.message),
   }));
-  document.getElementById('myPassword')?.addEventListener('click', () => formDialog({
+  document.getElementById('myPassword')?.addEventListener('click', () => new FormDialog({
     title: 'Passwort ändern', rec: {}, intro: 'Der Code aus der Authenticator-App bleibt derselbe. In anderen Browsern werden Sie abgemeldet.',
     fields: [field('old', 'Bisheriges Passwort', 'password', { req: true, wide: true, auto: 'current-password' }),
       field('new', 'Neues Passwort', 'password', { req: true, auto: 'new-password', hint: 'Mindestens 10 Zeichen.' }), field('repeat', 'Wiederholen', 'password', { req: true, auto: 'new-password' })],
@@ -63,7 +63,7 @@ async function loadMail() {
 }
 
 function editMail(c) {
-  formDialog({
+  new FormDialog({
     title: 'Mailserver', rec: { security: 'starttls', port: 587, fromName: 'Garage', ...c, password: '' },
     fields: [
       field('host', 'Server (SMTP)', 'text', { req: true, wide: true, hint: 'z. B. mail.gmx.net' }),

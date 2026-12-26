@@ -1,1 +1,3 @@
-• Live-felt: tryk på den allerede valgte placering fik appen til at gå ned; rettet
+• Live-felt: tryk på den allerede valgte opstilling fik appen til at gå ned; rettet
+• Android 8 og 9: ture optages nu også med rute og steder
+• Koden er ryddet grundigt op, biblioteker opdateret; betjening og data er uændrede

@@ -76,7 +76,7 @@ const newTread = m => Object.fromEntries(Object.entries(m).filter(([, x]) => x[1
 
 function measureTires(v, id) {
   const t = setView(v, id);
-  formDialog({
+  new FormDialog({
     title: 'Profil messen', intro: esc(t.label), v, rec: { timestamp: Date.now(), odometer: odoOf(v), tread: {} },
     fields: [
       field('timestamp', 'Datum', 'date', { req: true }), field('odometer', `Kilometerstand (${dist(v)})`, 'int', { req: t.mounted }),
@@ -90,7 +90,7 @@ function measureTires(v, id) {
 function renewTires(v, id) {
   const s = S.data.tireSets.find(x => x.id === id), moto = v.vehicleType === 'Motorrad';
   const one = x => x.front !== x.rear;
-  formDialog({
+  new FormDialog({
     title: 'Neue Reifen', v, submit: 'Eintragen',
     intro: `${esc(setView(v, id).label)}. Laufleistung und Abrieb zählen auf der erneuerten Achse neu. In der Service-Historie entsteht ein Eintrag.`,
     rec: { front: true, rear: false, move: false, timestamp: Date.now(), odometer: odoOf(v), brand: s.brandFront, model: s.modelFront, size: s.sizeFront, dot: '', tread: {} },
@@ -118,7 +118,7 @@ function renewTires(v, id) {
 }
 
 function swapAxles(v, id) {
-  formDialog({
+  new FormDialog({
     title: 'Räder vorne und hinten tauschen?', submit: 'Tauschen', v, rec: { odometer: odoOf(v) },
     intro: 'Reifen, DOT, Laufleistung und Profil wechseln gemeinsam die Achse, links bleibt links. Das wird als Service-Eintrag gespeichert.',
     fields: [field('odometer', `Kilometerstand (${dist(v)})`, 'int', { wide: true })],

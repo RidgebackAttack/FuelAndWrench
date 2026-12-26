@@ -1,6 +1,6 @@
 // Garage – Auswertung: Ausgaben als Diagramm mit wählbarem Zeitraum und wählbaren Ausgabenarten, übergreifend für alle
 // Fahrzeuge und je Fahrzeug. Je Fahrzeug kommen Jahre, Hochrechnung und Verläufe wie in der App dazu.
-// Nutzt die Hilfen aus app.js und overview.js.
+// Nutzt die Hilfen aus base.js und overview.js.
 'use strict';
 
 /** Ausgabenarten in fester Reihenfolge; jede behält ihre Farbe (--art1 …), auch wenn andere ausgeblendet sind. */

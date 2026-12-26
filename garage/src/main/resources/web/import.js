@@ -1,5 +1,5 @@
 // Garage – Import: Datei wählen, Vorschau prüfen, Zeilen übernehmen. Gelesen und verglichen wird auf dem Server.
-// Nutzt die Hilfen aus app.js.
+// Nutzt die Hilfen aus base.js.
 'use strict';
 
 const IMPORT_KINDS = { betankungen: 'Betankungen', kosten: 'Kosten', service: 'Service', konto: 'Kontoauszug' };

@@ -126,6 +126,7 @@ class LiveTile(private val ctx: Context) {
     private fun add(v: View, p: WindowManager.LayoutParams): Boolean =
         runCatching { windows.addView(v, p) }.onFailure { DebugLog.info("Live-Kachel: Fenster nicht erlaubt: ${it.javaClass.simpleName} ${it.message}") }.isSuccess
 
+    @SuppressLint("ClickableViewAccessibility") // Drag erkennt das Antippen selbst; das Fenster nimmt keinen Fokus an
     private fun show() {
         if (tile != null) return
         if (!allowed(ctx)) { DebugLog.info("Live-Kachel: Freigabe „Über anderen Apps anzeigen“ fehlt"); return }

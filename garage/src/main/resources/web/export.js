@@ -1,5 +1,5 @@
 // Garage – Export der angezeigten Daten: Zeitraum wählen, Format anklicken, Datei kommt vom Server.
-// Nutzt die Hilfen aus app.js.
+// Nutzt die Hilfen aus base.js.
 'use strict';
 
 const FORMATS = {

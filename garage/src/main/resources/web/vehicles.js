@@ -83,7 +83,7 @@ function openVehicle(id = null) {
   if (id) of(S.data.refuels, id).forEach(r => { if (r.fuelType && !S.options.fuels.includes(r.fuelType)) count[r.fuelType] = (count[r.fuelType] || 0) + 1; });
   const unknown = Object.entries(count).map(([name, n], i) => ({ name, n, key: 'unknown' + i }));
   const amount = x => ({ CNG: 'kg' }[x.defaultFuelType] || (x.volumeUnit === 'l' ? 'l' : 'gal'));
-  formDialog({
+  new FormDialog({
     title: id ? 'Fahrzeug bearbeiten' : 'Fahrzeug anlegen', v, wide: true,
     rec: { ...v, driveType: v.driveType === 'Verbrenner' && v.defaultFuelType === ELECTRIC ? 'Elektro' : v.driveType, season: from ? 'Saisonkennzeichen' : 'Ganzjährig', regFrom: from || '03', regTo: to || '10', huDue: huDate },
     fields: [
@@ -173,7 +173,7 @@ function editSpecs(v) {
     draw();
     return () => rows.map((r, i) => r.k === SPEC.section && !r.v.trim() ? { ...r, v: end(i) > i + 1 ? 'Neuer Abschnitt' : '' } : r.k === SPEC.custom ? { ...r, label: r.label.trim() || 'Eigenes Feld', v: r.v.trim() } : { ...r, v: r.v.trim() });
   } });
-  formDialog({
+  new FormDialog({
     title: 'Steckbrief bearbeiten', v, wide: true, rec: {}, fields: [editor],
     intro: 'Nur ausfüllen, was Sie brauchen. Die Reihenfolge hier ist auch die der Anzeige; ein Abschnitt nimmt seine Einträge beim Verschieben mit.',
     save: x => post(`/api/web/vehicles/${encodeURIComponent(v.id)}/specs`, { fields: x.fields }),
@@ -183,7 +183,7 @@ function editSpecs(v) {
 // ---------------- Dokumente ----------------
 function editDocument(v, doc = null) {
   const path = `/api/web/vehicles/${encodeURIComponent(v.id)}/documents`;
-  formDialog({
+  new FormDialog({
     title: doc ? 'Dokument bearbeiten' : 'Dokument anlegen', v, rec: doc ? { ...doc, files: doc.files.join('|') } : { id: uuid(), type: S.options.documentTypes[0], title: '', date: 0, files: '' },
     fields: [
       field('type', 'Art', 'select', { req: true, opts: S.options.documentTypes }), field('date', 'Datum <span class="muted">(freiwillig)</span>', 'date'),

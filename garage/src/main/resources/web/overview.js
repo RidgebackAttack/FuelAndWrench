@@ -1,5 +1,5 @@
 // Garage – Übersicht eines Fahrzeugs: Tacho, Kilometerstand, Termine, Verbrauchskurve, Kosten, letzte Fahrten.
-// Nutzt die Hilfen aus app.js; Farben kommen aus app.css.
+// Nutzt die Hilfen aus base.js; Farben kommen aus app.css.
 'use strict';
 
 const DAY = 86400000;
@@ -90,7 +90,7 @@ function reminderList(v) {
 }
 function bindReminders(v) {
   document.querySelectorAll('[data-reminder]').forEach(b => b.addEventListener('click', () => openForm('reminder', b.dataset.reminder)));
-  document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => formDialog({
+  document.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => new FormDialog({
     title: `${esc(S.data.reminders.find(r => r.id === b.dataset.done).title)} erledigt?`, submit: 'Erledigt', v, rec: { odometer: odoOf(v) },
     intro: 'Es entsteht ein Service-Eintrag mit dem heutigen Datum. Kosten und Belege können Sie dort nachtragen.',
     fields: [field('odometer', `Kilometerstand (${dist(v)})`, 'int', { req: true, wide: true })],

@@ -1,1 +1,3 @@
-• Live tile: tapping the arrangement already selected crashed the app; fixed
+• Live tile: tapping the arrangement that was already selected crashed the app; fixed
+• Android 8 and 9: trips are now recorded with route and places there too
+• Code thoroughly tidied up, libraries updated; operation and data stay the same
