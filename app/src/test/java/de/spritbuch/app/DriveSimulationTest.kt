@@ -85,7 +85,7 @@ class DriveSimulationTest {
         if (overlays().isNotEmpty()) assertFalse("alte Werte verschwinden", overlays().single().contentDescription.any(Char::isDigit))
         car.adapter = Adapter.OK
         car.drive(30, 60)
-        car.park()
+        car.park(90)
         assertFalse(LiveTile.isShown.value)
         assertTrue(overlays().isEmpty())
     }

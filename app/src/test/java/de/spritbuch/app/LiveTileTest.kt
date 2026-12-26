@@ -92,6 +92,9 @@ class LiveTileTest {
         tile.tripEnded()
         // Der Dienst meldet das Ende beim Trennen noch einmal
         tile.tripEnded()
+        pass(40)
+        assertTrue("Ampel mit Start-Stopp", tile.visible)
+        pass(30)
         assertFalse(tile.visible)
         pass(600)
         tile.tripStarted(CAR)
@@ -100,6 +103,23 @@ class LiveTileTest {
         pass(3600)
         tile.tripStarted(CAR)
         assertTrue("nach langer Pause neue Frage", asked && !tile.visible)
+    }
+
+    @Test fun closedStaysClosedAfterAShortStop() {
+        prefs.liveStart = LiveTile.Start.AUTO
+        prefs.tripMergeMin = 30
+        tile.tripStarted(CAR)
+        tile.tripEnded()
+        pass(10)
+        tile.toggle(CAR)
+        tile.tripStarted(CAR)
+        assertFalse(tile.visible)
+        tile.tripEnded()
+        pass(3600)
+        tile.tripStarted(CAR)
+        assertTrue("nächste Fahrt", tile.visible)
+        pass(3600)
+        assertTrue(tile.visible)
     }
 
     @Test fun nothingWithoutPermission() {

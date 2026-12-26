@@ -46,7 +46,7 @@ class LiveTile(private val ctx: Context) {
     private var driving = false
 
     private class Reading(val value: Int, val at: Long)
-    private class End(val vehicleId: String, val at: Long, val shown: Boolean)
+    private class End(val vehicleId: String, val at: Long, var shown: Boolean)
 
     /** Kachel ist zu sehen: Die Temperaturen werden dann öfter gelesen. */
     val visible: Boolean get() = shown.value
@@ -54,7 +54,7 @@ class LiveTile(private val ctx: Context) {
     fun tripStarted(vehicleId: String) = onMain {
         this.vehicleId = vehicleId
         driving = true
-        rpm = null; coolant = null; oil = null
+        main.removeCallbacks(hideLater)
         // Kurzer Halt mit Motor aus: Es bleibt, wie es war, ohne neue Frage
         val stop = lastEnd?.takeIf { it.vehicleId == vehicleId && SystemClock.elapsedRealtime() - it.at in 0 until prefs.tripMergeMin * 60_000L }
         when {
@@ -68,14 +68,25 @@ class LiveTile(private val ctx: Context) {
         if (driving) lastEnd = End(vehicleId, SystemClock.elapsedRealtime(), tile != null)
         driving = false
         closeQuestion()
-        hide()
+        main.removeCallbacks(hideLater)
+        main.postDelayed(hideLater, HIDE_MS)
     }
+
+    /** Erst eine Weile nach dem Motorstopp: Mit der Start-Stopp-Automatik verschwände die Kachel sonst an jeder Ampel. */
+    private val hideLater = Runnable { hide() }
 
     /** Von Hand ein- oder ausblenden. */
     fun toggle(vehicleId: String) = onMain {
         this.vehicleId = vehicleId
         closeQuestion()
-        if (tile == null) show() else hide()
+        main.removeCallbacks(hideLater)
+        if (tile == null) show() else dismiss()
+    }
+
+    /** Vom Benutzer geschlossen: Auch nach einem kurzen Halt bleibt sie weg. */
+    private fun dismiss() {
+        lastEnd?.shown = false
+        hide()
     }
 
     /** Neue Werte; null = gerade nicht gelesen. */
@@ -91,7 +102,7 @@ class LiveTile(private val ctx: Context) {
     fun screenTurned() = onMain { tile?.let { v -> runCatching { windows.updateViewLayout(v, place(v, v.layoutParams as WindowManager.LayoutParams)) } } }
 
     /** Alles schließen, wenn der Dienst endet. */
-    fun close() = onMain { closeQuestion(); hide() }
+    fun close() = onMain { main.removeCallbacks(hideLater); closeQuestion(); hide() }
 
     private fun onMain(block: () -> Unit) { if (Looper.myLooper() == main.looper) block() else main.post(block) }
 
@@ -184,7 +195,7 @@ class LiveTile(private val ctx: Context) {
                 }
                 MotionEvent.ACTION_UP -> when {
                     moved -> { prefs.liveX = p.x.toFloat() / roomX; prefs.liveY = p.y.toFloat() / roomY }
-                    v.onCross(e.x, e.y) -> hide()
+                    v.onCross(e.x, e.y) -> dismiss()
                     else -> {
                         v.closable = !v.closable
                         main.removeCallbacks(noCross)
@@ -250,6 +261,7 @@ class LiveTile(private val ctx: Context) {
         private const val ASK_MS = 10_000L
         private const val TICK_MS = 100L
         private const val CROSS_MS = 4_000L
+        private const val HIDE_MS = 60_000L
         /** Ältere Werte gelten nicht mehr als „live“. */
         private const val STALE_MS = 30_000L
         private const val REFRESH_MS = 5_000L
