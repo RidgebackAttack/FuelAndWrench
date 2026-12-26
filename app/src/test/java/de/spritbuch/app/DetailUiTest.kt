@@ -29,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DetailUiTest : AppUiTest() {
     override suspend fun seed() {
+        Prefs(ctx).setTabShown(Tabs.TRIPS, true)
         listOf(CAR, Vehicle(id = "zwei", name = "Zweitwagen", defaultFuelType = "Diesel")).forEach { db.vehicles().upsert(it) }
         listOf("Parkhaus", "Versicherung").forEach { db.expenses().upsert(Expense(id = it, vehicleId = CAR.id, timestamp = T, title = it, amount = 12.0)) }
         listOf("Bremsen", "Zahnriemen").forEach { db.services().upsert(ServiceEntry(id = it, vehicleId = CAR.id, timestamp = T, odometer = 5000, title = it, category = "Wartung")) }

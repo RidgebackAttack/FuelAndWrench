@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
@@ -38,6 +39,8 @@ class FormsUiTest : AppUiTest() {
     private fun unchanged(e: ServiceEntry, text: String) = unchanged("serviceEdit/${e.vehicleId}/${e.id}", text, e, { db.services().get(e.id)!! }, { it.updatedAt }) { it.copy(updatedAt = e.updatedAt) }
     private fun unchanged(t: TireSet) = unchanged("tireSetEdit/${t.vehicleId}/${t.id}", s(R.string.tire_dot_title), t, { db.tireSets().get(t.id)!! }, { it.updatedAt }) { it.copy(updatedAt = t.updatedAt) }
     private fun unchanged(r: Reminder) = unchanged("reminderEdit/${r.vehicleId}/${r.id}", s(R.string.rem_kind_expiry), r, { db.reminders().get(r.id)!! }, { it.updatedAt }) { it.copy(updatedAt = r.updatedAt) }
+
+    private fun lastField(label: String) = rule.onAllNodes(hasSetTextAction() and hasText(label)).onLast()
 
     // ---- Fahrzeug ----
     @Test fun carUnchanged() = unchanged(CAR)
@@ -117,8 +120,8 @@ class FormsUiTest : AppUiTest() {
         field(Specs.name("battery")).performTextReplacement("95 Ah")
         tap(s(R.string.specs_custom_add))
         rule.waitForIdle()
-        field(s(R.string.specs_custom_label), 1).performTextInput("Lack")
-        field(s(R.string.specs_value), 1).performTextInput("Blau")
+        lastField(s(R.string.specs_custom_label)).performTextInput("Lack")
+        lastField(s(R.string.specs_value)).performTextInput("Blau")
         tap(s(R.string.specs_add_bundle))
         scenario.recreate()
         waitFor(s(R.string.specs_order))
@@ -228,7 +231,7 @@ class FormsUiTest : AppUiTest() {
         assertEquals("0005", value(Specs.name("hsn")))
         field(Specs.name("tsn")).performTextInput("ABC")
         save()
-        waitFor(s(R.string.wiz_specs_title))
+        waitFor(s(R.string.wiz_specs_text))
         rule.waitForIdle()
         assertEquals("ABC", value(Specs.name("tsn")))
         tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_rem_km_title))
