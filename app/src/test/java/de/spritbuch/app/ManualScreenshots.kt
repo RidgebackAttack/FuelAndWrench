@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pinch
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
@@ -300,6 +303,10 @@ class ManualScreenshots {
             listOf(R.string.curve_rpm, R.string.curve_coolant, R.string.curve_oil).forEach { click(s(it)) }
             rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         }
+        step("24i-trip-zoom") {
+            zoomCurves()
+            rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        }
         liveTile()
         step("24e-gpx-import", idle = false) {
             Prefs(ctx).tripDayView = false
@@ -434,6 +441,15 @@ class ManualScreenshots {
                 km += t.dist + if (i == 3) 12 else 0
             }
         }
+    }
+
+    /** Verlauf mit zwei Fingern vergrößern und darin einen Zeitpunkt wählen. */
+    private fun zoomCurves() {
+        val chart = rule.onNode(hasContentDescription(s(R.string.curve_speed), substring = true) and hasContentDescription(s(R.string.curve_oil), substring = true))
+        chart.performTouchInput { pinch(center + Offset(-30f, 0f), center + Offset(-110f, 0f), center + Offset(30f, 0f), center + Offset(110f, 0f)) }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1000)
+        chart.performTouchInput { click(center + Offset(60f, 0f)) }
     }
 
     /** Live-Kachel über einer Karte, Frage beim Motorstart und Einstellungen. */

@@ -1068,7 +1068,8 @@
     <string name="trip_gap_to">Ende</string>
     <string name="odo_known">Zuletzt bekannter Stand: %1$s – bitte prüfen</string>
     <string name="speed_at">um %1$s</string>
-    <string name="speed_hint">Verlauf antippen</string>
+    <string name="speed_hint">Antippen · mit 2 Fingern zoomen</string>
+    <string name="curve_whole">Ganze Fahrt</string>
     <string name="curve_max">Höchstwert %1$s</string>
     <string name="speed_derived">Aus Strecke und Zeit berechnet</string>
     <string name="speed_stops">Halt</string>

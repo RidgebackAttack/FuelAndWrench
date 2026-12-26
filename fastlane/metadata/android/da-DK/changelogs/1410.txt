@@ -1,0 +1,3 @@
+• Kørebog: Kurverne under kortet kan nu zoomes og flyttes med to fingre, alle kurver sammen
+• Kortet fremhæver det viste stykke af ruten
+• »Hele turen« eller et dobbelttryk fører tilbage

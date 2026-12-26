@@ -1068,7 +1068,8 @@
     <string name="trip_gap_to">Sluttid</string>
     <string name="odo_known">Senest kendte stand: %1$s – kontrollér venligst</string>
     <string name="speed_at">kl. %1$s</string>
-    <string name="speed_hint">Tryk på kurven</string>
+    <string name="speed_hint">Tryk · zoom med 2 fingre</string>
+    <string name="curve_whole">Hele turen</string>
     <string name="curve_max">Højeste %1$s</string>
     <string name="speed_derived">Beregnet ud fra strækning og tid</string>
     <string name="speed_stops">Stop</string>

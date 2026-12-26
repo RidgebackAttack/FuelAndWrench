@@ -1068,7 +1068,8 @@
     <string name="trip_gap_to">End time</string>
     <string name="odo_known">Last known reading: %1$s – please check</string>
     <string name="speed_at">at %1$s</string>
-    <string name="speed_hint">Tap the curve</string>
+    <string name="speed_hint">Tap · zoom with 2 fingers</string>
+    <string name="curve_whole">Whole trip</string>
     <string name="curve_max">Highest %1$s</string>
     <string name="speed_derived">Calculated from distance and time</string>
     <string name="speed_stops">Stop</string>

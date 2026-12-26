@@ -57,10 +57,14 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
     @Serializable
     data class Stop(val from: Long, val to: Long, val path: List<LatLon>, val stopAndGo: Boolean, val labelled: Boolean, val text: String)
 
-    /** Siehe [RouteSpeed]; [lines]: zu jeder Farbe aus [colors] die Stücke der Strecke. */
+    /** Stück der Strecke in einer Farbe ([level] = Stelle in [Speed.colors]) mit den Zeitpunkten seiner Punkte. */
+    @Serializable
+    data class Run(val level: Int, val path: List<LatLon>, val times: List<Long>)
+
+    /** Siehe [RouteSpeed]. */
     @Serializable
     data class Speed(
-        val measured: Boolean, val max: Int, val low: Int, val high: Int, val colors: List<String>, val lines: List<List<List<LatLon>>>,
+        val measured: Boolean, val max: Int, val low: Int, val high: Int, val colors: List<String>, val runs: List<Run>,
         val sections: List<List<Point>>, val stops: List<Stop>, val standing: String?,
     )
 
@@ -81,16 +85,13 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
             )
         }
 
-        private fun speed(s: RouteSpeed): Speed {
-            val runs = s.runs.groupBy { it.level }
-            return Speed(
-                s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
-                RouteSpeed.COLORS.indices.map { i -> runs[i].orEmpty().map { run -> run.points.map { it.at() } } },
-                s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
-                s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, it.labelled, text(it)) },
-                if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
-            )
-        }
+        private fun speed(s: RouteSpeed) = Speed(
+            s.measured, s.max, s.scale.first, s.scale.last, RouteSpeed.COLORS.map { "#%06x".format(it) },
+            s.runs.map { run -> Run(run.level, run.points.map { it.at() }, run.points.map { it.t }) },
+            s.sections.map { part -> part.map { Point(it.at(), it.t, it.kmh ?: 0) } },
+            s.stops.map { Stop(it.from, it.to, it.path.map { p -> p.at() }, it.stopAndGo, it.labelled, text(it)) },
+            if (s.stops.isEmpty()) null else Texts.of("speed_standing", RouteSpeed.duration(s.standing), s.stops.sumOf { it.count }),
+        )
 
         private fun curves(e: EngineLog, from: Long, to: Long): List<Curve> {
             fun of(curve: EngineCurve?, name: String, unit: String, tint: String? = null, more: (EngineCurve) -> String?): Curve? {

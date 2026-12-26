@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import org.osmdroid.util.GeoPoint
@@ -48,19 +49,26 @@ fun SpeedLegend(speed: RouteSpeed, miles: Boolean, modifier: Modifier = Modifier
 /** „Halt 45 s“ oder „Stop-and-go 8 min“. */
 internal fun RouteSpeed.Stop.text() = str(if (stopAndGo) R.string.speed_stop_go else R.string.speed_stop, RouteSpeed.duration(to - from))
 
+/** Teilstück der Strecke zwischen zwei Punkten. */
+private class Part(val from: Long, val to: Long, color: Color) {
+    private val strong = color.toArgb()
+    private val pale = lerp(color, Color.White, 0.72f).toArgb()
+    fun color(section: TimeWindow?) = if (section == null || (to > section.from && from < section.to)) strong else pale
+}
+
 /**
  * Strecke für die Karte, nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, lange mit Schild,
- * Stop-and-go zusätzlich dunkel umrandet.
+ * Stop-and-go zusätzlich dunkel umrandet. Außerhalb von [section], dem vergrößerten Ausschnitt des Verlaufs, ist sie blass.
  */
 fun speedOverlays(
-    mv: MapView, speed: RouteSpeed, pinBg: Int, pinText: Int, line: (List<GeoPt>, Int, Float) -> Polyline, onStop: (RouteSpeed.Stop) -> Unit,
+    mv: MapView, speed: RouteSpeed, pinBg: Int, pinText: Int, line: (List<GeoPt>, Int, Float) -> Polyline, section: () -> TimeWindow?, onStop: (RouteSpeed.Stop) -> Unit,
 ): List<Overlay> {
     val stopColor = STOP_COLOR.toArgb()
     // Eine Linie mit eigener Farbe je Teilstück: zeichnet sich viel schneller als hunderte einzelne
-    val colors = speed.runs.flatMap { r -> List(r.points.size - 1) { SPEED_COLORS[r.level].toArgb() } }
+    val parts = speed.runs.flatMap { r -> r.points.zipWithNext { a, b -> Part(a.t, b.t, SPEED_COLORS[r.level]) } }
     val track = line(listOf(speed.runs.first().points.first()) + speed.runs.flatMap { it.points.drop(1) }, stopColor, 4f)
     val paint = track.outlinePaint
-    track.outlinePaintLists.add(PolychromaticPaintList(paint, { colors[it.coerceIn(colors.indices)] }, false))
+    track.outlinePaintLists.add(PolychromaticPaintList(paint, { parts[it.coerceIn(parts.indices)].color(section()) }, false))
     val markers = speed.stops.map { s ->
         val at = s.path[s.path.size / 2]
         val marker = if (s.labelled) mapPin(mv, at, s.text(), stopColor, pinBg, pinText)

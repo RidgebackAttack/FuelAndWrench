@@ -1,0 +1,3 @@
+• Fahrtenbuch: Der Verlauf unter der Karte lässt sich jetzt mit zwei Fingern vergrößern und verschieben, alle Kurven gemeinsam
+• Die Karte hebt dabei das gezeigte Stück der Strecke hervor
+• „Ganze Fahrt“ oder ein Doppeltipp führt zurück

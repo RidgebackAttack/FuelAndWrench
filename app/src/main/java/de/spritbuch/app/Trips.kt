@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -419,13 +420,13 @@ private fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, 
 /**
  * OSM-Karte mit der Strecke; [interactive] = verschieben/zoomen erlaubt. [segments] = mehrere Fahrten
  * (Tagesansicht), [pins] = beschriftete Markierungen für Start, Pausen und Ziel, [speed] = Linie nach Geschwindigkeit
- * gefärbt, [cursor] = im Verlauf gewählter Punkt.
+ * gefärbt, [cursor] = im Verlauf gewählter Punkt, [section] = dort vergrößerter Ausschnitt.
  */
 @Composable
 fun RouteMap(
     pts: List<GeoPt>, interactive: Boolean, modifier: Modifier = Modifier,
     segments: List<List<GeoPt>> = listOf(pts), pins: List<TripPin> = emptyList(),
-    speed: RouteSpeed? = null, cursor: GeoPt? = null, onStop: (RouteSpeed.Stop) -> Unit = {},
+    speed: RouteSpeed? = null, cursor: GeoPt? = null, section: TimeWindow? = null, onStop: (RouteSpeed.Stop) -> Unit = {},
 ) {
     val pinBg = MaterialTheme.colorScheme.surface.toArgb()
     val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
@@ -447,6 +448,7 @@ fun RouteMap(
             if (!interactive) setOnTouchListener { _, _ -> true }
         }
     }
+    val shownSection = rememberUpdatedState(section)
     val cursorDot = remember { routeDot(mapView, android.graphics.Color.WHITE, 0xFF1B1B1F.toInt()) }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     androidx.compose.runtime.DisposableEffect(owner) {
@@ -477,7 +479,7 @@ fun RouteMap(
                     outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND
                 }
                 for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
-                if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, onStop))
+                if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, shownSection::value, onStop))
                 else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
                 fun dot(p: org.osmdroid.util.GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
                 if (pins.isEmpty()) {
@@ -506,8 +508,8 @@ fun RouteMap(
             if (cursor != null) {
                 cursorDot.position = org.osmdroid.util.GeoPoint(cursor.lat, cursor.lon)
                 mv.overlays.add(cursorDot)
-                mv.invalidate()
             }
+            mv.invalidate()
         },
     )
 }
@@ -587,23 +589,26 @@ fun TripMapScreen(nav: androidx.navigation.NavController, tripId: String) {
             val pins = remember(pts) { TripGroup(listOf(d.trip), mapOf(d.trip.id to pts)).pins() }
             val miles = Units.dist(d.vehicle) == "mi"
             val speed = remember(pts) { RouteSpeed.of(pts) }
-            var cursor by remember(speed) { mutableStateOf<GeoPt?>(null) }
+            val focus = remember(speed) { speed?.let(::TripFocus) }
             val map: @Composable (Modifier) -> Unit = { m ->
                 Box(m) {
-                    RouteMap(pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed, cursor = cursor) { cursor = it.path.first() }
+                    RouteMap(
+                        pts, interactive = true, modifier = Modifier.fillMaxSize(), pins = pins, speed = speed,
+                        cursor = focus?.point, section = focus?.window?.takeIf { it.zoomed },
+                    ) { focus?.point = it.path.first() }
                     if (speed != null) SpeedLegend(speed, miles, Modifier.align(Alignment.TopStart).padding(10.dp))
                 }
             }
             BoxWithConstraints(Modifier.padding(pad).fillMaxSize()) {
                 val height = maxHeight
-                if (speed == null) map(Modifier.fillMaxSize())
+                if (speed == null || focus == null) map(Modifier.fillMaxSize())
                 // Im Querformat (Headunit, Tablet) nimmt der Verlauf der Karte sonst die ganze Höhe
                 else if (maxWidth > height) Row(Modifier.fillMaxSize()) {
                     map(Modifier.weight(1f).fillMaxHeight())
-                    TripCurves(speed, d.engine, d.trip, miles, cursor, height, Modifier.weight(1f).fillMaxHeight()) { cursor = it }
+                    TripCurves(speed, d.engine, d.trip, miles, focus, height, Modifier.weight(1f).fillMaxHeight())
                 } else Column(Modifier.fillMaxSize()) {
                     map(Modifier.fillMaxWidth().weight(1f))
-                    TripCurves(speed, d.engine, d.trip, miles, cursor, height * 0.55f, Modifier.fillMaxWidth()) { cursor = it }
+                    TripCurves(speed, d.engine, d.trip, miles, focus, height * 0.55f, Modifier.fillMaxWidth())
                 }
             }
         }

@@ -57,7 +57,8 @@ class TripApiTest {
         assertEquals(listOf(2, 1), listOf(v.parts.size, v.pauses.size))
         assertEquals(listOf(54.0, 9.0), v.parts.first().first())
         val s = v.speed!!
-        assertEquals(s.colors.size, s.lines.size)
+        assertTrue(s.runs.all { it.level in s.colors.indices && it.path.size == it.times.size })
+        assertEquals(listOf(pts.first().t, pts.last().t), listOf(s.runs.first().times.first(), s.runs.last().times.last()))
         assertEquals("Halt 45 s", s.stops.single().text)
         assertEquals("Stillstand 45 s · 1×", s.standing)
         assertEquals(null, TrackView.of(pts.map { GeoPt(it.lat, it.lon) }).speed)

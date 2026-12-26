@@ -1107,7 +1107,8 @@ trip_gap_from	Start time	Beginn	Starttid
 trip_gap_to	End time	Ende	Sluttid
 odo_known	Last known reading: %1$s – please check	Zuletzt bekannter Stand: %1$s – bitte prüfen	Senest kendte stand: %1$s – kontrollér venligst
 speed_at	at %1$s	um %1$s	kl. %1$s
-speed_hint	Tap the curve	Verlauf antippen	Tryk på kurven
+speed_hint	Tap · zoom with 2 fingers	Antippen · mit 2 Fingern zoomen	Tryk · zoom med 2 fingre
+curve_whole	Whole trip	Ganze Fahrt	Hele turen
 curve_max	Highest %1$s	Höchstwert %1$s	Højeste %1$s
 speed_derived	Calculated from distance and time	Aus Strecke und Zeit berechnet	Beregnet ud fra strækning og tid
 speed_stops	Stop	Halt	Stop

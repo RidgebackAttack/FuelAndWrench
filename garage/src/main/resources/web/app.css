@@ -156,10 +156,14 @@ a.page:hover .thumb { outline: 2px solid var(--gold); }
   .map.full + .speed { inset: 0 0 0 50%; border-width: 0 0 0 1px; overflow-y: auto; }
   .map.full:has(+ .speed:not([hidden])) { inset: 0 50% 0 0; }
 }
-.speed-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 6px 0; font-size: 13px; line-height: 22px; }
-.speed-now b { font-size: 18px; font-weight: 600; } .speed-line .link { font-size: 12px; white-space: nowrap; }
-@media (max-width: 480px) { .speed-line { gap: 6px; letter-spacing: -0.1px; } }
-.speed svg { display: block; width: 100%; touch-action: pan-y; cursor: crosshair; }
+.speed-line { display: flex; align-items: center; gap: 12px; margin: 6px 0; font-size: 13px; line-height: 22px; }
+.speed-now { margin-right: auto; } .speed-now b { font-size: 18px; font-weight: 600; } .speed-line .link { font-size: 12px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .speed-line { flex-wrap: wrap; gap: 0 6px; letter-spacing: -0.1px; }
+  .speed-line:has(.link:not([hidden]) + .link:not([hidden])) .speed-now { flex-basis: 100%; } /* zwei Knöpfe: eigene Zeile */
+  .speed-line:has(.link:not([hidden]) + .link:not([hidden])) .link:first-of-type { margin-left: auto; }
+}
+.speed svg { display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 .speed svg line { stroke: var(--line); }
 .speed svg text { font-size: 11px; fill: var(--muted); }
 .speed svg polyline:not([stroke]) { stroke: var(--blue); }

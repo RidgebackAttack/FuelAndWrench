@@ -30,7 +30,7 @@ async function routePoints(name) {
   return pts;
 }
 
-const clock = ms => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const clock = (ms, seconds) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined });
 const minutesText = min => min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
 /** Punkt mit Schild; beim Ziel darunter, damit es bei Rundfahrten den Start nicht verdeckt. */
 const pin = (at, kind, label) => L.marker(at, {
@@ -53,15 +53,38 @@ function speedLegend(speed, v) {
   return c;
 }
 
-/** Strecke nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, lange mit Schild, Stop-and-go dunkel umrandet. */
+/** Blasse Fassung einer Streckenfarbe (#rrggbb), wie in der App. */
+const pale = color => '#' + [1, 3, 5].map(i => Math.round(255 - (255 - parseInt(color.slice(i, i + 2), 16)) * 0.28).toString(16).padStart(2, '0')).join('');
+
+/** Stücke der Strecke zwischen zwei Zeitpunkten, nach Farbe geordnet. */
+function runsBetween(speed, from, to) {
+  const lines = speed.colors.map(() => []);
+  for (const { level, path, times } of speed.runs) {
+    if (times[0] >= to || times.at(-1) <= from) continue;
+    const end = times.findIndex(t => t >= to);
+    lines[level].push(path.slice(Math.max(0, times.findLastIndex(t => t <= from)), end < 0 ? undefined : end + 1));
+  }
+  return lines;
+}
+
+/**
+ * Strecke nach Geschwindigkeit gefärbt; Halte als dunkle Punkte, lange mit Schild, Stop-and-go dunkel umrandet. Liefert die
+ * Funktion, die einen Ausschnitt hervorhebt: Der Rest wird blass; ohne Ausschnitt ist die ganze Strecke kräftig.
+ */
 function speedLines(map, speed, line, choose) {
   speed.stops.filter(s => s.stopAndGo).forEach(s => line(s.path, PIN.stop, 10));
-  speed.lines.forEach((parts, i) => { if (parts.length) line(parts, speed.colors[i], 5); });
+  const whole = runsBetween(speed, -Infinity, Infinity).map((parts, i) => line(parts, speed.colors[i], 5));
+  const section = speed.colors.map(c => line([], c, 5));
   speed.stops.forEach(s => {
     const at = s.path[s.path.length >> 1];
     if (s.labelled) pin(at, 'stop', s.text).addTo(map);
     L.circleMarker(at, { radius: s.to - s.from < 30000 ? 5 : 7, color: '#fff', weight: 2, fillColor: PIN.stop, fillOpacity: 1, bubblingMouseEvents: false }).on('click', () => choose(s)).addTo(map);
   });
+  return w => {
+    whole.forEach((l, i) => l.setStyle({ color: w ? pale(speed.colors[i]) : speed.colors[i] }));
+    const parts = w ? runsBetween(speed, w.from, w.to) : [];
+    section.forEach((l, i) => l.setLatLngs(parts[i] || []));
+  };
 }
 
 /** Runde Hilfslinien für die senkrechte Achse, höchstens [most] über der Null – wie in der App (ChartAxis). */
@@ -102,23 +125,36 @@ function tripCurves(speed, engine, t, v) {
   }, ...engine];
 }
 
+/** Kleinster Ausschnitt des Verlaufs und die Länge, unter der Uhrzeiten Sekunden brauchen, in ms – wie in der App (TimeWindow). */
+const MIN_WINDOW = 30000, SHORT_WINDOW = 300000;
+
+/** Punkte [Zeitpunkt, Wert] im Ausschnitt, dazu je einer davor und danach: Die Linie läuft bis an den Rand. */
+function pointsInside(points, w) {
+  if (points[0][0] > w.to || points.at(-1)[0] < w.from) return [];
+  const end = points.findIndex(p => p[0] >= w.to);
+  return points.slice(Math.max(0, points.findLastIndex(p => p[0] <= w.from)), end < 0 ? undefined : end + 1);
+}
+
 /**
  * Verlauf unter der Karte: Die gewählten Kurven stehen mit eigener Achse untereinander über derselben Zeit, die beiden
- * Temperaturen auf Wunsch in einem gemeinsamen Feld. Zeigen, Antippen
- * oder Pfeiltasten wählen einen Zeitpunkt, den auch die Karte markiert. Liefert die Auswahl eines Halts.
+ * Temperaturen auf Wunsch in einem gemeinsamen Feld. Zeigen, Antippen oder Pfeiltasten wählen einen Zeitpunkt, den auch die
+ * Karte markiert. Strg und Mausrad oder zwei Finger vergrößern die Zeitachse aller Kurven, Ziehen mit der Umschalttaste
+ * verschiebt sie; [highlight] erfährt den Ausschnitt oder null. Liefert die Auswahl eines Halts.
  */
-function drawCurves(box, map, speed, curves) {
-  const points = speed.sections.flat(), from = points[0].t, span = Math.max(1, points.at(-1).t - from), LEFT = 40, FOOT = 20;
+function drawCurves(box, map, speed, curves, highlight) {
+  const points = speed.sections.flat(), first = points[0].t, last = Math.max(first + 1, points.at(-1).t), LEFT = 40, RIGHT = 6, FOOT = 20;
   const marker = L.circleMarker(points[0].at, { radius: 8, color: '#1b1b1f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false });
   const several = curves.length > 1;
+  let from = first, span = last - first;   // gezeigter Ausschnitt
   let chosen = null, lanes = [], width = 0, joined = store.get('temperatures', 'joined') === 'joined';
   let shown = curves.filter(c => store.get('curves', []).includes(c.name));
   if (!shown.length) shown = [curves[0]];
   box.hidden = false;
   box.innerHTML = `${several ? `<div class="curves">${curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>` : ''}
-    <div class="speed-line"><div class="speed-now"></div><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
-  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], join = box.querySelector('.link');
-  const x = ms => LEFT + (width - LEFT - 6) * (ms - from) / span;
+    <div class="speed-line"><div class="speed-now"></div><button type="button" class="link" hidden>Ganze Fahrt</button><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
+  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], [whole, join] = box.querySelectorAll('.link');
+  const x = ms => LEFT + (width - LEFT - RIGHT) * (ms - from) / span;
+  const shownClock = ms => clock(ms, span < SHORT_WINDOW);
   /** Platz für die Kennwerte über einem Feld, je Kurve eine Zeile. */
   const factsHeight = set => 12 + 16 * set.length;
   /** Ein Feld für die Kurven [set] mit Kennwerten, Hilfslinien und Halten ab Höhe [top]. */
@@ -126,15 +162,15 @@ function drawCurves(box, map, speed, curves) {
     const values = set.flatMap(c => c.sections.flat()).map(p => p[1]), bottom = top + factsHeight(set) + height;
     const axis = chartAxis(values.reduce((a, b) => Math.min(a, b)), values.reduce((a, b) => Math.max(a, b)), height > 80 ? 5 : 4);
     const y = s => bottom - (height - 4) * (s - axis.from) / (axis.to - axis.from);
-    const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - 6}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s)}</text>`);
+    const grid = axis.lines.map(s => `<line x1="${LEFT}" x2="${width - RIGHT}" y1="${y(s)}" y2="${y(s)}"/><text x="${LEFT - 7}" y="${y(s) + 4}" text-anchor="end">${nf(s)}</text>`);
     // Beide Temperaturen haben dieselbe Einheit: Name und Farbe sagen, welche gemeint ist
     const facts = set.map((c, i) => `${c.tint ? `<circle class="dot ${c.tint}" cx="4" cy="${top + 14 + 16 * i}" r="4"/>` : ''}<text x="${c.tint ? 14 : 0}" y="${top + 18 + 16 * i}">${esc((c.tint ? c.name + ': ' : '') + c.facts.join(' · '))}</text>`);
     // Die Höhe bestimmt die Geschwindigkeit und damit die Farbe – wie auf der Karte
     const gradient = c => c.colors ? `<linearGradient id="speed-colors" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(c.colors[0])}" y2="${y(c.colors[1])}">${speed.colors.map((c, i, a) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>` : '';
-    const lines = c => c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ` class="${c.tint || ''}"`} points="${s.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
+    const lines = c => c.sections.map(s => `<polyline${c.colors ? ' stroke="url(#speed-colors)"' : ` class="${c.tint || ''}"`} points="${pointsInside(s, { from, to: from + span }).map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ')}"/>`);
     // Halte als Balken auf der Grundlinie, so lang wie die Standzeit
     const stops = speed.stops.map(s => `<rect x="${x(s.from)}" y="${bottom - 2.5}" width="${Math.max(2, x(s.to) - x(s.from))}" height="5"/>`);
-    return { set, y, bottom, svg: [...facts, ...set.map(gradient), ...grid, ...set.flatMap(lines), ...stops].join('') };
+    return { set, y, bottom, svg: [...facts, ...set.map(gradient), ...grid, '<g clip-path="url(#curve-area)">', ...set.flatMap(lines), ...stops, '</g>'].join('') };
   };
   const draw = () => {
     width = chart.clientWidth;
@@ -146,21 +182,27 @@ function drawCurves(box, map, speed, curves) {
     chart.setAttribute('height', all);
     chart.setAttribute('aria-label', shown.map(c => c.name).join(', ') + ' im Verlauf der Fahrt');
     lanes = sets.reduce((done, set) => [...done, lane(set, done.at(-1)?.bottom ?? 0, height)], []);
-    const times = [[0, 'start'], [0.5, 'middle'], [1, 'end']].map(([f, a]) => `<text x="${x(from + span * f)}" y="${all - 3}" text-anchor="${a}">${clock(from + span * f)}</text>`);
-    base.innerHTML = lanes.map(l => l.svg).join('') + times.join('');
+    const times = [[0, 'start'], [0.5, 'middle'], [1, 'end']].map(([f, a]) => `<text x="${x(from + span * f)}" y="${all - 3}" text-anchor="${a}">${shownClock(from + span * f)}</text>`);
+    base.innerHTML = `<clipPath id="curve-area"><rect x="${LEFT - 1}" y="0" width="${Math.max(0, width - LEFT - RIGHT + 2)}" height="${all}"/></clipPath>` + lanes.map(l => l.svg).join('') + times.join('');
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', shown.includes(curves[i])));
     mark();
     // Die große Karte endet über dem Verlauf
     box.parentElement.style.setProperty('--speed', box.offsetHeight + 'px');
     map.invalidateSize({ animate: false });
   };
-  /** Gewählten Zeitpunkt anzeigen: Werte aller Kurven, eine Linie durch die gezeigten. */
+  /** Gewählten Zeitpunkt anzeigen, sofern es einen gibt: Werte aller Kurven, eine Linie durch die gezeigten. */
   const mark = () => {
-    if (!chosen) { now.innerHTML = '<span class="muted">Verlauf antippen</span>'; return; }
+    cursor.innerHTML = '';
+    if (!chosen) {
+      buttons.forEach(b => { b.lastChild.textContent = '–'; });
+      now.innerHTML = `<span class="muted">${matchMedia('(pointer: coarse)').matches ? 'Antippen · mit 2 Fingern zoomen' : 'Zeigen · mit Strg und Mausrad zoomen'}</span>`;
+      return;
+    }
     const { t } = chosen, stop = chosen.kmh ? null : speed.stops.find(s => s.from <= t && t <= s.to);
     const values = curves.map(c => valueAt(c.sections, t)), text = curves.map((c, i) => values[i] == null ? '–' : `${nf(values[i])} ${c.unit}`);
     buttons.forEach((b, i) => { b.lastChild.textContent = text[i]; });
-    now.innerHTML = `${several ? '' : `<b>${text[0]}</b> `}<span class="muted">um ${clock(t)}${stop ? ' · ' + esc(stop.text) : ''}</span>`;
+    now.innerHTML = `${several ? '' : `<b>${text[0]}</b> `}<span class="muted">um ${shownClock(t)}${stop ? ' · ' + esc(stop.text) : ''}</span>`;
+    if (t < from || t > from + span) return;
     cursor.innerHTML = `<line class="cursor" x1="${x(t)}" x2="${x(t)}" y1="${factsHeight(lanes[0].set) - 5}" y2="${lanes.at(-1).bottom}"/>` + lanes.flatMap(l => l.set.map(c => {
       const value = values[curves.indexOf(c)];
       return value == null ? '' : `<circle class="${c.tint || ''}" cx="${x(t)}" cy="${l.y(value)}" r="5"/>`;
@@ -168,15 +210,65 @@ function drawCurves(box, map, speed, curves) {
   };
   const choose = p => {
     chosen = p;
-    marker.setLatLng(p.at).addTo(map);
+    if (p) marker.setLatLng(p.at).addTo(map); else marker.remove();
     mark();
   };
-  const pick = e => {
-    const ms = Math.round((e.clientX - chart.getBoundingClientRect().left - LEFT) / (width - LEFT - 6) * span);
-    choose(placeAt(speed.sections, from + Math.min(span, Math.max(0, ms))));
+  /** Stelle im Ausschnitt, 0–1. */
+  const part = px => Math.min(1, Math.max(0, (px - chart.getBoundingClientRect().left - LEFT) / (width - LEFT - RIGHT)));
+  const pick = e => choose(placeAt(speed.sections, from + Math.round(part(e.clientX) * span)));
+  /** Um [factor] vergrößern und um [px] Pixel schieben; der Zeitpunkt unter [at] (0–1) wandert mit (TimeWindow.zoom in der App). */
+  const zoom = (factor, at, px = 0) => {
+    const t = from + (at - px / (width - LEFT - RIGHT)) * span, total = last - first;
+    span = Math.min(total, Math.max(Math.min(MIN_WINDOW, total), span / factor));
+    from = Math.min(last - span, Math.max(first, t - at * span));
+    whole.hidden = span >= total;
+    draw();
+    highlight(whole.hidden ? null : { from, to: from + span });
   };
-  chart.addEventListener('pointerdown', pick);
-  chart.addEventListener('pointermove', pick);
+  const showAll = () => zoom(0, 0);
+  whole.addEventListener('click', showAll);
+  chart.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;   // ohne Strg blättert das Mausrad die Seite
+    e.preventDefault();
+    const step = e.deltaY * (e.deltaMode ? 33 : 1);
+    zoom(Math.exp(-Math.min(60, Math.max(-60, step)) / 200), part(e.clientX));
+  }, { passive: false });
+  // Ein Finger oder die Maus wählt den Zeitpunkt; der zweite Finger macht daraus Vergrößern und Schieben. Doppelt getippt:
+  // ganze Fahrt (dblclick meldet der Browser hier nicht, weil sich das Bild beim Drücken ändert)
+  const fingers = new Map();
+  let before = null, moving = false, tap = { at: 0, x: 0 };
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return { size: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), center: (a.x + b.x) / 2 };
+  };
+  chart.addEventListener('pointerdown', e => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    chart.setPointerCapture(e.pointerId);
+    if (fingers.size === 1) {
+      before = chosen;
+      moving = e.shiftKey;
+      if (!moving) pick(e);
+      const again = e.timeStamp - tap.at < 350 && Math.abs(e.clientX - tap.x) < 30;
+      tap = { at: again ? 0 : e.timeStamp, x: e.clientX };
+      if (again && !moving) showAll();
+    } else if (!moving) {
+      moving = true;
+      choose(before);
+    }
+  });
+  chart.addEventListener('pointermove', e => {
+    const finger = fingers.get(e.pointerId);
+    if (!moving) { pick(e); return; }
+    if (!finger) return;
+    const old = fingers.size === 2 ? spread() : null, dx = e.clientX - finger.x;
+    Object.assign(finger, { x: e.clientX, y: e.clientY });
+    if (old) { const next = spread(); zoom(next.size / old.size, part(next.center), next.center - old.center); }
+    else if (e.shiftKey) zoom(1, 0, dx);
+  });
+  for (const end of ['pointerup', 'pointercancel']) chart.addEventListener(end, e => {
+    fingers.delete(e.pointerId);
+    if (!fingers.size) moving = false;
+  });
   chart.addEventListener('keydown', e => {
     const next = { ArrowLeft: () => points.findLast(p => p.t < chosen?.t), ArrowRight: () => points.find(p => p.t > (chosen?.t ?? 0)) }[e.key];
     if (!next) return;
@@ -216,7 +308,9 @@ async function showRoute() {
     const pts = parts.flat(), v = vehicle(t.vehicleId), line = (p, color, weight) => L.polyline(p, { color, weight, interactive: false }).addTo(map);
     parts.forEach(p => line(p, '#fff', 8));
     if (speed) {
-      speedLines(map, speed, line, drawCurves(document.getElementById('speed'), map, speed, tripCurves(speed, engine, t, v)));
+      let highlight;
+      const choose = drawCurves(document.getElementById('speed'), map, speed, tripCurves(speed, engine, t, v), w => highlight(w));
+      highlight = speedLines(map, speed, line, choose);
       speedLegend(speed, v).addTo(map);
     } else parts.forEach((p, i) => line(p, ROUTE_COLORS[i % ROUTE_COLORS.length], 5));
     pauses.forEach(p => pin(p.at, 'pause', 'Pause ' + minutesText(Math.round(p.ms / 60000))).addTo(map));

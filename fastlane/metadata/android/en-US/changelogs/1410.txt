@@ -1,0 +1,3 @@
+• Trip log: the curves below the map can now be zoomed and moved with two fingers, all curves together
+• The map highlights the shown part of the route
+• “Whole trip” or a double tap takes you back

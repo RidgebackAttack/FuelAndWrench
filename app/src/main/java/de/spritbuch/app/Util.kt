@@ -56,6 +56,7 @@ object Units {
 }
 private fun pattern(skeleton: String) = android.text.format.DateFormat.getBestDateTimePattern(appLocale(), skeleton)
 fun Long.time(): String = SimpleDateFormat(pattern("HHmm"), appLocale()).format(Date(this))
+fun Long.timeSeconds(): String = SimpleDateFormat(pattern("HHmmss"), appLocale()).format(Date(this))
 fun Long.dateTime(): String = SimpleDateFormat(pattern("ddMMyyyyHHmm"), appLocale()).format(Date(this))
 fun Long.date(): String = SimpleDateFormat(pattern("ddMMyyyy"), appLocale()).format(Date(this))
 /** z. B. „Sep. 2027“ */
