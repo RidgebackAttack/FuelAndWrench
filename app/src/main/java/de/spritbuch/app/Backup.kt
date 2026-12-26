@@ -29,7 +29,7 @@ object Backup {
     data class Summary(val vehicles: Int, val refuels: Int, val services: Int, val expenses: Int, val files: Int)
 
     suspend fun export(ctx: Context, target: Uri): Summary = withContext(Dispatchers.IO) {
-        val data = SyncManager.localData(ctx.repo.db, Prefs(ctx))
+        val data = SyncStore(ctx.repo.db, Prefs(ctx)).all()
         val out = ctx.contentResolver.openOutputStream(target) ?: error(str(R.string.backup_write_error))
         val byId = data.vehicles.filter { !it.deleted }.associateBy { it.id }
         fun <T> live(list: List<T>, vehicle: (T) -> String, deleted: (T) -> Boolean) = list.filter { !deleted(it) && vehicle(it) in byId }
