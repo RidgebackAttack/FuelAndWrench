@@ -7,8 +7,6 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.test.espresso.IdlingPolicies
-import java.util.concurrent.TimeUnit
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,7 +21,6 @@ class DialogIdleTest : AppUiTest() {
     override suspend fun seed() { db.vehicles().upsert(Vehicle(id = "auto", name = "Kombi", manualOdometer = 6000)) }
 
     private fun attempt(clock: Boolean) {
-        IdlingPolicies.setMasterPolicyTimeout(8, TimeUnit.SECONDS)
         open("vehicle/auto", s(R.string.kpi_odometer_tap))
         rule.mainClock.autoAdvance = clock
         tap(s(R.string.kpi_odometer_tap))
