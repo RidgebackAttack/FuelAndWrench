@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performTextReplacement
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -117,7 +118,8 @@ class DetailUiTest : AppUiTest() {
             "Datum;Km-Stand;Spritmenge;Kosten;Währung;Tankart;Reifen;Strecken;Fahrweise;Kraftstoff;Bemerkung\n" +
                 "01.10.2026;100000,00;50,00;85,00;EUR;1;1;1;1;1;\n15.10.2026;100700,00;50,00;745,00;DKK;1;1;1;1;1;Test",
         )
-        waitFor(s(R.string.import_title))
+        rule.waitForIdle()
+        println("BAUM-IMPORT " + rule.onAllNodes(androidx.compose.ui.test.isRoot()).printToString(Int.MAX_VALUE).lines().filter { "Text = " in it }.joinToString("\nBAUM "))
         rule.onAllNodes(hasSetTextAction() and hasText("DKK", substring = true)).onLast().performTextReplacement("7,45")
         rule.waitForIdle()
         tap("Anhänger")

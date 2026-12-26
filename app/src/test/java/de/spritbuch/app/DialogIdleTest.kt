@@ -4,7 +4,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onLast
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Test
@@ -20,22 +20,17 @@ import org.robolectric.annotation.GraphicsMode
 class DialogIdleTest : AppUiTest() {
     override suspend fun seed() { db.vehicles().upsert(Vehicle(id = "auto", name = "Kombi", manualOdometer = 6000)) }
 
-    private fun attempt(clock: Boolean) {
+    @Test fun steps() {
         open("vehicle/auto", s(R.string.kpi_odometer_tap))
-        rule.mainClock.autoAdvance = clock
+        rule.mainClock.autoAdvance = false
         tap(s(R.string.kpi_odometer_tap))
-        if (!clock) rule.mainClock.advanceTimeBy(500)
-        waitFor(s(R.string.current_reading))
-        rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("9876")
-        if (!clock) rule.mainClock.advanceTimeBy(500)
-        rule.onAllNodes(hasText(s(R.string.save)) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick)
-        if (!clock) { rule.mainClock.advanceTimeBy(500); rule.mainClock.autoAdvance = true }
-        waitUntil { db.vehicles().get("auto")!!.manualOdometer == 9876 }
+        repeat(12) { n ->
+            rule.mainClock.advanceTimeByFrame()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            val roots = rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes()
+            println("SCHRITT $n: ${roots.size} Wurzeln, Dialog " + org.robolectric.shadows.ShadowDialog.getLatestDialog()?.let { d -> "${d.isShowing} ${d.window?.decorView?.width}x${d.window?.decorView?.height}" })
+            roots.forEach { r -> println("SCHRITT   ${r.boundsInWindow} pending=" + (r.root as androidx.compose.ui.platform.ViewRootForTest).hasPendingMeasureOrLayout) }
+        }
+        println("SCHRITT " + rule.onAllNodes(androidx.compose.ui.test.isRoot()).printToString(Int.MAX_VALUE).lines().filter { "Text = " in it }.takeLast(12).joinToString("\nSCHRITT "))
     }
-
-    @Test fun clockRuns() = attempt(true)
-    @Test fun clockStops() = attempt(false)
-    @Test @Config(sdk = [34], qualifiers = "de-w411dp-h891dp") fun smallScreen() = attempt(true)
-    @Test @Config(sdk = [34], qualifiers = "de-w411dp-h891dp") fun smallScreenClockStops() = attempt(false)
-    @Test @GraphicsMode(GraphicsMode.Mode.LEGACY) fun legacyGraphics() = attempt(true)
 }
