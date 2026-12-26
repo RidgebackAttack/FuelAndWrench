@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -446,10 +447,11 @@ class ManualScreenshots {
     /** Verlauf mit zwei Fingern vergrößern und darin einen Zeitpunkt wählen. */
     private fun zoomCurves() {
         val chart = rule.onNode(hasContentDescription(s(R.string.curve_speed), substring = true) and hasContentDescription(s(R.string.curve_oil), substring = true))
-        chart.performTouchInput { pinch(center + Offset(-30f, 0f), center + Offset(-110f, 0f), center + Offset(30f, 0f), center + Offset(110f, 0f)) }
+        fun TouchInjectionScope.at(dx: Float) = Offset(width * 0.72f + dx, centerY)
+        chart.performTouchInput { pinch(at(-30f), at(-100f), at(30f), at(100f)) }
         rule.waitForIdle()
         rule.mainClock.advanceTimeBy(1000)
-        chart.performTouchInput { click(center + Offset(60f, 0f)) }
+        chart.performTouchInput { click(at(20f)) }
     }
 
     /** Live-Kachel über einer Karte, Frage beim Motorstart und Einstellungen. */

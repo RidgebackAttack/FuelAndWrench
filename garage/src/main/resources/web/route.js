@@ -125,6 +125,10 @@ function tripCurves(speed, engine, t, v) {
   }, ...engine];
 }
 
+/** Wann die Seite zuletzt geblättert wurde. */
+let scrolledAt = 0;
+addEventListener('scroll', e => { scrolledAt = e.timeStamp; }, { passive: true });
+
 /** Kleinster Ausschnitt des Verlaufs und die Länge, unter der Uhrzeiten Sekunden brauchen, in ms – wie in der App (TimeWindow). */
 const MIN_WINDOW = 30000, SHORT_WINDOW = 300000;
 
@@ -138,8 +142,8 @@ function pointsInside(points, w) {
 /**
  * Verlauf unter der Karte: Die gewählten Kurven stehen mit eigener Achse untereinander über derselben Zeit, die beiden
  * Temperaturen auf Wunsch in einem gemeinsamen Feld. Zeigen, Antippen oder Pfeiltasten wählen einen Zeitpunkt, den auch die
- * Karte markiert. Strg und Mausrad oder zwei Finger vergrößern die Zeitachse aller Kurven, Ziehen mit der Umschalttaste
- * verschiebt sie; [highlight] erfährt den Ausschnitt oder null. Liefert die Auswahl eines Halts.
+ * Karte markiert. Mausrad, die Knöpfe und Tasten − und + oder zwei Finger vergrößern die Zeitachse aller Kurven, Ziehen mit
+ * der Maus oder zwei Fingern verschiebt sie; [highlight] erfährt den Ausschnitt oder null. Liefert die Auswahl eines Halts.
  */
 function drawCurves(box, map, speed, curves, highlight) {
   const points = speed.sections.flat(), first = points[0].t, last = Math.max(first + 1, points.at(-1).t), LEFT = 40, RIGHT = 6, FOOT = 20;
@@ -151,8 +155,8 @@ function drawCurves(box, map, speed, curves, highlight) {
   if (!shown.length) shown = [curves[0]];
   box.hidden = false;
   box.innerHTML = `${several ? `<div class="curves">${curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>` : ''}
-    <div class="speed-line"><div class="speed-now"></div><button type="button" class="link" hidden>Ganze Fahrt</button><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
-  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], [whole, join] = box.querySelectorAll('.link');
+    <div class="speed-line"><div class="speed-now"></div><button type="button" class="step" aria-label="Verlauf verkleinern">−</button><button type="button" class="step" aria-label="Verlauf vergrößern">+</button><button type="button" class="link" hidden>Ganze Fahrt</button><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
+  const chart = box.querySelector('svg'), [base, cursor] = chart.children, now = box.querySelector('.speed-now'), buttons = [...box.querySelectorAll('.curves button')], [whole, join] = box.querySelectorAll('.link'), [less, more] = box.querySelectorAll('.step');
   const x = ms => LEFT + (width - LEFT - RIGHT) * (ms - from) / span;
   const shownClock = ms => clock(ms, span < SHORT_WINDOW);
   /** Platz für die Kennwerte über einem Feld, je Kurve eine Zeile. */
@@ -195,7 +199,7 @@ function drawCurves(box, map, speed, curves, highlight) {
     cursor.innerHTML = '';
     if (!chosen) {
       buttons.forEach(b => { b.lastChild.textContent = '–'; });
-      now.innerHTML = `<span class="muted">${matchMedia('(pointer: coarse)').matches ? 'Antippen · mit 2 Fingern zoomen' : 'Zeigen · mit Strg und Mausrad zoomen'}</span>`;
+      now.innerHTML = `<span class="muted">${matchMedia('(pointer: coarse)').matches ? 'Antippen · mit 2 Fingern zoomen' : 'Zeigen · mit dem Mausrad zoomen'}</span>`;
       return;
     }
     const { t } = chosen, stop = chosen.kmh ? null : speed.stops.find(s => s.from <= t && t <= s.to);
@@ -221,20 +225,29 @@ function drawCurves(box, map, speed, curves, highlight) {
     const t = from + (at - px / (width - LEFT - RIGHT)) * span, total = last - first;
     span = Math.min(total, Math.max(Math.min(MIN_WINDOW, total), span / factor));
     from = Math.min(last - span, Math.max(first, t - at * span));
-    whole.hidden = span >= total;
+    whole.hidden = less.disabled = span >= total;
+    more.disabled = span <= MIN_WINDOW;
+    chart.classList.toggle('section', !whole.hidden);
     draw();
     highlight(whole.hidden ? null : { from, to: from + span });
   };
   const showAll = () => zoom(0, 0);
+  /** Schrittweise vergrößern: um den gewählten Zeitpunkt, sonst um die Mitte. */
+  const step = factor => zoom(factor, chosen && chosen.t >= from && chosen.t <= from + span ? (chosen.t - from) / span : 0.5);
+  less.disabled = true;
+  less.addEventListener('click', () => step(1 / 1.6));
+  more.addEventListener('click', () => step(1.6));
   whole.addEventListener('click', showAll);
   chart.addEventListener('wheel', e => {
-    if (!e.ctrlKey) return;   // ohne Strg blättert das Mausrad die Seite
+    // Ganze Fahrt: Nach unten blättert das Mausrad die Seite, und wer gerade blättert, bleibt hier nicht hängen
+    if (whole.hidden && !e.ctrlKey && (e.deltaY >= 0 || e.timeStamp - scrolledAt < 300)) return;
     e.preventDefault();
     const step = e.deltaY * (e.deltaMode ? 33 : 1);
     zoom(Math.exp(-Math.min(60, Math.max(-60, step)) / 200), part(e.clientX));
   }, { passive: false });
-  // Ein Finger oder die Maus wählt den Zeitpunkt; der zweite Finger macht daraus Vergrößern und Schieben. Doppelt getippt:
-  // ganze Fahrt (dblclick meldet der Browser hier nicht, weil sich das Bild beim Drücken ändert)
+  // Ein Finger oder der Mauszeiger wählt den Zeitpunkt. Die gedrückte Maus schiebt den Ausschnitt, der zweite Finger macht
+  // aus dem Wählen Vergrößern und Schieben. Doppelt getippt: ganze Fahrt
+  // (dblclick meldet der Browser hier nicht, weil sich das Bild beim Drücken ändert)
   const fingers = new Map();
   let before = null, moving = false, tap = { at: 0, x: 0 };
   const spread = () => {
@@ -246,11 +259,11 @@ function drawCurves(box, map, speed, curves, highlight) {
     chart.setPointerCapture(e.pointerId);
     if (fingers.size === 1) {
       before = chosen;
-      moving = e.shiftKey;
-      if (!moving) pick(e);
+      moving = e.pointerType === 'mouse' && !whole.hidden;
+      pick(e);
       const again = e.timeStamp - tap.at < 350 && Math.abs(e.clientX - tap.x) < 30;
       tap = { at: again ? 0 : e.timeStamp, x: e.clientX };
-      if (again && !moving) showAll();
+      if (again) showAll();
     } else if (!moving) {
       moving = true;
       choose(before);
@@ -263,17 +276,22 @@ function drawCurves(box, map, speed, curves, highlight) {
     const old = fingers.size === 2 ? spread() : null, dx = e.clientX - finger.x;
     Object.assign(finger, { x: e.clientX, y: e.clientY });
     if (old) { const next = spread(); zoom(next.size / old.size, part(next.center), next.center - old.center); }
-    else if (e.shiftKey) zoom(1, 0, dx);
+    else if (e.pointerType === 'mouse') zoom(1, 0, dx);
   });
   for (const end of ['pointerup', 'pointercancel']) chart.addEventListener(end, e => {
     fingers.delete(e.pointerId);
     if (!fingers.size) moving = false;
   });
   chart.addEventListener('keydown', e => {
+    const view = { '+': () => step(1.6), '-': () => step(1 / 1.6), 0: showAll }[e.key];
     const next = { ArrowLeft: () => points.findLast(p => p.t < chosen?.t), ArrowRight: () => points.find(p => p.t > (chosen?.t ?? 0)) }[e.key];
-    if (!next) return;
+    if (e.ctrlKey || e.metaKey || !(view || next)) return;   // Strg mit + und − gehört dem Browser
     e.preventDefault();
+    if (view) { view(); return; }
     choose(next() || chosen || points[0]);
+    // Der Ausschnitt wandert mit
+    const off = chosen.t < from ? chosen.t - from : Math.max(0, chosen.t - from - span);
+    if (off) zoom(1, 0, -off / span * (width - LEFT - RIGHT));
   });
   // Kurve zu- oder abschalten; eine bleibt immer stehen
   buttons.forEach((b, i) => b.addEventListener('click', () => {
