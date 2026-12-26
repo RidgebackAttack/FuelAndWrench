@@ -29,6 +29,7 @@ import java.io.File
 import java.util.Calendar
 import java.util.Random
 import kotlinx.coroutines.runBlocking
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -161,7 +162,7 @@ class ManualScreenshots {
             org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
             DigitalReceipt.calls = okhttp3.OkHttpClient.Builder().addInterceptor { c ->
                 okhttp3.Response.Builder().request(c.request()).protocol(okhttp3.Protocol.HTTP_1_1).code(404).message("x")
-                    .body(okhttp3.ResponseBody.create(null, "")).build()
+                    .body("".toResponseBody()).build()
             }.build()
             go("refuelEdit/${DemoData.CAR}/new"); waitText(s(R.string.scan_qr))
             rule.onAllNodes(hasText(s(R.string.scan_qr)) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
@@ -194,7 +195,7 @@ class ManualScreenshots {
             rule.waitForIdle()
         }
         step("15-vehicle-bike") { go("vehicle/${DemoData.BIKE}"); waitText(DemoData.BIKE_NAME) }
-        step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); scrollTo(s(R.string.reg_title)) }
+        step("16-vehicle-edit") { go("vehicleEdit/${DemoData.BIKE}"); waitText(lbl("Motorrad")); scrollTo(s(R.string.reg_title)) }
         step("17-settings") { go("settings"); waitText(s(R.string.set_maintenance)) }
         step("17b-sync") {
             Prefs(ctx).apply {
