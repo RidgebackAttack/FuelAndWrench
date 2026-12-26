@@ -8,49 +8,58 @@ Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
        | IsContainer = 'true'
        | Shape = 'RectangleShape'
        | [SelectableGroup]
-       |  |-Node at (l=0.0, t=64.0, r=102.0, b=128.0)px
+       |  |-Node at (l=0.0, t=64.0, r=82.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'true'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=57.0, t=74.0, r=63.0, b=80.0)px
+       |  |  |-Node at (l=47.0, t=74.0, r=53.0, b=80.0)px
        |  |  | Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
-       |  |  |-Node at (l=23.0, t=102.0, r=80.0, b=118.0)px
+       |  |  |-Node at (l=14.0, t=102.0, r=68.0, b=118.0)px
        |  |    Text = '[Übersicht]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=102.0, t=64.0, r=204.0, b=128.0)px
+       |  |-Node at (l=82.0, t=64.0, r=164.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=132.0, t=102.0, r=175.0, b=118.0)px
+       |  |  |-Node at (l=103.0, t=102.0, r=143.0, b=118.0)px
        |  |    Text = '[Tanken]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=204.0, t=64.0, r=306.0, b=128.0)px
+       |  |-Node at (l=164.0, t=64.0, r=246.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=234.0, t=102.0, r=277.0, b=118.0)px
+       |  |  |-Node at (l=184.0, t=102.0, r=226.0, b=118.0)px
        |  |    Text = '[Service]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=306.0, t=64.0, r=408.0, b=128.0)px
+       |  |-Node at (l=246.0, t=64.0, r=328.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=336.0, t=102.0, r=378.0, b=118.0)px
+       |  |  |-Node at (l=268.0, t=102.0, r=307.0, b=118.0)px
        |  |    Text = '[Kosten]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=0.0, t=125.0, r=102.0, b=128.0)px
+       |  |-Node at (l=328.0, t=64.0, r=410.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=348.0, t=102.0, r=391.0, b=118.0)px
+       |  |    Text = '[Fahrten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=0.0, t=125.0, r=82.0, b=128.0)px
        |    Shape = 'RectangleShape'
        |-Node at (l=0.0, t=128.0, r=411.0, b=6000.0)px
-       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=4)'
-       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=1233.0, reverseScrolling=false)'
+       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=5)'
+       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=1644.0, reverseScrolling=false)'
        | IsTraversalGroup = 'true'
        | Shape = 'X'
        | Actions = [GetScrollViewportLength, IndexForKey, PageLeft, PageRight, ScrollBy, ScrollByOffset, ScrollToIndex]
@@ -274,7 +283,7 @@ Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
        |     |  |  | Text = '[Ölwechsel]'
        |     |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
        |     |  |  |-Node at (l=151.0, t=1296.0, r=383.0, b=1312.0)px
-       |     |  |  | Text = '[noch 69 km · noch 5 Monate (Mai 2027)]'
+       |     |  |  | Text = '[noch 69 km · noch 4 Monate (Mai 2027)]'
        |     |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
        |     |  |  |-Node at (l=28.0, t=1310.0, r=383.0, b=1334.0)px
        |     |  |    ProgressBarRangeInfo = 'ProgressBarRangeInfo(current=0.997, range=0.0..1.0, steps=0)'
@@ -290,7 +299,7 @@ Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
        |     |  |  | Text = '[noch 3 Monate · 31.03.2027]'
        |     |  |  | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
        |     |  |  |-Node at (l=28.0, t=1357.0, r=383.0, b=1381.0)px
-       |     |  |    ProgressBarRangeInfo = 'ProgressBarRangeInfo(current=0.7864919, range=0.0..1.0, steps=0)'
+       |     |  |    ProgressBarRangeInfo = 'ProgressBarRangeInfo(current=0.78657377, range=0.0..1.0, steps=0)'
        |     |  |    MergeDescendants = 'true'
        |     |  |-Node at (l=28.0, t=1380.0, r=383.0, b=1426.0)px
        |     |    Focused = 'false'
@@ -303,7 +312,7 @@ Node at (l=0.0, t=0.0, r=411.0, b=6000.0)px
        |     |     | Text = '[noch 8 Monate · Sept. 2027]'
        |     |     | Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
        |     |     |-Node at (l=28.0, t=1404.0, r=383.0, b=1428.0)px
-       |     |       ProgressBarRangeInfo = 'ProgressBarRangeInfo(current=0.6492998, range=0.0..1.0, steps=0)'
+       |     |       ProgressBarRangeInfo = 'ProgressBarRangeInfo(current=0.64934975, range=0.0..1.0, steps=0)'
        |     |       MergeDescendants = 'true'
        |     |-Node at (l=16.0, t=1440.0, r=395.0, b=1588.0)px
        |     | IsContainer = 'true'

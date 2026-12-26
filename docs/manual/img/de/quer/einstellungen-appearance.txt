@@ -191,10 +191,10 @@ Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
        |    Focused = 'false'
        |    Role = 'Switch'
        |    Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
-       |    ToggleableState = 'Off'
+       |    ToggleableState = 'On'
        |    Actions = [OnClick, OnFillData, RequestFocus]
        |    MergeDescendants = 'true'
-       |     |-Node at (l=1220.0, t=688.0, r=1236.0, b=704.0)px
+       |     |-Node at (l=1236.0, t=684.0, r=1260.0, b=708.0)px
        |       Shape = 'RoundedCornerShape(topStart = CornerSize(size = 50.0%), topEnd = CornerSize(size = 50.0%), bottomEnd = CornerSize(size = 50.0%), bottomStart = CornerSize(size = 50.0%))'
        |-Node at (l=0.0, t=0.0, r=1280.0, b=64.0)px
          IsTraversalGroup = 'true'

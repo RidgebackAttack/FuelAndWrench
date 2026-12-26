@@ -8,47 +8,56 @@ Node at (l=0.0, t=0.0, r=1280.0, b=800.0)px
        | IsContainer = 'true'
        | Shape = 'RectangleShape'
        | [SelectableGroup]
-       |  |-Node at (l=0.0, t=64.0, r=320.0, b=128.0)px
+       |  |-Node at (l=0.0, t=64.0, r=256.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=132.0, t=102.0, r=189.0, b=118.0)px
+       |  |  |-Node at (l=101.0, t=102.0, r=155.0, b=118.0)px
        |  |    Text = '[Übersicht]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=320.0, t=64.0, r=640.0, b=128.0)px
+       |  |-Node at (l=256.0, t=64.0, r=512.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=459.0, t=102.0, r=502.0, b=118.0)px
+       |  |  |-Node at (l=364.0, t=102.0, r=404.0, b=118.0)px
        |  |    Text = '[Tanken]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=640.0, t=64.0, r=960.0, b=128.0)px
+       |  |-Node at (l=512.0, t=64.0, r=768.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'true'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=779.0, t=102.0, r=822.0, b=118.0)px
+       |  |  |-Node at (l=619.0, t=102.0, r=661.0, b=118.0)px
        |  |    Text = '[Service]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=960.0, t=64.0, r=1280.0, b=128.0)px
+       |  |-Node at (l=768.0, t=64.0, r=1024.0, b=128.0)px
        |  | Focused = 'false'
        |  | Role = 'Tab'
        |  | Selected = 'false'
        |  | Actions = [OnClick, RequestFocus]
        |  | MergeDescendants = 'true'
-       |  |  |-Node at (l=1099.0, t=102.0, r=1141.0, b=118.0)px
+       |  |  |-Node at (l=877.0, t=102.0, r=916.0, b=118.0)px
        |  |    Text = '[Kosten]'
        |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
-       |  |-Node at (l=640.0, t=125.0, r=960.0, b=128.0)px
+       |  |-Node at (l=1024.0, t=64.0, r=1280.0, b=128.0)px
+       |  | Focused = 'false'
+       |  | Role = 'Tab'
+       |  | Selected = 'false'
+       |  | Actions = [OnClick, RequestFocus]
+       |  | MergeDescendants = 'true'
+       |  |  |-Node at (l=1131.0, t=102.0, r=1174.0, b=118.0)px
+       |  |    Text = '[Fahrten]'
+       |  |    Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+       |  |-Node at (l=512.0, t=125.0, r=768.0, b=128.0)px
        |    Shape = 'RectangleShape'
        |-Node at (l=0.0, t=128.0, r=1280.0, b=800.0)px
-       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=4)'
-       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=2560.0, maxValue=3840.0, reverseScrolling=false)'
+       | CollectionInfo = 'CollectionInfo(rowCount=1, columnCount=5)'
+       | HorizontalScrollAxisRange = 'ScrollAxisRange(value=2560.0, maxValue=5120.0, reverseScrolling=false)'
        | IsTraversalGroup = 'true'
        | Shape = 'X'
        | Actions = [GetScrollViewportLength, IndexForKey, PageLeft, PageRight, ScrollBy, ScrollByOffset, ScrollToIndex]
