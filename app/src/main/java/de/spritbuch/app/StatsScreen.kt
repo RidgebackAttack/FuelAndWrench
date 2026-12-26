@@ -63,11 +63,14 @@ import kotlinx.coroutines.launch
 fun StatsScreen(nav: NavController, vehicleId: String) {
     val repo = LocalContext.current.repo
     val vehicle by repo.vehicle(vehicleId).collectAsStateWithLifecycle(null)
-    val refuels by repo.refuels(vehicleId).collectAsStateWithLifecycle(emptyList())
-    val services by repo.services(vehicleId).collectAsStateWithLifecycle(emptyList())
-    val expenses by repo.expenses(vehicleId).collectAsStateWithLifecycle(emptyList())
+    val refuels by repo.refuels(vehicleId).collectAsStateWithLifecycle(null)
+    val services by repo.services(vehicleId).collectAsStateWithLifecycle(null)
+    val expenses by repo.expenses(vehicleId).collectAsStateWithLifecycle(null)
     val range by ChartRange.state.collectAsStateWithLifecycle()
-    val data = remember(vehicle, refuels, services, expenses) { vehicle?.let { StatsData(it, refuels, services, expenses) } }
+    // Erst rechnen, wenn alles geladen ist – sonst stünden kurz falsche Summen da
+    val data = remember(vehicle, refuels, services, expenses) {
+        StatsData(vehicle ?: return@remember null, refuels ?: return@remember null, services ?: return@remember null, expenses ?: return@remember null)
+    }
 
     Scaffold(topBar = { StatsTopBar(nav, vehicle) }) { pad ->
         if (data == null) return@Scaffold

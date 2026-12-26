@@ -101,9 +101,8 @@ fun VehicleListScreen(nav: NavController) {
     val ctx = LocalContext.current
     val stored by ctx.repo.vehicles.collectAsStateWithLifecycle(null)
     val allVehicles = stored.orEmpty()
-    // Zugleich mit den Fahrzeugen laden, sonst stünden auf den Kacheln beim Öffnen kurz leere Werte
-    val refuels by ctx.repo.allRefuels.collectAsStateWithLifecycle(emptyList())
-    val reminders by ctx.repo.allReminders.collectAsStateWithLifecycle(emptyList())
+    val refuels by ctx.repo.allRefuels.collectAsStateWithLifecycle(null)
+    val reminders by ctx.repo.allReminders.collectAsStateWithLifecycle(null)
     // Auf diesem Gerät ausgeblendete Fahrzeuge (z. B. Navi) nicht zeigen
     val prefs = remember { Prefs(ctx) }
     val vehicles = allVehicles.filter { prefs.shows(it.id) }
@@ -124,9 +123,11 @@ fun VehicleListScreen(nav: NavController) {
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
-        // Bis die Datenbank geantwortet hat, nichts zeigen – sonst blitzt beim Start „Willkommen“ auf
+        // Bis die Datenbank geantwortet hat, nichts zeigen – sonst blitzen beim Start „Willkommen“ oder leere Werte auf
+        val allRefuels = refuels ?: return@Scaffold
+        val allReminders = reminders ?: return@Scaffold
         if (stored == null) return@Scaffold
-        if (vehicles.isNotEmpty()) VehicleGrid(nav, vehicles, refuels, reminders, Modifier.padding(pad))
+        if (vehicles.isNotEmpty()) VehicleGrid(nav, vehicles, allRefuels, allReminders, Modifier.padding(pad))
         else Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
             EmptyState(
                 Icons.Default.DirectionsCar, str(R.string.welcome_title), str(R.string.welcome_text),
