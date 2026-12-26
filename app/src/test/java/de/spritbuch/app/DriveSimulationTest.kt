@@ -14,7 +14,7 @@ import kotlin.math.abs
 
 /** Ganze Fahrten im Festeinbau, gegen einen nachgebauten Adapter. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "de")
 class DriveSimulationTest {
     private lateinit var car: DriveSimulation
 
@@ -65,6 +65,29 @@ class DriveSimulationTest {
         val e = Route.engine(car.ctx, car.trips().single { !it.deleted }.id)
         assertEquals(2, e.rpm!!.sections.size)
         assertTrue("kalt gestartet", e.coolant!!.sections.first().first().value < 15)
+    }
+
+    /** Live-Kachel: erscheint mit dem Motor, zeigt gelesene Werte und verschwindet am Ende der Fahrt. */
+    @Test fun liveTileFollowsTheEngine() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        Prefs(car.ctx).liveStart = LiveTile.Start.AUTO
+        car.drive(10)
+        assertFalse(LiveTile.isShown.value)
+        car.engine = true
+        car.drive(200, 60)
+        assertTrue(car.log(), LiveTile.isShown.value)
+        assertEquals("Öl ${10 + (car.coolant.toInt() - 10) * 8 / 10}°, Kühlmittel ${car.coolant.toInt()}°".filter(Char::isLetter), overlays().single().contentDescription.filter(Char::isLetter))
+        val (oil, water) = Regex("\\d+").findAll(overlays().single().contentDescription).map { it.value.toDouble() }.toList()
+        assertTrue("Kühlmittel $water statt ${car.coolant}", abs(water - car.coolant) < 3)
+        assertTrue("Öl $oil", abs(oil - (10 + (car.coolant - 10) * 0.8)) < 3)
+        car.adapter = Adapter.GONE
+        car.drive(40, 60)
+        if (overlays().isNotEmpty()) assertFalse("alte Werte verschwinden", overlays().single().contentDescription.any(Char::isDigit))
+        car.adapter = Adapter.OK
+        car.drive(30, 60)
+        car.park()
+        assertFalse(LiveTile.isShown.value)
+        assertTrue(overlays().isEmpty())
     }
 
     @Test fun ignitionWithoutDrivingIsNoTrip() {

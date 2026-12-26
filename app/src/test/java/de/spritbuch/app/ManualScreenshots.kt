@@ -292,6 +292,7 @@ class ManualScreenshots {
             listOf(R.string.curve_rpm, R.string.curve_coolant, R.string.curve_oil).forEach { click(s(it)) }
             rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         }
+        liveTile()
         step("24e-gpx-import", idle = false) {
             Prefs(ctx).tripDayView = false
             // Beispiel-GPX (wie ein Dawarich-Export) an einem Tag ohne andere Fahrten
@@ -427,6 +428,24 @@ class ManualScreenshots {
         }
     }
 
+    /** Live-Kachel über einer Karte, Frage beim Motorstart und Einstellungen. */
+    private fun liveTile() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        ObdPrefs.setOilWay(ctx, DemoData.CAR, ObdSession.OIL_BMW_LIST)
+        Prefs(ctx).run { fixedVehicle = DemoData.CAR; liveStart = LiveTile.Start.ASK; liveX = 0.5f; liveY = 0.2f }
+        val tile = LiveTile(ctx)
+        step("27-live-question") { tile.tripStarted(DemoData.CAR); overlayShot = true }
+        step("27b-live-tile") { tile.toggle(DemoData.CAR); tile.update(1800, 84, 71); overlayShot = true }
+        step("27c-live-hot") { tile.update(3200, 114, 96); overlayShot = true }
+        tile.close()
+        step("27d-live-settings") {
+            go("settings"); waitText(s(R.string.set_maintenance))
+            go("settings/obd"); waitText(s(R.string.live_title)); scrollTo(s(R.string.live_size))
+        }
+        step("27e-live-button") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.live_show)) }
+        Prefs(ctx).fixedVehicle = ""
+    }
+
     /** Erfundene Bluetooth-Geräte und OBD-Zuordnung für die Bilder. */
     private fun demoObd() {
         org.robolectric.Shadows.shadowOf(ctx as android.app.Application).grantPermissions(android.Manifest.permission.BLUETOOTH_CONNECT)
@@ -528,7 +547,37 @@ class ManualScreenshots {
         return out
     }
 
+    /** Nächste Aufnahme zeigt auch die Fenster über der App, jedes an seiner Stelle. */
+    private var overlayShot = false
+
+    private fun captureOverlays(): Bitmap {
+        lateinit var out: Bitmap
+        scenario!!.onActivity { a ->
+            val base = a.window.decorView
+            out = Bitmap.createBitmap(base.width, base.height, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            base.draw(c)
+            for (v in overlays()) {
+                val p = v.layoutParams as android.view.WindowManager.LayoutParams
+                val any = android.view.View.MeasureSpec.UNSPECIFIED
+                v.measure(any, any)
+                v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+                c.save()
+                if (p.gravity and android.view.Gravity.BOTTOM == android.view.Gravity.BOTTOM) c.translate((out.width - v.width) / 2f, (out.height - v.height - p.y).toFloat())
+                else c.translate(p.x.toFloat(), p.y.toFloat())
+                v.draw(c)
+                c.restore()
+            }
+        }
+        return out
+    }
+
     private fun capture(name: String) {
+        if (overlayShot) {
+            overlayShot = false
+            File(dir, "$name.png").outputStream().use { captureOverlays().compress(Bitmap.CompressFormat.PNG, 100, it) }
+            return
+        }
         if (dialogShot) {
             dialogShot = false
             captureDialog()?.let { bmp -> File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }; return }

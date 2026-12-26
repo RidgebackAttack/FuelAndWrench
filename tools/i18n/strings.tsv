@@ -1213,3 +1213,28 @@ bon_manual	Is the receipt visible? Then tap “Apply” or tap the PDF on the pa
 bon_offline	The page cannot be reached. Try again or open the browser.	Die Seite ist nicht erreichbar. Bitte neu laden oder im Browser öffnen.	Siden kan ikke nås. Prøv igen, eller åbn browseren.
 bon_failed	The page could not be saved. Please open it in the browser.	Die Seite ließ sich nicht übernehmen. Bitte im Browser öffnen.	Siden kunne ikke gemmes. Åbn den i browseren.
 bon_reload	Reload	Neu laden	Genindlæs
+live_title	Live tile	Live-Kachel	Live-felt
+live_info	Shows oil and coolant temperature while driving as a see-through tile over other apps, for example over the navigation. Drag it anywhere with your finger; tap it to show a cross for closing. If the vehicle provides no oil temperature, the tile shows the engine speed instead. Works on permanently installed devices and when counting by speed.	Zeigt Öl- und Kühlmitteltemperatur während der Fahrt als durchsichtige Kachel über anderen Apps, zum Beispiel über der Navigation. Mit dem Finger schieben Sie sie an jede Stelle; Antippen blendet ein Kreuz zum Schließen ein. Liefert das Fahrzeug keine Öltemperatur, steht dort die Drehzahl. Gibt es auf fest verbauten Geräten und beim Mitzählen über die Geschwindigkeit.	Viser olie- og kølevæsketemperatur under kørslen som et gennemsigtigt felt over andre apps, f.eks. over navigationen. Træk det hvorhen du vil med fingeren; tryk på det for at få et kryds til at lukke. Leverer køretøjet ingen olietemperatur, vises omdrejningerne i stedet. Findes på fast monterede enheder og ved tælling via hastigheden.
+live_permission_info	Android has to allow the app to appear over other apps for this.	Dafür muss Android der App erlauben, über anderen Apps zu erscheinen.	Android skal give appen lov til at blive vist over andre apps.
+live_permission_failed	This device offers no such permission page. Look for “Display over other apps” in the Android settings.	Dieses Gerät bietet die Freigabe nicht direkt an. Suchen Sie in den Android-Einstellungen nach „Über anderen Apps anzeigen“.	Enheden tilbyder ikke tilladelsen direkte. Søg efter »Vis over andre apps« i Androids indstillinger.
+live_permission	Allow	Freigabe erteilen	Giv tilladelse
+live_start	When the engine starts	Beim Motorstart	Når motoren starter
+live_manual	Do not show (only by hand)	Nicht anzeigen (nur von Hand)	Vis ikke (kun manuelt)
+live_ask	Ask every time	Jedes Mal fragen	Spørg hver gang
+live_auto	Show automatically	Automatisch anzeigen	Vis automatisk
+live_ask_info	If you do not answer within 10 seconds, the tile stays off.	Antworten Sie nicht innerhalb von 10 Sekunden, bleibt die Kachel aus.	Svarer du ikke inden for 10 sekunder, vises feltet ikke.
+live_size	Size	Größe	Størrelse
+live_small	Small	Klein	Lille
+live_medium	Medium	Mittel	Mellem
+live_large	Large	Groß	Stor
+live_warm_from	warm from	warm ab	varm fra
+live_hot_from	too hot from	zu heiß ab	for varm fra
+live_show	Show live tile	Live-Kachel anzeigen	Vis live-felt
+live_hide	Hide live tile	Live-Kachel ausblenden	Skjul live-felt
+live_not_running	The app is not connected to the adapter of this vehicle right now.	Die App ist gerade nicht mit dem Adapter dieses Fahrzeugs verbunden.	Appen er ikke forbundet med dette køretøjs adapter lige nu.
+live_question	Show temperatures?	Temperaturen anzeigen?	Vis temperaturer?
+live_yes	Yes	Ja	Ja
+live_no	No	Nein	Nej
+live_cold	still cold	noch kalt	stadig kold
+live_warm	warm	warm	varm
+live_hot	too hot	zu heiß	for varm

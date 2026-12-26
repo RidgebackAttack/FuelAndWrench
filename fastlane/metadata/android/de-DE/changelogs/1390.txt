@@ -1,0 +1,4 @@
+• Neu: Live-Kachel – Öl- und Kühlmitteltemperatur während der Fahrt als durchsichtige Kachel über anderen Apps, zum Beispiel über der Navigation
+• Frei verschiebbar, in drei Größen
+• Erscheint nur auf Wunsch: von Hand, automatisch beim Motorstart oder nach kurzer Rückfrage
+• Einrichten unter Einstellungen → OBD2-Adapter

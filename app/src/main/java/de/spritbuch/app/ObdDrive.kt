@@ -48,12 +48,17 @@ class ObdDriveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getStringExtra(EXTRA_VEHICLE) ?: vehicleId
         when (intent?.action) {
+            ACTION_LIVE -> {
+                if (running == null) stopSelf() else live.toggle(vehicleId)
+                return START_NOT_STICKY
+            }
             ACTION_STOP -> {
                 // Festeinbau: Gerät geht gleich schlafen – sofort speichern, ohne Wartezeit (Pausen führt das Zusammenführen zusammen)
                 val now = intent?.getBooleanExtra(EXTRA_NOW, false) == true
                 if (loop == null && pendingStop?.isActive != true) { stopSelf(); return START_NOT_STICKY }
                 if (pendingStop?.isActive == true) return START_NOT_STICKY
                 DebugLog.info("OBD: Verbindung getrennt")
+                live.tripEnded()
                 val myGen = gen
                 synchronized(tripLock) { inGrace = true }
                 // Festeinbau: wach bleiben, bis Stand und Fahrt gespeichert und abgeglichen sind
@@ -139,6 +144,7 @@ class ObdDriveService : Service() {
 
     private var session: ObdSession? = null
     private val lock = Mutex()
+    private val live by lazy { LiveTile(this) }
 
     /** Die Testseite benutzt den Adapter (er erlaubt nur eine Verbindung): Fahrterkennung pausiert, Fahrt bleibt offen. */
     @Volatile private var paused = false
@@ -331,6 +337,7 @@ class ObdDriveService : Service() {
                 resetTrip(motion.take())
                 motion.set(false)
                 startRecorder()
+                live.tripStarted(vehicleId)
                 if (counting) countStart()
                 lastKmAt = 0L
             }
@@ -343,6 +350,7 @@ class ObdDriveService : Service() {
             }
             if (engine && !on) {
                 engine = false
+                live.tripEnded()
                 DebugLog.info("Festeinbau: " + (if (byGps) "steht laut GPS" else "Motor aus") + " – Fahrt endet")
                 if (counting) countEnd() else readKm()
                 endFixedTrip(ended = byGps)
@@ -414,16 +422,18 @@ class ObdDriveService : Service() {
         last = r
     }
 
-    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden Kühlmittel- und Öltemperatur. */
+    /** Drehzahl zur Strecke aufzeichnen, dazu alle paar Sekunden Kühlmittel- und Öltemperatur; die Live-Kachel zeigt sie an. */
     private suspend fun recordEngine(rpm: Int) {
-        if (recorder == null) return
+        val live = live.takeIf { it.visible }
+        if (recorder == null && live == null) return
         val at = SystemClock.elapsedRealtime()
-        val (coolant, oil) = if (at - lastTemperaturesAt < TEMPERATURES_MS) null to null else {
+        val (coolant, oil) = if (at - lastTemperaturesAt < (if (live != null) LIVE_MS else TEMPERATURES_MS)) null to null else {
             lastTemperaturesAt = at
             lock.withLock { runCatching { connect()?.let { it.coolant() to it.oil() } }.getOrNull() } ?: (null to null)
         }
+        live?.update(rpm, coolant, oil)
         synchronized(tripLock) {
-            if (!tripOpen) return
+            if (!tripOpen || recorder == null) return
             engineValues.rpm(at, rpm)
             coolant?.let { engineValues.coolant(at, it) }
             oil?.let { engineValues.oil(at, it) }
@@ -442,7 +452,7 @@ class ObdDriveService : Service() {
         var fails = 0
         if (ObdReader.device(this, vehicleId) == null) DebugLog.info("OBD: kein Adapter zugeordnet oder keine Bluetooth-Berechtigung")
         val counting = ObdPrefs.counting(this, vehicleId)
-        if (counting) countStart()
+        if (counting) { countStart(); live.tripStarted(vehicleId) }
         var lastKmAt = 0L
         while (scope.isActive && SystemClock.elapsedRealtime() - startedAt < MAX_MS) {
             if (paused) { delay(PAUSE_POLL_MS); continue }
@@ -608,9 +618,15 @@ class ObdDriveService : Service() {
         stopSelf()
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        live.screenTurned()
+    }
+
     override fun onDestroy() {
         recorder?.stop(); recorder = null
         watch?.set(false)
+        live.close()
         session?.close()
         if (running === this) running = null
         scope.cancel()
@@ -670,12 +686,20 @@ class ObdDriveService : Service() {
             .setOngoing(true)
             .setSilent(true)
             .setContentIntent(open)
+            .apply {
+                if (LiveTile.possible(this@ObdDriveService, vehicleId) && LiveTile.allowed(this@ObdDriveService)) addAction(
+                    0, getString(R.string.live_title),
+                    android.app.PendingIntent.getService(this@ObdDriveService, 8, Intent(this@ObdDriveService, ObdDriveService::class.java).setAction(ACTION_LIVE), android.app.PendingIntent.FLAG_IMMUTABLE),
+                )
+            }
             .build()
     }
 
     companion object {
         const val ACTION_START = "de.spritbuch.app.OBD_START"
         const val ACTION_STOP = "de.spritbuch.app.OBD_STOP"
+        /** Live-Kachel ein- oder ausblenden. */
+        const val ACTION_LIVE = "de.spritbuch.app.LIVE"
         const val EXTRA_VEHICLE = "vehicle"
         const val EXTRA_NOW = "now"
         private const val CHANNEL = "obd"
@@ -685,6 +709,7 @@ class ObdDriveService : Service() {
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
         private const val TEMPERATURES_MS = 10_000L
+        private const val LIVE_MS = 3_000L
         private const val RETRY_MS = 30_000L
         private const val REOPEN_MS = 1_500L
         /** Ab dieser Dauer gilt das Gerät als eingeschlafen (kurze Aussetzer schaden der Verbindung nicht). */
@@ -726,6 +751,9 @@ class ObdDriveService : Service() {
 
         /** Fahrterkennung darf den Adapter wieder benutzen und verbindet sich beim nächsten Durchlauf neu. */
         fun resume() { running?.paused = false }
+
+        /** Live-Kachel von Hand ein- oder ausblenden; false, wenn dieses Fahrzeug gerade nicht verbunden ist. */
+        fun toggleLive(vehicleId: String): Boolean = running?.takeIf { it.vehicleId == vehicleId }?.let { it.live.toggle(vehicleId); true } ?: false
 
         suspend fun readNow(vehicleId: String): Int? = running?.readVia(vehicleId)
         fun runningFor(vehicleId: String) = running?.vehicleId == vehicleId

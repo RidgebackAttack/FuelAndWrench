@@ -46,6 +46,14 @@ object ObdPrefs {
     fun oilWay(ctx: Context, vehicleId: String): String = sp(ctx).getString("oil.$vehicleId", "") ?: ""
     fun setOilWay(ctx: Context, vehicleId: String, way: String) = sp(ctx).edit().putString("oil.$vehicleId", way).apply()
 
+    /** Grenzen für „warm“ und „zu heiß“ in der Live-Kachel. */
+    fun coolantLimits(ctx: Context, vehicleId: String) = limits(ctx, "coolant.$vehicleId", TempLimits.COOLANT)
+    fun oilLimits(ctx: Context, vehicleId: String) = limits(ctx, "oilTemp.$vehicleId", TempLimits.OIL)
+    fun setCoolantLimits(ctx: Context, vehicleId: String, l: TempLimits) = setLimits(ctx, "coolant.$vehicleId", l)
+    fun setOilLimits(ctx: Context, vehicleId: String, l: TempLimits) = setLimits(ctx, "oilTemp.$vehicleId", l)
+    private fun limits(ctx: Context, key: String, default: TempLimits) = TempLimits(sp(ctx).getInt("warm.$key", default.warm), sp(ctx).getInt("hot.$key", default.hot))
+    private fun setLimits(ctx: Context, key: String, l: TempLimits) = sp(ctx).edit().putInt("warm.$key", l.warm).putInt("hot.$key", l.hot).apply()
+
     /** „Fahrzeug prüfen“ hat eine andere Marke als BMW erkannt: keine BMW-Abfragen an dieses Fahrzeug. */
     fun notBmw(ctx: Context, vehicleId: String): Boolean = sp(ctx).getBoolean("notBmw.$vehicleId", false)
     fun setNotBmw(ctx: Context, vehicleId: String, v: Boolean) = sp(ctx).edit().putBoolean("notBmw.$vehicleId", v).apply()

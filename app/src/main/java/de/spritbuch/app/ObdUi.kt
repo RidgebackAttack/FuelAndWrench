@@ -82,6 +82,7 @@ fun ObdSection(nav: NavController) {
         }
     }
     TripLogCard()
+    LiveTileCard(vehicles.filter { !it.archived })
     Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
     TextButton(onClick = { nav.navigate("settings/obdtest") }) {
         Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -635,15 +635,18 @@ private fun Rows.overviewHead(nav: NavController, v: Vehicle, refuels: List<Refu
         }
     }
     item(key = "hero") {
-        VehicleHero(v) {
-            Column {
-                if (v.plate.isNotBlank()) Text(v.plate, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
-                Text(
-                    listOf(lbl(v.defaultFuelType), if (refuels.isNotEmpty()) plural(R.plurals.pl_refuels, refuels.size) else "", if (services.isNotEmpty()) plural(R.plurals.pl_services, services.size) else "")
-                        .filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f),
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            VehicleHero(v) {
+                Column {
+                    if (v.plate.isNotBlank()) Text(v.plate, style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        listOf(lbl(v.defaultFuelType), if (refuels.isNotEmpty()) plural(R.plurals.pl_refuels, refuels.size) else "", if (services.isNotEmpty()) plural(R.plurals.pl_services, services.size) else "")
+                            .filter { it.isNotBlank() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
             }
+            LiveTileButton(v)
         }
     }
     item(key = "tire-season") { TireSeasonBanner(nav, v, services) }

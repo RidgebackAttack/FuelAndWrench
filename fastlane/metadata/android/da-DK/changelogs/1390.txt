@@ -1,0 +1,4 @@
+• Nyt: live-felt – olie- og kølevæsketemperatur under kørslen som et gennemsigtigt felt over andre apps, f.eks. over navigationen
+• Kan flyttes frit, tre størrelser
+• Vises kun, når du vil: manuelt, automatisk når motoren starter, eller efter et kort spørgsmål
+• Opsættes under Indstillinger → OBD2-adapter

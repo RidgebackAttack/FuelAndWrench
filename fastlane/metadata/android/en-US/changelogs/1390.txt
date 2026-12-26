@@ -1,0 +1,4 @@
+• New: live tile – oil and coolant temperature while driving as a see-through tile over other apps, for example over the navigation
+• Drag it anywhere, three sizes
+• Appears only if you want it: by hand, automatically when the engine starts, or after a short question
+• Set up under Settings → OBD2 adapter

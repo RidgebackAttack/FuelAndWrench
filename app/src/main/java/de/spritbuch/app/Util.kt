@@ -352,6 +352,19 @@ class Prefs(ctx: Context) {
     var tripTempsJoined: Boolean
         get() = sp.getBoolean("tripTempsJoined", true)
         set(v) = sp.edit().putBoolean("tripTempsJoined", v).apply()
+    /** [LiveTile]: Verhalten beim Motorstart, Größe und Lage (Anteil des freien Platzes, 0–1). */
+    var liveStart: LiveTile.Start
+        get() = LiveTile.Start.entries.firstOrNull { it.name == sp.getString("liveStart", null) } ?: LiveTile.Start.MANUAL
+        set(v) = sp.edit().putString("liveStart", v.name).apply()
+    var liveSize: LiveSize
+        get() = LiveSize.entries.firstOrNull { it.name == sp.getString("liveSize", null) } ?: LiveSize.MEDIUM
+        set(v) = sp.edit().putString("liveSize", v.name).apply()
+    var liveX: Float
+        get() = sp.getFloat("liveX", 1f)
+        set(v) = sp.edit().putFloat("liveX", v).apply()
+    var liveY: Float
+        get() = sp.getFloat("liveY", 0.5f)
+        set(v) = sp.edit().putFloat("liveY", v).apply()
     /** Streckenaufzeichnung: Mindestabstand zwischen zwei Punkten (m). Standard = bisheriges Verhalten. */
     var tripGpsDist: Int
         get() = sp.getInt("tripGpsDist", GpsPreset.BALANCED.distM)

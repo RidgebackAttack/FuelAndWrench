@@ -41,6 +41,7 @@ Für die genannten Dienste gelten deren eigene Datenschutzbestimmungen (OpenStre
 - **Bluetooth**: Verbindung zum OBD2-Adapter und Erkennen der Fahrt (Freisprecheinrichtung/Headset).
 - **Internet / Netzwerkstatus**: Synchronisation, Tankstellensuche, Karte.
 - **Benachrichtigungen**: Wartungserinnerungen.
+- **Über anderen Apps anzeigen**: nur für die Live-Kachel mit den Temperaturen; Sie erteilen die Freigabe selbst in den Einstellungen von Android.
 
 ## Speicherdauer und Löschung
 
