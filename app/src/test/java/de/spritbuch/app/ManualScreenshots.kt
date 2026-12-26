@@ -437,6 +437,7 @@ class ManualScreenshots {
         step("27-live-question") { tile.tripStarted(DemoData.CAR); overlayShot = true }
         step("27b-live-tile") { tile.toggle(DemoData.CAR); tile.update(1800, 84, 71); overlayShot = true }
         step("27c-live-hot") { tile.update(3200, 114, 96); overlayShot = true }
+        step("27c-live-close") { tile.update(1800, 84, 71); (overlays().single() as LiveTileView).closable = true; overlayShot = true }
         tile.close()
         step("27d-live-settings") {
             go("settings"); waitText(s(R.string.set_maintenance))

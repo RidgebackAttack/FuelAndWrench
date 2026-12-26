@@ -43,6 +43,8 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var clockError = 0L
     /** Meldet der Adapter Kilometerstände? */
     @Volatile var givesKm = true
+    /** So oft hat die App das Kühlmittel abgefragt. */
+    @Volatile var coolantReads = 0
     /** Kühlmittel in °C; wird mit laufendem Motor je Sekunde um 0,2 °C wärmer, höchstens 90. */
     @Volatile var coolant = 10.0
     private val oil = FakeDde { 10.0 + (coolant - 10) * 0.8 }
@@ -166,7 +168,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
             adapter == Adapter.SILENT -> "NO DATA"
             c == "010C" -> "410C%04X".format(if (engine) (900 + kmh * 20) * 4 else 0)
             c == "010D" -> "410D%02X".format(kmh)
-            c == "0105" -> "4105%02X".format(coolant.toInt() + 40)
+            c == "0105" -> { coolantReads++; "4105%02X".format(coolant.toInt() + 40) }
             c == "01A6" && givesKm -> "41A6%08X".format((odometer * 10).roundToInt())
             else -> oil.reply(c) ?: "NO DATA"
         }

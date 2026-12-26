@@ -90,6 +90,26 @@ class DriveSimulationTest {
         assertTrue(overlays().isEmpty())
     }
 
+    /** Nur mit sichtbarer Kachel liest die App die Temperaturen öfter; ohne Kachel und Aufzeichnung gar nicht. */
+    @Test fun closedTileReadsLessOften() {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        Prefs(car.ctx).liveStart = LiveTile.Start.AUTO
+        fun readsIn(seconds: Int): Int { val before = car.coolantReads; car.drive(seconds, 60); return car.coolantReads - before }
+        car.engine = true
+        car.drive(30, 60)
+        val open = readsIn(120)
+        ObdDriveService.toggleLive(DriveSimulation.CAR)
+        val closed = readsIn(120)
+        assertTrue("offen alle 3 s: $open", open in 30..41)
+        assertTrue("geschlossen alle 10 s: $closed", closed in 10..13)
+        car.park()
+        Prefs(car.ctx).tripRoute = false
+        car.engine = true
+        car.drive(30, 60)
+        ObdDriveService.toggleLive(DriveSimulation.CAR)
+        assertEquals("ohne Aufzeichnung keine Abfrage", 0, readsIn(60))
+    }
+
     @Test fun ignitionWithoutDrivingIsNoTrip() {
         car.engine = true
         car.drive(120)

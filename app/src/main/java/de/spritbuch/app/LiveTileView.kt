@@ -58,7 +58,7 @@ class LiveTileView(ctx: Context, scale: Float) : View(ctx) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension((WIDTH * unit).toInt(), (HEIGHT * unit).toInt())
 
     /** Liegt die Stelle auf dem Kreuz? */
-    fun onCross(x: Float, y: Float) = closable && x > (WIDTH - 40) * unit && y < 40 * unit
+    fun onCross(x: Float, y: Float) = closable && x > (WIDTH - CROSS) * unit && y < CROSS * unit
 
     override fun onDraw(c: Canvas) {
         c.save()
@@ -69,11 +69,12 @@ class LiveTileView(ctx: Context, scale: Float) : View(ctx) {
         cells.forEachIndexed { i, cell -> draw(c, cell, i * w, w) }
         if (closable) {
             fill.color = DARK
-            c.drawCircle(WIDTH - 16, 16f, 13f, fill)
+            val x = WIDTH - 26
+            c.drawCircle(x, 26f, 21f, fill)
             fill.color = Color.WHITE
-            fill.strokeWidth = 2.5f
-            c.drawLine(WIDTH - 21, 11f, WIDTH - 11, 21f, fill)
-            c.drawLine(WIDTH - 21, 21f, WIDTH - 11, 11f, fill)
+            fill.strokeWidth = 3.5f
+            c.drawLine(x - 8, 18f, x + 8, 34f, fill)
+            c.drawLine(x - 8, 34f, x + 8, 18f, fill)
         }
         c.restore()
     }
@@ -127,6 +128,8 @@ class LiveTileView(ctx: Context, scale: Float) : View(ctx) {
         const val WIDTH = 272f
         const val HEIGHT = 118f
         private const val BAR = 104f
+        /** Fläche in der Ecke, die beim Schließen zählt – größer als das gezeichnete Kreuz. */
+        private const val CROSS = 64f
         private val DARK = Color.rgb(14, 22, 38)
         private val COLD = Color.rgb(133, 183, 235)
         private val OK = Color.rgb(93, 202, 165)

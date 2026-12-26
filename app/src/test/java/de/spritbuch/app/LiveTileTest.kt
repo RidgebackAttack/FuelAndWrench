@@ -141,6 +141,21 @@ class LiveTileTest {
         assertTrue("Lage gemerkt: ${again.x}, ${again.y}", again.x in 199..200 && again.y in 69..70)
     }
 
+    @Test fun crossCloses() {
+        tile.toggle(CAR)
+        val v = overlays().single() as LiveTileView
+        v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+        fun tap(x: Float, y: Float) = listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { v.dispatchTouchEvent(MotionEvent.obtain(0, 0, it, x, y, 0)) }
+        tap(v.width - 20f, 20f)
+        assertTrue("erster Tipp zeigt nur das Kreuz", tile.visible && v.closable)
+        pass(5)
+        assertFalse("Kreuz verschwindet wieder", v.closable)
+        tap(50f, 50f)
+        tap(v.width - 20f, 20f)
+        assertFalse(tile.visible)
+        assertTrue(overlays().isEmpty())
+    }
+
     @Test fun limits() {
         val l = TempLimits(80, 130)
         assertEquals(listOf(TempLimits.Zone.COLD, TempLimits.Zone.WARM, TempLimits.Zone.WARM, TempLimits.Zone.HOT), listOf(79, 80, 129, 130).map(l::zone))
