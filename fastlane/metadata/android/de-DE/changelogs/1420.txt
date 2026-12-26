@@ -1,0 +1,3 @@
+• Einrichtungsassistent: Drehen des Geräts oder ein Abstecher in den großen Steckbrief verwirft keine Eingaben mehr und löscht nichts mehr
+• Steckbrief: Neue Felder bleiben beim Ausfüllen an ihrem Platz, statt ins letzte Bündel zu rutschen; ein Bündel bleibt auch, wenn sein Name kurz leer ist
+• Programmcode aufgeräumt: lange Bildschirme neu gegliedert, sonst bleiben Bedienung und Aussehen gleich

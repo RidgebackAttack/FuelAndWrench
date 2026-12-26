@@ -1,0 +1,3 @@
+• Setup assistant: rotating the device or opening the full data sheet no longer discards your input or deletes anything
+• Data sheet: new fields stay in place while you fill them in instead of moving into the last group; a group stays even while its name is empty
+• Code cleanup: long screens restructured, otherwise look and behaviour stay the same

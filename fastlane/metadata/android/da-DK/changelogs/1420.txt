@@ -1,0 +1,3 @@
+• Opsætningsassistent: Når enheden drejes, eller det fulde datablad åbnes, går indtastninger ikke længere tabt, og intet slettes
+• Datablad: Nye felter bliver på deres plads, mens de udfyldes, i stedet for at flytte ind i den sidste gruppe; en gruppe bliver, også når navnet kortvarigt er tomt
+• Programkoden er ryddet op: lange skærmbilleder er struktureret på ny, ellers er udseende og betjening uændret
