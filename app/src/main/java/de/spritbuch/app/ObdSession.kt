@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
@@ -171,7 +172,7 @@ object ObdReader {
                     s = ObdSession.open(ctx, vehicleId, dev)
                     s.km()?.also { remember(ctx, vehicleId, it, s.method) }
                 } catch (e: Exception) {
-                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    if (e is CancellationException) throw e
                     DebugLog.info("OBD: ${e.javaClass.simpleName} ${e.message}")
                     null
                 } finally {

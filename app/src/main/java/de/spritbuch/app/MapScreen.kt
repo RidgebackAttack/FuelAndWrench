@@ -28,6 +28,7 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 
 /** Karte aller Tankvorgänge eines Fahrzeugs (OpenStreetMap, ohne Google-Dienste). */
@@ -110,7 +111,7 @@ fun MapScreen(nav: NavController, vehicleId: String) {
                     }
                 }
                 // Pflichthinweis der OpenStreetMap-Lizenz
-                mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(11) })
+                mv.overlays.add(CopyrightOverlay(ctx).apply { setTextSize(11) })
                 mv.invalidate()
                 if (!zoomed[0]) {
                     zoomed[0] = true

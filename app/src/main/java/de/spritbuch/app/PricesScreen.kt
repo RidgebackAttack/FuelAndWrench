@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,6 +57,7 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
 
 /** Aktuelle Spritpreise in der Nähe: Karte oben, Liste (günstigste zuerst) unten. */
@@ -152,7 +154,7 @@ fun PricesScreen(nav: NavController, vehicleId: String) {
     }
 }
 
-private fun navigateTo(ctx: android.content.Context, s: PriceStation) {
+private fun navigateTo(ctx: Context, s: PriceStation) {
     val uri = Uri.parse("geo:0,0?q=${s.lat},${s.lng}(${Uri.encode(s.label)})")
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
 }
@@ -240,7 +242,7 @@ private fun PriceMap(list: List<PriceStation>, modifier: Modifier) {
                     mv.overlays.add(this)
                 }
             }
-            mv.overlays.add(org.osmdroid.views.overlay.CopyrightOverlay(ctx).apply { setTextSize(11) })
+            mv.overlays.add(CopyrightOverlay(ctx).apply { setTextSize(11) })
             mv.invalidate()
             val zoom = {
                 if (geo.size == 1) {

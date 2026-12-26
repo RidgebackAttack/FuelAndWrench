@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.spritbuch.app.BuildConfig
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -276,9 +277,9 @@ private fun CheckResult(rows: List<VehicleCheck.Row>) {
 
 /** Protokoll des letzten Tests als Datei – wird laufend geschrieben, damit nichts verloren geht. */
 internal object TestLogFile {
-    private fun dir(ctx: Context) = java.io.File(ctx.filesDir, "obd").apply { mkdirs() }
-    private fun logFile(ctx: Context) = java.io.File(dir(ctx), "last_test.txt")
-    private fun sumFile(ctx: Context) = java.io.File(dir(ctx), "last_test_summary.txt")
+    private fun dir(ctx: Context) = File(ctx.filesDir, "obd").apply { mkdirs() }
+    private fun logFile(ctx: Context) = File(dir(ctx), "last_test.txt")
+    private fun sumFile(ctx: Context) = File(dir(ctx), "last_test_summary.txt")
     fun start(ctx: Context) { runCatching { logFile(ctx).writeText(""); sumFile(ctx).delete() } }
     fun add(ctx: Context, line: String) { runCatching { logFile(ctx).appendText(line.replace("\n", " ") + "\n") } }
     fun summary(ctx: Context, lines: List<String>) { runCatching { sumFile(ctx).writeText(lines.joinToString("\n")) } }

@@ -3,12 +3,17 @@ package de.spritbuch.app
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,8 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 
 /** Gemeinsamer Anfang zweier Angaben (wortweise) und die abweichenden Reste, z. B. „245/40 R19“ + „98Y“/„98V“. */
 fun splitCommon(a: String, b: String): Triple<String, String, String> {
@@ -45,7 +52,7 @@ data class TireSummary(val title: String, val rows: List<AxleRow>) {
     val differs: Boolean
         get() = rows.size == 2 && (rows[0].sub != rows[1].sub || rows[0].km != rows[1].km ||
             rows[0].source != rows[1].source ||
-            (rows[0].age != null && rows[1].age != null && kotlin.math.abs(rows[0].age!! - rows[1].age!!) >= 0.05) ||
+            (rows[0].age != null && rows[1].age != null && abs(rows[0].age!! - rows[1].age!!) >= 0.05) ||
             ((rows[0].age == null) != (rows[1].age == null)))
 }
 
@@ -107,8 +114,8 @@ fun TireSetCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(lbl(set.season).ifBlank { str(R.string.tire_set) }, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 if (mounted) {
-                    androidx.compose.material3.Surface(
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    Surface(
+                        shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
@@ -171,7 +178,7 @@ private fun AxleTable(sum: TireSummary) {
     val small = MaterialTheme.typography.bodySmall
     Column(Modifier.padding(top = 6.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            androidx.compose.foundation.layout.Spacer(Modifier.weight(0.9f))
+            Spacer(Modifier.weight(0.9f))
             Text(str(R.string.col_age), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(0.7f))
             Text(str(R.string.col_driven), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(1f))
             Text(str(R.string.col_tread), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.weight(2f))
@@ -187,7 +194,7 @@ private fun AxleTable(sum: TireSummary) {
                     color = when (r.age?.let { TireAge.level(it) }) {
                         2 -> MaterialTheme.colorScheme.error
                         1 -> MaterialTheme.colorScheme.tertiary
-                        else -> androidx.compose.material3.LocalContentColor.current
+                        else -> LocalContentColor.current
                     },
                 )
                 Text(r.km ?: "–", style = small, modifier = Modifier.weight(1f))
@@ -242,7 +249,7 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
     val front = m.remainingKm(AXLE_FRONT, limit)
     val rear = m.remainingKm(AXLE_REAR, limit)
     val text = when {
-        front != null && rear != null && (m.renewed || kotlin.math.abs(front - rear) >= 3000) ->
+        front != null && rear != null && (m.renewed || abs(front - rear) >= 3000) ->
             str(R.string.tire_remaining_axles, limitTxt,
                 str(R.string.axle_front_short) + " " + fmtKm(front),
                 str(R.string.axle_rear_short) + " " + fmtKm(rear))
@@ -251,7 +258,7 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
     val reached = listOfNotNull(front, rear, m.remainingKm(null, limit)).any { it <= 0 }
     Text(
         text, style = MaterialTheme.typography.bodySmall,
-        color = if (reached) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current,
+        color = if (reached) MaterialTheme.colorScheme.error else LocalContentColor.current,
     )
 }
 
@@ -266,7 +273,7 @@ internal fun DotField(label: String, value: String, onChange: (String) -> Unit) 
         placeholder = { Text("2321") },
         singleLine = true,
         isError = digits.isNotEmpty() && years == null && digits.length == 4,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         supportingText = when {
             years != null -> { { Text(str(R.string.tire_dot_parsed, digits.take(2), "20" + digits.drop(2), years.fmt(1))) } }
             digits.length == 4 -> { { Text(str(R.string.tire_dot_invalid)) } }

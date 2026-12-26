@@ -1,7 +1,11 @@
 package de.spritbuch.app
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import androidx.core.content.ContextCompat
 import java.io.File
+import java.util.Locale
 import org.json.JSONObject
 
 /** Fahrtenbuch aus der OBD-Fahrterkennung. */
@@ -9,8 +13,8 @@ object TripLog {
     fun on(ctx: Context) = Prefs(ctx).tripLog
 
     fun hasBackgroundLocation(ctx: Context) = LocationHelper.hasPermission(ctx) &&
-        androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-        android.content.pm.PackageManager.PERMISSION_GRANTED
+        ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
 
     /** Orte nur mit Fahrtenbuch, eingeschalteter Option und Standort „Immer zulassen“ (Dienst startet im Hintergrund). */
     fun placesOn(ctx: Context) = on(ctx) && Prefs(ctx).tripPlaces && hasBackgroundLocation(ctx)
@@ -19,12 +23,12 @@ object TripLog {
     fun routeOn(ctx: Context) = on(ctx) && Prefs(ctx).tripRoute && hasBackgroundLocation(ctx)
 
     /** Ort als Adresse (mit Geocoder) oder sonst als Koordinaten. */
-    suspend fun place(ctx: Context, loc: android.location.Location): String {
+    suspend fun place(ctx: Context, loc: Location): String {
         // Wie beim Tanken: OpenStreetMap, sonst Android-Geocoder – je nach Einstellung unter „Standort“
         val p = Prefs(ctx)
         val addr = (if (p.useOverpass) LocationHelper.osmAddress(loc.latitude, loc.longitude) else null)
             ?: (if (p.useGeocoder) LocationHelper.address(ctx, loc.latitude, loc.longitude) else null)
-        return addr ?: String.format(java.util.Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude)
+        return addr ?: String.format(Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude)
     }
 
     /** Fahrt aus zwei Ständen (km); null, wenn sich nichts bewegt hat. */

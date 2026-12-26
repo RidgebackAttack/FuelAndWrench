@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -87,7 +88,7 @@ fun Specs.hint(key: String): String? = when (key) {
 }
 
 /** Text in die Zwischenablage; ab Android 13 zeigt das System selbst einen Hinweis. */
-fun copyToClipboard(ctx: android.content.Context, label: String, text: String) {
+fun copyToClipboard(ctx: Context, label: String, text: String) {
     ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(label, text))
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(ctx, str(R.string.copied, label), Toast.LENGTH_SHORT).show()
 }

@@ -27,17 +27,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import java.util.Calendar
 
 // Inhalt der Reiter Betankungen und Service, siehe VehicleDetail
-
-private fun yearOfTs(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
 
 /** Ein Jahr in der Betankungsliste mit fertigen Kennzahlen (einmal berechnet, nicht bei jedem Neuzeichnen). */
 class RefuelYear(val year: Int, val list: List<Refuel>, val figures: List<String>)
 
 fun groupRefuelsByYear(v: Vehicle, refuels: List<Refuel>, stats: Stats, distances: Map<String, Int>): List<RefuelYear> =
-    refuels.groupBy { yearOfTs(it.timestamp) }.toSortedMap(compareByDescending { it }).map { (year, list) ->
+    refuels.groupBy { yearOf(it.timestamp) }.toSortedMap(compareByDescending { it }).map { (year, list) ->
         val per = list.mapNotNull { stats.perRefuel[it.id] }
         RefuelYear(
             year, list,
@@ -153,8 +150,8 @@ fun Rows.serviceItems(nav: NavController, d: DetailData, state: DetailState) {
         )
     }
     services.forEachIndexed { i, s ->
-        val year = yearOfTs(s.timestamp)
-        if (i == 0 || yearOfTs(services[i - 1].timestamp) != year) {
+        val year = yearOf(s.timestamp)
+        if (i == 0 || yearOf(services[i - 1].timestamp) != year) {
             item(key = "sy-$year-$i") {
                 Text(
                     year.toString(),

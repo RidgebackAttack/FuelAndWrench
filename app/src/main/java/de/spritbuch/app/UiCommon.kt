@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -9,6 +10,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,13 +54,18 @@ import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import java.lang.ref.WeakReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     /** Aufruf aus dem Kontextmenü des App-Icons: (Aktion, Fahrzeug-ID). */
-    private val shortcut = kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String?>?>(null)
+    private val shortcut = MutableStateFlow<Pair<String, String?>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -67,12 +78,12 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { AppNav(shortcut) } }
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readShortcut(intent)
     }
 
-    private fun readShortcut(i: android.content.Intent?) {
+    private fun readShortcut(i: Intent?) {
         val action = i?.getStringExtra(Shortcuts.EXTRA_ACTION) ?: return
         shortcut.value = action to i.getStringExtra(Shortcuts.EXTRA_VEHICLE)
     }
@@ -96,7 +107,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, String?>?>? = null) {
+fun AppNav(shortcut: MutableStateFlow<Pair<String, String?>?>? = null) {
     val nav = rememberNavController()
     val ctx = LocalContext.current
     LaunchedEffect(nav) { NavHook.set(nav) }
@@ -107,7 +118,7 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
         val inForm = action == Shortcuts.RECEIPT && nav.currentDestination?.route?.startsWith("refuelEdit/") == true
         val target = if (inForm) null else Shortcuts.route(ctx, action, vehicleId)
         // Navigation immer auf dem Hauptthread
-        if (target != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { nav.navigate(target) }
+        if (target != null) withContext(Dispatchers.Main) { nav.navigate(target) }
         // Erst danach zurücksetzen: Ein früheres Zurücksetzen änderte den Schlüssel dieses Effekts und brach
         // ihn ab, während das Fahrzeug noch aus der Datenbank geladen wurde – dann blieb man auf der Startseite.
         shortcut.value = null
@@ -124,14 +135,14 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
         navController = nav,
         startDestination = "vehicles",
         enterTransition = {
-            androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(280)) { it / 5 } +
-                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(280))
+            slideInHorizontally(tween(280)) { it / 5 } +
+                fadeIn(tween(280))
         },
-        exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)) },
-        popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(280)) },
+        exitTransition = { fadeOut(tween(200)) },
+        popEnterTransition = { fadeIn(tween(280)) },
         popExitTransition = {
-            androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(280)) { it / 5 } +
-                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220))
+            slideOutHorizontally(tween(280)) { it / 5 } +
+                fadeOut(tween(220))
         },
     ) {
         composable("vehicles") { VehicleListScreen(nav) }
@@ -153,7 +164,6 @@ fun AppNav(shortcut: kotlinx.coroutines.flow.MutableStateFlow<Pair<String, Strin
             TripDayScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("day")?.toIntOrNull() ?: 0)
         }
         composable("prices/{vehicleId}") { PricesScreen(nav, it.arguments?.getString("vehicleId") ?: "") }
-        composable("services/{vehicleId}") { ServiceTimelineScreen(nav, it.arguments?.getString("vehicleId") ?: "") }
         composable("tireSetEdit/{vehicleId}/{id}") {
             TireSetEditScreen(nav, it.arguments?.getString("vehicleId") ?: "", it.arguments?.getString("id") ?: "new")
         }
@@ -303,7 +313,7 @@ fun LabeledSwitch(text: String, checked: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Zugriff auf die Navigation für automatische Screenshots des Handbuchs (Tests); hält nur eine schwache Referenz. */
 object NavHook {
-    private var ref: java.lang.ref.WeakReference<androidx.navigation.NavHostController>? = null
-    fun set(nav: androidx.navigation.NavHostController) { ref = java.lang.ref.WeakReference(nav) }
-    fun get(): androidx.navigation.NavHostController? = ref?.get()
+    private var ref: WeakReference<NavHostController>? = null
+    fun set(nav: NavHostController) { ref = WeakReference(nav) }
+    fun get(): NavHostController? = ref?.get()
 }

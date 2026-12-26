@@ -1,8 +1,13 @@
 package de.spritbuch.app
 
+import android.content.res.Configuration
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +17,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -51,10 +60,14 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import kotlin.math.abs
 
 /**
  * Ist auf diesem Gerät nur ein Fahrzeug sichtbar, öffnet die App gleich dessen Seite: beim Start und jedes Mal,
@@ -64,13 +77,13 @@ import androidx.navigation.NavController
 private fun OpenSingleVehicle(nav: NavController, loaded: Boolean, single: String?) {
     var startDecided by rememberSaveable { mutableStateOf(false) }
     var reopened by remember { mutableStateOf(false) }
-    val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
+    val activity = LocalActivity.current as? ComponentActivity
     DisposableEffect(activity) {
         val lifecycle = activity?.lifecycle ?: return@DisposableEffect onDispose { }
         // Beim Anmelden meldet der Lebenszyklus den aktuellen Zustand nach – das ist keine Rückkehr in die App
         var registering = true
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, e ->
-            if (e == androidx.lifecycle.Lifecycle.Event.ON_START && !registering) reopened = true
+        val observer = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_START && !registering) reopened = true
         }
         lifecycle.addObserver(observer)
         registering = false
@@ -143,19 +156,19 @@ fun VehicleListScreen(nav: NavController) {
             }
         } else {
             // Nebeneinander nur quer (Telefon, Navi, Tablet); hochkant bleiben die Fahrzeuge untereinander
-            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-            val wide = isWide() && cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            val cfg = LocalConfiguration.current
+            val wide = isWide() && cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
             val activeCount = vehicles.count { !it.archived }
             // Querformat: mehrere Fahrzeuge nebeneinander; nur eins: Bild links, Werte rechts
             val single = wide && activeCount == 1
-            val full: (androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> androidx.compose.foundation.lazy.grid.GridItemSpan) =
-                { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }
+            val full: (LazyGridItemSpanScope.() -> GridItemSpan) =
+                { GridItemSpan(maxLineSpan) }
             // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
             // auf dem Tablet leere Spalten und die Kacheln wirken verloren
-            val maxCols = ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp - 20) / 332).coerceAtLeast(1)
+            val maxCols = ((LocalConfiguration.current.screenWidthDp - 20) / 332).coerceAtLeast(1)
             val cols = if (!wide || single) 1 else minOf(maxCols, activeCount.coerceAtLeast(1))
-            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(cols),
                 modifier = Modifier.padding(pad),
                 contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -191,7 +204,7 @@ fun VehicleListScreen(nav: NavController) {
                             VehicleHeroCard(nav, v, refuels, allReminders, aspect = if (wide) 2.4f else LARGE_PHOTO_ASPECT)
                         }
                     } else {
-                        gridItems(archived, key = { it.id }, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { v -> ArchivedVehicleRow(nav, v, refuels) }
+                        gridItems(archived, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { v -> ArchivedVehicleRow(nav, v, refuels) }
                     }
                 }
             }
@@ -296,8 +309,8 @@ fun RefuelCard(v: Vehicle, r: Refuel, consumption: Double?, avg: Double? = null,
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     // Wochentag + Datum, daneben die Uhrzeit; wird es eng, rutscht die Uhrzeit als Ganzes in die nächste Zeile
-                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(r.timestamp.dayDate(), style = MaterialTheme.typography.titleSmall)
                         Text(r.timestamp.time(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -308,7 +321,7 @@ fun RefuelCard(v: Vehicle, r: Refuel, consumption: Double?, avg: Double? = null,
                     r.obcConsumption?.let { o ->
                         val diff = consumption?.takeIf { it > 0 }?.let { c ->
                             val d = (o / c - 1.0) * 100
-                            " (" + (if (d >= 0) "+" else "−") + kotlin.math.abs(d).fmt(1) + " %)"
+                            " (" + (if (d >= 0) "+" else "−") + abs(d).fmt(1) + " %)"
                         } ?: ""
                         Text(str(R.string.obc_value, Units.consumption(v, r.fuelType, o) + diff), style = MaterialTheme.typography.bodySmall)
                     }

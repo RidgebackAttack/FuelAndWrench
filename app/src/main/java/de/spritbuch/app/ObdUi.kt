@@ -2,17 +2,20 @@ package de.spritbuch.app
 
 import android.Manifest
 import android.bluetooth.BluetoothDevice
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -30,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -42,16 +46,22 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -239,7 +249,7 @@ private fun TripLogCard() {
                 OutlinedTextField(
                     merge, { s -> merge = s.filter { it.isDigit() }.take(4); merge.toIntOrNull()?.let { prefs.tripMergeMin = it } },
                     label = { Text(str(R.string.trip_merge_min)) }, suffix = { Text("min") }, singleLine = true,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(str(R.string.trip_merge_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -278,22 +288,22 @@ private fun DawarichCard(routeOn: Boolean) {
                 OutlinedTextField(
                     url, { url = it; prefs.dawarichUrl = it }, label = { Text(str(R.string.dw_url)) },
                     placeholder = { Text("https://dawarich.example.org") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 OutlinedTextField(
                     key, { key = it; prefs.dawarichKey = it }, label = { Text(str(R.string.dw_key)) }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = if (showKey) androidx.compose.ui.text.input.VisualTransformation.None
-                    else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    visualTransformation = if (showKey) VisualTransformation.None
+                    else PasswordVisualTransformation(),
                     trailingIcon = {
-                        androidx.compose.material3.IconButton(onClick = { showKey = !showKey }) {
+                        IconButton(onClick = { showKey = !showKey }) {
                             Icon(if (showKey) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = str(R.string.dw_key_show))
                         }
                     },
                 )
                 Text(str(R.string.dw_key_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(str(R.string.dw_every), style = MaterialTheme.typography.titleSmall)
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0 to R.string.dw_live, 60 to R.string.dw_1min, 120 to R.string.dw_2min, 300 to R.string.dw_5min, -1 to R.string.dw_end).forEach { (sec, label) ->
                         FilterChip(selected = every == sec, onClick = { every = sec; prefs.dawarichEvery = sec }, label = { Text(str(label)) })
                     }
@@ -310,14 +320,14 @@ private fun DawarichCard(routeOn: Boolean) {
                 var status by remember { mutableStateOf("") }
                 LaunchedEffect(Unit) {
                     while (true) {
-                        val waiting = withContext(kotlinx.coroutines.Dispatchers.IO) { Dawarich.pending(ctx) }
+                        val waiting = withContext(Dispatchers.IO) { Dawarich.pending(ctx) }
                         val last = prefs.dawarichLastSent
                         status = listOfNotNull(
                             if (last > 0) str(R.string.dw_last_sent, last.dateTime()) else str(R.string.dw_never_sent),
                             waiting.takeIf { it > 0 }?.let { str(R.string.dw_waiting, it) },
                             prefs.dawarichLastError.takeIf { it.isNotBlank() && waiting > 0 },
                         ).joinToString(" · ")
-                        kotlinx.coroutines.delay(3_000)
+                        delay(3_000)
                     }
                 }
                 Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -336,7 +346,7 @@ private fun GpsSettings(prefs: Prefs) {
     var advanced by rememberSaveable { mutableStateOf(false) }
     val preset = GpsPreset.of(dist, sec)
     Text(str(R.string.trip_gps_title), style = MaterialTheme.typography.titleSmall)
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             GpsPreset.VERY_EXACT to R.string.trip_gps_very_exact,
             GpsPreset.EXACT to R.string.trip_gps_exact,
@@ -396,7 +406,7 @@ private fun GpsSettings(prefs: Prefs) {
 private fun Int.toKmOf(v: Vehicle?): String = toUnitOf(v).dist(Units.dist(v))
 
 /** Während der Fahrt per OBD gelesener Stand (nur auf diesem Gerät), in der Einheit des Fahrzeugs; 0 = keiner. */
-fun obdOdometer(ctx: android.content.Context, v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
+fun obdOdometer(ctx: Context, v: Vehicle): Int = ObdPrefs.lastKm(ctx, v.id).takeIf { it > 0 }?.toUnitOf(v) ?: 0
 
 /** km in die Entfernungseinheit des Fahrzeugs umrechnen. */
 fun Int.toKm(v: Vehicle?): Int = (this * Units.distFactorToKm(v?.distanceUnit ?: "km")).roundToInt()
@@ -422,7 +432,7 @@ fun ObdOdometerField(v: Vehicle?, isNew: Boolean, loaded: Boolean, value: String
     var failed by remember { mutableStateOf(false) }
 
     // Aktueller Feldinhalt auch für die Lese-Coroutine sichtbar (z. B. nach Eingabe im Beleg-Dialog)
-    val current by androidx.compose.runtime.rememberUpdatedState(value)
+    val current by rememberUpdatedState(value)
     fun apply(km: Int, at: Long, force: Boolean, before: String) {
         val text = km.toUnitOf(v).toString()
         // Nur eintragen, wenn seit Beginn des Lesens niemand etwas eingegeben hat (der zuletzt bekannte Stand zählt nicht)

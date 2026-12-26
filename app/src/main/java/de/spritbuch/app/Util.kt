@@ -5,8 +5,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import android.text.format.DateFormat
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.OutputStream
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -54,10 +59,11 @@ object Units {
         }
     }
 }
-private fun pattern(skeleton: String) = android.text.format.DateFormat.getBestDateTimePattern(appLocale(), skeleton)
+private fun pattern(skeleton: String) = DateFormat.getBestDateTimePattern(appLocale(), skeleton)
 fun Long.time(): String = SimpleDateFormat(pattern("HHmm"), appLocale()).format(Date(this))
 fun Long.timeSeconds(): String = SimpleDateFormat(pattern("HHmmss"), appLocale()).format(Date(this))
 fun Long.dateTime(): String = SimpleDateFormat(pattern("ddMMyyyyHHmm"), appLocale()).format(Date(this))
+fun yearOf(ts: Long): Int = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
 fun Long.date(): String = SimpleDateFormat(pattern("ddMMyyyy"), appLocale()).format(Date(this))
 /** z. B. „Sep. 2027“ */
 fun Long.monthYear(): String = SimpleDateFormat(pattern("MMMyyyy"), appLocale()).format(Date(this))
@@ -72,7 +78,7 @@ fun String.toDoubleDe(): Double? {
     val norm = when {
         lc >= 0 && ld >= 0 -> if (lc > ld) s.replace(".", "").replace(',', '.') else s.replace(",", "")
         lc >= 0 -> if (Regex("""\d{1,3}(,\d{3})+""").matches(s) &&
-            java.text.DecimalFormatSymbols.getInstance(appLocale()).decimalSeparator == '.') s.replace(",", "")
+            DecimalFormatSymbols.getInstance(appLocale()).decimalSeparator == '.') s.replace(",", "")
         else s.replace(',', '.')
         else -> s
     }
@@ -103,16 +109,16 @@ fun toUtcDate(localMillis: Long): Long {
  */
 fun File.writeSafely(data: ByteArray) = writeSafely { it.write(data) }
 
-fun File.writeSafely(write: (java.io.OutputStream) -> Unit) {
+fun File.writeSafely(write: (OutputStream) -> Unit) {
     parentFile?.mkdirs()
     val tmp = File(parentFile, "$name.tmp")
     try {
-        java.io.FileOutputStream(tmp).use { write(it); it.fd.sync() }
+        FileOutputStream(tmp).use { write(it); it.fd.sync() }
     } catch (e: Exception) {
         tmp.delete()
         throw e
     }
-    if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw java.io.IOException("$name nicht geschrieben") }
+    if (!tmp.renameTo(this)) { delete(); if (!tmp.renameTo(this)) throw IOException("$name nicht geschrieben") }
 }
 
 object PhotoStore {
@@ -285,7 +291,6 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("useGeocoder", false)
         set(v) = sp.edit().putBoolean("useGeocoder", v).apply()
 
-
     /** Datenschutz: Netzwerk-Ortung (WLAN/Mobilfunk – bei Google-Android über Google). Standard: aus = nur GPS. */
     var useNetworkLocation: Boolean
         get() = sp.getBoolean("useNetworkLocation", false)
@@ -453,7 +458,6 @@ class Prefs(ctx: Context) {
         get() = sp.getString("dismissedUpdate", "") ?: ""
         set(v) = sp.edit().putString("dismissedUpdate", v).apply()
 }
-
 
 /** „VL 5,0 → 7,5 mm · …“ in der Sprache der App. */
 fun TreadCodec.summary(s: String): String = parse(s).entries.joinToString(" · ") { (k, t) ->

@@ -37,7 +37,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import java.io.IOException
 import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -91,7 +93,7 @@ object Nextcloud {
             .post(FormBody.Builder().build())
             .build()
         http.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) throw java.io.IOException(httpMessage(r.code))
+            if (!r.isSuccessful) throw IOException(httpMessage(r.code))
             val o = Json.parseToJsonElement(r.body.string()).jsonObject
             val poll = o["poll"]!!.jsonObject
             LoginStart(
@@ -123,7 +125,7 @@ fun WebDavClient.listFilesWithSize(path: String): List<Pair<String, Long>> {
     val body = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
     val res = propfind(path, body)
     if (res.code == 404) return emptyList()
-    if (res.code !in 200..299) throw java.io.IOException(httpMessage(res.code))
+    if (res.code !in 200..299) throw IOException(httpMessage(res.code))
     val xml = res.body?.decodeToString() ?: return emptyList()
     val parser = Xml.newPullParser().apply {
         setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
@@ -163,7 +165,7 @@ fun WebDavClient.listFilesWithSize(path: String): List<Pair<String, Long>> {
 fun WebDavClient.listFolders(path: String): List<String> {
     val body = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
     val res = propfind(path, body)
-    if (res.code !in 200..299) throw java.io.IOException(httpMessage(res.code))
+    if (res.code !in 200..299) throw IOException(httpMessage(res.code))
     val xml = res.body?.decodeToString() ?: return emptyList()
 
     val parser = Xml.newPullParser().apply {
@@ -275,7 +277,7 @@ fun FolderPickerDialog(
 }
 
 @Composable
-private fun FolderRow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun FolderRow(icon: ImageVector, label: String, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

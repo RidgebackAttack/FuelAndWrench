@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
@@ -73,7 +74,7 @@ object Dawarich {
             put("type", "Feature")
             put("geometry", JSONObject().put("type", "Point").put("coordinates", JSONArray().put(lon).put(lat)))
             put("properties", JSONObject().apply {
-                put("timestamp", iso.get()!!.format(java.util.Date(time)))
+                put("timestamp", iso.get()!!.format(Date(time)))
                 acc?.let { put("horizontal_accuracy", it.toDouble()) }
                 vAcc?.let { put("vertical_accuracy", it.toDouble()) }
                 alt?.let { put("altitude", it) }

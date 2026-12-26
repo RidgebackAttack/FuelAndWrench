@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.round
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -126,7 +127,7 @@ object ReminderChecker {
     /** „noch 45 Tage“ unter zwei Monaten, sonst „noch 9 Monate“. */
     fun timeLeft(days: Int): String =
         if (days < 60) plural(R.plurals.pl_days_left, days, days)
-        else (days / 30.44).let { kotlin.math.round(it).toInt() }.let { plural(R.plurals.pl_months_left, it, it) }
+        else (days / 30.44).let { round(it).toInt() }.let { plural(R.plurals.pl_months_left, it, it) }
 
     /** Details der aufgeklappten Zeile: Fälligkeit und wann zuletzt erledigt. */
     fun details(r: Reminder, st: ReminderState, unit: String): String = listOfNotNull(

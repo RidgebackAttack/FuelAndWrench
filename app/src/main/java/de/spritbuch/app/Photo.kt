@@ -1,5 +1,6 @@
 package de.spritbuch.app
 
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.animation.Crossfade
@@ -61,9 +62,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import java.io.File
+import java.util.TimeZone
 import kotlin.math.roundToInt
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /** Bildausschnitt: Verschiebung x/y als Anteil des möglichen Spielraums (-1..1) und Zoom (1..5). */
@@ -243,7 +247,7 @@ data class PhotoShow(val order: String = "random", val mode: String = OPEN, val 
  * Innerhalb eines Takts zeigen alle Ansichten dasselbe Bild.
  */
 object PhotoRotation {
-    private val generation = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val generation = MutableStateFlow(0)
     private val chosen = mutableMapOf<String, Int>()
 
     /** Neues Öffnen der App. */
@@ -262,20 +266,20 @@ object PhotoRotation {
     private fun advance(last: Int, n: Int, order: String) =
         if (order == "sequence") (last + 1).mod(n) else ((0 until n).toList() - last).random()
 
-    fun pick(ctx: android.content.Context, v: Vehicle, slot: Long): VehicleImage? {
+    fun pick(ctx: Context, v: Vehicle, slot: Long): VehicleImage? {
         val imgs = v.images()
         if (imgs.size <= 1) return imgs.firstOrNull()
         val n = imgs.size
         val show = PhotoShow.parse(v.photoOrder)
-        val sp = ctx.getSharedPreferences("photo_rotation", android.content.Context.MODE_PRIVATE)
+        val sp = ctx.getSharedPreferences("photo_rotation", Context.MODE_PRIVATE)
         val idx = when (show.mode) {
             // Im Takt: aus der Uhrzeit berechnet, damit alle Ansichten gleichzeitig wechseln
             PhotoShow.TIMED -> if (show.order == "sequence") slot.mod(n) else {
                 val cycle = slot / n
-                (0 until n).shuffled(kotlin.random.Random(v.id.hashCode() + cycle)).elementAt(slot.mod(n))
+                (0 until n).shuffled(Random(v.id.hashCode() + cycle)).elementAt(slot.mod(n))
             }
             PhotoShow.DAILY -> {
-                val day = (now() + java.util.TimeZone.getDefault().getOffset(now())) / 86_400_000L
+                val day = (now() + TimeZone.getDefault().getOffset(now())) / 86_400_000L
                 if (sp.getLong("day_" + v.id, -1) == day) sp.getInt(v.id, 0)
                 else advance(sp.getInt(v.id, -1), n, show.order).also { sp.edit().putInt(v.id, it).putLong("day_" + v.id, day).apply() }
             }

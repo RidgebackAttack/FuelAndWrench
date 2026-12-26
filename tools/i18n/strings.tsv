@@ -278,7 +278,6 @@ all_figures	All figures	Alle Kennzahlen	Alle nøgletal
 tread_stored	Tread stored: %1$s mm	Profil eingelagert: %1$s mm	Mønster opbevaret: %1$s mm
 tread_mounted	Tread mounted: %1$s mm	Profil montiert: %1$s mm	Mønster monteret: %1$s mm
 tread_summary	Tread: %1$s	Profil: %1$s	Mønster: %1$s
-service_title	Service – %1$s	Service – %1$s	Service – %1$s
 entry	Entry	Eintrag	Post
 wheel_change	Wheel change	Radwechsel	Hjulskift
 service_new	New service entry	Neuer Service-Eintrag	Ny servicepost

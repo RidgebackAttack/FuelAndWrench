@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 /** Eingaben eines Service-Eintrags. */
 @Stable

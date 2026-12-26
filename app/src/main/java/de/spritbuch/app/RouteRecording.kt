@@ -1,15 +1,31 @@
 package de.spritbuch.app
 
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Bundle
 import android.os.Looper
 import android.os.SystemClock
+import android.util.LruCache
+import androidx.core.content.ContextCompat
 import java.io.File
 import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.roundToInt
+import kotlin.math.tan
 
 // Streckendateien auf dem Gerät; Format und Rechnung stehen in [Route] (gemeinsam mit Garage).
 
@@ -27,7 +43,7 @@ fun Route.save(ctx: Context, tripId: String, points: List<GeoPt>, engine: Engine
 fun Route.engine(ctx: Context, tripId: String): EngineLog =
     EngineLog.decode(File(dir(ctx), SyncFiles.routeEngineName(tripId)).takeIf { it.isFile }?.let { runCatching { it.readText() }.getOrNull() })
 
-private val routeCache = android.util.LruCache<String, List<GeoPt>>(64)
+private val routeCache = LruCache<String, List<GeoPt>>(64)
 
 /** Gespeicherte Strecke; null = keine. */
 fun Route.load(ctx: Context, tripId: String): List<GeoPt>? {
@@ -81,7 +97,7 @@ class RouteRecorder(
     private var current: Pair<Int, Int>? = null
     /** Übergangene alte Ortungen am Anfang; begrenzt, falls ein Gerät das Alter grundsätzlich falsch angibt. */
     private var skipped = 0
-    private var powerReceiver: android.content.BroadcastReceiver? = null
+    private var powerReceiver: BroadcastReceiver? = null
     @Volatile private var lastPointAt = 0L
     private val startedAt = SystemClock.elapsedRealtime()
 
@@ -104,16 +120,16 @@ class RouteRecorder(
         provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
         request(PowerHelp.powered(ctx))
         if (prefs.tripGpsChargeExact) {
-            val r = object : android.content.BroadcastReceiver() {
-                override fun onReceive(c: Context, i: android.content.Intent) {
-                    runCatching { request(i.action == android.content.Intent.ACTION_POWER_CONNECTED) }
+            val r = object : BroadcastReceiver() {
+                override fun onReceive(c: Context, i: Intent) {
+                    runCatching { request(i.action == Intent.ACTION_POWER_CONNECTED) }
                 }
             }
-            val f = android.content.IntentFilter().apply {
-                addAction(android.content.Intent.ACTION_POWER_CONNECTED)
-                addAction(android.content.Intent.ACTION_POWER_DISCONNECTED)
+            val f = IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
             }
-            androidx.core.content.ContextCompat.registerReceiver(ctx, r, f, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(ctx, r, f, ContextCompat.RECEIVER_NOT_EXPORTED)
             powerReceiver = r
         }
         true
@@ -140,7 +156,7 @@ class RouteRecorder(
     }
 
     @Deprecated("Deprecated in Java")
-    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) {}
+    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
     override fun onProviderEnabled(provider: String) {}
     override fun onProviderDisabled(provider: String) {}
 
@@ -169,8 +185,8 @@ object RouteThumbs {
     private fun dir(ctx: Context) = File(ctx.cacheDir, "routethumbs").apply { mkdirs() }
     private fun file(ctx: Context, tripId: String, px: Int) = File(dir(ctx), SyncFiles.routeName(tripId) + "_${px}_c2.png")
 
-    fun cached(ctx: Context, tripId: String, px: Int): android.graphics.Bitmap? =
-        file(ctx, tripId, px).takeIf { it.isFile }?.let { runCatching { android.graphics.BitmapFactory.decodeFile(it.path) }.getOrNull() }
+    fun cached(ctx: Context, tripId: String, px: Int): Bitmap? =
+        file(ctx, tripId, px).takeIf { it.isFile }?.let { runCatching { BitmapFactory.decodeFile(it.path) }.getOrNull() }
 
     fun delete(ctx: Context, tripId: String) {
         dir(ctx).listFiles()?.filter { it.name.startsWith(SyncFiles.routeName(tripId) + "_") }?.forEach { it.delete() }
@@ -179,11 +195,11 @@ object RouteThumbs {
     private fun wx(lon: Double, z: Int) = (lon + 180.0) / 360.0 * (256.0 * (1 shl z))
     private fun wy(lat: Double, z: Int): Double {
         val r = Math.toRadians(lat.coerceIn(-85.0, 85.0))
-        return (1.0 - kotlin.math.ln(kotlin.math.tan(r) + 1.0 / kotlin.math.cos(r)) / PI) / 2.0 * (256.0 * (1 shl z))
+        return (1.0 - ln(tan(r) + 1.0 / cos(r)) / PI) / 2.0 * (256.0 * (1 shl z))
     }
 
     /** Bild bauen (Netz); null, wenn Kacheln nicht ladbar – dann zeigt die Liste die reine Streckenform. */
-    fun build(ctx: Context, tripId: String, pts: List<GeoPt>, px: Int, lineColor: Int): android.graphics.Bitmap? {
+    fun build(ctx: Context, tripId: String, pts: List<GeoPt>, px: Int, lineColor: Int): Bitmap? {
         if (pts.size < 2) return null
         var z = 17
         while (z > 3) {
@@ -196,46 +212,46 @@ object RouteThumbs {
         val cy = (wy(pts.minOf { it.lat }, z) + wy(pts.maxOf { it.lat }, z)) / 2
         val ox = cx - px / 2.0
         val oy = cy - px / 2.0
-        val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
-        val c = android.graphics.Canvas(bmp)
+        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
         val n = 1 shl z
-        for (tx in kotlin.math.floor(ox / 256).toInt()..kotlin.math.floor((ox + px) / 256).toInt()) {
-            for (ty in kotlin.math.floor(oy / 256).toInt()..kotlin.math.floor((oy + px) / 256).toInt()) {
+        for (tx in floor(ox / 256).toInt()..kotlin.math.floor((ox + px) / 256).toInt()) {
+            for (ty in floor(oy / 256).toInt()..kotlin.math.floor((oy + px) / 256).toInt()) {
                 if (ty < 0 || ty >= n) continue
                 val tile = tile(z, ((tx % n) + n) % n, ty) ?: return null
                 c.drawBitmap(tile, (tx * 256 - ox).toFloat(), (ty * 256 - oy).toFloat(), null)
             }
         }
         val d = ctx.resources.displayMetrics.density
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            style = android.graphics.Paint.Style.STROKE; strokeWidth = 3f * d; color = lineColor
-            strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 3f * d; color = lineColor
+            strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         // Weißer Rand unter der Linie, damit sie sich vom Kartenhintergrund abhebt
-        val casing = android.graphics.Paint(paint).apply { color = android.graphics.Color.WHITE; strokeWidth = 5f * d }
-        val path = android.graphics.Path()
+        val casing = Paint(paint).apply { color = Color.WHITE; strokeWidth = 5f * d }
+        val path = Path()
         pts.forEachIndexed { i, p ->
             val x = (wx(p.lon, z) - ox).toFloat(); val y = (wy(p.lat, z) - oy).toFloat()
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         c.drawPath(path, casing)
         c.drawPath(path, paint)
-        val dot = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG)
         fun mark(p: GeoPt, color: Int) {
             val x = (wx(p.lon, z) - ox).toFloat(); val y = (wy(p.lat, z) - oy).toFloat()
-            dot.color = android.graphics.Color.WHITE; c.drawCircle(x, y, 4.5f * d, dot)
+            dot.color = Color.WHITE; c.drawCircle(x, y, 4.5f * d, dot)
             dot.color = color; c.drawCircle(x, y, 3.2f * d, dot)
         }
         mark(pts.first(), 0xFF1D9E75.toInt()); mark(pts.last(), 0xFFD85A30.toInt())
-        runCatching { file(ctx, tripId, px).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+        runCatching { file(ctx, tripId, px).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         return bmp
     }
 
-    private fun tile(z: Int, x: Int, y: Int): android.graphics.Bitmap? = runCatching {
+    private fun tile(z: Int, x: Int, y: Int): Bitmap? = runCatching {
         val req = okhttp3.Request.Builder().url("https://tile.openstreetmap.org/$z/$x/$y.png")
             .header("User-Agent", "FuelAndWrench/${BuildConfig.VERSION_NAME} (Android; github.com/RidgebackAttack/FuelAndWrench)").build()
         Http.short.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) null else r.body.bytes().let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+            if (!r.isSuccessful) null else r.body.bytes().let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         }
     }.getOrNull()
 }

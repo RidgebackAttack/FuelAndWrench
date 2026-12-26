@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import java.util.Calendar
 import kotlinx.coroutines.launch
 
 fun expenseIcon(category: String): ImageVector = when (category) {
@@ -49,8 +48,6 @@ fun expenseIcon(category: String): ImageVector = when (category) {
     "Gebühren" -> Icons.AutoMirrored.Filled.ReceiptLong
     else -> Icons.Default.MoreHoriz
 }
-
-private fun yearOf(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
 
 fun Rows.expenseItems(nav: NavController, v: Vehicle, all: List<Expense>, query: String) {
     if (all.isEmpty()) {

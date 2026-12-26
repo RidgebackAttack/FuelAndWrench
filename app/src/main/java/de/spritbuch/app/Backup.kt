@@ -1,9 +1,11 @@
 package de.spritbuch.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.room.withTransaction
 import java.io.File
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -94,7 +96,7 @@ object Backup {
 
 /** CSV-Tabellen (Trennzeichen und Dezimalzeichen passend zur Sprache, Spaltennamen englisch). */
 object Csv {
-    private val comma get() = java.text.DecimalFormatSymbols.getInstance(appLocale()).decimalSeparator == ','
+    private val comma get() = DecimalFormatSymbols.getInstance(appLocale()).decimalSeparator == ','
     private val sep get() = if (comma) ';' else ','
     private fun num(d: Double?, decimals: Int = 2): String =
         if (d == null) "" else String.format(Locale.ROOT, "%.${decimals}f", d).let { if (comma) it.replace('.', ',') else it }
@@ -195,11 +197,11 @@ object CsvShare {
 
     private fun share(ctx: Context, v: Vehicle, files: List<File>) {
         val uris = ArrayList(files.map { AttachmentStore.uri(ctx, it) })
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND_MULTIPLE)
+        val send = Intent(Intent.ACTION_SEND_MULTIPLE)
             .setType("text/csv")
-            .putParcelableArrayListExtra(android.content.Intent.EXTRA_STREAM, uris)
-            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Fuel & Wrench – ${v.name}")
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            .putExtra(Intent.EXTRA_SUBJECT, "Fuel & Wrench – ${v.name}")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

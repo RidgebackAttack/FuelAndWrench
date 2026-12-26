@@ -1,15 +1,20 @@
 package de.spritbuch.app
 
 import android.annotation.SuppressLint
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -18,9 +23,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -177,10 +187,10 @@ class ObdDriveService : Service() {
     private val track = ArrayList<GeoPt>()
     private val engineValues = EngineRecorder()
     private var lastTemperaturesAt = 0L
-    private var startPlace: kotlinx.coroutines.Deferred<String>? = null
+    private var startPlace: Deferred<String>? = null
     /** Ortung, aus der [startPlace] entsteht – beim Speichern auf Plausibilität geprüft. */
     @Volatile private var startAt: GeoPt? = null
-    private var endPlace: kotlinx.coroutines.Deferred<String>? = null
+    private var endPlace: Deferred<String>? = null
     private var recorder: RouteRecorder? = null
     /** Verbindung getrennt, Fahrt wartet noch auf eine mögliche Rückkehr. */
     private var inGrace = false
@@ -189,7 +199,7 @@ class ObdDriveService : Service() {
     @Volatile private var gen = 0
 
     private data class TripSnap(
-        val trip: TripStore.Saved, val startPlace: kotlinx.coroutines.Deferred<String>?, val endPlace: kotlinx.coroutines.Deferred<String>?,
+        val trip: TripStore.Saved, val startPlace: Deferred<String>?, val endPlace: Deferred<String>?,
         val startAt: GeoPt? = null,
     )
 
@@ -231,14 +241,14 @@ class ObdDriveService : Service() {
     }
 
     /** Position jetzt; null statt einer alten, wenn das GPS nichts empfängt. */
-    private suspend fun locate(): android.location.Location? =
+    private suspend fun locate(): Location? =
         runCatching { LocationHelper.current(this, TripStart.FRESH_MS) }.getOrNull()
 
     /** Ort eines Punkts, im Hintergrund ermittelt; null, wenn Orte ausgeschaltet sind oder der Punkt fehlt. */
-    private fun placeAt(p: GeoPt?): kotlinx.coroutines.Deferred<String>? =
+    private fun placeAt(p: GeoPt?): Deferred<String>? =
         if (p == null || !TripLog.placesOn(this)) null else scope.async { TripLog.place(this@ObdDriveService, p.toLocation()) }
 
-    private fun GeoPt.toLocation() = android.location.Location("store").also { it.latitude = lat; it.longitude = lon }
+    private fun GeoPt.toLocation() = Location("store").also { it.latitude = lat; it.longitude = lon }
 
     /** Streckenaufzeichnung starten, falls eingeschaltet; nach einer Unterbrechung geht es am letzten Punkt weiter. */
     private fun startRecorder() = synchronized(tripLock) {
@@ -248,7 +258,7 @@ class ObdDriveService : Service() {
     /** Laufende Fahrt sichern – übersteht so das Beenden der App und hartes Abschalten (Headunit). */
     private fun persist() = synchronized(tripLock) {
         if (!tripOpen) return@synchronized
-        val from = startPlace?.let { d -> if (d.isCompleted) runCatching { @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class) d.getCompleted() }.getOrNull() else null } ?: ""
+        val from = startPlace?.let { d -> if (d.isCompleted) runCatching { @OptIn(ExperimentalCoroutinesApi::class) d.getCompleted() }.getOrNull() else null } ?: ""
         TripStore.save(this, current(track + recorder?.peek().orEmpty(), from))
     }
 
@@ -257,7 +267,7 @@ class ObdDriveService : Service() {
         for (s in left) {
             if (TripStore.isKnown(s, repo.db.trips().getAllRaw())) { TripStore.clear(this, s.key); continue }
             DebugLog.info("Fahrtenbuch: unterbrochene Fahrt von ${s.started.dateTime()} wird nachgetragen")
-            store(TripSnap(s, kotlinx.coroutines.CompletableDeferred(s.startPlace), placeAt(s.track.lastOrNull())))
+            store(TripSnap(s, CompletableDeferred(s.startPlace), placeAt(s.track.lastOrNull())))
         }
     }
 
@@ -301,7 +311,7 @@ class ObdDriveService : Service() {
             if (!bluetoothOk()) { dropSession(); delay(RPM_MS); continue }
             val read = lock.withLock {
                 runCatching { connect()?.rpm() }.onFailure {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (it is CancellationException) throw it
                     if (fails++ < 3 || fails % 20 == 0) DebugLog.info("OBD: Drehzahl nicht lesbar ($fails. Versuch): ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }
@@ -374,7 +384,7 @@ class ObdDriveService : Service() {
         val km = lock.withLock {
             runCatching { connect()?.let { s -> s.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) } } }
                 .onFailure {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (it is CancellationException) throw it
                     DebugLog.info("OBD: Lesen fehlgeschlagen: ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }.getOrNull()
@@ -469,7 +479,7 @@ class ObdDriveService : Service() {
                     val s = connect()
                     s?.km()?.also { ObdReader.remember(this, vehicleId, it, s.method) }
                 }.onFailure {
-                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    if (it is CancellationException) throw it
                     if (fails++ < 3) DebugLog.info("OBD: Lesen fehlgeschlagen: ${it.javaClass.simpleName} ${it.message}")
                     session?.close(); session = null
                 }.getOrNull()
@@ -599,7 +609,7 @@ class ObdDriveService : Service() {
     }
 
     /** Ergebnis der Ortssuche; leer, wenn sie nicht rechtzeitig fertig wird oder scheitert. */
-    private suspend fun kotlinx.coroutines.Deferred<String>?.within(ms: Long): String =
+    private suspend fun Deferred<String>?.within(ms: Long): String =
         runCatching { withTimeoutOrNull(ms) { this@within?.await() } }.getOrNull().orEmpty()
 
     /**
@@ -607,7 +617,7 @@ class ObdDriveService : Service() {
      * anschließt – sonst wurde es zwischendurch ohne Aufzeichnung bewegt.
      */
     private fun parked(v: Vehicle?, prev: Trip?, firstKm: Int): Pair<GeoPt?, String>? {
-        if (prev == null || kotlin.math.abs(firstKm.toUnitOf(v) - prev.endKm) > 1) return null
+        if (prev == null || abs(firstKm.toUnitOf(v) - prev.endKm) > 1) return null
         return Route.load(this, prev.id)?.lastOrNull() to prev.endPlace
     }
 
@@ -618,7 +628,7 @@ class ObdDriveService : Service() {
         stopSelf()
     }
 
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         live.screenTurned()
     }
@@ -668,9 +678,9 @@ class ObdDriveService : Service() {
         return p == null
     }
 
-    private fun notification(name: String, km: String?): android.app.Notification {
+    private fun notification(name: String, km: String?): Notification {
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
-            android.app.PendingIntent.getActivity(this, 7, it, android.app.PendingIntent.FLAG_IMMUTABLE)
+            PendingIntent.getActivity(this, 7, it, PendingIntent.FLAG_IMMUTABLE)
         }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -689,7 +699,7 @@ class ObdDriveService : Service() {
             .apply {
                 if (LiveTile.possible(this@ObdDriveService, vehicleId) && LiveTile.allowed(this@ObdDriveService)) addAction(
                     0, getString(R.string.live_title),
-                    android.app.PendingIntent.getService(this@ObdDriveService, 8, Intent(this@ObdDriveService, ObdDriveService::class.java).setAction(ACTION_LIVE), android.app.PendingIntent.FLAG_IMMUTABLE),
+                    PendingIntent.getService(this@ObdDriveService, 8, Intent(this@ObdDriveService, ObdDriveService::class.java).setAction(ACTION_LIVE), PendingIntent.FLAG_IMMUTABLE),
                 )
             }
             .build()
@@ -781,9 +791,9 @@ class ObdTriggerReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_CONNECTED -> true
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> false
             // Profil-Meldungen (Freisprechen, Audio): nur „verbunden“/„getrennt“, keine Zwischenstände
-            else -> when (intent.getIntExtra(android.bluetooth.BluetoothProfile.EXTRA_STATE, -1)) {
-                android.bluetooth.BluetoothProfile.STATE_CONNECTED -> true
-                android.bluetooth.BluetoothProfile.STATE_DISCONNECTED -> false
+            else -> when (intent.getIntExtra(BluetoothProfile.EXTRA_STATE, -1)) {
+                BluetoothProfile.STATE_CONNECTED -> true
+                BluetoothProfile.STATE_DISCONNECTED -> false
                 else -> return
             }
         }

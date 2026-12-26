@@ -1,5 +1,6 @@
 package de.spritbuch.app
 
+import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +112,7 @@ private fun GpxTripDialog(
     // Orte aus Anfang und Ende der Strecke (wie bei aufgezeichneten Fahrten)
     LaunchedEffect(d) {
         if (!TripLog.placesOn(ctx)) return@LaunchedEffect
-        fun loc(p: GeoPt) = android.location.Location("gpx").apply { latitude = p.lat; longitude = p.lon }
+        fun loc(p: GeoPt) = Location("gpx").apply { latitude = p.lat; longitude = p.lon }
         if (from.isEmpty()) from = TripLog.place(ctx, loc(d.points.first()))
         if (to.isEmpty()) to = TripLog.place(ctx, loc(d.points.last()))
     }

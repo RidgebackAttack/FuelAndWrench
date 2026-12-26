@@ -35,10 +35,9 @@ class StatsData(val vehicle: Vehicle, private val refuels: List<Refuel>, private
 
     /** Jahre mit Einträgen, das neueste zuerst. */
     val years: List<YearRow> = run {
-        fun year(ts: Long) = calendar(ts).get(Calendar.YEAR)
-        val rs = refuels.groupBy { year(it.timestamp) }
-        val svs = services.groupBy { year(it.timestamp) }
-        val exs = expenses.groupBy { year(it.timestamp) }
+        val rs = refuels.groupBy { yearOf(it.timestamp) }
+        val svs = services.groupBy { yearOf(it.timestamp) }
+        val exs = expenses.groupBy { yearOf(it.timestamp) }
         (rs.keys + svs.keys + exs.keys).sortedDescending().map { y ->
             YearRow(y, rs[y].orEmpty().sumOf { distances[it.id] ?: 0 }, rs[y].orEmpty(), svs[y].orEmpty(), exs[y].orEmpty())
         }

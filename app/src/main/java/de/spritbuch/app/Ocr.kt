@@ -3,16 +3,21 @@ package de.spritbuch.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Build
+import android.os.Process
 import androidx.exifinterface.media.ExifInterface
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -77,13 +82,13 @@ object Ocr {
         val o = regionInOriginal(c, rotation)
         val bmp = r.openInputStream(uri)?.use { input ->
             @Suppress("DEPRECATION")
-            val dec = if (android.os.Build.VERSION.SDK_INT >= 31) android.graphics.BitmapRegionDecoder.newInstance(input)
-            else android.graphics.BitmapRegionDecoder.newInstance(input, false)
+            val dec = if (Build.VERSION.SDK_INT >= 31) BitmapRegionDecoder.newInstance(input)
+            else BitmapRegionDecoder.newInstance(input, false)
             try {
                 dec ?: error(str(R.string.err_image_read))
                 val w = dec.width
                 val h = dec.height
-                val rect = android.graphics.Rect(
+                val rect = Rect(
                     (o.left * w).toInt(), (o.top * h).toInt(),
                     (o.right * w).toInt().coerceAtLeast((o.left * w).toInt() + 1), (o.bottom * h).toInt().coerceAtLeast((o.top * h).toInt() + 1),
                 )
@@ -124,7 +129,7 @@ object Ocr {
         val out = Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
         val gray = Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) }) }
-        canvas.drawBitmap(cut, null, android.graphics.Rect(0, 0, out.width, out.height), gray)
+        canvas.drawBitmap(cut, null, Rect(0, 0, out.width, out.height), gray)
         if (cut !== src) cut.recycle()
 
         // Kontrast: 2 %- und 98 %-Helligkeit auf Schwarz/Weiß strecken (hilft bei blassem Thermopapier)
@@ -169,18 +174,18 @@ object Ocr {
         }
         api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
         api.setImage(img)
-        val done = java.util.concurrent.atomic.AtomicBoolean(false)
+        val done = AtomicBoolean(false)
         // Eigener Thread, damit ein Abbruch nicht auf das Ende der nativen Erkennung warten muss
         val work = CoroutineScope(Dispatchers.IO).async {
-            val t = android.os.Process.getThreadPriority(android.os.Process.myTid())
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+            val t = Process.getThreadPriority(Process.myTid())
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             try {
                 api.getHOCRText(0) // unterbrechbar über stop()
                 api.getUTF8Text() ?: "" // liefert nur noch das schon erkannte Ergebnis
             } finally {
                 synchronized(done) { done.set(true); api.recycle() }
                 img.recycle()
-                android.os.Process.setThreadPriority(t)
+                Process.setThreadPriority(t)
             }
         }
         try {

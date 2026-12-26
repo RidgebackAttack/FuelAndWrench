@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 val Context.repo: Repository get() = (applicationContext as App).repo
 
@@ -96,7 +97,7 @@ class Repository(
         db.withTransaction {
             ids.forEach { id -> db.trips().get(id)?.let { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) } }
         }
-        kotlinx.coroutines.withContext(Dispatchers.IO) { ids.forEach { Route.delete(ctx, it); RouteThumbs.delete(ctx, it) } }
+        withContext(Dispatchers.IO) { ids.forEach { Route.delete(ctx, it); RouteThumbs.delete(ctx, it) } }
         changed()
     }
     suspend fun getExpense(id: String) = db.expenses().get(id)

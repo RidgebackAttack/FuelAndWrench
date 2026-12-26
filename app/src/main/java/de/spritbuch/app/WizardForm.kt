@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.io.Serializable
 
 /** Vorlage für Erinnerungen im Assistenten; nur eingeschaltete werden übernommen. */

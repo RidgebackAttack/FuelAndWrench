@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -56,7 +58,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -133,7 +137,7 @@ fun VehicleHeroCard(
 ) {
     val mine = remember(refuels, v.id) { refuels.filter { it.vehicleId == v.id } }
     val stats = remember(mine, v.batteryCapacity) { StatsCache.get(v.id, mine, v.batteryCapacity) }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val odo = v.odometer(mine.maxOfOrNull { it.odometer } ?: 0, obdOdometer(ctx, v))
     val next = reminders.filter { it.vehicleId == v.id }.minByOrNull { it.state(odo).urgency }
     Card(
@@ -348,11 +352,11 @@ fun EmptyState(icon: ImageVector, title: String, text: String, action: Pair<Stri
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Text(
             text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
         )
         action?.let { (label, onClick) ->
             Spacer(Modifier.height(4.dp))
-            androidx.compose.material3.Button(onClick = onClick) { Text(label) }
+            Button(onClick = onClick) { Text(label) }
         }
     }
 }
@@ -365,7 +369,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, action: Pair<Stri
 fun SegmentedChoice(options: List<String>, selected: String, onSelect: (String) -> Unit) {
     val outline = MaterialTheme.colorScheme.outline
     Row(
-        Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
             .clip(RoundedCornerShape(50))
             .border(1.dp, outline, RoundedCornerShape(50)),
     ) {
@@ -381,7 +385,7 @@ fun SegmentedChoice(options: List<String>, selected: String, onSelect: (String) 
             ) {
                 Text(
                     lbl(o), style = MaterialTheme.typography.labelMedium, maxLines = 2,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     color = if (sel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
                 )

@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Calendar
@@ -91,7 +92,7 @@ private fun utcDayToLocal(utc: Long): Long {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChartRangeChips(modifier: Modifier = Modifier) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     val range by ChartRange.state.collectAsStateWithLifecycle()
     var pick by remember { mutableStateOf(false) }

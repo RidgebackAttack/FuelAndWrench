@@ -281,7 +281,6 @@
     <string name="tread_stored">Tread stored: %1$s mm</string>
     <string name="tread_mounted">Tread mounted: %1$s mm</string>
     <string name="tread_summary">Tread: %1$s</string>
-    <string name="service_title">Service – %1$s</string>
     <string name="entry">Entry</string>
     <string name="wheel_change">Wheel change</string>
     <string name="service_new">New service entry</string>

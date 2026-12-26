@@ -281,7 +281,6 @@
     <string name="tread_stored">Mønster opbevaret: %1$s mm</string>
     <string name="tread_mounted">Mønster monteret: %1$s mm</string>
     <string name="tread_summary">Mønster: %1$s</string>
-    <string name="service_title">Service – %1$s</string>
     <string name="entry">Post</string>
     <string name="wheel_change">Hjulskift</string>
     <string name="service_new">Ny servicepost</string>

@@ -2,6 +2,8 @@ package de.spritbuch.app
 
 import android.content.Context
 import java.io.File
+import java.text.DateFormatSymbols
+import kotlin.math.abs
 
 // ---------------------------------------------------------------------------------------------
 // Gelöschtes endgültig entfernen
@@ -90,7 +92,7 @@ object DataCheck {
                 out += Issue(v.id, r, Kind.OVER_TANK, str(R.string.check_over_tank, "${r.amount.fmt(2)} $unit", "${cap.fmt(0)} $unit"))
             }
             val before = list.getOrNull(i - 1)
-            if (before != null && before.odometer == r.odometer && kotlin.math.abs(before.amount - r.amount) < 0.01 &&
+            if (before != null && before.odometer == r.odometer && abs(before.amount - r.amount) < 0.01 &&
                 r.timestamp - before.timestamp < 10 * 60 * 1000
             ) {
                 out += Issue(v.id, r, Kind.DUPLICATE, str(R.string.check_duplicate))
@@ -175,7 +177,7 @@ object CrashLog {
 // ---------------------------------------------------------------------------------------------
 
 fun Registration.monthName(m: Int): String =
-    java.text.DateFormatSymbols.getInstance(appLocale()).months[m - 1]
+    DateFormatSymbols.getInstance(appLocale()).months[m - 1]
 
 /** Kurztext für die Übersicht, z. B. „Saisonkennzeichen März – Oktober · abgemeldet, wieder ab März“. */
 fun Registration.describe(v: Vehicle, ts: Long = now()): String? {

@@ -6,13 +6,20 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.pm.PackageInfoCompat
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -145,22 +152,22 @@ object UpdateInstaller {
         data class Failed(val info: UpdateInfo, val message: String) : State
     }
 
-    val state = kotlinx.coroutines.flow.MutableStateFlow<State>(State.Idle)
-    private var job: kotlinx.coroutines.Job? = null
+    val state = MutableStateFlow<State>(State.Idle)
+    private var job: Job? = null
 
-    private fun dir(ctx: Context) = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }
-    private fun file(ctx: Context) = java.io.File(dir(ctx), "update.apk")
+    private fun dir(ctx: Context) = File(ctx.cacheDir, "update").apply { mkdirs() }
+    private fun file(ctx: Context) = File(dir(ctx), "update.apk")
 
     fun start(ctx: Context, info: UpdateInfo) {
         val app = ctx.applicationContext
         val url = info.apkUrl ?: return
         if (state.value is State.Loading) return
         job = app.repo.launch {
-            val part = java.io.File(dir(app), "update.apk.part")
+            val part = File(dir(app), "update.apk.part")
             try {
                 state.value = State.Loading(info, 0, info.size)
                 Http.sync.newCall(Request.Builder().url(url).header("User-Agent", "FuelAndWrench-Android").build()).execute().use { r ->
-                    if (!r.isSuccessful) throw java.io.IOException(httpMessage(r.code))
+                    if (!r.isSuccessful) throw IOException(httpMessage(r.code))
                     val body = r.body
                     val total = body.contentLength().takeIf { it > 0 } ?: info.size
                     var done = 0L
@@ -188,7 +195,7 @@ object UpdateInstaller {
                 part.renameTo(file(app))
                 state.value = State.Ready(info)
                 install(app)
-            } catch (e: kotlinx.coroutines.CancellationException) {
+            } catch (e: CancellationException) {
                 part.delete()
                 state.value = State.Idle
                 throw e
@@ -207,14 +214,14 @@ object UpdateInstaller {
 
     /** Gleiche App, neuere Version und dieselbe Signatur – sonst wird die Datei verworfen. */
     @Suppress("DEPRECATION")
-    internal fun fits(ctx: Context, apk: java.io.File): Boolean {
+    internal fun fits(ctx: Context, apk: File): Boolean {
         val pm = ctx.packageManager
         val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val new = pm.getPackageArchiveInfo(apk.path, flags) ?: return false
         val cur = runCatching { pm.getPackageInfo(ctx.packageName, flags) }.getOrNull() ?: return false
         if (new.packageName != ctx.packageName) return false
-        if (androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(new) <= androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(cur)) return false
-        fun sigs(p: android.content.pm.PackageInfo): Set<String> =
+        if (PackageInfoCompat.getLongVersionCode(new) <= PackageInfoCompat.getLongVersionCode(cur)) return false
+        fun sigs(p: PackageInfo): Set<String> =
             (if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else p.signatures)
                 .orEmpty().map { it.toCharsString() }.toSet()
         val a = sigs(new)
@@ -227,7 +234,7 @@ object UpdateInstaller {
         if (!f.isFile) { state.value = State.Idle; return }
         val pm = ctx.packageManager
         val intent = if (!pm.canRequestPackageInstalls()) {
-            Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))
         } else {
             Intent(Intent.ACTION_VIEW)
                 .setDataAndType(AttachmentStore.uri(ctx, f), "application/vnd.android.package-archive")

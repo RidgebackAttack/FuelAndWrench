@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.security.KeyStore
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -45,7 +46,7 @@ object Secrets {
     }
 
     /** Jeder Zugriff auf den Schlüsselspeicher fragt einen Systemdienst; der Schlüssel wird aber bei jedem Streckenpunkt gebraucht. */
-    private val opened = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val opened = ConcurrentHashMap<String, String>()
 
     fun open(stored: String): String {
         if (!stored.startsWith(PREFIX)) return stored

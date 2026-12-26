@@ -83,17 +83,19 @@ fun ServiceEditScreen(nav: NavController, vehicleId: String, serviceId: String) 
 
 /** Angaben, die nur zu einer Kategorie gehören: Ergebnis der HU und Ölmenge. */
 @Composable
-private fun CategoryFields(form: ServiceForm, v: Vehicle?) = when (form.category) {
-    HU_CATEGORY -> {
-        SectionTitle(str(R.string.hu_result))
-        SingleChips(Options.huResults, form.huResult) { form.huResult = it }
-        Text(str(if (form.huResult == HU_MAJOR) R.string.hu_major_info else R.string.hu_result_info), style = MaterialTheme.typography.bodySmall)
-    }
-    OIL_TOPUP -> NumberField(str(R.string.oil_amount), form.oilAmount, { form.oilAmount = it }, suffix = OilStats.unit(v))
-    ServiceForm.TIRES -> Unit
-    else -> {
-        LabeledSwitch(str(R.string.oil_change_flag), form.oilChange) { form.oilChange = it }
-        if (form.oilChange) NumberField(str(R.string.oil_filled_amount), form.oilAmount, { form.oilAmount = it }, suffix = OilStats.unit(v))
+private fun CategoryFields(form: ServiceForm, v: Vehicle?) {
+    when (form.category) {
+        HU_CATEGORY -> {
+            SectionTitle(str(R.string.hu_result))
+            SingleChips(Options.huResults, form.huResult) { form.huResult = it }
+            Text(str(if (form.huResult == HU_MAJOR) R.string.hu_major_info else R.string.hu_result_info), style = MaterialTheme.typography.bodySmall)
+        }
+        OIL_TOPUP -> NumberField(str(R.string.oil_amount), form.oilAmount, { form.oilAmount = it }, suffix = OilStats.unit(v))
+        ServiceForm.TIRES -> Unit
+        else -> {
+            LabeledSwitch(str(R.string.oil_change_flag), form.oilChange) { form.oilChange = it }
+            if (form.oilChange) NumberField(str(R.string.oil_filled_amount), form.oilAmount, { form.oilAmount = it }, suffix = OilStats.unit(v))
+        }
     }
 }
 

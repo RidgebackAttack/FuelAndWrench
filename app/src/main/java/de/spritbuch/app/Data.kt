@@ -11,7 +11,6 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
-
 /** Beschriftete Reifenpositionen und Vorschlagslisten in der Sprache der App (übrige Listen: [Options] im gemeinsamen Teil). */
 fun Options.tirePositions(vehicleType: String?) =
     tirePositionKeys(vehicleType).map { it to lbl(it) }
@@ -124,7 +123,6 @@ interface ServiceDao {
 
     @Query("SELECT * FROM services WHERE deleted = 0 AND vehicleId = :vehicleId AND tireSeason != '' ORDER BY timestamp DESC LIMIT 1")
     suspend fun lastTireChange(vehicleId: String): ServiceEntry?
-
 
     @Upsert
     suspend fun upsert(item: ServiceEntry)

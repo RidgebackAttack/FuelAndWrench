@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** Hochrechnung fürs laufende Jahr ([CostForecast]) mit Vergleich zum Vorjahr. */
 @Composable
@@ -27,7 +28,7 @@ fun ForecastCard(v: Vehicle, current: CostForecast.Year, previous: CostForecast.
                 r.previousTotal?.let { prev ->
                     val diff = (p - prev) / prev * 100
                     Text(
-                        str(R.string.forecast_vs_previous, prev.fmt(0) + " " + cur, (if (diff >= 0) "+" else "−") + kotlin.math.abs(diff).fmt(0) + " %"),
+                        str(R.string.forecast_vs_previous, prev.fmt(0) + " " + cur, (if (diff >= 0) "+" else "−") + abs(diff).fmt(0) + " %"),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

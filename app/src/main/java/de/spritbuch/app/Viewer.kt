@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color as AColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -48,7 +49,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -82,7 +85,7 @@ object PageRenderer {
 
     /** Alle Seiten (höchstens [max]) für die Texterkennung: PDFs mit 200 dpi, sehr lange Bons etwas gröber. */
     suspend fun forReading(file: File, max: Int = 3): List<Bitmap> = withContext(Dispatchers.IO) {
-        if (!AttachmentStore.isPdf(file.name)) return@withContext listOfNotNull(android.graphics.BitmapFactory.decodeFile(file.path))
+        if (!AttachmentStore.isPdf(file.name)) return@withContext listOfNotNull(BitmapFactory.decodeFile(file.path))
         synchronized(lock) {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 PdfRenderer(fd).use { r -> (0 until minOf(r.pageCount, max)).map { i -> r.openPage(i).use { p -> draw(p, minOf(200f / 72, 4000f / p.height)) } } }
@@ -173,8 +176,8 @@ fun PageViewer(names: List<String>, startFile: Int, onClose: () -> Unit) {
 
 @Composable
 private fun ZoomablePage(file: File, page: Int) {
-    val width = with(androidx.compose.ui.platform.LocalDensity.current) {
-        (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.toPx() * 1.5f).toInt()
+    val width = with(LocalDensity.current) {
+        (LocalConfiguration.current.screenWidthDp.dp.toPx() * 1.5f).toInt()
     }
     val bmp by produceState<ImageBitmap?>(null, file, page) { value = PageRenderer.render(file, page, width) }
     var scale by remember { mutableFloatStateOf(1f) }

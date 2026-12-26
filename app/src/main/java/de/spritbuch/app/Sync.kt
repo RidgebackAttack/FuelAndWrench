@@ -17,6 +17,9 @@ import de.spritbuch.app.garage.GarageState
 import de.spritbuch.app.garage.deviceStatus
 import java.io.File
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Credentials
@@ -176,7 +180,7 @@ object SyncManager {
             )
         } catch (e: Exception) {
             // Kein Netz oder Server nicht erreichbar: eine Zeile genügt, sonst verdrängt das alles andere aus dem Protokoll
-            if (e is java.net.SocketException || e is java.net.SocketTimeoutException || e is java.net.UnknownHostException) {
+            if (e is SocketException || e is SocketTimeoutException || e is UnknownHostException) {
                 DebugLog.info("Synchronisierung fehlgeschlagen: ${e.javaClass.simpleName} ${e.message}")
             } else DebugLog.error("Synchronisierung fehlgeschlagen", e)
             if (LocalNet.missing(app, prefs.url)) SyncResult(false, str(R.string.lan_permission_needed))
@@ -296,7 +300,7 @@ object SyncManager {
                     // Passt der Schlüssel nachweislich, ist die Datei beschädigt (z. B. abgebrochener Upload) → mit
                     // den Daten dieses Geräts ersetzen. Andere Geräte führen ihre Änderungen danach wieder zusammen.
                     if (crypt.keyVerified()) { repair = true; null } else throw e
-                } catch (e: kotlinx.serialization.SerializationException) {
+                } catch (e: SerializationException) {
                     repair = true; null
                 }
                 else -> throw IOException(httpMessage(remote.code))

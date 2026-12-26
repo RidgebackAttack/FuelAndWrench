@@ -1,7 +1,9 @@
 package de.spritbuch.app
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.io.Serializable
 import java.util.UUID
 

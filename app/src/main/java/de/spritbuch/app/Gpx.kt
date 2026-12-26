@@ -1,8 +1,10 @@
 package de.spritbuch.app
 
 import android.content.Context
+import android.content.Intent
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +67,7 @@ object Gpx {
         sb.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
         sb.append("<gpx version=\"1.1\" creator=\"Fuel &amp; Wrench\" xmlns=\"http://www.topografix.com/GPX/1/1\" ").append(GpxImport.SPEED_NS).append(">\n")
         sb.append("  <metadata><name>").append(esc(v?.name ?: "Fuel & Wrench")).append("</name><time>")
-            .append(fmt.format(java.util.Date(g.start))).append("</time></metadata>\n")
+            .append(fmt.format(Date(g.start))).append("</time></metadata>\n")
         for (p in g.pins()) {
             val name = when (p.kind) {
                 TripPin.Kind.START -> str(R.string.pin_start, p.time.time())
@@ -73,7 +75,7 @@ object Gpx {
                 TripPin.Kind.END -> str(R.string.pin_end, p.time.time())
             }
             sb.append("  <wpt lat=\"").append(c(p.at.lat)).append("\" lon=\"").append(c(p.at.lon)).append("\"><time>")
-                .append(fmt.format(java.util.Date(p.time))).append("</time><name>").append(esc(name)).append("</name></wpt>\n")
+                .append(fmt.format(Date(p.time))).append("</time><name>").append(esc(name)).append("</name></wpt>\n")
         }
         for (t in g.ordered) {
             val pts = g.timed(t)
@@ -82,7 +84,7 @@ object Gpx {
                 .append("</name><trkseg>\n")
             for (p in pts) {
                 sb.append("    <trkpt lat=\"").append(c(p.lat)).append("\" lon=\"").append(c(p.lon)).append("\">")
-                if (p.t > 0) sb.append("<time>").append(fmt.format(java.util.Date(p.t))).append("</time>")
+                if (p.t > 0) sb.append("<time>").append(fmt.format(Date(p.t))).append("</time>")
                 sb.append(GpxImport.speedTag(p.kmh))
                 sb.append("</trkpt>\n")
             }
@@ -98,15 +100,15 @@ object Gpx {
             val routes = trips.filter { it.route }.mapNotNull { t -> Route.load(ctx, t.id)?.let { t.id to it } }.toMap()
             val g = TripGroup(trips, routes)
             val dir = File(ctx.cacheDir, "export").apply { mkdirs() }
-            val day = java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.ROOT).format(java.util.Date(g.start))
+            val day = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.ROOT).format(Date(g.start))
             File(dir, SafeName.forFile((v?.name ?: "fahrt") + "-" + day) + ".gpx").apply { writeText(build(v, g)) }
         }
         val uri = AttachmentStore.uri(ctx, file)
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        val send = Intent(Intent.ACTION_SEND)
             .setType("application/gpx+xml")
-            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            .putExtra(android.content.Intent.EXTRA_SUBJECT, "Fuel & Wrench – ${v?.name ?: ""}")
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(android.content.Intent.createChooser(send, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, "Fuel & Wrench – ${v?.name ?: ""}")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        ctx.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

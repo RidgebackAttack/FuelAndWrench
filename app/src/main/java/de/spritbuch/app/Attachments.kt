@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -123,7 +124,7 @@ fun AttachmentSection(names: List<String>, title: String = str(R.string.receipts
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
-    val current by androidx.compose.runtime.rememberUpdatedState(names)
+    val current by rememberUpdatedState(names)
 
     fun add(uri: Uri) = scope.launch {
         runCatching { AttachmentStore.import(ctx, uri) }

@@ -281,7 +281,6 @@
     <string name="tread_stored">Profil eingelagert: %1$s mm</string>
     <string name="tread_mounted">Profil montiert: %1$s mm</string>
     <string name="tread_summary">Profil: %1$s</string>
-    <string name="service_title">Service – %1$s</string>
     <string name="entry">Eintrag</string>
     <string name="wheel_change">Radwechsel</string>
     <string name="service_new">Neuer Service-Eintrag</string>
