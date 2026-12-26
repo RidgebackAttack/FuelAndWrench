@@ -2,34 +2,14 @@ package de.spritbuch.app
 
 import android.content.Context
 import androidx.annotation.StringRes
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import java.util.Calendar
-import kotlin.properties.PropertyDelegateProvider
 
-/**
- * Eingaben im Betankungsformular, Zahlen so, wie sie im Feld stehen. Über den [Saver] überstehen sie das Neuerstellen der
- * Activity (z. B. während Kamera oder Fotoauswahl).
- */
+/** Eingaben im Betankungsformular. */
 @Stable
-class RefuelForm private constructor(private val restored: Map<String, Any?>) {
-    constructor() : this(emptyMap())
-
-    private val fields = LinkedHashMap<String, MutableState<*>>()
-
-    /** Feld, das unter seinem Namen gesichert wird. */
-    private fun <T> saved(initial: T) = PropertyDelegateProvider<RefuelForm, MutableState<T>> { _, p ->
-        @Suppress("UNCHECKED_CAST")
-        mutableStateOf(if (p.name in restored) restored[p.name] as T else initial).also { fields[p.name] = it }
-    }
-
-    /** Vorbelegt oder aus der Datenbank gefüllt – danach gehören die Felder dem Benutzer. */
-    var loaded by saved(false)
-        private set
+class RefuelForm(restored: Map<String, Any?> = emptyMap()) : SavedForm(restored) {
     var timestamp by saved(now())
     var odometer by saved("")
     var amount by saved("")
@@ -179,13 +159,6 @@ class RefuelForm private constructor(private val restored: Map<String, Any?>) {
             val day = Calendar.getInstance().apply { timeInMillis = timestamp; set(y, m - 1, d) }.timeInMillis
             if (day <= now()) timestamp = day
         }
-    }
-
-    companion object {
-        val Saver = Saver<RefuelForm, HashMap<String, Any?>>(
-            save = { form -> form.fields.mapValuesTo(HashMap<String, Any?>()) { it.value.value } },
-            restore = { RefuelForm(it) },
-        )
     }
 }
 

@@ -1,40 +1,25 @@
 package de.spritbuch.app
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.InstallMobile
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,8 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,8 +38,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
@@ -75,9 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Ist auf diesem Gerät nur ein Fahrzeug sichtbar, öffnet die App gleich dessen Seite: beim Start und jedes Mal,
@@ -309,172 +286,6 @@ private fun ArchivedVehicleRow(nav: NavController, v: Vehicle, refuels: List<Ref
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun VehicleDetailScreen(nav: NavController, vehicleId: String) {
-    val ctx = LocalContext.current
-    val repo = ctx.repo
-    val scope = rememberCoroutineScope()
-    val vehicle by repo.vehicle(vehicleId).collectAsStateWithLifecycle(null)
-    val refuels by repo.refuels(vehicleId).collectAsStateWithLifecycle(emptyList())
-    val reminders by repo.reminders(vehicleId).collectAsStateWithLifecycle(emptyList())
-    val services by repo.services(vehicleId).collectAsStateWithLifecycle(emptyList())
-    var odoDialog by remember { mutableStateOf(false) }
-    val stats = remember(refuels, vehicle?.batteryCapacity) { StatsCache.get(vehicleId, refuels, vehicle?.batteryCapacity) }
-    val v = vehicle
-    val currentOdo = if (v == null) 0 else v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0, repo.obdOdometer(v))
-    val fuel = v?.defaultFuelType ?: ""
-    val amt = Units.amount(v, fuel)
-    val du = Units.dist(v)
-    val cur = Units.cur(v)
-    val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(vehicleId) { repo.ensureDefaultReminders(vehicleId) }
-    var pendingImport by remember { mutableStateOf<ImportResult?>(null) }
-
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val veh = vehicle
-        if (uri != null && veh != null) scope.launch {
-            val res = withContext(Dispatchers.IO) {
-                runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                    CsvImport.parse(CsvImport.decode(bytes), veh, ImportText)
-                }
-            }
-            res.onSuccess { pendingImport = it }
-                .onFailure { snackbar.showSnackbar(str(R.string.import_failed, it.message ?: "")) }
-        }
-    }
-
-    VehicleDetailContent(
-        nav = nav,
-        vehicleId = vehicleId,
-        vehicle = v,
-        refuels = refuels,
-        reminders = reminders,
-        services = services,
-        stats = stats,
-        currentOdo = currentOdo,
-        snackbar = snackbar,
-        onImportRefuels = {
-            importLauncher.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel", "application/octet-stream"))
-        },
-        onEditOdometer = { odoDialog = true },
-    )
-
-    pendingImport?.let { imp ->
-        val mapping = remember(imp) {
-            mutableStateMapOf<String, String>().apply {
-                imp.codes.forEach { (f, list) -> list.forEach { put("${f.name}:${it.raw}", it.suggestion) } }
-            }
-        }
-        val rates = remember(imp) {
-            mutableStateMapOf<String, String>().apply {
-                imp.foreignCurrencies.keys.forEach { put(it, CsvImport.suggestedRate(v?.currency ?: "€", it)) }
-            }
-        }
-        var extrasForAll by remember(imp) { mutableStateOf(setOf<String>()) }
-        AlertDialog(
-            onDismissRequest = { pendingImport = null },
-            title = { Text(str(R.string.import_title)) },
-            text = {
-              Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    if (imp.missingColumns.isNotEmpty()) {
-                        str(R.string.import_missing_cols, imp.missingColumns.joinToString())
-                    } else {
-                        val first = imp.refuels.minByOrNull { it.timestamp }?.timestamp?.date() ?: "–"
-                        val last = imp.refuels.maxByOrNull { it.timestamp }?.timestamp?.date() ?: "–"
-                        str(R.string.import_found, plural(R.plurals.pl_refuels, imp.refuels.size), first, last) +
-                            (if (imp.skipped > 0) str(R.string.import_skipped, plural(R.plurals.pl_rows, imp.skipped)) else "") +
-                            ".\n\n" + str(R.string.import_confirm, v?.name ?: "")
-                    }
-                )
-                val hints = buildList {
-                    if (imp.fileDuplicates > 0) add(plural(R.plurals.pl_import_hint_dups, imp.fileDuplicates))
-                    if (imp.derivedOdometers > 0) add(str(R.string.import_hint_derived, imp.derivedOdometers))
-                    if (imp.correctedPrices > 0) add(str(R.string.import_hint_corrected, imp.correctedPrices))
-                    if (imp.missingPrices > 0) add(str(R.string.import_hint_noprice, plural(R.plurals.pl_refuels, imp.missingPrices)))
-                }
-                if (hints.isNotEmpty()) {
-                    Text(hints.joinToString("\n") { "• $it" }, style = MaterialTheme.typography.bodySmall)
-                }
-                if (imp.codes.isNotEmpty() && imp.refuels.isNotEmpty()) {
-                    Text(
-                        str(R.string.import_codes_info),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    imp.codes.forEach { (field, list) ->
-                        SectionTitle(field.label)
-                        list.forEach { c ->
-                            val key = "${field.name}:${c.raw}"
-                            val none = str(R.string.not_specified)
-                            ChoiceField(
-                                str(R.string.import_code, c.raw, c.count),
-                                (mapping[key] ?: "").ifEmpty { none },
-                                field.options.map { it.ifEmpty { none } },
-                            ) { sel -> mapping[key] = if (sel == none) "" else sel }
-                        }
-                    }
-                }
-                if (imp.foreignCurrencies.isNotEmpty() && imp.refuels.isNotEmpty()) {
-                    SectionTitle(str(R.string.foreign_currency))
-                    imp.foreignCurrencies.forEach { (code, n) ->
-                        NumberField(
-                            "1 ${v?.currency ?: "€"} = … $code ($n×)",
-                            rates[code] ?: "",
-                            { rates[code] = it },
-                            suffix = code,
-                        )
-                    }
-                    Text(
-                        str(R.string.foreign_currency_info),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (imp.refuels.isNotEmpty()) {
-                    SectionTitle(str(R.string.import_extras_all))
-                    Text(
-                        str(R.string.import_extras_info),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    MultiChips(Options.extras, extrasForAll) { extrasForAll = it }
-                }
-              }
-            },
-            confirmButton = {
-                if (imp.refuels.isNotEmpty()) TextButton(onClick = {
-                    pendingImport = null
-                    scope.launch {
-                        val map = CodeField.entries.associateWith { f ->
-                            imp.codes[f].orEmpty().associate { it.raw to (mapping["${f.name}:${it.raw}"] ?: "") }
-                        }
-                        val rateValues = rates.mapValues { (_, txt) -> txt.toDoubleDe() }
-                        val (added, dups) = repo.importRefuels(vehicleId, imp.finalize(map, rateValues, extrasForAll, ImportText))
-                        snackbar.showSnackbar(str(R.string.imported_n, added) + if (dups > 0) str(R.string.dups_skipped, plural(R.plurals.pl_duplicates, dups)) else "")
-                    }
-                }) { Text(str(R.string.do_import)) }
-            },
-            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(str(R.string.cancel)) } },
-        )
-    }
-
-    if (odoDialog) {
-        var text by remember { mutableStateOf(currentOdo.toString()) }
-        AlertDialog(
-            onDismissRequest = { odoDialog = false },
-            title = { Text(str(R.string.odometer)) },
-            text = { NumberField(str(R.string.current_reading), text, { text = it }, suffix = du, decimal = false) },
-            confirmButton = {
-                TextButton(onClick = {
-                    text.toIntKm()?.let { km -> scope.launch { repo.setManualOdometer(vehicleId, km) } }
-                    odoDialog = false
-                }) { Text(str(R.string.save)) }
-            },
-            dismissButton = { TextButton(onClick = { odoDialog = false }) { Text(str(R.string.cancel)) } },
-        )
-    }
-}
-
 @Composable
 fun RefuelCard(v: Vehicle, r: Refuel, consumption: Double?, avg: Double? = null, distance: Int? = null, onClick: () -> Unit) {
     val unit = Units.amount(v, r.fuelType)
@@ -534,327 +345,5 @@ fun RefuelCard(v: Vehicle, r: Refuel, consumption: Double?, avg: Double? = null,
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun VehicleEditScreen(nav: NavController, vehicleId: String) {
-    val ctx = LocalContext.current
-    val repo = ctx.repo
-    val scope = rememberCoroutineScope()
-    val isNew = vehicleId == "new"
-    // Alle Eingaben überstehen das Neuerstellen der Activity (z. B. während der Fotoauswahl)
-    val newVehicleId = rememberSaveable { newId() }
-    var loaded by rememberSaveable { mutableStateOf(false) }
-    var base by remember { mutableStateOf<Vehicle?>(null) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var plate by rememberSaveable { mutableStateOf("") }
-    var fuel by rememberSaveable { mutableStateOf("Super E10") }
-    var tank by rememberSaveable { mutableStateOf("") }
-    var initialOdo by rememberSaveable { mutableStateOf("") }
-    // Alle Bilder mit festen Ausschnitten (erstes = Hauptbild), als Text gespeichert, damit sie das Neuerstellen überstehen
-    var imagesRaw by rememberSaveable { mutableStateOf("") }
-    var selectedImage by rememberSaveable { mutableIntStateOf(0) }
-    var photoOrder by rememberSaveable { mutableStateOf("random") }
-    val images = VehicleImage.parseList(imagesRaw)
-    fun setImages(l: List<VehicleImage>) { imagesRaw = VehicleImage.encodeList(l) }
-    var archived by rememberSaveable { mutableStateOf(false) }
-    var distU by rememberSaveable { mutableStateOf("km") }
-    var vType by rememberSaveable { mutableStateOf("Auto") }
-    var regFrom by rememberSaveable { mutableIntStateOf(0) } // 0 = ganzjährig
-    var regTo by rememberSaveable { mutableIntStateOf(10) }
-    var drive by rememberSaveable { mutableStateOf("Verbrenner") }
-    var battery by rememberSaveable { mutableStateOf("") }
-    var volU by rememberSaveable { mutableStateOf("l") }
-    var fmtU by rememberSaveable { mutableStateOf("per100") }
-    var cur by rememberSaveable { mutableStateOf("€") }
-    var error by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
-
-    LaunchedEffect(vehicleId) {
-        val v = if (isNew) Vehicle(id = newVehicleId) else repo.getVehicle(vehicleId) ?: Vehicle(id = newVehicleId)
-        base = v
-        if (loaded) return@LaunchedEffect
-        loaded = true
-        name = v.name; plate = v.plate; fuel = v.defaultFuelType
-        tank = v.tankCapacity?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.fmt(1) } ?: ""
-        initialOdo = if (v.initialOdometer > 0) v.initialOdometer.toString() else ""
-        imagesRaw = VehicleImage.encodeList(v.images())
-        photoOrder = v.photoOrder
-        archived = v.archived
-        distU = v.distanceUnit; volU = v.volumeUnit; fmtU = v.consumptionFormat; cur = v.currency
-        vType = v.vehicleType
-        Registration.parse(v.registration)?.let { (f, t) -> regFrom = f; regTo = t }
-        drive = if (v.driveType == "Verbrenner" && v.defaultFuelType == ELECTRIC) "Elektro" else v.driveType
-        battery = v.batteryCapacity?.let { if (it % 1.0 == 0.0) it.toInt().toString() else it.fmt(1) } ?: ""
-    }
-
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        val b = base
-        if (uri != null && b != null) scope.launch {
-            runCatching { PhotoStore.import(ctx, uri, b.id) }
-                .onSuccess {
-                    val l = VehicleImage.parseList(imagesRaw) + VehicleImage(it)
-                    setImages(l)
-                    selectedImage = l.lastIndex
-                }
-                .onFailure { error = it.message }
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(str(if (isNew) R.string.vehicle_new else R.string.vehicle_edit)) },
-                navigationIcon = { BackButton(nav) },
-                actions = {
-                    if (!isNew) IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
-                    }
-                    IconButton(onClick = {
-                        val b = base ?: return@IconButton
-                        if (name.isBlank()) { error = str(R.string.err_enter_name); return@IconButton }
-                        scope.launch {
-                            repo.saveVehicle(
-                                b.copy(
-                                    name = name.trim(), plate = plate.trim(), defaultFuelType = fuel,
-                                    tankCapacity = tank.toDoubleDe(), initialOdometer = initialOdo.toIntKm() ?: 0,
-                                    archived = archived,
-                                    photoVersion = images.firstOrNull()?.version ?: 0,
-                                    photoThumbPos = images.firstOrNull()?.thumbPos ?: "0,0,1",
-                                    photoLargePos = images.firstOrNull()?.largePos ?: "0,0,1",
-                                    extraPhotos = VehicleImage.encodeList(images.drop(1)),
-                                    photoOrder = photoOrder,
-                                    distanceUnit = distU, volumeUnit = volU, consumptionFormat = fmtU, currency = cur,
-                                    vehicleType = vType,
-                                    registration = if (regFrom == 0) "" else Registration.format(regFrom, regTo),
-                                    driveType = drive,
-                                    batteryCapacity = if (drive == "Elektro" || drive == "Plug-in-Hybrid") battery.toDoubleDe() else null,
-                                )
-                            )
-                            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                                if (isNew) nav.navigate("vehicle/${b.id}") { popUpTo("vehicles") } else nav.popBackStack()
-                            }
-                        }
-                    }) { Icon(Icons.Default.Check, contentDescription = str(R.string.save)) }
-                },
-            )
-        },
-    ) { pad ->
-        val b = base ?: return@Scaffold
-        Column(
-            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val sel = selectedImage.coerceIn(0, (images.size - 1).coerceAtLeast(0))
-            val current = images.getOrNull(sel)
-            val photoFile = current?.let { PhotoStore.file(ctx, b.id, it.version) }
-            if (photoFile != null && photoFile.exists()) {
-                // Ausschnitte werden je Bild festgelegt und immer so angezeigt
-                PhotoPositionEditor(
-                    photoFile, PhotoPos.parse(current.thumbPos), PhotoPos.parse(current.largePos),
-                    { p -> setImages(images.toMutableList().also { it[sel] = current.copy(thumbPos = p.encode()) }) },
-                    { p -> setImages(images.toMutableList().also { it[sel] = current.copy(largePos = p.encode()) }) },
-                )
-            } else {
-                // Ohne Foto nur ein kleiner Platzhalter (der Bildeditor bleibt groß)
-                VehiclePhoto(b.copy(photoVersion = 0, extraPhotos = ""), Modifier.size(96.dp).align(Alignment.CenterHorizontally))
-            }
-            if (images.size > 1) {
-                // Alle Bilder als Miniaturen; Tippen wählt das Bild zum Bearbeiten
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    images.forEachIndexed { i, img ->
-                        val f = PhotoStore.file(ctx, b.id, img.version)
-                        Box(
-                            Modifier.size(64.dp).clip(RoundedCornerShape(10.dp))
-                                .border(if (i == sel) 3.dp else 0.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp))
-                                .clickable { selectedImage = i },
-                        ) {
-                            if (f.exists()) PositionedPhoto(f, PhotoPos.parse(img.thumbPos), Modifier.fillMaxSize())
-                        }
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f),
-                ) { Text(str(if (images.isEmpty()) R.string.photo_choose else R.string.photo_add)) }
-                if (current != null) {
-                    if (sel > 0) OutlinedButton(onClick = {
-                        setImages(listOf(current) + images.filterIndexed { i, _ -> i != sel })
-                        selectedImage = 0
-                    }) { Text(str(R.string.photo_make_main)) }
-                    OutlinedButton(onClick = {
-                        setImages(images.filterIndexed { i, _ -> i != sel })
-                        selectedImage = (sel - 1).coerceAtLeast(0)
-                    }) { Text(str(R.string.remove)) }
-                }
-            }
-            if (images.size > 1) {
-                // Wann und in welcher Reihenfolge die Bilder wechseln
-                val show = PhotoShow.parse(photoOrder)
-                Text(str(R.string.photo_order), style = MaterialTheme.typography.labelLarge)
-                val modes = linkedMapOf(
-                    PhotoShow.OPEN to str(R.string.photo_mode_open),
-                    PhotoShow.RETURN to str(R.string.photo_mode_return),
-                    PhotoShow.TIMED to str(R.string.photo_mode_timed),
-                    PhotoShow.DAILY to str(R.string.photo_mode_daily),
-                )
-                SingleChips(modes.values.toList(), modes[show.mode] ?: "") { s ->
-                    modes.entries.firstOrNull { it.value == s }?.key?.let { photoOrder = show.copy(mode = it).encode() }
-                }
-                if (show.mode == PhotoShow.TIMED) {
-                    val labels = PhotoShow.intervals.associateWith { if (it < 60) "$it s" else "${it / 60} min" }
-                    SingleChips(labels.values.toList(), labels[show.seconds] ?: "") { s ->
-                        labels.entries.firstOrNull { it.value == s }?.key?.let { photoOrder = show.copy(seconds = it).encode() }
-                    }
-                }
-                val orders = linkedMapOf("random" to str(R.string.photo_order_random), "sequence" to str(R.string.photo_order_sequence))
-                SingleChips(orders.values.toList(), orders[show.order] ?: "") { s ->
-                    orders.entries.firstOrNull { it.value == s }?.key?.let { photoOrder = show.copy(order = it).encode() }
-                }
-            }
-            OutlinedTextField(name, { name = it }, label = { Text(str(R.string.vehicle_name_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(plate, { plate = it }, label = { Text(str(R.string.plate)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            ChoiceField(str(R.string.vehicle_type), vType, Options.vehicleTypes) { vType = it }
-            // Zulassung: ganzjährig oder Saisonkennzeichen (Monat von–bis)
-            SectionTitle(str(R.string.reg_title))
-            SingleChips(listOf(str(R.string.reg_all_year), str(R.string.reg_season)), str(if (regFrom == 0) R.string.reg_all_year else R.string.reg_season)) { sel ->
-                if (sel.isEmpty()) return@SingleChips
-                regFrom = if (sel == str(R.string.reg_all_year)) 0 else regFrom.takeIf { it > 0 } ?: 3
-            }
-            if (regFrom > 0) {
-                val months = (1..12).map { Registration.monthName(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { ChoiceField(str(R.string.reg_from), months[regFrom - 1], months) { regFrom = months.indexOf(it) + 1 } }
-                    Box(Modifier.weight(1f)) { ChoiceField(str(R.string.reg_to), months[regTo - 1], months) { regTo = months.indexOf(it) + 1 } }
-                }
-                Text(str(R.string.reg_info), style = MaterialTheme.typography.bodySmall)
-            }
-            SectionTitle(str(R.string.drive_type))
-            SingleChips(Options.driveTypes, drive) { sel ->
-                if (sel.isEmpty()) return@SingleChips
-                drive = sel
-                if (sel == "Elektro") fuel = ELECTRIC
-                else if (fuel == ELECTRIC) fuel = "Super E10"
-            }
-            if (drive != "Elektro") {
-                ChoiceField(str(R.string.default_fuel), fuel, Options.fuelTypes.filter { it != ELECTRIC }) { fuel = it }
-            }
-            // HU/TÜV-Fälligkeit (wie auf der Plakette) – stellt direkt die Datums-Erinnerung ein
-            if (!isNew) {
-                var huDue by remember { mutableStateOf<Long?>(null) }
-                var huPick by remember { mutableStateOf(false) }
-                LaunchedEffect(b.id) { huDue = repo.huReminder(b.id)?.dueDate }
-                OutlinedButton(onClick = { huPick = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        str(R.string.hu_due) + ": " + (huDue?.let { java.text.SimpleDateFormat("MM/yyyy", appLocale()).format(java.util.Date(it)) }
-                            ?: str(R.string.hu_due_none)),
-                    )
-                }
-                Text(str(R.string.hu_due_info), style = MaterialTheme.typography.bodySmall)
-                if (huPick) {
-                    val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = toUtcDate(huDue ?: now()))
-                    androidx.compose.material3.DatePickerDialog(
-                        onDismissRequest = { huPick = false },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                state.selectedDateMillis?.let { sel ->
-                                    val due = combineDate(sel, now())
-                                    scope.launch { repo.setHuDue(b.id, due); huDue = repo.huReminder(b.id)?.dueDate }
-                                }
-                                huPick = false
-                            }) { Text(str(R.string.ok)) }
-                        },
-                        dismissButton = { TextButton(onClick = { huPick = false }) { Text(str(R.string.cancel)) } },
-                    ) { androidx.compose.material3.DatePicker(state = state) }
-                }
-            }
-            // Unbekannte Kraftstoffsorten (z. B. Zahlencodes aus dem Spritmonitor-Import) einer echten Sorte zuordnen
-            var unknownFuels by remember { mutableStateOf<List<NameCount>>(emptyList()) }
-            var fixVersion by remember { mutableIntStateOf(0) }
-            LaunchedEffect(b.id, fixVersion) {
-                unknownFuels = if (isNew) emptyList()
-                else repo.db.refuels().fuelTypeCounts(b.id).filter { it.name.isNotBlank() && it.name !in Options.fuelTypes }
-            }
-            if (fuel !in Options.fuelTypes) {
-                Text(str(R.string.fuel_unknown_default, fuel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            }
-            unknownFuels.forEach { u ->
-                var target by remember(u.name) { mutableStateOf(fuel.takeIf { it in Options.fuelTypes } ?: "Super E5") }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(str(R.string.fuel_unknown_title, u.name, plural(R.plurals.pl_refuels, u.count)), style = MaterialTheme.typography.bodyMedium)
-                        ChoiceField(str(R.string.fuel_unknown_replace), target, Options.fuelTypes) { target = it }
-                        Button(onClick = {
-                            scope.launch {
-                                repo.replaceFuelType(b.id, u.name, target)
-                                if (fuel == u.name) fuel = target
-                                fixVersion++
-                            }
-                        }) { Text(str(R.string.fuel_unknown_apply)) }
-                    }
-                }
-            }
-            val previewVehicle = b.copy(volumeUnit = volU, distanceUnit = distU)
-            if (drive != "Elektro") {
-                NumberField(str(R.string.tank_capacity), tank, { tank = it }, suffix = Units.amount(previewVehicle, fuel))
-            }
-            if (drive == "Elektro" || drive == "Plug-in-Hybrid") {
-                NumberField(str(R.string.battery_capacity), battery, { battery = it }, suffix = "kWh")
-                if (drive == "Plug-in-Hybrid") Text(str(R.string.phev_info), style = MaterialTheme.typography.bodySmall)
-            }
-            NumberField(str(R.string.initial_odometer), initialOdo, { initialOdo = it }, suffix = distU, decimal = false)
-
-            SectionTitle(str(R.string.units))
-            ChoiceField(str(R.string.distance), Units.distanceUnits[distU] ?: distU, Units.distanceUnits.values.toList()) { lbl ->
-                distU = Units.distanceUnits.entries.first { it.value == lbl }.key
-            }
-            ChoiceField(str(R.string.volume), Units.volumeUnits[volU] ?: volU, Units.volumeUnits.values.toList()) { lbl ->
-                volU = Units.volumeUnits.entries.first { it.value == lbl }.key
-            }
-            ChoiceField(str(R.string.consumption_display), Units.formats[fmtU] ?: fmtU, Units.formats.values.toList()) { lbl ->
-                fmtU = Units.formats.entries.first { it.value == lbl }.key
-            }
-            ChoiceField(str(R.string.currency), cur, Units.currencies) { cur = it }
-            if (!isNew && (distU != b.distanceUnit || volU != b.volumeUnit)) {
-                Text(
-                    str(R.string.units_convert_info),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.tertiary,
-                )
-            }
-            if (!isNew && cur != b.currency) {
-                Text(str(R.string.currency_info), style = MaterialTheme.typography.bodySmall)
-            }
-            if (!isNew) {
-                LabeledSwitch(str(R.string.archived_switch), archived) { archived = it }
-                Text(
-                    str(R.string.archived_info),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(str(R.string.vehicle_delete_q)) },
-            text = { Text(str(R.string.vehicle_delete_info)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    scope.launch {
-                        repo.deleteVehicle(vehicleId)
-                        nav.popBackStack("vehicles", false)
-                    }
-                }) { Text(str(R.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } },
-        )
     }
 }

@@ -29,12 +29,12 @@ class RefuelFormTest {
             note = "Notiz", obcConsumption = 6.4, attachments = "a.pdf|b.jpg",
         )
         val before = form(r).apply { scanStation = "Aral"; receiptLink = "https://bon.example.org/1" }
-        val saved = with(RefuelForm.Saver) { SaverScope { true }.save(before) }!!
+        val saved = with(formSaver(::RefuelForm)) { SaverScope { true }.save(before) }!!
         val parcel = Parcel.obtain()
         parcel.writeBundle(Bundle().apply { putSerializable("form", saved) })
         parcel.setDataPosition(0)
         @Suppress("DEPRECATION", "UNCHECKED_CAST")
-        val after = RefuelForm.Saver.restore(parcel.readBundle(javaClass.classLoader)!!.getSerializable("form") as HashMap<String, Any?>)!!
+        val after = formSaver(::RefuelForm).restore(parcel.readBundle(javaClass.classLoader)!!.getSerializable("form") as HashMap<String, Any?>)!!
         assertEquals(r, after.toRefuel(data(r)))
         assertEquals(listOf(true, "Aral", "https://bon.example.org/1", "Diesel"), listOf(after.loaded, after.scanStation, after.receiptLink, after.fuelOnlyType))
     }

@@ -4,35 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,9 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Abfrage dessen, was nicht auf dem Bon steht: vor dem Foto oder nach dem digitalen Bon. */
 private enum class OdoPrompt { NONE, BEFORE_PHOTO, AFTER_RECEIPT }
@@ -56,14 +41,13 @@ private enum class OdoPrompt { NONE, BEFORE_PHOTO, AFTER_RECEIPT }
  * Betankung oder Ladevorgang eintragen und bearbeiten. Die Eingaben hält [RefuelForm], den Bon liest [ReceiptScan],
  * die Tankstelle sucht [StationFinder]; die Abschnitte des Formulars stehen darunter.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     val ctx = LocalContext.current
     val repo = ctx.repo
     val scope = rememberCoroutineScope()
     val isNew = refuelId == "new"
-    val form = rememberSaveable(saver = RefuelForm.Saver) { RefuelForm() }
+    val form = rememberForm(::RefuelForm)
     var data by remember { mutableStateOf<RefuelData?>(null) }
     val v = data?.vehicle
     val scan = remember { ReceiptScan(ctx, scope, form) { data?.vehicle } }
@@ -71,7 +55,6 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     val finder = remember { StationFinder(ctx, scope, form) }
     val locate = rememberLocate(finder)
     var error by remember { mutableStateOf<String?>(null) }
-    var confirmDelete by remember { mutableStateOf(false) }
     var askOdo by rememberSaveable { mutableStateOf(OdoPrompt.NONE) }
 
     LaunchedEffect(refuelId) {
@@ -83,61 +66,42 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
     }
     SharedReceipt(scan, form.loaded)
 
-    suspend fun leave() = withContext(Dispatchers.Main) { nav.popBackStack() }
-
-    fun save() {
-        val d = data ?: return
+    fun save(d: RefuelData) {
         form.missing?.let { error = str(it); return }
         scope.launch {
             repo.saveRefuel(form.toRefuel(d))
-            leave()
+            nav.popBackStack()
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(str(if (isNew) (if (form.charging) R.string.charge_new else R.string.refuel_new) else (if (form.charging) R.string.charge else R.string.refuel)))
-                },
-                navigationIcon = { BackButton(nav) },
-                actions = {
-                    if (!isNew) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
-                    IconButton(onClick = ::save) { Icon(Icons.Default.Check, contentDescription = str(R.string.save)) }
-                },
-            )
-        },
-    ) { pad ->
-        val d = data ?: return@Scaffold
-        Column(
-            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (d.vehicles.size > 1) VehicleSwitch(nav, d)
-            // Erst den Kilometerstand abfragen (steht nicht auf dem Bon), dann fotografieren
-            ReceiptButtons(scan, onPhoto = { askOdo = OdoPrompt.BEFORE_PHOTO }, onQr = sources.qr)
-            DateButton(form)
-            ObdOdometerField(v, isNew, form.loaded, form.odometer) { form.odometer = it }
-            PreviousOdometer(d)
-            AmountFields(form, v)
-            CurrencyFields(form, v)
-            if (isNew) PriceCheck(form)
-            FillFields(form, v)
-            HorizontalDivider()
-            StationFields(form, d.brands, finder, locate)
-            HorizontalDivider()
-            SectionTitle(str(R.string.extras))
-            MultiChips(Options.extras, form.extras) { form.extras = it }
-            SectionTitle(str(R.string.driving_style))
-            SegmentedChoice(Options.drivingStyles, form.style) { form.style = it }
-            SectionTitle(str(R.string.route))
-            SegmentedChoice(Options.routeTypes, form.route) { form.route = it }
-            SectionTitle(str(R.string.tires))
-            SegmentedChoice(Options.tireTypes, form.tires) { form.tires = it }
-            OutlinedTextField(form.note, { form.note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
-            AttachmentSection(form.attachments) { form.attachments = it }
-        }
+    EditScaffold(
+        nav, str(if (isNew) (if (form.charging) R.string.charge_new else R.string.refuel_new) else (if (form.charging) R.string.charge else R.string.refuel)), data,
+        if (isNew) null else Deletion(R.string.refuel_delete_q) { repo.deleteRefuel(refuelId); nav.popBackStack() }, ::save,
+    ) { d ->
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (d.vehicles.size > 1) VehicleSwitch(nav, d)
+        // Erst den Kilometerstand abfragen (steht nicht auf dem Bon), dann fotografieren
+        ReceiptButtons(scan, onPhoto = { askOdo = OdoPrompt.BEFORE_PHOTO }, onQr = sources.qr)
+        DateButton(form.timestamp.dateTime(), form.timestamp) { form.timestamp = it }
+        ObdOdometerField(v, isNew, form.loaded, form.odometer) { form.odometer = it }
+        PreviousOdometer(d)
+        AmountFields(form, v)
+        CurrencyFields(form, v)
+        if (isNew) PriceCheck(form)
+        FillFields(form, v)
+        HorizontalDivider()
+        StationFields(form, d.brands, finder, locate)
+        HorizontalDivider()
+        SectionTitle(str(R.string.extras))
+        MultiChips(Options.extras, form.extras) { form.extras = it }
+        SectionTitle(str(R.string.driving_style))
+        SegmentedChoice(Options.drivingStyles, form.style) { form.style = it }
+        SectionTitle(str(R.string.route))
+        SegmentedChoice(Options.routeTypes, form.route) { form.route = it }
+        SectionTitle(str(R.string.tires))
+        SegmentedChoice(Options.tireTypes, form.tires) { form.tires = it }
+        OutlinedTextField(form.note, { form.note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+        AttachmentSection(form.attachments) { form.attachments = it }
     }
 
     ReceiptDialogs(scan, form, v) {
@@ -154,17 +118,6 @@ fun RefuelEditScreen(nav: NavController, vehicleId: String, refuelId: String) {
             if (before) sources.photo()
         }
     }
-    if (confirmDelete) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text(str(R.string.refuel_delete_q)) },
-        confirmButton = {
-            TextButton(onClick = {
-                confirmDelete = false
-                scope.launch { repo.deleteRefuel(refuelId); leave() }
-            }) { Text(str(R.string.delete)) }
-        },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } },
-    )
 }
 
 /** Falsches Fahrzeug gewählt? Hier wechseln, ohne neu anzufangen. */
@@ -198,29 +151,6 @@ private fun ReceiptButtons(scan: ReceiptScan, onPhoto: () -> Unit, onQr: () -> U
         Text(str(R.string.scan_running), style = MaterialTheme.typography.bodySmall)
     }
     scan.info?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary) }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun DateButton(form: RefuelForm) {
-    var open by remember { mutableStateOf(false) }
-    OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.CalendarToday, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(form.timestamp.dateTime())
-    }
-    if (!open) return
-    val state = rememberDatePickerState(initialSelectedDateMillis = toUtcDate(form.timestamp))
-    DatePickerDialog(
-        onDismissRequest = { open = false },
-        confirmButton = {
-            TextButton(onClick = {
-                state.selectedDateMillis?.let { form.timestamp = combineDate(it, form.timestamp) }
-                open = false
-            }) { Text(str(R.string.ok)) }
-        },
-        dismissButton = { TextButton(onClick = { open = false }) { Text(str(R.string.cancel)) } },
-    ) { DatePicker(state = state) }
 }
 
 /** „Bisher: 12.345 km“ bei neuen Betankungen. */

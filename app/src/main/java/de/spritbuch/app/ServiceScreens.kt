@@ -1,7 +1,6 @@
 package de.spritbuch.app
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -14,26 +13,20 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.LocalCarWash
@@ -43,10 +36,7 @@ import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TireRepair
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -54,25 +44,17 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,7 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import java.util.Calendar
-import kotlinx.coroutines.launch
 
 fun serviceIcon(category: String): ImageVector = when (category) {
     "Wartung" -> Icons.Default.OilBarrel
@@ -340,280 +321,5 @@ fun ServiceTimelineScreen(nav: NavController, vehicleId: String) {
                 }
             }
         }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ServiceEditScreen(nav: NavController, vehicleId: String, serviceId: String) {
-    val ctx = LocalContext.current
-    val repo = ctx.repo
-    val scope = rememberCoroutineScope()
-    val isNew = serviceId.startsWith("new")
-    val isWheelChange = serviceId == "new-wheel"
-    // Eingaben überstehen das Neuerstellen der Activity (z. B. während Kamera/Dateiauswahl)
-    var loaded by rememberSaveable { mutableStateOf(false) }
-    var base by remember { mutableStateOf<ServiceEntry?>(null) }
-    var veh by remember { mutableStateOf<Vehicle?>(null) }
-    var timestamp by rememberSaveable { mutableLongStateOf(now()) }
-    var odometer by rememberSaveable { mutableStateOf("") }
-    var title by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf("Wartung") }
-    var cost by rememberSaveable { mutableStateOf("") }
-    var workshop by rememberSaveable { mutableStateOf("") }
-    var note by rememberSaveable { mutableStateOf("") }
-    var attachments by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var huResult by rememberSaveable { mutableStateOf("") }
-    var oilAmount by rememberSaveable { mutableStateOf("") }
-    var oilChange by rememberSaveable { mutableStateOf(false) }
-    var tireSeason by rememberSaveable { mutableStateOf("") }
-    var tireBrand by rememberSaveable { mutableStateOf("") }
-    var tireModel by rememberSaveable { mutableStateOf("") }
-    var tireSize by rememberSaveable { mutableStateOf("") }
-    val tireSets by repo.tireSets(vehicleId).collectAsStateWithLifecycle(emptyList())
-    var mountedSetId by rememberSaveable { mutableStateOf("") }
-    var removedSetId by rememberSaveable { mutableStateOf("") }
-    val treadOld = rememberSaveable(saver = StringMapSaver) { mutableStateMapOf<String, String>() }
-    val treadNew = rememberSaveable(saver = StringMapSaver) { mutableStateMapOf<String, String>() }
-    var error by remember { mutableStateOf<String?>(null) }
-    var showDate by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
-
-    LaunchedEffect(serviceId) {
-        veh = repo.getVehicle(vehicleId)
-        val s = if (isNew) ServiceEntry(vehicleId = vehicleId, odometer = repo.currentOdometer(vehicleId))
-        else repo.getService(serviceId) ?: return@LaunchedEffect
-        base = s
-        if (loaded) return@LaunchedEffect
-        loaded = true
-        timestamp = s.timestamp
-        odometer = if (s.odometer > 0) s.odometer.toString() else ""
-        title = s.title
-        category = s.category
-        cost = if (s.cost > 0) s.cost.fmt(2) else ""
-        workshop = s.workshop
-        note = s.note
-        attachments = s.attachmentList()
-        huResult = s.huResult
-        oilAmount = s.oilAmount?.fmt(2) ?: ""
-        oilChange = s.oilChange || (s.category != OIL_TOPUP && s.countsAsOilChange())
-        tireSeason = s.tireSeason; tireBrand = s.tireBrand; tireModel = s.tireModel; tireSize = s.tireSize
-        mountedSetId = s.tireSetId; removedSetId = s.removedTireSetId
-        if (isNew) {
-            val sets = repo.db.tireSets().forVehicle(vehicleId)
-            if (sets.isNotEmpty()) {
-                // Radwechsel: der bisher montierte Satz kommt runter, der andere drauf
-                val current = repo.mountedTireSetId(vehicleId)
-                removedSetId = current ?: ""
-                // bevorzugt der Satz, der zur aktuellen Saison passt („von O bis O“)
-                val season = TireSeason.period().first
-                mountedSetId = (sets.firstOrNull { it.id != current && it.season == season } ?: sets.firstOrNull { it.id != current })?.id ?: ""
-            } else repo.db.services().lastTireChange(vehicleId)?.let { last ->
-                tireSeason = last.tireSeason; tireBrand = last.tireBrand; tireModel = last.tireModel; tireSize = last.tireSize
-            }
-        }
-        if (isWheelChange) { category = "Reifen"; title = str(R.string.wheel_change) }
-        if (serviceId == "new-hu") { category = HU_CATEGORY; title = str(R.string.hu_title); huResult = HU_OK }
-        TreadCodec.parse(s.treadDepth).forEach { (k, t) ->
-            t.old?.let { treadOld[k] = it.fmt(1) }
-            t.new?.let { treadNew[k] = it.fmt(1) }
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(str(if (isNew) R.string.service_new else R.string.service_entry)) },
-                navigationIcon = { BackButton(nav) },
-                actions = {
-                    if (!isNew) IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
-                    }
-                    IconButton(onClick = {
-                        val b = base ?: return@IconButton
-                        if (title.isBlank()) { error = str(R.string.err_enter_title); return@IconButton }
-                        val mountedSet = tireSets.firstOrNull { it.id == mountedSetId }
-                        scope.launch {
-                            val huDue = repo.saveService(
-                                b.copy(
-                                    huResult = if (category == HU_CATEGORY) huResult else "",
-                                    oilAmount = if (category == OIL_TOPUP || oilChange) oilAmount.toDoubleDe()?.takeIf { it > 0 } else null,
-                                    oilChange = category != OIL_TOPUP && oilChange,
-                                    tireSetId = if (category == "Reifen") mountedSetId else "",
-                                    removedTireSetId = if (category == "Reifen") removedSetId else "",
-                                    timestamp = timestamp, odometer = odometer.toIntKm() ?: 0, title = title.trim(),
-                                    category = category, cost = cost.toDoubleDe() ?: 0.0,
-                                    workshop = workshop.trim(), note = note.trim(),
-                                    attachments = attachments.joinToString("|"),
-                                    tireSeason = if (category == "Reifen") tireSeason else "",
-                                    tireBrand = if (category == "Reifen") tireBrand.trim() else "",
-                                    tireModel = if (category == "Reifen") tireModel.trim() else "",
-                                    tireSize = if (category == "Reifen") tireSize.trim() else "",
-                                    treadDepth = if (category == "Reifen") {
-                                        TreadCodec.encode(
-                                            Options.tirePositions(veh?.vehicleType).associate { (k, _) ->
-                                                k to Tread(treadOld[k]?.toDoubleDe(), treadNew[k]?.toDoubleDe())
-                                            }
-                                        )
-                                    } else b.treadDepth,
-                                ).let { if (category == "Reifen" && mountedSet != null) it.wearing(mountedSet, mountedSet.sizes()) else it },
-                            )
-                            huDue?.let { d ->
-                                Toast.makeText(ctx, str(R.string.hu_next_set, java.text.SimpleDateFormat("MM/yyyy", appLocale()).format(java.util.Date(d))), Toast.LENGTH_LONG).show()
-                            }
-                            nav.popBackStack()
-                        }
-                    }) { Icon(Icons.Default.Check, contentDescription = str(R.string.save)) }
-                },
-            )
-        },
-    ) { pad ->
-        if (base == null) return@Scaffold
-        Column(
-            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            OutlinedButton(onClick = { showDate = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.CalendarToday, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(timestamp.date())
-            }
-            // Radwechsel kompakt: nur Datum, km, Radsätze und Profiltiefe; der Rest ist eingeklappt
-            var showMore by rememberSaveable { mutableStateOf(!isWheelChange) }
-            if (!isWheelChange) {
-                SuggestField(str(R.string.what_done), title, Options.serviceSuggestions) { title = it }
-                ChoiceField(str(R.string.category), category, Options.serviceCategories) {
-                    category = it
-                    // passender Titel, solange noch keiner eingetragen ist
-                    if (title.isBlank()) when (it) {
-                        HU_CATEGORY -> title = str(R.string.hu_title)
-                        OIL_TOPUP -> title = str(R.string.oil_topup_title)
-                    }
-                    if (it == HU_CATEGORY && huResult.isBlank()) huResult = HU_OK
-                }
-            }
-            when (category) {
-                HU_CATEGORY -> {
-                    SectionTitle(str(R.string.hu_result))
-                    SingleChips(Options.huResults, huResult) { huResult = it }
-                    Text(
-                        str(if (huResult == HU_MAJOR) R.string.hu_major_info else R.string.hu_result_info),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                OIL_TOPUP -> NumberField(str(R.string.oil_amount), oilAmount, { oilAmount = it }, suffix = OilStats.unit(veh))
-                "Reifen" -> Unit
-                else -> {
-                    LabeledSwitch(str(R.string.oil_change_flag), oilChange) { oilChange = it }
-                    if (oilChange) NumberField(str(R.string.oil_filled_amount), oilAmount, { oilAmount = it }, suffix = OilStats.unit(veh))
-                }
-            }
-            ObdOdometerField(veh, isNew, loaded, odometer) { odometer = it }
-            if (showMore) NumberField(str(R.string.cost), cost, { cost = it }, suffix = Units.cur(veh))
-            if (category == "Reifen" && tireSets.isNotEmpty()) {
-                SectionTitle(str(R.string.wheel_change))
-                val none = str(R.string.none_dash)
-                val labels = tireSets.associate { it.id to it.label() }
-                ChoiceField(str(R.string.removed_stored), labels[removedSetId] ?: none, listOf(none) + tireSets.map { it.label() }) { sel ->
-                    removedSetId = tireSets.firstOrNull { it.label() == sel }?.id ?: ""
-                }
-                ChoiceField(str(R.string.mounted), labels[mountedSetId] ?: none, listOf(none) + tireSets.map { it.label() }) { sel ->
-                    mountedSetId = tireSets.firstOrNull { it.label() == sel }?.id ?: ""
-                }
-                TextButton(onClick = { nav.navigate("tireSetEdit/$vehicleId/new") }) { Text(str(R.string.add_another_set)) }
-                SectionTitle(str(R.string.tread_depth))
-                Text(
-                    str(R.string.tread_set_info) + if (isWheelChange) " " + str(R.string.tread_skip_info) else "",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Options.tirePositions(veh?.vehicleType).forEach { (key, label) ->
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField(str(R.string.stored), treadOld[key] ?: "", { treadOld[key] = it }, suffix = "mm", modifier = Modifier.weight(1f))
-                        NumberField(str(R.string.mounted), treadNew[key] ?: "", { treadNew[key] = it }, suffix = "mm", modifier = Modifier.weight(1f))
-                    }
-                }
-            } else if (category == "Reifen") {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(str(R.string.tip_tire_sets), style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            str(R.string.tip_tire_sets_text),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        TextButton(onClick = { nav.navigate("tireSetEdit/$vehicleId/new") }) { Text(str(R.string.create_tire_set)) }
-                    }
-                }
-                SectionTitle(str(R.string.tires))
-                SingleChips(Options.tireTypes, tireSeason) { tireSeason = it }
-                SuggestField(str(R.string.manufacturer), tireBrand, Options.tireBrands) { tireBrand = it }
-                OutlinedTextField(
-                    tireModel, { tireModel = it }, label = { Text(str(R.string.tire_name_hint)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    tireSize, { tireSize = it }, label = { Text(str(R.string.tire_size_hint)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                SectionTitle(str(R.string.tread_depth))
-                Text(
-                    str(R.string.tread_oldnew_info),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Options.tirePositions(veh?.vehicleType).forEach { (key, label) ->
-                    Text(label, style = MaterialTheme.typography.labelLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumberField(str(R.string.old), treadOld[key] ?: "", { treadOld[key] = it }, suffix = "mm", modifier = Modifier.weight(1f))
-                        NumberField(str(R.string.new_), treadNew[key] ?: "", { treadNew[key] = it }, suffix = "mm", modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-            if (!showMore) {
-                TextButton(onClick = { showMore = true }) { Text(str(R.string.more_details)) }
-            } else {
-                OutlinedTextField(
-                    workshop, { workshop = it }, label = { Text(str(R.string.workshop)) }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    note, { note = it }, label = { Text(str(R.string.service_note_hint)) }, minLines = 3,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                AttachmentSection(attachments, str(if (category == HU_CATEGORY) R.string.hu_report else R.string.receipts)) { attachments = it }
-                Text(
-                    str(R.string.service_reminder_info),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-    }
-
-    if (showDate) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = toUtcDate(timestamp))
-        DatePickerDialog(
-            onDismissRequest = { showDate = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { timestamp = combineDate(it, timestamp) }
-                    showDate = false
-                }) { Text(str(R.string.ok)) }
-            },
-            dismissButton = { TextButton(onClick = { showDate = false }) { Text(str(R.string.cancel)) } },
-        ) { DatePicker(state = state) }
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(str(R.string.service_delete_q)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    scope.launch { repo.deleteService(serviceId); nav.popBackStack() }
-                }) { Text(str(R.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } },
-        )
     }
 }

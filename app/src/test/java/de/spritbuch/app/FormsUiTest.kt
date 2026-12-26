@@ -126,11 +126,9 @@ class FormsUiTest : AppUiTest() {
         assertEquals("95 Ah", value(Specs.name("battery")))
         save()
         waitUntil { db.vehicles().get(CAR.id)!!.updatedAt != CAR.updatedAt }
-        val before = Specs.of(CAR)
         val after = Specs.of(runBlocking { db.vehicles().get(CAR.id)!! })
-        assertEquals(before, after.take(before.size))
-        assertEquals("Neues steht hinten, das leere Bündel fällt weg", setOf("battery" to "95 Ah", Specs.CUSTOM to "Blau"), after.drop(before.size).map { it.k to it.v }.toSet())
-        assertEquals("Lack", after.last { it.k == Specs.CUSTOM }.label)
+        val new = listOf(SpecField("battery", "95 Ah"), SpecField(Specs.CUSTOM, "Blau", "Lack"))
+        assertEquals("Neue Felder bleiben außerhalb des Bündels, das leere fällt weg", Specs.of(CAR).toMutableList().apply { addAll(3, new) }, after)
     }
 
     // ---- Radsatz ----
@@ -215,6 +213,41 @@ class FormsUiTest : AppUiTest() {
         val v = runBlocking { db.vehicles().getAllRaw().single { it.name == "Oldtimer" } }
         assertEquals(88_000, v.initialOdometer)
         assertEquals("20W-50", Specs.value(v, "oil_spec"))
+    }
+
+    /** Im großen Steckbrief Eingetragenes zeigt der Assistent danach auch – und löscht es mit „Weiter“ nicht wieder. */
+    @Test fun wizardAfterTheFullSpecs() {
+        open("wizard", s(R.string.welcome_title))
+        tap(s(R.string.wiz_start)); waitFor(s(R.string.wiz_data_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_vehicle_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_specs_title))
+        rule.waitForIdle()
+        field(Specs.name("hsn")).performTextInput("0005")
+        tap(s(R.string.wiz_specs_open)); waitFor(s(R.string.specs_order))
+        rule.waitForIdle()
+        assertEquals("0005", value(Specs.name("hsn")))
+        field(Specs.name("tsn")).performTextInput("ABC")
+        save()
+        waitFor(s(R.string.wiz_specs_title))
+        rule.waitForIdle()
+        assertEquals("ABC", value(Specs.name("tsn")))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_rem_km_title))
+        val v = runBlocking { db.vehicles().get(CAR.id)!! }
+        assertEquals(listOf("0005", "ABC", "5W-30"), listOf("hsn", "tsn", "oil_spec").map { Specs.value(v, it) })
+    }
+
+    @Test fun wizardKeepsTemplatesOnRecreation() {
+        open("wizard", s(R.string.welcome_title))
+        tap(s(R.string.wiz_start)); waitFor(s(R.string.wiz_data_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_vehicle_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_specs_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_rem_km_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_remset_title))
+        val before = Prefs(ctx).reminderTemplates
+        scenario.recreate()
+        waitFor(s(R.string.wiz_remset_title))
+        tap(s(R.string.wiz_next)); waitFor(s(R.string.wiz_extras_title))
+        assertEquals(before, Prefs(ctx).reminderTemplates)
     }
 
     private companion object {

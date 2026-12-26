@@ -466,12 +466,6 @@ fun TreadCodec.summary(s: String): String = parse(s).entries.joinToString(" · "
     }
 }
 
-/** Speichert eine Compose-Map im Bundle, damit Eingaben das Neuerstellen der Activity überstehen. */
-val StringMapSaver = androidx.compose.runtime.saveable.Saver<androidx.compose.runtime.snapshots.SnapshotStateMap<String, String>, HashMap<String, String>>(
-    save = { HashMap(it) },
-    restore = { androidx.compose.runtime.mutableStateMapOf<String, String>().apply { putAll(it) } },
-)
-
 /**
  * Statistik je Fahrzeug zwischenspeichern: Ändert sich nur ein Fahrzeug, rechnet die Liste nicht alle neu.
  * Der Fingerabdruck ändert sich, sobald eine Betankung dazukommt, geändert oder gelöscht wird.

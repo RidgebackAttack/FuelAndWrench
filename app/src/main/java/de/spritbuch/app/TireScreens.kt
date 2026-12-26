@@ -3,44 +3,21 @@ package de.spritbuch.app
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
-import kotlinx.coroutines.launch
 
 /** Gemeinsamer Anfang zweier Angaben (wortweise) und die abweichenden Reste, z. B. „245/40 R19“ + „98Y“/„98V“. */
 fun splitCommon(a: String, b: String): Triple<String, String, String> {
@@ -276,196 +253,6 @@ private fun RemainingLine(v: Vehicle, m: TireMileage.Result, season: String) {
         text, style = MaterialTheme.typography.bodySmall,
         color = if (reached) MaterialTheme.colorScheme.error else androidx.compose.material3.LocalContentColor.current,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TireSetEditScreen(nav: NavController, vehicleId: String, setId: String) {
-    val repo = LocalContext.current.repo
-    val scope = rememberCoroutineScope()
-    val isNew = setId == "new"
-    // Eingaben überstehen das Neuerstellen der Activity (z. B. während Kamera/Dateiauswahl)
-    var loaded by rememberSaveable { mutableStateOf(false) }
-    var base by remember { mutableStateOf<TireSet?>(null) }
-    var veh by remember { mutableStateOf<Vehicle?>(null) }
-    var season by rememberSaveable { mutableStateOf("") }
-    var brandF by rememberSaveable { mutableStateOf("") }
-    var modelF by rememberSaveable { mutableStateOf("") }
-    var sizeF by rememberSaveable { mutableStateOf("") }
-    var brandR by rememberSaveable { mutableStateOf("") }
-    var modelR by rememberSaveable { mutableStateOf("") }
-    var sizeR by rememberSaveable { mutableStateOf("") }
-    var same by rememberSaveable { mutableStateOf(true) }
-    var note by rememberSaveable { mutableStateOf("") }
-    var dotF by rememberSaveable { mutableStateOf("") }
-    var dotR by rememberSaveable { mutableStateOf("") }
-    var confirmDelete by remember { mutableStateOf(false) }
-    var confirmSwap by remember { mutableStateOf(false) }
-    // Für die Laufleistung je Saison
-    val history by repo.services(vehicleId).collectAsStateWithLifecycle(emptyList())
-    var odoNow by remember { mutableStateOf(0) }
-
-    LaunchedEffect(setId) {
-        odoNow = repo.currentOdometer(vehicleId)
-        val v = repo.getVehicle(vehicleId)
-        veh = v
-        val t = if (isNew) TireSet(vehicleId = vehicleId) else repo.getTireSet(setId) ?: return@LaunchedEffect
-        base = t
-        if (loaded) return@LaunchedEffect
-        loaded = true
-        season = t.season
-        brandF = t.brandFront; modelF = t.modelFront; sizeF = t.sizeFront
-        brandR = t.brandRear; modelR = t.modelRear; sizeR = t.sizeRear
-        note = t.note
-        dotF = t.dotFront; dotR = t.dotRear
-        // Motorrad: Vorder- und Hinterreifen sind praktisch immer verschieden
-        same = if (isNew) v?.vehicleType != "Motorrad" else t.sameAxles
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(str(if (isNew) R.string.tire_set_new else R.string.tire_set)) },
-                navigationIcon = { BackButton(nav) },
-                actions = {
-                    if (!isNew) IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
-                    }
-                    IconButton(onClick = {
-                        val b = base ?: return@IconButton
-                        scope.launch {
-                            repo.saveTireSet(
-                                b.copy(
-                                    season = season,
-                                    brandFront = brandF.trim(), modelFront = modelF.trim(), sizeFront = sizeF.trim(),
-                                    brandRear = if (same) brandF.trim() else brandR.trim(),
-                                    modelRear = if (same) modelF.trim() else modelR.trim(),
-                                    sizeRear = if (same) sizeF.trim() else sizeR.trim(),
-                                    note = note.trim(),
-                                    dotFront = dotF.filter { it.isDigit() }, dotRear = dotR.filter { it.isDigit() },
-                                )
-                            )
-                            nav.popBackStack()
-                        }
-                    }) { Icon(Icons.Default.Check, contentDescription = str(R.string.save)) }
-                },
-            )
-        },
-    ) { pad ->
-        if (base == null) return@Scaffold
-        val moto = veh?.vehicleType == "Motorrad"
-        Column(
-            Modifier.padding(pad).consumeWindowInsets(pad).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // Neue Reifen auf einer Achse: eigener Ablauf mit Service-Eintrag
-            if (!isNew) {
-                androidx.compose.material3.FilledTonalButton(
-                    onClick = { nav.navigate("tireRenew/$vehicleId/$setId") }, modifier = Modifier.fillMaxWidth(),
-                ) { Text(str(R.string.tire_renew_button)) }
-                if (!moto) {
-                    androidx.compose.material3.OutlinedButton(onClick = { confirmSwap = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Default.SwapVert, contentDescription = null)
-                        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-                        Text(str(R.string.tire_swap))
-                    }
-                    Text(str(R.string.tire_swap_info), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            SectionTitle(str(R.string.tire_kind))
-            SingleChips(Options.tireTypes, season) { season = it }
-            LabeledSwitch(str(R.string.different_axles), !same) { same = !it }
-            Text(
-                str(if (same) R.string.same_tires_info else R.string.axle_tires_info),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            SectionTitle(str(if (same) R.string.tires else if (moto) R.string.front_wheel else R.string.front_axle))
-            SuggestField(str(R.string.manufacturer), brandF, Options.tireBrands) { brandF = it }
-            OutlinedTextField(modelF, { modelF = it }, label = { Text(str(R.string.tire_name_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(sizeF, { sizeF = it }, label = { Text(str(R.string.tire_size_hint)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (!same) {
-                SectionTitle(str(if (moto) R.string.rear_wheel else R.string.rear_axle))
-                SuggestField(str(R.string.manufacturer), brandR, Options.tireBrands) { brandR = it }
-                OutlinedTextField(modelR, { modelR = it }, label = { Text(str(R.string.tire_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(sizeR, { sizeR = it }, label = { Text(str(R.string.tire_size_hint_rear)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            }
-            // Reifenalter: DOT je Achse bzw. Rad – auch bei gleichen Reifen können sie unterschiedlich alt sein
-            SectionTitle(str(R.string.tire_dot_title))
-            Text(str(R.string.tire_dot_info), style = MaterialTheme.typography.bodySmall)
-            DotField(str(if (moto) R.string.front_wheel else R.string.front_axle), dotF) { dotF = it }
-            DotField(str(if (moto) R.string.rear_wheel else R.string.rear_axle), dotR) { dotR = it }
-            OutlinedTextField(
-                note, { note = it }, label = { Text(str(R.string.tire_note_hint)) }, minLines = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            val v = veh
-            if (!isNew && v != null) {
-                val tireHistory = history.filter { it.category == "Reifen" }
-                val m = remember(tireHistory, odoNow) {
-                    TireMileage.compute(setId, tireHistory, maxOf(odoNow, history.maxOfOrNull { it.odometer } ?: 0))
-                }
-                if (m.stints.isNotEmpty() || m.renewed) {
-                    SectionTitle(str(R.string.tire_stints))
-                    MileageLines(v, m, season)
-                    // Erneuerte Achsen mit Datum
-                    listOfNotNull(
-                        m.front.renewedTs?.let { str(if (moto) R.string.front_wheel else R.string.front_axle) to it },
-                        m.rear.renewedTs?.let { str(if (moto) R.string.rear_wheel else R.string.rear_axle) to it },
-                    ).forEach { (axle, ts) ->
-                        Text(str(R.string.tire_renewed_on, axle, ts.date()), style = MaterialTheme.typography.bodySmall)
-                    }
-                    m.stints.asReversed().forEach { s ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(
-                                s.toTs?.let { "${s.fromTs.date()} – ${it.date()}" } ?: str(R.string.tire_stint_since, s.fromTs.date()),
-                                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
-                            )
-                            Text(s.km.dist(v.distanceUnit), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    Text(str(R.string.tire_stints_info), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-    }
-
-    if (confirmSwap) {
-        var km by remember { mutableStateOf(odoNow.takeIf { it > 0 }?.toString() ?: "") }
-        AlertDialog(
-            onDismissRequest = { confirmSwap = false },
-            title = { Text(str(R.string.tire_swap_q)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(str(R.string.tire_swap_q_info))
-                    NumberField(str(R.string.odometer), km, { km = it }, suffix = Units.dist(veh), decimal = false)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSwap = false
-                    val b = base ?: return@TextButton
-                    // Das Formular hält noch die alten Achsen – ohne zu speichern zurück
-                    scope.launch { repo.swapAxles(b, km.toIntKm() ?: 0); nav.popBackStack() }
-                }) { Text(str(R.string.tire_swap)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmSwap = false }) { Text(str(R.string.cancel)) } },
-        )
-    }
-
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(str(R.string.tire_set_delete_q)) },
-            text = { Text(str(R.string.tire_set_delete_info)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    scope.launch { repo.deleteTireSet(setId); nav.popBackStack() }
-                }) { Text(str(R.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } },
-        )
-    }
 }
 
 /** DOT-Eingabe mit sofortiger Anzeige von Herstellungswoche und Alter. */
