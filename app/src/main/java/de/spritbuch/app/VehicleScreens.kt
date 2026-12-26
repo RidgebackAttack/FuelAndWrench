@@ -49,7 +49,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,44 +96,22 @@ private fun OpenSingleVehicle(nav: NavController, loaded: Boolean, single: Strin
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleListScreen(nav: NavController) {
     val ctx = LocalContext.current
-    val repo = ctx.repo
-    val stored by repo.vehicles.collectAsStateWithLifecycle(null)
+    val stored by ctx.repo.vehicles.collectAsStateWithLifecycle(null)
     val allVehicles = stored.orEmpty()
     // Auf diesem Gerät ausgeblendete Fahrzeuge (z. B. Navi) nicht zeigen
-    val visiblePrefs = remember { Prefs(ctx) }
-    val vehicles = allVehicles.filter { visiblePrefs.shows(it.id) }
+    val prefs = remember { Prefs(ctx) }
+    val vehicles = allVehicles.filter { prefs.shows(it.id) }
     OpenSingleVehicle(nav, loaded = allVehicles.isNotEmpty(), single = vehicles.filter { !it.archived }.singleOrNull()?.id)
     // Jede (Rückkehr zur) Liste: Fahrzeuge mit „bei Rückkehr zur Liste“ bekommen ein neues Bild
     remember(allVehicles.isNotEmpty()) { if (allVehicles.isNotEmpty()) PhotoRotation.listShown(allVehicles); 0 }
-    val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())
-    val allReminders by repo.allReminders.collectAsStateWithLifecycle(emptyList())
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    var showArchived by remember { mutableStateOf(false) }
-    val update by UpdateChecker.available.collectAsStateWithLifecycle()
-    val installState by UpdateInstaller.state.collectAsStateWithLifecycle()
-    var dismissedUpdate by remember { mutableStateOf(Prefs(ctx).dismissedUpdate) }
     LaunchedEffect(Unit) { UpdateChecker.check(ctx) }
+    val snackbar = remember { SnackbarHostState() }
 
     Scaffold(
-        topBar = {
-            Column {
-                TopAppBar(
-                    title = { Text("Fuel & Wrench") },
-                    actions = {
-                        SyncAction(snackbar)
-                        IconButton(onClick = { nav.navigate("settings") }) {
-                            Icon(Icons.Default.Settings, contentDescription = str(R.string.settings))
-                        }
-                    },
-                )
-                SyncStatusLine()
-            }
-        },
+        topBar = { VehicleListBar(nav, snackbar) },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.navigate("vehicleEdit/new") },
@@ -146,69 +123,81 @@ fun VehicleListScreen(nav: NavController) {
     ) { pad ->
         // Bis die Datenbank geantwortet hat, nichts zeigen – sonst blitzt beim Start „Willkommen“ auf
         if (stored == null) return@Scaffold
-        if (vehicles.isEmpty()) {
-            Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
-                EmptyState(
-                    Icons.Default.DirectionsCar, str(R.string.welcome_title),
-                    str(R.string.welcome_text),
-                    action = str(R.string.empty_add_vehicle) to { nav.navigate("vehicleEdit/new") },
-                )
-            }
-        } else {
-            // Nebeneinander nur quer (Telefon, Navi, Tablet); hochkant bleiben die Fahrzeuge untereinander
-            val cfg = LocalConfiguration.current
-            val wide = isWide() && cfg.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val activeCount = vehicles.count { !it.archived }
-            // Querformat: mehrere Fahrzeuge nebeneinander; nur eins: Bild links, Werte rechts
-            val single = wide && activeCount == 1
-            val full: (LazyGridItemSpanScope.() -> GridItemSpan) =
-                { GridItemSpan(maxLineSpan) }
-            // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
-            // auf dem Tablet leere Spalten und die Kacheln wirken verloren
-            val maxCols = ((windowWidth() - 20.dp) / 332.dp).toInt().coerceAtLeast(1)
-            val cols = if (!wide || single) 1 else minOf(maxCols, activeCount.coerceAtLeast(1))
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(cols),
-                modifier = Modifier.padding(pad),
-                contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                update?.takeIf { it.version != dismissedUpdate || installState !is UpdateInstaller.State.Idle }?.let { u ->
-                    item(key = "update", span = full) {
-                        UpdateCard(u, installState, onLater = { Prefs(ctx).dismissedUpdate = u.version; dismissedUpdate = u.version })
-                    }
-                }
-                val active = vehicles.filter { !it.archived }
-                val archived = vehicles.filter { it.archived }
-                if (active.isEmpty()) item(span = full) { Text(str(R.string.all_archived)) }
-                gridItems(active, key = { it.id }) { v ->
-                    VehicleHeroCard(nav, v, refuels, allReminders, aspect = if (wide && !single) 2.4f else LARGE_PHOTO_ASPECT, horizontal = single)
-                }
-                if (archived.isNotEmpty()) {
-                    item(key = "archive-header", span = full) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                            Text(
-                                str(R.string.archive_title, archived.size),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = { showArchived = !showArchived }) {
-                                Text(str(if (showArchived) R.string.archive_compact else R.string.archive_expand))
-                            }
-                        }
-                    }
-                    if (showArchived) {
-                        gridItems(archived, key = { it.id }) { v ->
-                            VehicleHeroCard(nav, v, refuels, allReminders, aspect = if (wide) 2.4f else LARGE_PHOTO_ASPECT)
-                        }
-                    } else {
-                        gridItems(archived, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { v -> ArchivedVehicleRow(nav, v, refuels) }
-                    }
-                }
+        if (vehicles.isNotEmpty()) VehicleGrid(nav, vehicles, Modifier.padding(pad))
+        else Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
+            EmptyState(
+                Icons.Default.DirectionsCar, str(R.string.welcome_title), str(R.string.welcome_text),
+                action = str(R.string.empty_add_vehicle) to { nav.navigate("vehicleEdit/new") },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun VehicleListBar(nav: NavController, snackbar: SnackbarHostState) {
+    Column {
+        TopAppBar(
+            title = { Text("Fuel & Wrench") },
+            actions = {
+                SyncAction(snackbar)
+                IconButton(onClick = { nav.navigate("settings") }) { Icon(Icons.Default.Settings, contentDescription = str(R.string.settings)) }
+            },
+        )
+        SyncStatusLine()
+    }
+}
+
+/** Kacheln der Fahrzeuge, darunter das Archiv; oben der Hinweis auf eine neue Version. */
+@Composable
+private fun VehicleGrid(nav: NavController, vehicles: List<Vehicle>, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val refuels by ctx.repo.allRefuels.collectAsStateWithLifecycle(emptyList())
+    val reminders by ctx.repo.allReminders.collectAsStateWithLifecycle(emptyList())
+    val update by UpdateChecker.available.collectAsStateWithLifecycle()
+    val installState by UpdateInstaller.state.collectAsStateWithLifecycle()
+    var dismissedUpdate by remember { mutableStateOf(Prefs(ctx).dismissedUpdate) }
+    var showArchived by remember { mutableStateOf(false) }
+    val (archived, active) = vehicles.partition { it.archived }
+    // Nebeneinander nur quer (Telefon, Navi, Tablet); hochkant bleiben die Fahrzeuge untereinander
+    val wide = isWide() && LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    // Querformat: mehrere Fahrzeuge nebeneinander; nur eins: Bild links, Werte rechts
+    val single = wide && active.size == 1
+    // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
+    // auf dem Tablet leere Spalten und die Kacheln wirken verloren
+    val fitting = ((windowWidth() - 20.dp) / 332.dp).toInt().coerceAtLeast(1)
+    val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(if (!wide || single) 1 else minOf(fitting, active.size.coerceAtLeast(1))),
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        update?.takeIf { it.version != dismissedUpdate || installState !is UpdateInstaller.State.Idle }?.let { u ->
+            item(key = "update", span = full) {
+                UpdateCard(u, installState, onLater = { Prefs(ctx).dismissedUpdate = u.version; dismissedUpdate = u.version })
             }
         }
+        if (active.isEmpty()) item(span = full) { Text(str(R.string.all_archived)) }
+        gridItems(active, key = { it.id }) { v ->
+            VehicleHeroCard(nav, v, refuels, reminders, aspect = if (wide && !single) 2.4f else LARGE_PHOTO_ASPECT, horizontal = single)
+        }
+        if (archived.isNotEmpty()) item(key = "archive-header", span = full) { ArchiveHeader(archived.size, showArchived) { showArchived = !showArchived } }
+        if (showArchived) gridItems(archived, key = { it.id }) { v ->
+            VehicleHeroCard(nav, v, refuels, reminders, aspect = if (wide) 2.4f else LARGE_PHOTO_ASPECT)
+        } else gridItems(archived, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { v -> ArchivedVehicleRow(nav, v, refuels) }
+    }
+}
+
+@Composable
+private fun ArchiveHeader(count: Int, open: Boolean, onToggle: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            str(R.string.archive_title, count), style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onToggle) { Text(str(if (open) R.string.archive_compact else R.string.archive_expand)) }
     }
 }
 

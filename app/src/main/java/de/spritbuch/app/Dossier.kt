@@ -6,12 +6,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.withClip
 import java.io.File
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
@@ -22,14 +18,6 @@ import kotlinx.coroutines.withContext
  * und Verbrauch – zum Weitergeben beim Verkauf oder an die Werkstatt. Wird lokal erzeugt und über Android geteilt.
  */
 object Dossier {
-    private const val W = 595f // A4 in Punkt
-    private const val H = 842f
-    private const val M = 42f
-    private val ink = Color.rgb(28, 32, 40)
-    private val muted = Color.rgb(100, 108, 120)
-    private val accent = Color.rgb(23, 51, 95)
-    private val line = Color.rgb(215, 220, 228)
-
     suspend fun share(ctx: Context, v: Vehicle) {
         val file = withContext(Dispatchers.IO) { build(ctx, v) }
         val send = Intent(Intent.ACTION_SEND)
@@ -48,7 +36,7 @@ object Dossier {
 
     private class PdfPages(val doc: PdfDocument) : Pages {
         private var page: PdfDocument.Page? = null
-        override fun start(n: Int): Canvas = doc.startPage(PdfDocument.PageInfo.Builder(W.toInt(), H.toInt(), n).create()).also { page = it }.canvas
+        override fun start(n: Int): Canvas = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH.toInt(), PAGE_HEIGHT.toInt(), n).create()).also { page = it }.canvas
         override fun end() { page?.let { doc.finishPage(it) }; page = null }
     }
 
@@ -58,7 +46,7 @@ object Dossier {
         private var n = 0
         override fun start(n: Int): Canvas {
             this.n = n
-            val b = createBitmap((W * scale).toInt(), (H * scale).toInt()).also { bmp = it }
+            val b = createBitmap((PAGE_WIDTH * scale).toInt(), (PAGE_HEIGHT * scale).toInt()).also { bmp = it }
             return Canvas(b).apply { drawColor(Color.WHITE); scale(scale, scale) }
         }
         override fun end() {
@@ -81,133 +69,19 @@ object Dossier {
 
     /** Setzt die Akte auf die Seiten von [pages]. */
     suspend fun render(ctx: Context, v: Vehicle, pages: Pages) {
-        val repo = ctx.repo
-        val refuels = repo.db.refuels().forVehicle(v.id).filter { !it.deleted }
-        val services = repo.db.services().forVehicle(v.id).filter { !it.deleted }.sortedByDescending { it.timestamp }
-        val expenses = repo.db.expenses().forVehicle(v.id).filter { !it.deleted }
-        val sets = repo.db.tireSets().forVehicle(v.id).filter { !it.deleted }
-        val odo = repo.currentOdometer(v.id)
-
-        val w = Writer(pages)
-        val du = v.distanceUnit
-        val cur = v.currency
-
-        // Kopf mit Foto rechts
+        val db = ctx.repo.db
+        val writer = DossierWriter(pages)
         val photo = v.images().firstOrNull()?.let { PhotoStore.file(ctx, v.id, it.version) }?.takeIf { it.exists() }?.let { decode(it, 360) }
-        w.title(str(R.string.dossier_title), v.name, listOf(v.plate.takeIf { it.isNotBlank() }, str(R.string.dossier_created, now().date())).filterNotNull().joinToString(" · "), photo)
-
-        // Fahrzeug
-        w.heading(str(R.string.dossier_vehicle))
-        w.pairs(
-            listOfNotNull(
-                str(R.string.vehicle_type) to lbl(v.vehicleType),
-                str(R.string.drive_type) to lbl(v.driveType),
-                str(R.string.dossier_fuel) to lbl(v.defaultFuelType),
-                if (odo > 0) str(R.string.dossier_odometer) to odo.dist(du) else null,
-                Registration.describe(v)?.let { str(R.string.reg_title) to it },
-            ),
-        )
-
-        // Steckbrief
-        val specs = Specs.of(v)
-        if (specs.isNotEmpty()) {
-            w.heading(str(R.string.specs))
-            // Abschnitte als Unterüberschrift, Linien entfallen im PDF
-            var block = mutableListOf<Pair<String, String>>()
-            specs.forEach { f ->
-                if (f.isSeparator || f.isSub) {
-                    if (block.isNotEmpty()) w.pairs(block); block = mutableListOf()
-                    if (f.isSection) w.subheading(f.v)
-                    if (f.isSub) w.minorheading(f.v)
-                }
-                else block += Specs.name(f) to f.v
-            }
-            if (block.isNotEmpty()) w.pairs(block)
-        }
-
-        // Verbrauch und Kosten
-        val stats = computeStats(refuels, v.batteryCapacity)
-        w.heading(str(R.string.dossier_costs))
-        val byYear = (refuels.map { it.timestamp } + services.map { it.timestamp } + expenses.map { it.timestamp })
-            .map { year(it) }.distinct().sortedDescending()
-        if (byYear.isEmpty()) w.text(str(R.string.dossier_none)) else {
-            w.row(listOf(str(R.string.dossier_year), str(R.string.legend_fuel), str(R.string.tab_service), str(R.string.legend_other), str(R.string.dossier_sum)), header = true, widths = listOf(1f, 1.2f, 1.2f, 1.2f, 1.2f), right = setOf(1, 2, 3, 4))
-            byYear.forEach { y ->
-                val f = refuels.filter { year(it.timestamp) == y }.sumOf { it.totalPrice }
-                val s = services.filter { year(it.timestamp) == y }.sumOf { it.cost }
-                val o = expenses.filter { year(it.timestamp) == y }.sumOf { it.amount }
-                w.row(listOf(y.toString(), money(f, cur), money(s, cur), money(o, cur), money(f + s + o, cur)), widths = listOf(1f, 1.2f, 1.2f, 1.2f, 1.2f), right = setOf(1, 2, 3, 4))
-            }
-            val total = refuels.sumOf { it.totalPrice } + services.sumOf { it.cost } + expenses.sumOf { it.amount }
-            w.row(listOf(str(R.string.dossier_sum), "", "", "", money(total, cur)), header = true, widths = listOf(1f, 1.2f, 1.2f, 1.2f, 1.2f), right = setOf(4))
-            w.gap(4f)
-            w.small(
-                listOfNotNull(
-                    plural(R.plurals.pl_refuels, refuels.size),
-                    stats.avg?.let { "Ø " + Units.consumption(v, v.defaultFuelType, it) },
-                ).joinToString(" · "),
-            )
-        }
-
-        // Service-Historie
-        w.heading(str(R.string.dossier_services))
-        if (services.isEmpty()) w.text(str(R.string.dossier_none)) else {
-            val widths = listOf(1.05f, 1f, 3.4f, 1f)
-            w.row(listOf(str(R.string.dossier_date), du, str(R.string.dossier_work), str(R.string.cost)), header = true, widths = widths, right = setOf(1, 3))
-            services.forEach { s ->
-                val what = buildString {
-                    append(s.title.ifBlank { lbl(s.category) })
-                    if (s.title.isNotBlank() && !s.title.equals(lbl(s.category), ignoreCase = true)) append(" (").append(lbl(s.category)).append(")")
-                    if (s.huResult.isNotBlank()) append(" – ").append(lbl(s.huResult))
-                    if (s.workshop.isNotBlank()) append(" · ").append(s.workshop)
-                    if (s.note.isNotBlank()) append("\n").append(s.note.trim())
-                }
-                w.row(listOf(s.timestamp.date(), if (s.odometer > 0) s.odometer.dist(du) else "–", what, if (s.cost > 0) money(s.cost, cur) else ""), widths = widths, right = setOf(1, 3))
-            }
-        }
-
-        // Radsätze
-        if (sets.isNotEmpty()) {
-            val tireHistory = services.filter { it.category == "Reifen" }
-            val odoNow = maxOf(odo, services.maxOfOrNull { it.odometer } ?: 0)
-            w.heading(str(R.string.tire_sets))
-            sets.forEach { set ->
-                val m = TireMileage.compute(set.id, tireHistory, odoNow)
-                val tread = lastTreadOf(set, tireHistory)
-                val sum = tireSummary(v, set, tread, m)
-                // Je Achse: Zusatz, Alter, Laufleistung, Profil mit Herkunft – bei gleichen Achsen nur eine Zeile
-                fun axleLine(r: AxleRow, all: Boolean) = listOfNotNull(
-                    r.age?.let { str(R.string.tire_age_years, it.fmt(1)) },
-                    r.km,
-                    (if (all) tread?.values?.values?.joinToString(" / ") { it.fmt(1) }?.let { "$it mm" } else r.tread?.replace(" · ", " / "))
-                        ?.let { str(R.string.col_tread) + " " + it + (r.source?.let { s -> " (" + s.text() + ")" } ?: "") },
-                ).joinToString(" · ")
-                val axleLines = if (sum.differs) sum.rows.map { r ->
-                    (r.label + (r.sub.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "") + ": " + axleLine(r, false)).trimEnd(' ', ':')
-                } else listOf(axleLine(sum.rows.first(), true)).filter { it.isNotBlank() }
-                val lines = listOfNotNull(
-                    sum.title.takeIf { it.isNotBlank() },
-                    listOf(set.dotFront, set.dotRear).filter { it.isNotBlank() }.distinct().takeIf { it.isNotEmpty() }?.let { "DOT " + it.joinToString(" / ") },
-                ) + axleLines + listOfNotNull(
-                    TireMileage.limitMm(set.season, v.vehicleType == "Motorrad").let { lim ->
-                        m.remainingKm(null, lim)?.let { km ->
-                            str(R.string.tire_remaining, lim.fmt(0) + " mm",
-                                if (km <= 0) str(R.string.tire_limit_reached) else str(R.string.tire_remaining_approx, ((km + 250) / 500 * 500).coerceAtLeast(500).dist(du)))
-                        }
-                    },
-                )
-                w.keep(lines.size * 13f + 34f) // Radsatz nicht über zwei Seiten verteilen
-                w.subheading(lbl(set.season).ifBlank { str(R.string.tire_set) })
-                lines.forEach { w.small(it) }
-                w.gap(4f)
-            }
-        }
-
-        w.finish()
+        writer.title(str(R.string.dossier_title), v.name, listOf(v.plate, str(R.string.dossier_created, now().date())).filter { it.isNotBlank() }.joinToString(" · "), photo)
+        Chapters(
+            writer, v, ctx.repo.currentOdometer(v.id),
+            refuels = db.refuels().forVehicle(v.id).filter { !it.deleted },
+            services = db.services().forVehicle(v.id).filter { !it.deleted }.sortedByDescending { it.timestamp },
+            expenses = db.expenses().forVehicle(v.id).filter { !it.deleted },
+            tireSets = db.tireSets().forVehicle(v.id).filter { !it.deleted },
+        ).run { vehicle(); specs(); costs(); services(); tires() }
+        writer.finish()
     }
-
-    private fun year(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
-    private fun money(x: Double, cur: String) = x.fmt(2) + " " + cur
 
     private fun decode(f: File, maxPx: Int): Bitmap? = runCatching {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -217,146 +91,118 @@ object Dossier {
         BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
     }.getOrNull()
 
-    /** Kleiner Seitensetzer: schreibt von oben nach unten und beginnt bei Bedarf eine neue Seite. */
-    private class Writer(val pages: Pages) {
-        private var pageNo = 0
-        private var open = false
-        private lateinit var c: Canvas
-        private var y = 0f
-        private val body = paint(10f, ink)
-        private val bold = paint(10f, ink, true)
-        private val smallP = paint(9f, muted)
-        private val smallBold = paint(9f, ink, true)
+    /** Die Abschnitte der Akte. */
+    private class Chapters(
+        private val w: DossierWriter, private val v: Vehicle, private val odometer: Int,
+        private val refuels: List<Refuel>, private val services: List<ServiceEntry>, private val expenses: List<Expense>, private val tireSets: List<TireSet>,
+    ) {
+        private fun money(x: Double) = x.fmt(2) + " " + v.currency
+        private fun year(ts: Long) = Calendar.getInstance().apply { timeInMillis = ts }.get(Calendar.YEAR)
 
-        init { newPage() }
-
-        private fun paint(size: Float, color: Int, b: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size; this.color = color; typeface = Typeface.create(Typeface.SANS_SERIF, if (b) Typeface.BOLD else Typeface.NORMAL)
+        fun vehicle() {
+            w.heading(str(R.string.dossier_vehicle))
+            w.pairs(
+                listOfNotNull(
+                    str(R.string.vehicle_type) to lbl(v.vehicleType),
+                    str(R.string.drive_type) to lbl(v.driveType),
+                    str(R.string.dossier_fuel) to lbl(v.defaultFuelType),
+                    if (odometer > 0) str(R.string.dossier_odometer) to odometer.dist(v.distanceUnit) else null,
+                    Registration.describe(v)?.let { str(R.string.reg_title) to it },
+                ),
+            )
         }
 
-        private fun newPage() {
-            if (open) { footer(); pages.end() }
-            pageNo++
-            c = pages.start(pageNo)
-            open = true
-            y = M
-        }
-
-        private fun footer() {
-            val p = paint(8f, muted)
-            c.drawText("Fuel & Wrench", M, H - 24f, p)
-            val t = str(R.string.dossier_page, pageNo)
-            c.drawText(t, W - M - p.measureText(t), H - 24f, p)
-        }
-
-        private fun need(h: Float) { if (y + h > H - 48f) newPage() }
-
-        fun finish() { if (open) { footer(); pages.end() }; open = false }
-
-        fun gap(h: Float) { y += h }
-
-        /** Beginnt eine neue Seite, wenn der folgende Block nicht mehr ganz passt. */
-        fun keep(h: Float) = need(h)
-
-        fun title(t: String, name: String, sub: String, photo: Bitmap?) {
-            val tw = if (photo != null) W - 2 * M - 170f else W - 2 * M
-            c.drawText(t.uppercase(), M, y + 10f, paint(9f, muted, true))
-            var yy = y + 34f
-            wrap(name, paint(22f, accent, true), tw).forEach { c.drawText(it, M, yy, paint(22f, accent, true)); yy += 26f }
-            c.drawText(sub, M, yy, smallP)
-            yy += 8f
-            if (photo != null) {
-                val h = 160f * photo.height / photo.width
-                val r = RectF(W - M - 160f, y, W - M, y + h.coerceAtMost(120f))
-                val scale = maxOf(r.width() / photo.width, r.height() / photo.height)
-                val dw = photo.width * scale; val dh = photo.height * scale
-                c.withClip(r) {
-                    drawBitmap(photo, null, RectF(r.centerX() - dw / 2, r.centerY() - dh / 2, r.centerX() + dw / 2, r.centerY() + dh / 2), Paint(Paint.FILTER_BITMAP_FLAG))
-                }
-                yy = maxOf(yy, r.bottom)
+        /** Steckbrief: Abschnitte als Unterüberschrift, Linien entfallen im PDF. */
+        fun specs() {
+            val specs = Specs.of(v)
+            if (specs.isEmpty()) return
+            w.heading(str(R.string.specs))
+            val block = mutableListOf<Pair<String, String>>()
+            fun flush() { w.pairs(block); block.clear() }
+            for (f in specs) when {
+                f.isSection -> { flush(); w.subheading(f.v) }
+                f.isSub -> { flush(); w.minorheading(f.v) }
+                f.isSeparator -> flush()
+                else -> block += Specs.name(f) to f.v
             }
-            y = yy + 10f
-            c.drawLine(M, y, W - M, y, Paint().apply { color = accent; strokeWidth = 1.5f })
-            y += 6f
+            flush()
         }
 
-        fun heading(t: String) {
-            need(130f) // Überschrift nie allein am Seitenende: Platz für sie und den ersten Block
-            y += 18f
-            c.drawText(t, M, y, paint(13f, accent, true))
-            y += 8f
+        /** Kosten je Jahr und Verbrauch. */
+        fun costs() {
+            w.heading(str(R.string.dossier_costs))
+            val years = (refuels.map { it.timestamp } + services.map { it.timestamp } + expenses.map { it.timestamp }).map(::year).distinct().sortedDescending()
+            if (years.isEmpty()) return w.text(str(R.string.dossier_none))
+            val widths = listOf(1f, 1.2f, 1.2f, 1.2f, 1.2f)
+            fun row(cells: List<String>, header: Boolean = false) = w.row(cells, header, widths, right = setOf(1, 2, 3, 4))
+            row(listOf(str(R.string.dossier_year), str(R.string.legend_fuel), str(R.string.tab_service), str(R.string.legend_other), str(R.string.dossier_sum)), header = true)
+            for (y in years) {
+                val fuel = refuels.filter { year(it.timestamp) == y }.sumOf { it.totalPrice }
+                val service = services.filter { year(it.timestamp) == y }.sumOf { it.cost }
+                val other = expenses.filter { year(it.timestamp) == y }.sumOf { it.amount }
+                row(listOf(y.toString(), money(fuel), money(service), money(other), money(fuel + service + other)))
+            }
+            row(listOf(str(R.string.dossier_sum), "", "", "", money(refuels.sumOf { it.totalPrice } + services.sumOf { it.cost } + expenses.sumOf { it.amount })), header = true)
+            w.gap(4f)
+            val average = computeStats(refuels, v.batteryCapacity).avg?.let { "Ø " + Units.consumption(v, v.defaultFuelType, it) }
+            w.small(listOfNotNull(plural(R.plurals.pl_refuels, refuels.size), average).joinToString(" · "))
         }
 
-        fun subheading(t: String) {
-            need(30f)
-            y += 12f
-            c.drawText(t, M, y, bold)
-            y += 4f
+        fun services() {
+            w.heading(str(R.string.dossier_services))
+            if (services.isEmpty()) return w.text(str(R.string.dossier_none))
+            fun row(cells: List<String>, header: Boolean = false) = w.row(cells, header, widths = listOf(1.05f, 1f, 3.4f, 1f), right = setOf(1, 3))
+            row(listOf(str(R.string.dossier_date), v.distanceUnit, str(R.string.dossier_work), str(R.string.cost)), header = true)
+            for (s in services) row(
+                listOf(s.timestamp.date(), if (s.odometer > 0) s.odometer.dist(v.distanceUnit) else "–", work(s), if (s.cost > 0) money(s.cost) else ""),
+            )
         }
 
-        /** Zwischenüberschrift eines Unterbündels: eingerückt, kleiner als [subheading]. */
-        fun minorheading(t: String) {
-            need(24f)
-            y += 6f
-            c.drawText(t, M + 10f, y, smallBold)
-            y += 2f
+        /** Titel mit Kategorie, Prüfergebnis und Werkstatt; die Notiz steht darunter. */
+        private fun work(s: ServiceEntry) = buildString {
+            append(s.title.ifBlank { lbl(s.category) })
+            if (s.title.isNotBlank() && !s.title.equals(lbl(s.category), ignoreCase = true)) append(" (").append(lbl(s.category)).append(")")
+            if (s.huResult.isNotBlank()) append(" – ").append(lbl(s.huResult))
+            if (s.workshop.isNotBlank()) append(" · ").append(s.workshop)
+            if (s.note.isNotBlank()) append("\n").append(s.note.trim())
         }
 
-        fun text(t: String) = lines(t, body, W - 2 * M)
-        fun small(t: String) = lines(t, smallP, W - 2 * M)
-
-        private fun lines(t: String, p: Paint, width: Float) {
-            wrap(t, p, width).forEach { need(14f); y += 13f; c.drawText(it, M, y, p) }
-        }
-
-        /** Zweispaltig: Bezeichnung links, Wert rechts daneben. */
-        fun pairs(items: List<Pair<String, String>>) {
-            val lw = 150f
-            items.forEach { (k, v) ->
-                val vl = wrap(v, body, W - 2 * M - lw)
-                need(13f * vl.size + 3f)
-                y += 13f
-                c.drawText(k, M, y, smallP)
-                vl.forEachIndexed { i, s -> c.drawText(s, M + lw, y + i * 13f, body) }
-                y += 13f * (vl.size - 1) + 3f
+        fun tires() {
+            if (tireSets.isEmpty()) return
+            val history = services.filter { it.category == "Reifen" }
+            val latest = maxOf(odometer, services.maxOfOrNull { it.odometer } ?: 0)
+            w.heading(str(R.string.tire_sets))
+            for (set in tireSets) {
+                val lines = tireLines(set, history, latest)
+                w.keep(lines.size * 13f + 34f) // Radsatz nicht über zwei Seiten verteilen
+                w.subheading(lbl(set.season).ifBlank { str(R.string.tire_set) })
+                lines.forEach { w.small(it) }
+                w.gap(4f)
             }
         }
 
-        /** Tabellenzeile mit relativen Spaltenbreiten; lange Zellen brechen um. */
-        fun row(cells: List<String>, header: Boolean = false, widths: List<Float>, right: Set<Int> = emptySet()) {
-            val total = widths.sum()
-            val cw = widths.map { it / total * (W - 2 * M) }
-            val p = if (header) bold else body
-            val wrapped = cells.mapIndexed { i, s -> s.split("\n").flatMapIndexed { j, part -> wrap(part, if (j > 0) smallP else p, cw[i] - 8f).map { it to (j > 0) } } }
-            val h = (wrapped.maxOf { it.size }.coerceAtLeast(1)) * 13f + 6f
-            need(h)
-            var x = M
-            wrapped.forEachIndexed { i, ls ->
-                ls.forEachIndexed { j, (s, note) ->
-                    val pp = if (note) smallP else p
-                    val tx = if (i in right) x + cw[i] - 4f - pp.measureText(s) else x
-                    c.drawText(s, tx, y + 13f + j * 13f, pp)
-                }
-                x += cw[i]
+        private fun tireLines(set: TireSet, history: List<ServiceEntry>, odometer: Int): List<String> {
+            val mileage = TireMileage.compute(set.id, history, odometer)
+            val tread = lastTreadOf(set, history)
+            val sum = tireSummary(v, set, tread, mileage)
+            // Bei gleichen Achsen nur eine Zeile
+            val axles = if (sum.differs) sum.rows.map { r ->
+                (r.label + (if (r.sub.isNotBlank()) " (${r.sub})" else "") + ": " + axleLine(r, r.tread?.replace(" · ", " / "))).trimEnd(' ', ':')
+            } else listOf(axleLine(sum.rows.first(), tread?.values?.values?.joinToString(" / ") { it.fmt(1) }?.let { "$it mm" })).filter { it.isNotBlank() }
+            val dot = listOf(set.dotFront, set.dotRear).filter { it.isNotBlank() }.distinct()
+            val limit = TireMileage.limitMm(set.season, v.vehicleType == "Motorrad")
+            val remaining = mileage.remainingKm(null, limit)?.let { km ->
+                val left = if (km <= 0) str(R.string.tire_limit_reached) else str(R.string.tire_remaining_approx, ((km + 250) / 500 * 500).coerceAtLeast(500).dist(v.distanceUnit))
+                str(R.string.tire_remaining, limit.fmt(0) + " mm", left)
             }
-            y += h
-            c.drawLine(M, y - 2f, W - M, y - 2f, Paint().apply { color = line; strokeWidth = if (header) 1f else 0.5f })
+            return listOfNotNull(sum.title.takeIf { it.isNotBlank() }, if (dot.isEmpty()) null else "DOT " + dot.joinToString(" / ")) + axles + listOfNotNull(remaining)
         }
 
-        private fun wrap(t: String, p: Paint, width: Float): List<String> {
-            if (t.isEmpty()) return listOf("")
-            val out = mutableListOf<String>()
-            t.split("\n").forEach { para ->
-                var rest = para
-                while (rest.isNotEmpty()) {
-                    var n = p.breakText(rest, true, width, null)
-                    if (n < rest.length) rest.lastIndexOf(' ', n).takeIf { it > 0 }?.let { n = it }
-                    out += rest.substring(0, n).trimEnd()
-                    rest = rest.substring(n).trimStart()
-                }
-                if (para.isEmpty()) out += ""
-            }
-            return out
-        }
+        /** Alter, Laufleistung und Profil ([tread]) mit Herkunft. */
+        private fun axleLine(r: AxleRow, tread: String?) = listOfNotNull(
+            r.age?.let { str(R.string.tire_age_years, it.fmt(1)) },
+            r.km,
+            tread?.let { str(R.string.col_tread) + " " + it + (r.source?.let { s -> " (" + s.text() + ")" } ?: "") },
+        ).joinToString(" · ")
     }
 }

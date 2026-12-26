@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.edit
 import kotlin.math.roundToInt
 
@@ -85,5 +86,41 @@ object KmCounter {
             put(ctx, vehicleId, new)
             DebugLog.info("Kilometer mitzählen: Ausgangswert ${new.baseKm} km, Abgleich %.3f".format(new.factor))
         }
+    }
+}
+
+/** Zählt während einer Fahrt mit, was die gelesene Geschwindigkeit ergibt. */
+class DriveCounter(private val ctx: Context) {
+    private var count = KmCount()
+    private var metersAtStart = 0.0
+    private var lastSpeedAt = 0L
+
+    /** Fahrtbeginn: neuesten echten Stand übernehmen, Zählung fortsetzen. */
+    suspend fun start(vehicleId: String) {
+        KmCounter.rebase(ctx, vehicleId)
+        count = KmCounter.get(ctx, vehicleId)
+        metersAtStart = count.meters
+        lastSpeedAt = 0L
+    }
+
+    /** Strecke seit der letzten Messung aufsummieren; [kmh] = null: keine Antwort. */
+    fun add(kmh: Int?) {
+        val at = SystemClock.elapsedRealtime()
+        if (kmh != null && lastSpeedAt > 0) count = count.add(kmh, minOf(at - lastSpeedAt, KmCount.MAX_STEP_MS), now())
+        lastSpeedAt = if (kmh != null) at else 0L
+    }
+
+    /** Fahrtende: Fehlte die Geschwindigkeit großteils, zählt die GPS-Strecke der Fahrt. */
+    fun end(gpsMeters: Double) {
+        if (gpsMeters <= 1000 || count.meters - metersAtStart >= gpsMeters / 2) return
+        DebugLog.info("Kilometer mitzählen: Geschwindigkeit lückenhaft – GPS-Strecke übernommen")
+        count = count.copy(meters = metersAtStart + gpsMeters, countedAt = now())
+    }
+
+    /** Zählstand sichern; liefert den Stand zum Weitergeben, null ohne Ausgangswert. */
+    fun deliver(vehicleId: String): Int? {
+        if (count.baseAt > 0) count = count.copy(delivered = count.estimate)
+        KmCounter.put(ctx, vehicleId, count)
+        return count.estimate.takeIf { count.baseAt > 0 }
     }
 }

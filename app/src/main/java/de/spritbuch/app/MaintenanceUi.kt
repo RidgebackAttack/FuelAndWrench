@@ -71,100 +71,105 @@ private fun Long.mb(): String = (this / 1024.0 / 1024.0).fmt(1) + " MB"
 
 /** Einstellungen → Datenpflege: Prüfung, Speicher aufräumen, Sync-Protokoll, Absturzberichte. */
 @Composable
-fun MaintenanceSection(nav: NavController) {
+fun MaintenanceSection(nav: NavController) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    CheckPart(nav)
+    HorizontalDivider()
+    CleanupPart()
+    HorizontalDivider()
+    // Löschvermerke
+    Text(str(R.string.purge_info), style = MaterialTheme.typography.bodySmall)
+    HorizontalDivider()
+    SyncLogPart()
+    HorizontalDivider()
+    CrashPart()
+}
+
+@Composable
+private fun CheckPart(nav: NavController) {
     val ctx = LocalContext.current
-    val repo = ctx.repo
-    val scope = rememberCoroutineScope()
-    val vehicles by repo.vehicles.collectAsStateWithLifecycle(emptyList())
-    val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())
+    val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
+    val refuels by ctx.repo.allRefuels.collectAsStateWithLifecycle(emptyList())
     val issues = remember(vehicles, refuels) { vehicles.filter { Prefs(ctx).shows(it.id) }.sumOf { DataCheck.open(ctx, it, refuels).size } }
+    SectionTitle(str(R.string.check_title))
+    Text(if (issues == 0) str(R.string.check_none) else plural(R.plurals.pl_check_issues, issues), style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onClick = { nav.navigate("checks") }) { Text(str(R.string.check_open)) }
+}
+
+/** Verwaiste Dateien suchen und nach Rückfrage löschen. */
+@Composable
+private fun CleanupPart() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<StorageCleanup.Found?>(null) }
-    var cleanupInfo by remember { mutableStateOf<String?>(null) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Datenprüfung
-        SectionTitle(str(R.string.check_title))
-        Text(
-            if (issues == 0) str(R.string.check_none) else plural(R.plurals.pl_check_issues, issues),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        OutlinedButton(onClick = { nav.navigate("checks") }) { Text(str(R.string.check_open)) }
-        HorizontalDivider()
-
-        // Speicher aufräumen
-        SectionTitle(str(R.string.cleanup_title))
-        Text(str(R.string.cleanup_info), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(enabled = !busy, onClick = {
-            busy = true
-            cleanupInfo = null
-            scope.launch {
-                val f = runCatching { SyncManager.findOrphans(ctx) }.getOrNull()
-                busy = false
-                if (f == null || f.isEmpty) cleanupInfo = str(R.string.cleanup_nothing) else found = f
-            }
-        }) { Text(str(R.string.cleanup_scan)) }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        cleanupInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        HorizontalDivider()
-
-        // Löschvermerke
-        Text(str(R.string.purge_info), style = MaterialTheme.typography.bodySmall)
-        HorizontalDivider()
-
-        // Sync-Protokoll
-        SectionTitle(str(R.string.sync_log_title))
-        var log by remember { mutableStateOf(SyncLog.entries(ctx)) }
-        var all by remember { mutableStateOf(false) }
-        if (log.isEmpty()) Text("–") else {
-            (if (all) log else log.take(5)).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (log.size > 5) TextButton(onClick = { all = !all }) { Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, log.size)) }
-                TextButton(onClick = { SyncLog.clear(ctx); log = emptyList() }) { Text(str(R.string.debug_log_clear)) }
-            }
+    var info by remember { mutableStateOf<String?>(null) }
+    SectionTitle(str(R.string.cleanup_title))
+    Text(str(R.string.cleanup_info), style = MaterialTheme.typography.bodySmall)
+    OutlinedButton(enabled = !busy, onClick = {
+        busy = true
+        info = null
+        scope.launch {
+            val f = runCatching { SyncManager.findOrphans(ctx) }.getOrNull()
+            busy = false
+            if (f == null || f.isEmpty) info = str(R.string.cleanup_nothing) else found = f
         }
-        HorizontalDivider()
-
-        // Absturzberichte
-        SectionTitle(str(R.string.crash_title))
-        var crashes by remember { mutableIntStateOf(CrashLog.entries(ctx).size) }
-        var crashInfo by remember { mutableStateOf<String?>(null) }
-        Text(
-            if (crashes == 0) str(R.string.crash_none) else plural(R.plurals.pl_crashes, crashes),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(str(R.string.crash_info), style = MaterialTheme.typography.bodySmall)
-        if (crashes > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { runCatching { DebugLog.shareCrashes(ctx) }.onFailure { crashInfo = it.message } }) { Text(str(R.string.debug_log_share)) }
-            TextButton(onClick = { CrashLog.clear(ctx); crashes = 0 }) { Text(str(R.string.debug_log_clear)) }
-        }
-        crashInfo?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    }
-
+    }) { Text(str(R.string.cleanup_scan)) }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+    info?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     found?.let { f ->
-        AlertDialog(
-            onDismissRequest = { found = null },
-            title = { Text(str(R.string.cleanup_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (f.local.isNotEmpty()) Text(str(R.string.cleanup_local, plural(R.plurals.pl_files, f.local.size), f.localBytes.mb()))
-                    if (f.remote.isNotEmpty()) Text(str(R.string.cleanup_remote, plural(R.plurals.pl_files, f.remote.size), f.remoteBytes.mb()))
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    found = null
-                    busy = true
-                    scope.launch {
-                        runCatching { SyncManager.deleteOrphans(ctx, f) }
-                        busy = false
-                        cleanupInfo = str(R.string.cleanup_done, (f.localBytes + f.remoteBytes).mb())
-                    }
-                }) { Text(str(R.string.delete)) }
-            },
-            dismissButton = { TextButton(onClick = { found = null }) { Text(str(R.string.cancel)) } },
-        )
+        CleanupDialog(f, onDismiss = { found = null }) {
+            found = null
+            busy = true
+            scope.launch {
+                runCatching { SyncManager.deleteOrphans(ctx, f) }
+                busy = false
+                info = str(R.string.cleanup_done, (f.localBytes + f.remoteBytes).mb())
+            }
+        }
     }
+}
+
+@Composable
+private fun CleanupDialog(f: StorageCleanup.Found, onDismiss: () -> Unit, onDelete: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(str(R.string.cleanup_title)) },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (f.local.isNotEmpty()) Text(str(R.string.cleanup_local, plural(R.plurals.pl_files, f.local.size), f.localBytes.mb()))
+            if (f.remote.isNotEmpty()) Text(str(R.string.cleanup_remote, plural(R.plurals.pl_files, f.remote.size), f.remoteBytes.mb()))
+        }
+    },
+    confirmButton = { TextButton(onClick = onDelete) { Text(str(R.string.delete)) } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } },
+)
+
+@Composable
+private fun SyncLogPart() {
+    val ctx = LocalContext.current
+    var log by remember { mutableStateOf(SyncLog.entries(ctx)) }
+    var all by remember { mutableStateOf(false) }
+    SectionTitle(str(R.string.sync_log_title))
+    if (log.isEmpty()) return Text("–")
+    (if (all) log else log.take(5)).forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (log.size > 5) TextButton(onClick = { all = !all }) { Text(if (all) str(R.string.specs_show_less) else str(R.string.specs_show_all, log.size)) }
+        TextButton(onClick = { SyncLog.clear(ctx); log = emptyList() }) { Text(str(R.string.debug_log_clear)) }
+    }
+}
+
+@Composable
+private fun CrashPart() {
+    val ctx = LocalContext.current
+    var crashes by remember { mutableIntStateOf(CrashLog.entries(ctx).size) }
+    var info by remember { mutableStateOf<String?>(null) }
+    SectionTitle(str(R.string.crash_title))
+    Text(if (crashes == 0) str(R.string.crash_none) else plural(R.plurals.pl_crashes, crashes), style = MaterialTheme.typography.bodyMedium)
+    Text(str(R.string.crash_info), style = MaterialTheme.typography.bodySmall)
+    if (crashes > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { runCatching { DebugLog.shareCrashes(ctx) }.onFailure { info = it.message } }) { Text(str(R.string.debug_log_share)) }
+        TextButton(onClick = { CrashLog.clear(ctx); crashes = 0 }) { Text(str(R.string.debug_log_clear)) }
+    }
+    info?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
 /** Kurzer Gesamtüberblick über alle Kosten für die Statistik. */

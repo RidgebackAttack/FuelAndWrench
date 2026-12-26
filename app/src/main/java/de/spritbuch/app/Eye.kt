@@ -127,107 +127,112 @@ fun StatChip(icon: ImageVector, text: String, warn: Boolean = false, tone: Color
     }
 }
 
-/** Fahrzeugkarte für die Startliste. */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Fahrzeugkarte für die Startliste. Im Querformat ist das Bild flacher ([aspect], mehrere nebeneinander) oder steht links
+ * neben den Werten ([horizontal], nur ein Fahrzeug).
+ */
 @Composable
 fun VehicleHeroCard(
     nav: NavController, v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>,
-    // Querformat: flacheres Bild (mehrere nebeneinander) bzw. Bild links, Werte rechts (nur ein Fahrzeug)
     aspect: Float = LARGE_PHOTO_ASPECT, horizontal: Boolean = false,
 ) {
     val mine = remember(refuels, v.id) { refuels.filter { it.vehicleId == v.id } }
-    val stats = remember(mine, v.batteryCapacity) { StatsCache.get(v.id, mine, v.batteryCapacity) }
-    val ctx = LocalContext.current
-    val odo = v.odometer(mine.maxOfOrNull { it.odometer } ?: 0, obdOdometer(ctx, v))
-    val next = reminders.filter { it.vehicleId == v.id }.minByOrNull { it.state(odo).urgency }
+    val own = remember(reminders, v.id) { reminders.filter { it.vehicleId == v.id } }
     Card(
         onClick = { nav.navigate("vehicle/${v.id}") },
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = if (v.archived) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        else CardDefaults.elevatedCardColors(),
+        colors = if (v.archived) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant) else CardDefaults.elevatedCardColors(),
     ) {
-      val hero = @Composable { m: Modifier ->
-        VehicleHero(v, m, aspect) {
-            Column {
-                Text(
-                    v.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-                val sub = listOf(v.plate, if (v.archived) str(R.string.archived_lower) else "").filter { it.isNotBlank() }.joinToString(" · ")
-                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+        if (horizontal) Row(verticalAlignment = Alignment.CenterVertically) {
+            NamedHero(v, aspect, Modifier.weight(1.2f))
+            Column(Modifier.weight(1f)) {
+                HeroChips(v, mine, own, perRow = 1)
+                CheapestStation(nav, v)
             }
+        } else {
+            NamedHero(v, aspect)
+            HeroChips(v, mine, own, perRow = Int.MAX_VALUE)
+            CheapestStation(nav, v)
         }
-      }
-      val details = @Composable {
-        FlowRow(
-            Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            // Quer (ein Fahrzeug): Chips untereinander
-            maxItemsInEachRow = if (horizontal) 1 else Int.MAX_VALUE,
-        ) {
-            // Verbrauch farbig nach Trend: letzte drei Werte gegen den Gesamtschnitt
-            val trend = remember(mine, stats) {
-                val avg = stats.avg ?: return@remember null
-                val recent = mine.sortedByDescending { it.timestamp }.mapNotNull { stats.perRefuel[it.id] }.take(3)
-                if (recent.isEmpty() || avg <= 0) null else recent.average() / avg
-            }
-            StatChip(
-                Icons.Default.LocalGasStation, stats.avg?.let { "Ø " + Units.consumption(v, v.defaultFuelType, it) } ?: "Ø –",
-                tone = when {
-                    trend == null -> null
-                    trend <= 1.03 -> Color(0xFF2E7D32)
-                    else -> Color(0xFFEF6C00)
-                },
-            )
-            if (odo > 0) StatChip(Icons.Default.Speed, odo.dist(v.distanceUnit))
-            if (next != null && !v.archived) {
-                val st = next.state(odo)
-                val warn = st.overdue || st.warn
-                // Was zuerst eintritt: km oder Tage
-                val kmFirst = st.kmFirst
-                StatChip(
-                    if (warn) Icons.Default.WarningAmber else Icons.Default.Build,
-                    when {
-                        st.overdue -> str(R.string.chip_due, next.title)
-                        kmFirst != null -> str(R.string.chip_due_in, next.title, kmFirst.dist(v.distanceUnit))
-                        else -> str(R.string.chip_due_in, next.title, plural(R.plurals.pl_days_in, st.remainingDays ?: 0))
-                    },
-                    tone = when {
-                        st.overdue -> Color(0xFFC62828)
-                        st.warn -> Color(0xFFEF6C00)
-                        else -> Color(0xFF1E88E5)
-                    },
-                )
-            }
-        }
-        // Günstigste Tankstelle in der Nähe (nur mit Tankerkönig-Schlüssel und bekanntem Standort)
-        var cheapest by remember(v.id) { mutableStateOf<String?>(null) }
-        LaunchedEffect(v.id, v.defaultFuelType) {
-            if (v.archived) return@LaunchedEffect
-            val type = FuelPrices.typeFor(v.defaultFuelType) ?: return@LaunchedEffect
-            if (!FuelPrices.enabled(ctx)) return@LaunchedEffect
-            val (la, lo) = FuelPrices.position(ctx, v.id) ?: return@LaunchedEffect
-            cheapest = runCatching { FuelPrices.nearby(ctx, la, lo, type) }.getOrNull()
-                ?.firstOrNull { it.isOpen && it.price != null }?.let { FuelPrices.summary(v.defaultFuelType, it) }
-        }
-        cheapest?.let {
-            Text(
-                "⛽ $it", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.clickable { nav.navigate("prices/${v.id}") }.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-            )
-        }
-      }
-      if (horizontal) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
-              hero(Modifier.weight(1.2f))
-              Column(Modifier.weight(1f)) { details() }
-          }
-      } else {
-          hero(Modifier)
-          details()
-      }
+    }
+}
+
+/** Fahrzeugbild mit Name und Kennzeichen. */
+@Composable
+private fun NamedHero(v: Vehicle, aspect: Float, modifier: Modifier = Modifier) = VehicleHero(v, modifier, aspect) {
+    Column {
+        Text(
+            v.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        val sub = listOf(v.plate, if (v.archived) str(R.string.archived_lower) else "").filter { it.isNotBlank() }.joinToString(" · ")
+        if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
+    }
+}
+
+/** Verbrauch, Kilometerstand und nächste Erinnerung. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroChips(v: Vehicle, refuels: List<Refuel>, reminders: List<Reminder>, perRow: Int) {
+    val stats = remember(refuels, v.batteryCapacity) { StatsCache.get(v.id, refuels, v.batteryCapacity) }
+    val odo = v.odometer(refuels.maxOfOrNull { it.odometer } ?: 0, obdOdometer(LocalContext.current, v))
+    // Verbrauch farbig nach Trend: letzte drei Werte gegen den Gesamtschnitt
+    val trend = remember(refuels, stats) {
+        val avg = stats.avg ?: return@remember null
+        val recent = refuels.sortedByDescending { it.timestamp }.mapNotNull { stats.perRefuel[it.id] }.take(3)
+        if (recent.isEmpty() || avg <= 0) null else recent.average() / avg
+    }
+    FlowRow(
+        Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = perRow,
+    ) {
+        StatChip(
+            Icons.Default.LocalGasStation, stats.avg?.let { "Ø " + Units.consumption(v, v.defaultFuelType, it) } ?: "Ø –",
+            tone = trend?.let { if (it <= 1.03) Color(0xFF2E7D32) else WARN },
+        )
+        if (odo > 0) StatChip(Icons.Default.Speed, odo.dist(v.distanceUnit))
+        if (!v.archived) reminders.minByOrNull { it.state(odo).urgency }?.let { ReminderChip(v, it, it.state(odo)) }
+    }
+}
+
+private val WARN = Color(0xFFEF6C00)
+
+@Composable
+private fun ReminderChip(v: Vehicle, r: Reminder, state: ReminderState) {
+    // Was zuerst eintritt: km oder Tage
+    val km = state.kmFirst
+    StatChip(
+        if (state.overdue || state.warn) Icons.Default.WarningAmber else Icons.Default.Build,
+        when {
+            state.overdue -> str(R.string.chip_due, r.title)
+            km != null -> str(R.string.chip_due_in, r.title, km.dist(v.distanceUnit))
+            else -> str(R.string.chip_due_in, r.title, plural(R.plurals.pl_days_in, state.remainingDays ?: 0))
+        },
+        tone = when {
+            state.overdue -> Color(0xFFC62828)
+            state.warn -> WARN
+            else -> Color(0xFF1E88E5)
+        },
+    )
+}
+
+/** Günstigste Tankstelle in der Nähe (nur mit Tankerkönig-Schlüssel und bekanntem Standort). */
+@Composable
+private fun CheapestStation(nav: NavController, v: Vehicle) {
+    val ctx = LocalContext.current
+    var cheapest by remember(v.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(v.id, v.defaultFuelType) {
+        if (v.archived || !FuelPrices.enabled(ctx)) return@LaunchedEffect
+        val type = FuelPrices.typeFor(v.defaultFuelType) ?: return@LaunchedEffect
+        val (lat, lon) = FuelPrices.position(ctx, v.id) ?: return@LaunchedEffect
+        cheapest = runCatching { FuelPrices.nearby(ctx, lat, lon, type) }.getOrNull()
+            ?.firstOrNull { it.isOpen && it.price != null }?.let { FuelPrices.summary(v.defaultFuelType, it) }
+    }
+    cheapest?.let {
+        Text(
+            "⛽ $it", style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.clickable { nav.navigate("prices/${v.id}") }.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
+        )
     }
 }
 

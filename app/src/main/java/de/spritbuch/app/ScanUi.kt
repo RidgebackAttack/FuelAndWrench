@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -56,20 +58,44 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
+/** Gewählter Ausschnitt in Bildkoordinaten 0…1. */
+@Stable
+private class Crop(initial: RectF) {
+    enum class Grip { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, MOVE }
+
+    var left by mutableFloatStateOf(initial.left)
+        private set
+    var top by mutableFloatStateOf(initial.top)
+        private set
+    var right by mutableFloatStateOf(initial.right)
+        private set
+    var bottom by mutableFloatStateOf(initial.bottom)
+        private set
+    val rect get() = RectF(left, top, right, bottom)
+
+    fun all() { left = 0f; top = 0f; right = 1f; bottom = 1f }
+
+    fun drag(grip: Grip, dx: Float, dy: Float) {
+        if (grip == Grip.MOVE) {
+            val x = dx.coerceIn(-left, 1f - right)
+            val y = dy.coerceIn(-top, 1f - bottom)
+            left += x; right += x; top += y; bottom += y
+            return
+        }
+        if (grip == Grip.TOP_LEFT || grip == Grip.BOTTOM_LEFT) left = (left + dx).coerceIn(0f, right - MIN) else right = (right + dx).coerceIn(left + MIN, 1f)
+        if (grip == Grip.TOP_LEFT || grip == Grip.TOP_RIGHT) top = (top + dy).coerceIn(0f, bottom - MIN) else bottom = (bottom + dy).coerceIn(top + MIN, 1f)
+    }
+
+    private companion object { const val MIN = 0.05f }
+}
+
 /**
  * Ausschnitt wählen: Rahmen an den Ecken ziehen oder in der Mitte verschieben.
  * Liefert den Ausschnitt in Bildkoordinaten 0…1.
  */
 @Composable
 fun CropDialog(bitmap: Bitmap, initial: RectF, hint: String, onCancel: () -> Unit, onDone: (RectF) -> Unit) {
-    val image = remember(bitmap) { bitmap.asImageBitmap() }
-    var l by remember { mutableFloatStateOf(initial.left) }
-    var t by remember { mutableFloatStateOf(initial.top) }
-    var r by remember { mutableFloatStateOf(initial.right) }
-    var b by remember { mutableFloatStateOf(initial.bottom) }
-    val handleRadius = with(LocalDensity.current) { 28.dp.toPx() }
-    val accent = MaterialTheme.colorScheme.primary
-
+    val crop = remember { Crop(initial) }
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -82,75 +108,59 @@ fun CropDialog(bitmap: Bitmap, initial: RectF, hint: String, onCancel: () -> Uni
             ) {
                 TextButton(onClick = onCancel) { Text(str(R.string.cancel), color = Color.White) }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { l = 0f; t = 0f; r = 1f; b = 1f }) { Text(str(R.string.crop_all), color = Color.White) }
-                Button(onClick = { onDone(RectF(l, t, r, b)) }) { Text(str(R.string.crop_recognize)) }
+                TextButton(onClick = crop::all) { Text(str(R.string.crop_all), color = Color.White) }
+                Button(onClick = { onDone(crop.rect) }) { Text(str(R.string.crop_recognize)) }
             }
             Text(hint, color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(8.dp)) {
-                val boxW = constraints.maxWidth.toFloat()
-                val boxH = constraints.maxHeight.toFloat()
-                val scale = minOf(boxW / bitmap.width, boxH / bitmap.height)
-                val imgW = bitmap.width * scale
-                val imgH = bitmap.height * scale
-                val ox = (boxW - imgW) / 2
-                val oy = (boxH - imgH) / 2
-                Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                Canvas(
-                    Modifier.fillMaxSize().pointerInput(bitmap) {
-                        var mode = 0 // 1=links oben, 2=rechts oben, 3=links unten, 4=rechts unten, 5=verschieben
-                        detectDragGestures(
-                            onDragStart = { p ->
-                                val corners = listOf(
-                                    1 to Offset(ox + l * imgW, oy + t * imgH), 2 to Offset(ox + r * imgW, oy + t * imgH),
-                                    3 to Offset(ox + l * imgW, oy + b * imgH), 4 to Offset(ox + r * imgW, oy + b * imgH),
-                                )
-                                val near = corners.minBy { (it.second - p).getDistance() }
-                                mode = when {
-                                    (near.second - p).getDistance() <= handleRadius * 1.6f -> near.first
-                                    p.x in (ox + l * imgW)..(ox + r * imgW) && p.y in (oy + t * imgH)..(oy + b * imgH) -> 5
-                                    else -> 0
-                                }
-                            },
-                        ) { change, d ->
-                            change.consume()
-                            val dx = d.x / imgW
-                            val dy = d.y / imgH
-                            val min = 0.05f
-                            when (mode) {
-                                1 -> { l = (l + dx).coerceIn(0f, r - min); t = (t + dy).coerceIn(0f, b - min) }
-                                2 -> { r = (r + dx).coerceIn(l + min, 1f); t = (t + dy).coerceIn(0f, b - min) }
-                                3 -> { l = (l + dx).coerceIn(0f, r - min); b = (b + dy).coerceIn(t + min, 1f) }
-                                4 -> { r = (r + dx).coerceIn(l + min, 1f); b = (b + dy).coerceIn(t + min, 1f) }
-                                5 -> {
-                                    val mx = dx.coerceIn(-l, 1f - r)
-                                    val my = dy.coerceIn(-t, 1f - b)
-                                    l += mx; r += mx; t += my; b += my
-                                }
-                            }
-                        }
-                    },
-                ) {
-                    val left = ox + l * imgW
-                    val top = oy + t * imgH
-                    val right = ox + r * imgW
-                    val bottom = oy + b * imgH
-                    val shade = Color.Black.copy(alpha = 0.55f)
-                    // Außenbereich abdunkeln
-                    drawRect(shade, Offset(ox, oy), Size(imgW, top - oy))
-                    drawRect(shade, Offset(ox, bottom), Size(imgW, oy + imgH - bottom))
-                    drawRect(shade, Offset(ox, top), Size(left - ox, bottom - top))
-                    drawRect(shade, Offset(right, top), Size(ox + imgW - right, bottom - top))
-                    drawRect(accent, Offset(left, top), Size(right - left, bottom - top), style = Stroke(width = 3.dp.toPx()))
-                    for (c in listOf(Offset(left, top), Offset(right, top), Offset(left, bottom), Offset(right, bottom))) {
-                        drawCircle(Color.White, radius = handleRadius / 2.2f, center = c)
-                        drawCircle(accent, radius = handleRadius / 2.2f, center = c, style = Stroke(width = 3.dp.toPx()))
-                    }
-                }
-            }
+            CropArea(bitmap, crop, Modifier.weight(1f).fillMaxWidth().padding(8.dp))
             Button(
-                onClick = { onDone(RectF(l, t, r, b)) },
+                onClick = { onDone(crop.rect) },
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             ) { Text(str(R.string.crop_recognize)) }
+        }
+    }
+}
+
+/** Bild mit dem Rahmen; außerhalb des Ausschnitts dunkler. */
+@Composable
+private fun CropArea(bitmap: Bitmap, crop: Crop, modifier: Modifier) = BoxWithConstraints(modifier) {
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val handle = with(LocalDensity.current) { 28.dp.toPx() }
+    val accent = MaterialTheme.colorScheme.primary
+    val scale = minOf(constraints.maxWidth.toFloat() / bitmap.width, constraints.maxHeight.toFloat() / bitmap.height)
+    val shown = Size(bitmap.width * scale, bitmap.height * scale)
+    val origin = Offset((constraints.maxWidth - shown.width) / 2, (constraints.maxHeight - shown.height) / 2)
+    fun frame() = Rect(origin.x + crop.left * shown.width, origin.y + crop.top * shown.height, origin.x + crop.right * shown.width, origin.y + crop.bottom * shown.height)
+    fun gripAt(p: Offset): Crop.Grip? {
+        val f = frame()
+        val corners = mapOf(
+            Crop.Grip.TOP_LEFT to f.topLeft, Crop.Grip.TOP_RIGHT to f.topRight, Crop.Grip.BOTTOM_LEFT to f.bottomLeft, Crop.Grip.BOTTOM_RIGHT to f.bottomRight,
+        )
+        val (grip, corner) = corners.minBy { (_, c) -> (c - p).getDistance() }
+        return if ((corner - p).getDistance() <= handle * 1.6f) grip else if (f.contains(p)) Crop.Grip.MOVE else null
+    }
+    Image(image, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+    Canvas(
+        Modifier.fillMaxSize().pointerInput(bitmap, shown) {
+            var grip: Crop.Grip? = null
+            detectDragGestures(onDragStart = { grip = gripAt(it) }) { change, d ->
+                change.consume()
+                grip?.let { crop.drag(it, d.x / shown.width, d.y / shown.height) }
+            }
+        },
+    ) {
+        val f = frame()
+        val end = Offset(origin.x + shown.width, origin.y + shown.height)
+        val shade = Color.Black.copy(alpha = 0.55f)
+        val stroke = Stroke(width = 3.dp.toPx())
+        drawRect(shade, origin, Size(shown.width, f.top - origin.y))
+        drawRect(shade, Offset(origin.x, f.bottom), Size(shown.width, end.y - f.bottom))
+        drawRect(shade, Offset(origin.x, f.top), Size(f.left - origin.x, f.height))
+        drawRect(shade, Offset(f.right, f.top), Size(end.x - f.right, f.height))
+        drawRect(accent, f.topLeft, f.size, style = stroke)
+        for (c in listOf(f.topLeft, f.topRight, f.bottomLeft, f.bottomRight)) {
+            drawCircle(Color.White, radius = handle / 2.2f, center = c)
+            drawCircle(accent, radius = handle / 2.2f, center = c, style = stroke)
         }
     }
 }

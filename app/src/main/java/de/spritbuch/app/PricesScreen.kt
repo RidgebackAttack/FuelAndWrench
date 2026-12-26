@@ -115,34 +115,31 @@ fun PricesScreen(nav: NavController, vehicleId: String) {
                     if (list.isNotEmpty()) PriceMap(list, Modifier.fillMaxWidth().height(260.dp))
                     if (loading) Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                     info?.let { Text(it, Modifier.padding(16.dp)) }
-                    LazyColumn(
-                        Modifier.weight(1f),
-                        contentPadding = PaddingValues(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // Lohnt sich der Umweg? Bezug ist die nächstgelegene geöffnete Tankstelle
-                        val detour = Detour.basis(vehicle, refuels)
-                        val ref = Detour.reference(stations.orEmpty())
-                        if (ref != null && detour != null) item {
-                            Text(
-                                str(R.string.detour_info, detour.fill.fmt(0), Units.amount(vehicle, fuel), detour.per100.fmt(1)),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        items(stations.orEmpty(), key = { it.id }) { s ->
-                            val saving = if (ref != null && detour != null && s.id != ref.id) Detour.saving(ref, s, detour, vehicle) else null
-                            StationRow(s, if (s.id == ref?.id) str(R.string.detour_reference) else null, saving) { navigateTo(ctx, s) }
-                        }
-                        item {
-                            Text(
-                                str(R.string.prices_attribution), style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                    }
+                    StationList(stations.orEmpty(), vehicle, refuels, Modifier.weight(1f))
                 }
             }
         }
+    }
+}
+
+/** Tankstellen, günstigste zuerst. Lohnt sich der Umweg? Bezug ist die nächstgelegene geöffnete. */
+@Composable
+private fun StationList(stations: List<PriceStation>, vehicle: Vehicle?, refuels: List<Refuel>, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val detour = Detour.basis(vehicle, refuels)
+    val ref = Detour.reference(stations)
+    LazyColumn(modifier, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (ref != null && detour != null) item {
+            Text(
+                str(R.string.detour_info, detour.fill.fmt(0), Units.amount(vehicle, vehicle?.defaultFuelType.orEmpty()), detour.per100.fmt(1)),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        items(stations, key = { it.id }) { s ->
+            val saving = if (ref != null && detour != null && s.id != ref.id) Detour.saving(ref, s, detour, vehicle) else null
+            StationRow(s, if (s.id == ref?.id) str(R.string.detour_reference) else null, saving) { navigateTo(ctx, s) }
+        }
+        item { Text(str(R.string.prices_attribution), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
     }
 }
 

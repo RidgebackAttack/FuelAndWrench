@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import de.spritbuch.app.garage.DevicesCard
 import de.spritbuch.app.garage.GarageClient
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -84,19 +86,18 @@ private data class SyncAccess(val server: String = "", val user: String = "", va
     }
 }
 
-/** Einstellungen → Synchronisation: Ziel wählen, dort anmelden, Zustand der Verbindung. */
-@Composable
-fun SyncSettings(prefs: Prefs, status: String) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val running by SyncManager.running.collectAsStateWithLifecycle()
-    var connected by remember { mutableStateOf(SyncTarget.of(prefs)) }
-    var target by remember { mutableStateOf(connected ?: SyncTarget.NEXTCLOUD) }
-    var access by remember { mutableStateOf(if (connected != null) SyncAccess.of(prefs) else SyncAccess()) }
-    var editing by remember { mutableStateOf(false) }
-    var info by remember { mutableStateOf<String?>(null) }
-    var askDisconnect by remember { mutableStateOf(false) }
-    val ensureLan = rememberLanPermission(ctx)
+/** Zustand der Seite: gewähltes Ziel, die Angaben dazu und die letzte Meldung. */
+@Stable
+private class SyncForm(private val ctx: Context, val prefs: Prefs, private val scope: CoroutineScope, private val ensureLan: suspend (String) -> Unit) {
+    var connected by mutableStateOf(SyncTarget.of(prefs))
+        private set
+    var target by mutableStateOf(connected ?: SyncTarget.NEXTCLOUD)
+        private set
+    var access by mutableStateOf(if (connected != null) SyncAccess.of(prefs) else SyncAccess())
+    var editing by mutableStateOf(false)
+    var info by mutableStateOf<String?>(null)
+        private set
+    val garage get() = target == SyncTarget.GARAGE
 
     fun show(t: SyncTarget) {
         target = t
@@ -105,34 +106,8 @@ fun SyncSettings(prefs: Prefs, status: String) {
         info = null
     }
 
-    suspend fun sync() {
-        SyncScheduler.schedulePeriodic(ctx)
-        SyncManager.sync(ctx)
-        // Erst der Abgleich stellt fest, ob hinter einer von Hand eingetragenen Adresse Garage steckt
-        SyncTarget.of(prefs)?.let { if (it != connected) { connected = it; show(it) } }
-    }
-
-    suspend fun save(a: SyncAccess) {
-        ensureLan(a.server)
-        val server = Nextcloud.normalizeServer(a.server)
-        if (target == SyncTarget.GARAGE) {
-            GarageClient.connect(prefs, server, a.user, a.password)
-        } else {
-            val root = if (Nextcloud.productName(server) != null) Nextcloud.davRoot(server, a.user) else server
-            prefs.server = server
-            prefs.folder = a.folder
-            prefs.url = if (a.folder.isBlank()) root else root + "/" + encodePath(a.folder)
-            prefs.user = a.user
-            prefs.password = a.password
-            prefs.forgetUploads()
-        }
-        connected = SyncTarget.of(prefs)
-        connected?.let { show(it) }
-        sync()
-    }
-
     /** Fehler beim Verbinden als Meldung unter dem Formular. */
-    fun attempt(block: suspend () -> Unit) {
+    private fun attempt(block: suspend () -> Unit) {
         scope.launch {
             try {
                 block()
@@ -142,50 +117,142 @@ fun SyncSettings(prefs: Prefs, status: String) {
         }
     }
 
+    fun syncNow() = attempt { ensureLan(access.server); sync() }
+
+    private suspend fun sync() {
+        SyncScheduler.schedulePeriodic(ctx)
+        SyncManager.sync(ctx)
+        // Erst der Abgleich stellt fest, ob hinter einer von Hand eingetragenen Adresse Garage steckt
+        SyncTarget.of(prefs)?.let { if (it != connected) { connected = it; show(it) } }
+    }
+
+    /** Im Browser anmelden; [waiting] = Anmeldung läuft. */
+    fun login(waiting: (Boolean) -> Unit) = attempt {
+        val wanted = target
+        waiting(true)
+        try {
+            access = access.copy(server = loginServer(target, access.server, ensureLan))
+            info = str(R.string.login_browser)
+            val res = browserLogin(ctx, access.server)
+            // Inzwischen ein anderes Ziel gewählt: Die Anmeldung gehört nicht dorthin
+            if (target != wanted) return@attempt
+            if (res == null) {
+                info = str(R.string.login_expired)
+            } else {
+                access = access.copy(user = res.loginName, password = res.appPassword)
+                // Garage braucht keine weiteren Angaben: gleich speichern und abgleichen
+                info = if (garage) null else str(R.string.logged_in_as, res.loginName)
+                if (garage) store()
+            }
+        } finally {
+            waiting(false)
+        }
+    }
+
+    fun chooseFolder(open: (WebDavClient) -> Unit) = attempt {
+        ensureLan(access.server)
+        info = str(R.string.connecting)
+        val root = davRoot(Nextcloud.normalizeServer(access.server))
+        info = null
+        open(WebDavClient(root, access.user, access.password))
+    }
+
+    fun save(encryption: Encryption) = attempt {
+        if (!garage) encryption.store(prefs)
+        store()
+    }
+
+    private suspend fun store() {
+        val a = access
+        ensureLan(a.server)
+        val server = Nextcloud.normalizeServer(a.server)
+        if (garage) {
+            GarageClient.connect(prefs, server, a.user, a.password)
+        } else {
+            val root = davRoot(server)
+            prefs.server = server
+            prefs.folder = a.folder
+            prefs.url = if (a.folder.isBlank()) root else root + "/" + encodePath(a.folder)
+            prefs.user = a.user
+            prefs.password = a.password
+            prefs.forgetUploads()
+        }
+        connected = SyncTarget.of(prefs)
+        connected?.let(::show)
+        sync()
+    }
+
+    private suspend fun davRoot(server: String) = if (Nextcloud.productName(server) != null) Nextcloud.davRoot(server, access.user) else server
+
+    fun disconnect() {
+        prefs.disconnect()
+        SyncScheduler.cancel(ctx)
+        SyncManager.status.value = ""
+        connected = null
+        show(target)
+    }
+}
+
+/** Eingaben zur Ende-zu-Ende-Verschlüsselung. */
+@Stable
+private class Encryption(prefs: Prefs) {
+    var on by mutableStateOf(prefs.syncEncrypt)
+    var password by mutableStateOf(prefs.syncPassphrase)
+    val ok get() = !on || password.length >= 8
+
+    fun store(prefs: Prefs) {
+        if (on != prefs.syncEncrypt) {
+            prefs.syncEncrypt = on
+            prefs.syncEncryptChanged = true
+        }
+        prefs.syncPassphrase = password
+    }
+}
+
+/** Einstellungen → Synchronisation: Ziel wählen, dort anmelden, Zustand der Verbindung. */
+@Composable
+fun SyncSettings(prefs: Prefs, status: String) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val ensureLan = rememberLanPermission(ctx)
+    val form = remember { SyncForm(ctx, prefs, scope, ensureLan) }
+    val running by SyncManager.running.collectAsStateWithLifecycle()
+
     Text(str(R.string.sync_with), style = MaterialTheme.typography.labelLarge)
-    SingleChips(SyncTarget.entries.map { str(it.label) }, str(target.label)) { sel ->
-        SyncTarget.entries.firstOrNull { str(it.label) == sel }?.let(::show)
+    SingleChips(SyncTarget.entries.map { str(it.label) }, str(form.target.label)) { sel ->
+        SyncTarget.entries.firstOrNull { str(it.label) == sel }?.let(form::show)
     }
+    if (form.target == form.connected && !form.editing) Connected(form, status, running)
+    else {
+        Text(str(form.target.info), style = MaterialTheme.typography.bodySmall)
+        form.connected?.takeIf { it != form.target }?.let {
+            Text(str(R.string.sync_replaces, str(it.label), str(form.target.label)), style = MaterialTheme.typography.bodyMedium)
+        }
+        AccessForm(form, running)
+        if (form.editing) TextButton(onClick = { form.show(form.target) }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) }
+    }
+}
 
-    if (target == connected && !editing) {
-        ConnectionCard(target, access, status, prefs.lastSyncOk != false)
-        if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = { attempt { ensureLan(access.server); sync() } }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
-            Text(str(R.string.sync_now_button))
-        }
-        OutlinedButton(onClick = { editing = true }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.sync_edit)) }
-        OutlinedButton(onClick = { askDisconnect = true }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
-            Text(str(R.string.sync_disconnect), color = MaterialTheme.colorScheme.error)
-        }
-        Text(str(R.string.sync_auto_info), style = MaterialTheme.typography.bodySmall)
-        if (target == SyncTarget.GARAGE) DevicesCard()
-    } else {
-        Text(str(target.info), style = MaterialTheme.typography.bodySmall)
-        connected?.takeIf { it != target }?.let {
-            Text(str(R.string.sync_replaces, str(it.label), str(target.label)), style = MaterialTheme.typography.bodyMedium)
-        }
-        AccessForm(target, access, prefs, running, info, { access = it }, { info = it }, ensureLan, ::attempt, ::save)
-        if (editing) TextButton(onClick = { show(target) }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) }
+/** Eingerichtete Verbindung: Zustand, sofort abgleichen, ändern, trennen. */
+@Composable
+private fun Connected(form: SyncForm, status: String, running: Boolean) {
+    var ask by remember { mutableStateOf(false) }
+    ConnectionCard(form.target, form.access, status, form.prefs.lastSyncOk != false)
+    if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+    Button(onClick = form::syncNow, enabled = !running, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.sync_now_button)) }
+    OutlinedButton(onClick = { form.editing = true }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.sync_edit)) }
+    OutlinedButton(onClick = { ask = true }, enabled = !running, modifier = Modifier.fillMaxWidth()) {
+        Text(str(R.string.sync_disconnect), color = MaterialTheme.colorScheme.error)
     }
-
-    if (askDisconnect) {
-        AlertDialog(
-            onDismissRequest = { askDisconnect = false },
-            title = { Text(str(R.string.sync_disconnect_q, str(target.label))) },
-            text = { Text(str(R.string.sync_disconnect_info)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    askDisconnect = false
-                    prefs.disconnect()
-                    SyncScheduler.cancel(ctx)
-                    SyncManager.status.value = ""
-                    connected = null
-                    show(target)
-                }) { Text(str(R.string.sync_disconnect)) }
-            },
-            dismissButton = { TextButton(onClick = { askDisconnect = false }) { Text(str(R.string.cancel)) } },
-        )
-    }
+    Text(str(R.string.sync_auto_info), style = MaterialTheme.typography.bodySmall)
+    if (form.garage) DevicesCard()
+    if (ask) AlertDialog(
+        onDismissRequest = { ask = false },
+        title = { Text(str(R.string.sync_disconnect_q, str(form.target.label))) },
+        text = { Text(str(R.string.sync_disconnect_info)) },
+        confirmButton = { TextButton(onClick = { ask = false; form.disconnect() }) { Text(str(R.string.sync_disconnect)) } },
+        dismissButton = { TextButton(onClick = { ask = false }) { Text(str(R.string.cancel)) } },
+    )
 }
 
 /** Android 17+: Zugriff aufs lokale Netz erst erfragen, wenn der Server wirklich dort liegt. */
@@ -221,114 +288,64 @@ private fun ConnectionCard(target: SyncTarget, access: SyncAccess, status: Strin
 
 /** Formular zum gewählten Ziel; Ordner und Verschlüsselung gibt es bei Garage nicht. */
 @Composable
-private fun AccessForm(
-    target: SyncTarget, access: SyncAccess, prefs: Prefs, running: Boolean, info: String?,
-    onChange: (SyncAccess) -> Unit, onInfo: (String?) -> Unit,
-    ensureLan: suspend (String) -> Unit, attempt: (suspend () -> Unit) -> Unit, save: suspend (SyncAccess) -> Unit,
-) {
-    val ctx = LocalContext.current
-    val garage = target == SyncTarget.GARAGE
-    var manual by remember(target) { mutableStateOf(target == SyncTarget.WEBDAV) }
-    var loggingIn by remember(target) { mutableStateOf(false) }
-    var pickerDav by remember { mutableStateOf<WebDavClient?>(null) }
-    var e2e by remember { mutableStateOf(prefs.syncEncrypt) }
-    var e2ePass by remember { mutableStateOf(prefs.syncPassphrase) }
-    val e2eOk = garage || !e2e || e2ePass.length >= 8
+private fun AccessForm(form: SyncForm, running: Boolean) {
+    val access = form.access
+    var manual by remember(form.target) { mutableStateOf(form.target == SyncTarget.WEBDAV) }
+    var loggingIn by remember(form.target) { mutableStateOf(false) }
+    val encryption = remember { Encryption(form.prefs) }
 
     OutlinedTextField(
-        access.server, { onChange(access.copy(server = it)) }, label = { Text(str(target.serverLabel)) }, singleLine = true,
+        access.server, { form.access = access.copy(server = it) }, label = { Text(str(form.target.serverLabel)) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         modifier = Modifier.fillMaxWidth(),
     )
-    if (target != SyncTarget.WEBDAV) {
-        Button(
-            enabled = access.server.isNotBlank() && !loggingIn && !running,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = {
-                attempt {
-                    loggingIn = true
-                    try {
-                        val entered = access.copy(server = loginServer(target, access.server, ensureLan))
-                        onChange(entered)
-                        onInfo(str(R.string.login_browser))
-                        val res = browserLogin(ctx, entered.server)
-                        if (res == null) {
-                            onInfo(str(R.string.login_expired))
-                        } else {
-                            val done = entered.copy(user = res.loginName, password = res.appPassword)
-                            onChange(done)
-                            // Garage braucht keine weiteren Angaben: gleich speichern und abgleichen
-                            onInfo(if (garage) null else str(R.string.logged_in_as, res.loginName))
-                            if (garage) save(done)
-                        }
-                    } finally {
-                        loggingIn = false
-                    }
-                }
-            },
-        ) { Text(if (loggingIn) str(R.string.login_waiting) else str(R.string.login_at, str(target.label))) }
-    }
-    info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    if (form.target != SyncTarget.WEBDAV) Button(
+        onClick = { form.login { loggingIn = it } }, enabled = access.server.isNotBlank() && !loggingIn && !running, modifier = Modifier.fillMaxWidth(),
+    ) { Text(if (loggingIn) str(R.string.login_waiting) else str(R.string.login_at, str(form.target.label))) }
+    form.info?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     if (manual) {
-        OutlinedTextField(access.user, { onChange(access.copy(user = it)) }, label = { Text(str(R.string.user)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        PasswordField(str(if (garage) R.string.garage_key else R.string.app_password), access.password) { onChange(access.copy(password = it)) }
+        OutlinedTextField(access.user, { form.access = access.copy(user = it) }, label = { Text(str(R.string.user)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        PasswordField(str(if (form.garage) R.string.garage_key else R.string.app_password), access.password) { form.access = access.copy(password = it) }
     } else {
         TextButton(onClick = { manual = true }, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.login_manual)) }
     }
-    if (!garage) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(str(R.string.folder), style = MaterialTheme.typography.labelMedium)
-                Text("/" + access.folder, style = MaterialTheme.typography.bodyLarge)
-            }
-            OutlinedButton(
-                enabled = access.complete,
-                onClick = {
-                    attempt {
-                        ensureLan(access.server)
-                        onInfo(str(R.string.connecting))
-                        val server = Nextcloud.normalizeServer(access.server)
-                        val root = if (Nextcloud.productName(server) != null) Nextcloud.davRoot(server, access.user) else server
-                        onInfo(null)
-                        pickerDav = WebDavClient(root, access.user, access.password)
-                    }
-                },
-            ) { Text(str(R.string.choose_folder)) }
-        }
-        LabeledSwitch(str(R.string.e2e_title), e2e) { e2e = it }
-        Text(str(R.string.e2e_info), style = MaterialTheme.typography.bodySmall)
-        PasswordField(str(R.string.e2e_password), e2ePass, if (e2eOk) null else str(R.string.e2e_too_short)) { e2ePass = it }
-        // Zum Vergleichen: alle Geräte müssen dieselbe Kennung zeigen
-        if (e2e && prefs.syncKeyId.isNotEmpty()) Text(str(R.string.e2e_key_id, prefs.syncKeyId), style = MaterialTheme.typography.bodySmall)
+    if (!form.garage) {
+        FolderRow(form)
+        EncryptionFields(encryption, form.prefs.syncKeyId)
     }
-    if (!garage || manual) {
-        Button(
-            onClick = {
-                attempt {
-                    if (!garage) {
-                        if (e2e != prefs.syncEncrypt) {
-                            prefs.syncEncrypt = e2e
-                            prefs.syncEncryptChanged = true
-                        }
-                        prefs.syncPassphrase = e2ePass
-                    }
-                    save(access)
-                }
-            },
-            enabled = !running && !loggingIn && e2eOk && access.complete,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(str(R.string.save_and_sync)) }
-    }
+    if (!form.garage || manual) Button(
+        onClick = { form.save(encryption) }, enabled = !running && !loggingIn && (form.garage || encryption.ok) && access.complete, modifier = Modifier.fillMaxWidth(),
+    ) { Text(str(R.string.save_and_sync)) }
     if (running) LinearProgressIndicator(Modifier.fillMaxWidth())
+}
 
-    pickerDav?.let { dav ->
+@Composable
+private fun FolderRow(form: SyncForm) {
+    var picker by remember { mutableStateOf<WebDavClient?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(str(R.string.folder), style = MaterialTheme.typography.labelMedium)
+            Text("/" + form.access.folder, style = MaterialTheme.typography.bodyLarge)
+        }
+        OutlinedButton(onClick = { form.chooseFolder { picker = it } }, enabled = form.access.complete) { Text(str(R.string.choose_folder)) }
+    }
+    picker?.let { dav ->
         FolderPickerDialog(
             dav = dav,
-            initial = access.folder,
-            onPick = { onChange(access.copy(folder = it)); pickerDav = null },
-            onDismiss = { pickerDav = null },
+            initial = form.access.folder,
+            onPick = { form.access = form.access.copy(folder = it); picker = null },
+            onDismiss = { picker = null },
         )
     }
+}
+
+/** [keyId]: zum Vergleichen, alle Geräte müssen dieselbe Kennung zeigen. */
+@Composable
+private fun EncryptionFields(encryption: Encryption, keyId: String) {
+    LabeledSwitch(str(R.string.e2e_title), encryption.on) { encryption.on = it }
+    Text(str(R.string.e2e_info), style = MaterialTheme.typography.bodySmall)
+    PasswordField(str(R.string.e2e_password), encryption.password, if (encryption.ok) null else str(R.string.e2e_too_short)) { encryption.password = it }
+    if (encryption.on && keyId.isNotEmpty()) Text(str(R.string.e2e_key_id, keyId), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
