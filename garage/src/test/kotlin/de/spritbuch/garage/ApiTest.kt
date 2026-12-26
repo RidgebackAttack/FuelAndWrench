@@ -97,7 +97,10 @@ class ApiTest {
         assertEquals(HttpStatusCode.OK, st.status)
         assertTrue("\"user\":\"martin\"" in st.bodyAsText())
         assertTrue("\"version\":\"$VERSION\"" in st.bodyAsText())
-        assertTrue("<script src=\"/static/app.js\">" in web.get("/").bodyAsText())
+        // Jede Datei, die die Seite lädt, muss es auch geben
+        val files = Regex("(?:src|href)=\"(/static/[^\"]+)\"").findAll(web.get("/").bodyAsText()).map { it.groupValues[1] }.toList()
+        assertTrue("/static/app.js" in files)
+        files.forEach { assertEquals(HttpStatusCode.OK, client.get(it).status, it) }
     }
 
     @Test
