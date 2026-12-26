@@ -137,14 +137,14 @@ class VehicleCheckTest {
             runBlocking { VehicleCheck(adapter(BMW, FakeDde(plain = true) { mapOf(DdeValue.OIL_PRESSURE to kpa) }, extra), { log += it }) {}.run(Vehicle(name = "Kombi"), maybeBmw = true, known) }!!
         fun VehicleCheck.Result.row() = rows.single { it.name == R.string.curve_oil_pressure }
         val off = result(0.0, emptyMap())
-        assertEquals(R.string.vehicle_check_engine_needed, off.row().hint)
+        assertEquals(R.string.vehicle_check_engine_needed, off.row().missing)
         assertFalse(EngineValue.OIL_PRESSURE in off.ways)
         val on = result(182.0, idling)
         assertEquals("1,8 bar", on.row().text)
         assertEquals(ReadWay.BMW, on.ways[EngineValue.OIL_PRESSURE])
         assertTrue("bleibt bekannt", EngineValue.OIL_PRESSURE in result(0.0, emptyMap(), known = on.ways).ways)
         val switch = result(0.0, idling)
-        assertEquals(null to null, switch.row().run { text to hint })
+        assertEquals(null to R.string.vehicle_check_none, switch.row().run { text to missing })
         assertFalse(EngineValue.OIL_PRESSURE in switch.ways)
     }
 

@@ -147,7 +147,7 @@ private class CheckRun(private val ctx: Context, private val scope: CoroutineSco
         val r = VehicleCheck(elm, ::add) { progress = it }.run(v, VehicleCheck.maybeBmw(ctx, v), ObdPrefs.ways(ctx, v.id)) ?: return@start listOf(str(R.string.vehicle_check_silent))
         VehicleCheck.remember(ctx, v.id, r)
         rows = r.rows
-        r.rows.map { "${str(it.name)}: ${it.text ?: str(R.string.vehicle_check_none)}" }
+        r.rows.map { "${str(it.name)}: ${it.text ?: str(it.missing)}" }
     }
 
     /** Kilometerstand [km] im Fahrzeug suchen. */
@@ -266,8 +266,7 @@ private fun CheckResult(rows: List<VehicleCheck.Row>) {
                 Column(Modifier.weight(1f)) {
                     Text(str(r.name), style = MaterialTheme.typography.bodyLarge)
                     val way = when {
-                        r.hint != null -> r.hint
-                        r.text == null -> R.string.vehicle_check_none
+                        r.text == null -> r.missing
                         r.way == ReadWay.STANDARD -> R.string.vehicle_check_standard
                         else -> R.string.vehicle_check_bmw
                     }

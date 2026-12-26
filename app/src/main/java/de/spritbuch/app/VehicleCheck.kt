@@ -12,7 +12,10 @@ import kotlin.math.abs
 /** Prüft, welche Werte ein Fahrzeug herausgibt und auf welchem Weg – mit denselben Abfragen wie bei der Fahrt ([ObdSession]). */
 class VehicleCheck(private val elm: Elm327, private val log: (String) -> Unit, private val progress: (Float) -> Unit) {
     /** [text]: gelesener Wert; null = gibt das Fahrzeug nicht heraus oder, mit [hint], erst unter anderen Umständen. */
-    class Row(val name: Int, val text: String?, val way: ReadWay = ReadWay.STANDARD, val hint: Int? = null)
+    class Row(val name: Int, val text: String?, val way: ReadWay = ReadWay.STANDARD, private val hint: Int? = null) {
+        /** Warum [text] fehlt. */
+        val missing get() = hint ?: R.string.vehicle_check_none
+    }
 
     /** Ergebnis; [km] in Kilometern. */
     class Result(val rows: List<Row>, val bmw: Boolean, val km: Int?, val kmMethod: String, val ways: EngineWays)
