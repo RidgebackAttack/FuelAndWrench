@@ -95,7 +95,17 @@ fun Route.userApi(g: Garage) = route("/users") {
         }
         call.respond(UserSaved("Benutzer gelöscht."))
     }
-    // Eigenes Passwort mit Code: neu vergeben (auch zum ersten Mal) oder entfernen
+    ownLogins(g)
+    delete("/{id}/devices/{device}") {
+        call.admin(g) ?: return@delete
+        withContext(Dispatchers.IO) { g.users.removeDevice(call.target(g).id, call.parameters["device"].orEmpty()) }
+        call.respond(UserSaved("Gerät entfernt."))
+    }
+}
+
+/** Eigene Passwörter mit Code und Einladungen dazu. */
+private fun Route.ownLogins(g: Garage) {
+    // Neu vergeben, auch zum ersten Mal
     post("/{id}/login") {
         val me = call.admin(g) ?: return@post
         call.respond(withContext(Dispatchers.IO) {
@@ -123,11 +133,6 @@ fun Route.userApi(g: Garage) = route("/users") {
             g.users.removeLocal(u.name)
         }
         call.respond(UserSaved("Eigenes Passwort entfernt."))
-    }
-    delete("/{id}/devices/{device}") {
-        call.admin(g) ?: return@delete
-        withContext(Dispatchers.IO) { g.users.removeDevice(call.target(g).id, call.parameters["device"].orEmpty()) }
-        call.respond(UserSaved("Gerät entfernt."))
     }
 }
 

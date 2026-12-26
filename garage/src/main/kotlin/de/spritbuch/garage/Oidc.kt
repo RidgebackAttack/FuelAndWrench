@@ -80,7 +80,8 @@ class Oidc(private val cfg: Config.Oidc, private val redirectUri: String) {
     /** Rückkehr vom Anbieter: Code gegen Token tauschen und die Identität abfragen. */
     suspend fun finish(code: String, pending: Pending): UserInfo {
         val d = discovery()
-        val basic = Base64.getEncoder().encodeToString("${enc(cfg.clientId)}:${enc(cfg.clientSecret)}".toByteArray())
+        // RFC 6749 verlangt dafür URL-kodierte Kennung und Geheimnis
+        val basic = Base64.getEncoder().encodeToString("${urlEncode(cfg.clientId)}:${urlEncode(cfg.clientSecret)}".toByteArray())
         val tokenResp = http.submitForm(
             d.token,
             parameters {
@@ -96,7 +97,4 @@ class Oidc(private val cfg: Config.Oidc, private val redirectUri: String) {
         check(info.status.isSuccess()) { "Benutzerdaten abgelehnt (${info.status.value})" }
         return info.body()
     }
-
-    /** RFC 6749 verlangt für Basic-Anmeldung URL-kodierte Kennung und Geheimnis. */
-    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
 }

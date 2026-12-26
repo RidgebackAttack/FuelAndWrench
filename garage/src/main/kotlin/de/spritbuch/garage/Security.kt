@@ -1,6 +1,7 @@
 package de.spritbuch.garage
 
 import at.favre.lib.crypto.bcrypt.BCrypt
+import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -14,6 +15,9 @@ fun randomBytes(n: Int) = ByteArray(n).also { random.nextBytes(it) }
 
 /** Zufallswert für URLs und Header (Geräteschlüssel, state, PKCE). */
 fun randomToken(bytes: Int = 32): String = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes(bytes))
+
+/** Text für die Angaben in einer Adresse. */
+fun urlEncode(s: String): String = URLEncoder.encode(s, "UTF-8")
 
 fun sha256Hex(s: String): String = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
@@ -99,7 +103,7 @@ object Totp {
         return out.toByteArray()
     }
 
-    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+    private fun enc(s: String) = urlEncode(s).replace("+", "%20")
 }
 
 /**
