@@ -57,7 +57,7 @@ object Bank {
 
     private fun csv(text: String, zone: TimeZone): List<Booking>? {
         for (sep in listOf(';', ',', '\t')) {
-            val rows = ServiceImport.parseCsv(text, sep)
+            val rows = CsvImport.rows(text, sep)
             // Vor der Kopfzeile stehen oft Kontonummer, Zeitraum und Saldo
             val at = rows.take(30).indexOfFirst { it.size >= 3 && Columns(it).complete }
             if (at < 0) continue
