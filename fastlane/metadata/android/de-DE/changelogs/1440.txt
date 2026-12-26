@@ -1,0 +1,1 @@
+• Live-Kachel: Tippen auf die bereits gewählte Anordnung brachte die App zum Absturz; behoben

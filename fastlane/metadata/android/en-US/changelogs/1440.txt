@@ -1,0 +1,1 @@
+• Live tile: tapping the arrangement already selected crashed the app; fixed

@@ -363,7 +363,7 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit { putStringSet("liveValues", v) }
     /** Reihen der [LiveTile]: 1 oder 2. */
     var liveRows: Int
-        get() = sp.getInt("liveRows", 1)
+        get() = sp.getInt("liveRows", 1).coerceIn(1, 2)
         set(v) = sp.edit { putInt("liveRows", v) }
     /** [LiveTile]: Verhalten beim Motorstart, Größe und Lage (Anteil des freien Platzes, 0–1). */
     var liveStart: LiveTile.Start
