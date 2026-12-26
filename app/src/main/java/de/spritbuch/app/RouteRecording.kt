@@ -235,7 +235,7 @@ object RouteThumbs {
         val req = okhttp3.Request.Builder().url("https://tile.openstreetmap.org/$z/$x/$y.png")
             .header("User-Agent", "FuelAndWrench/${BuildConfig.VERSION_NAME} (Android; github.com/RidgebackAttack/FuelAndWrench)").build()
         Http.short.newCall(req).execute().use { r ->
-            if (!r.isSuccessful) null else r.body?.bytes()?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
+            if (!r.isSuccessful) null else r.body.bytes().let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
         }
     }.getOrNull()
 }

@@ -11,11 +11,11 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Anmeldung der App im Browser. Garage spricht dafür dasselbe Verfahren wie Nextcloud („Login Flow v2“): Die App holt

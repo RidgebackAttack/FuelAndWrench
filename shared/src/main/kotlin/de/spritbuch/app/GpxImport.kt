@@ -1,12 +1,12 @@
 package de.spritbuch.app
 
-import org.xml.sax.Attributes
-import org.xml.sax.InputSource
-import org.xml.sax.helpers.DefaultHandler
 import java.io.StringReader
 import javax.xml.parsers.SAXParserFactory
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.helpers.DefaultHandler
 
 /**
  * GPX-Import ins Fahrtenbuch (z. B. eine Fahrt, die nur Dawarich kennt): Trackpunkte mit Uhrzeit lesen,

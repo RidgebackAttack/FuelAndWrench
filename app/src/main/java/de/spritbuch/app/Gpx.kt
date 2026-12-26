@@ -1,12 +1,12 @@
 package de.spritbuch.app
 
 import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Markierung auf der Karte bzw. Wegpunkt im GPX: Start, Pause (mit Dauer) oder Ziel. */
 data class TripPin(val kind: Kind, val at: GeoPt, val time: Long, val pauseMs: Long = 0L) {

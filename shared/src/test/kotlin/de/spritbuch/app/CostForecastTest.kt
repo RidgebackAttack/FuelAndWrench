@@ -1,9 +1,9 @@
 package de.spritbuch.app
 
+import java.util.Calendar
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.Test
-import java.util.Calendar
 
 class CostForecastTest {
     private fun ts(y: Int, m: Int, d: Int) = Calendar.getInstance().apply { clear(); set(y, m - 1, d, 12, 0) }.timeInMillis

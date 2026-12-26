@@ -54,7 +54,7 @@ class ObdDriveService : Service() {
             }
             ACTION_STOP -> {
                 // Festeinbau: Gerät geht gleich schlafen – sofort speichern, ohne Wartezeit (Pausen führt das Zusammenführen zusammen)
-                val now = intent?.getBooleanExtra(EXTRA_NOW, false) == true
+                val now = intent.getBooleanExtra(EXTRA_NOW, false)
                 if (loop == null && pendingStop?.isActive != true) { stopSelf(); return START_NOT_STICKY }
                 if (pendingStop?.isActive == true) return START_NOT_STICKY
                 DebugLog.info("OBD: Verbindung getrennt")

@@ -1023,7 +1023,6 @@
     <string name="trips_empty_title">Noch keine Fahrten</string>
     <string name="trips_empty_text">Fahrten erscheinen automatisch, sobald unter Einstellungen → OBD2 das Fahrtenbuch eingeschaltet ist und das Fahrzeug verbunden wird.</string>
     <string name="trips_month_sum">%1$s · %2$s</string>
-    <string name="trip_driver_is">Fahrer: %1$s</string>
     <string name="trip_driver">Fahrer</string>
     <string name="trip_from">Start</string>
     <string name="trip_to">Ziel</string>

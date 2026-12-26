@@ -21,10 +21,10 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlin.math.abs
 
 /**
  * Live-Kachel: Temperaturen der laufenden Fahrt als kleines, verschiebbares Fenster über anderen Apps. Gehört dem Dienst der

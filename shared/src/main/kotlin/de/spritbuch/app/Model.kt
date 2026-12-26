@@ -4,8 +4,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import kotlinx.serialization.Serializable
 import java.util.UUID
+import kotlinx.serialization.Serializable
 
 // Datenmodell von Fuel & Wrench – gemeinsam genutzt von der App und vom Garage-Server.
 // Die Room-Anmerkungen beschreiben die Tabellen der App; der Server liest sie nicht.

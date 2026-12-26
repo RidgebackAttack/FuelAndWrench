@@ -1,8 +1,8 @@
 package de.spritbuch.app
 
 import android.content.Context
-import org.json.JSONObject
 import java.io.File
+import org.json.JSONObject
 
 /** Fahrtenbuch aus der OBD-Fahrterkennung. */
 object TripLog {

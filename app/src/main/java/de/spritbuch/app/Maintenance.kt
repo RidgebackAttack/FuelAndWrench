@@ -2,7 +2,6 @@ package de.spritbuch.app
 
 import android.content.Context
 import java.io.File
-import java.util.Calendar
 
 // ---------------------------------------------------------------------------------------------
 // Gelöschtes endgültig entfernen

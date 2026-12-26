@@ -1,7 +1,7 @@
 package de.spritbuch.app
 
-import kotlinx.serialization.Serializable
 import java.util.Calendar
+import kotlinx.serialization.Serializable
 
 /**
  * Hochrechnung der Jahreskosten. Sprit und Strecke laufen gleichmäßig mit der Zeit, Werkstatt und sonstige Kosten

@@ -60,11 +60,11 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
-import kotlin.math.roundToInt
 
 /** Bildausschnitt: Verschiebung x/y als Anteil des möglichen Spielraums (-1..1) und Zoom (1..5). */
 data class PhotoPos(val x: Float = 0f, val y: Float = 0f, val zoom: Float = 1f) {

@@ -1,0 +1,2 @@
+• Programkode ryddet op: tankningsformularen er omstruktureret, gamle rester fjernet – betjening og udseende er uændret
+• Indlæsning af bon: Overtages kun mængden, passer pris og total nu altid sammen

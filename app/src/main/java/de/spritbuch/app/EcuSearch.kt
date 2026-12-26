@@ -1,7 +1,7 @@
 package de.spritbuch.app
 
-import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 
 /**
  * Steuergeräte-Suche (bisher für Motorräder, z. B. Triumph): findet Steuergeräte über 29- und 11-Bit-CAN und K-Line

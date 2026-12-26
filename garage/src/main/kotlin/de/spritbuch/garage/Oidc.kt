@@ -13,11 +13,11 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.isSuccess
 import io.ktor.http.parameters
 import io.ktor.serialization.kotlinx.json.json
+import java.security.MessageDigest
+import java.util.Base64
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.security.MessageDigest
-import java.util.Base64
 
 /**
  * Anmeldung über OpenID Connect (Authorization Code mit PKCE), z. B. gegen Authelia.

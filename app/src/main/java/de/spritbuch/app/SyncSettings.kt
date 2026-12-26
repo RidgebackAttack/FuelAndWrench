@@ -41,10 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.spritbuch.app.garage.DevicesCard
 import de.spritbuch.app.garage.GarageClient
+import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /** Womit die App abgleicht; es gilt immer genau ein Ziel. */
 enum class SyncTarget(@StringRes val label: Int, @StringRes val info: Int, @StringRes val serverLabel: Int) {

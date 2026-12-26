@@ -75,7 +75,7 @@ object UpdateChecker {
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "FuelAndWrench-Android")
                 .build()
-            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return@runCatching null
+            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body.string() else null } ?: return@runCatching null
             val o = Json.parseToJsonElement(body).jsonObject
             val tag = o["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
             val page = o["html_url"]?.jsonPrimitive?.contentOrNull ?: "$SOURCE_URL/releases"
@@ -161,7 +161,7 @@ object UpdateInstaller {
                 state.value = State.Loading(info, 0, info.size)
                 Http.sync.newCall(Request.Builder().url(url).header("User-Agent", "FuelAndWrench-Android").build()).execute().use { r ->
                     if (!r.isSuccessful) throw java.io.IOException(httpMessage(r.code))
-                    val body = r.body ?: throw java.io.IOException(str(R.string.update_failed))
+                    val body = r.body
                     val total = body.contentLength().takeIf { it > 0 } ?: info.size
                     var done = 0L
                     var shown = 0L

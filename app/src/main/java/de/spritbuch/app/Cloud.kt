@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.net.URLDecoder
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,8 +50,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.Request
 import org.xmlpull.v1.XmlPullParser
-import java.net.URLDecoder
-import java.util.concurrent.TimeUnit
 
 /** Pfad-Segmente URL-kodieren, Schrägstriche bleiben erhalten. */
 fun encodePath(path: String): String = path.split("/").filter { it.isNotEmpty() }.joinToString("/") { Uri.encode(it) }
@@ -73,7 +73,7 @@ object Nextcloud {
             val req = Request.Builder().url("$server/status.php").header("User-Agent", UA).build()
             http.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return@runCatching null
-                val o = Json.parseToJsonElement(r.body?.string() ?: "").jsonObject
+                val o = Json.parseToJsonElement(r.body.string()).jsonObject
                 if (o["installed"]?.jsonPrimitive?.booleanOrNull == true) o["productname"]?.jsonPrimitive?.content.orEmpty() else null
             }
         }.getOrNull()
@@ -92,7 +92,7 @@ object Nextcloud {
             .build()
         http.newCall(req).execute().use { r ->
             if (!r.isSuccessful) throw java.io.IOException(httpMessage(r.code))
-            val o = Json.parseToJsonElement(r.body?.string() ?: "").jsonObject
+            val o = Json.parseToJsonElement(r.body.string()).jsonObject
             val poll = o["poll"]!!.jsonObject
             LoginStart(
                 loginUrl = o["login"]!!.jsonPrimitive.content,
@@ -111,7 +111,7 @@ object Nextcloud {
                 .build()
             http.newCall(req).execute().use { r ->
                 if (r.code != 200) return@runCatching null
-                val o = Json.parseToJsonElement(r.body?.string() ?: "").jsonObject
+                val o = Json.parseToJsonElement(r.body.string()).jsonObject
                 LoginResult(o["loginName"]!!.jsonPrimitive.content, o["appPassword"]!!.jsonPrimitive.content)
             }
         }.getOrNull()

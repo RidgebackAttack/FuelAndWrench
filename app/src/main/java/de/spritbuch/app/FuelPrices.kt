@@ -1,6 +1,10 @@
 package de.spritbuch.app
 
 import android.content.Context
+import java.io.IOException
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -12,10 +16,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
-import java.io.IOException
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Tankstelle mit aktuellem Preis (Daten der Markttransparenzstelle über Tankerkönig). */
 data class PriceStation(

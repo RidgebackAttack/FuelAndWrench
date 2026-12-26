@@ -31,8 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import java.util.Calendar
+import kotlinx.coroutines.launch
 
 /** Zwischen zwei Fahrten fehlen Kilometer: unauffälliger Hinweis, antippen trägt die Fahrt nach. */
 @Composable

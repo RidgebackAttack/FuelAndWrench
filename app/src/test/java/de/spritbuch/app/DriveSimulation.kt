@@ -8,6 +8,12 @@ import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
 import androidx.test.core.app.ApplicationProvider
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
+import java.time.Duration
+import kotlin.coroutines.CoroutineContext
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Delay
@@ -19,12 +25,6 @@ import kotlinx.coroutines.runBlocking
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSystemClock
-import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import java.time.Duration
-import kotlin.coroutines.CoroutineContext
-import kotlin.math.roundToInt
 
 /**
  * Fahrzeug mit Adapter und GPS im Zeitraffer: Die echte Fahrterkennung ([ObdDriveService]) läuft dagegen, als säße das

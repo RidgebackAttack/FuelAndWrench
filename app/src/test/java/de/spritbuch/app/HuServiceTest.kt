@@ -2,6 +2,7 @@ package de.spritbuch.app
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import java.util.Calendar
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -10,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.Calendar
 
 /** HU/TÜV als Service-Eintrag: Ergebnis setzt die Fälligkeit, alte TÜV-Dokumente werden übernommen. */
 @RunWith(RobolectricTestRunner::class)

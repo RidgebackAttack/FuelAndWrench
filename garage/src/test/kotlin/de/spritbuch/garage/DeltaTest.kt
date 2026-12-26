@@ -8,9 +8,9 @@ import de.spritbuch.app.Vehicle
 import de.spritbuch.app.count
 import de.spritbuch.app.mergeRecords
 import de.spritbuch.app.mergeVehicles
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
 
 /** Geräte, die sich wie die App verhalten, gegen den echten Bestand von Garage. */
 class DeltaTest {

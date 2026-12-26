@@ -2,8 +2,8 @@ package de.spritbuch.garage
 
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import org.slf4j.LoggerFactory
 import kotlin.system.exitProcess
+import org.slf4j.LoggerFactory
 
 /**
  * Ohne Argumente startet der Server. Kontoverwaltung über die Kommandozeile, z. B.

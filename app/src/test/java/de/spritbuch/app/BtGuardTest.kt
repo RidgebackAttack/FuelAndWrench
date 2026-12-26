@@ -1,13 +1,13 @@
 package de.spritbuch.app
 
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /** Hängende Bluetooth-Aufrufe dürfen die Fahrterkennung nicht anhalten. */
 class BtGuardTest {

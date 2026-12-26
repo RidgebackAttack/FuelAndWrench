@@ -1,7 +1,7 @@
 package de.spritbuch.app
 
-import kotlinx.serialization.Serializable
 import java.util.Calendar
+import kotlinx.serialization.Serializable
 
 /** Ölverbrauch aus Ölwechseln und Nachfüllungen. */
 object OilStats {

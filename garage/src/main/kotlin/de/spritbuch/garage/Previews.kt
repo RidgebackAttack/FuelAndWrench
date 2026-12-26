@@ -1,13 +1,13 @@
 package de.spritbuch.garage
 
-import org.apache.pdfbox.Loader
-import org.apache.pdfbox.rendering.ImageType
-import org.apache.pdfbox.rendering.PDFRenderer
-import org.slf4j.LoggerFactory
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.imageio.ImageIO
+import org.apache.pdfbox.Loader
+import org.apache.pdfbox.rendering.ImageType
+import org.apache.pdfbox.rendering.PDFRenderer
+import org.slf4j.LoggerFactory
 
 /** Kleines Bild der ersten Seite eines PDF-Belegs; einmal erzeugt und dann neben den Dateien des Kontos aufgehoben. */
 class Previews(private val files: FileStore) {

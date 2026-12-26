@@ -1,13 +1,13 @@
 package de.spritbuch.garage.export
 
+import java.awt.Color
+import java.io.ByteArrayOutputStream
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
 import org.apache.pdfbox.pdmodel.common.PDRectangle
 import org.apache.pdfbox.pdmodel.font.PDType0Font
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject
-import java.awt.Color
-import java.io.ByteArrayOutputStream
 
 /** PDF in A4: Kopf mit Foto, Abschnitte, Tabellen mit wiederholter Kopfzeile, Seitenzahlen. */
 object Pdf {

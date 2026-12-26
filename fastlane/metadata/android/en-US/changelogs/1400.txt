@@ -1,0 +1,2 @@
+• Code tidied up: refuel form restructured, leftovers removed – use and appearance stay the same
+• Reading a receipt: if only the amount is taken over, price and total now always match

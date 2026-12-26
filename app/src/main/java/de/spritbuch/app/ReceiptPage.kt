@@ -7,11 +7,11 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
-import kotlinx.coroutines.delay
-import org.json.JSONTokener
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.delay
+import org.json.JSONTokener
 
 /** Bon-Seite im eingebauten Browserfenster: Text lesen und als PDF festhalten. Alle Aufrufe auf dem Hauptthread. */
 object ReceiptPage {

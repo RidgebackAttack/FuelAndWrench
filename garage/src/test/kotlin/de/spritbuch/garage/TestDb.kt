@@ -1,7 +1,7 @@
 package de.spritbuch.garage
 
-import org.h2.jdbcx.JdbcDataSource
 import java.util.UUID
+import org.h2.jdbcx.JdbcDataSource
 
 /** Frische Datenbank im Speicher (H2 im PostgreSQL-Modus) für jeden Test. */
 fun testDb(): Db = Db(

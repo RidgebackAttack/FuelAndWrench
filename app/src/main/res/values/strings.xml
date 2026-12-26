@@ -1023,7 +1023,6 @@
     <string name="trips_empty_title">No trips yet</string>
     <string name="trips_empty_text">Trips are entered automatically once the trip log is enabled under Settings → OBD2 and the car is connected.</string>
     <string name="trips_month_sum">%1$s · %2$s</string>
-    <string name="trip_driver_is">Driver: %1$s</string>
     <string name="trip_driver">Driver</string>
     <string name="trip_from">Start</string>
     <string name="trip_to">Destination</string>

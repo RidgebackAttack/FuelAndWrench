@@ -12,9 +12,12 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import de.spritbuch.app.garage.GarageApi
-import de.spritbuch.app.garage.deviceStatus
 import de.spritbuch.app.garage.GarageClient
 import de.spritbuch.app.garage.GarageState
+import de.spritbuch.app.garage.deviceStatus
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,9 +31,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 fun httpMessage(code: Int): String = when (code) {
     401 -> str(R.string.http_401)
@@ -88,7 +88,7 @@ class WebDavClient(baseUrl: String, user: String, password: String) : Dav {
         .header("Accept-Encoding", "identity")
 
     private fun exec(r: Request): Result = client.newCall(r).execute().use {
-        Result(it.code, if (it.isSuccessful) it.body?.bytes() else null, it.header("ETag"))
+        Result(it.code, if (it.isSuccessful) it.body.bytes() else null, it.header("ETag"))
     }
 
     override fun get(path: String) = exec(req(path).get().build())

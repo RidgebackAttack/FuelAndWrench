@@ -5,14 +5,6 @@ import de.spritbuch.app.SyncData
 import de.spritbuch.app.SyncFiles
 import de.spritbuch.app.TOMBSTONE_KEEP_MS
 import de.spritbuch.app.withoutTombstonesBefore
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.net.URI
 import java.net.http.HttpClient
@@ -22,6 +14,14 @@ import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.SecretKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import org.slf4j.LoggerFactory
 
 /** Zugang zum Nextcloud-Ordner der App – dieselben Angaben wie in der App unter „Synchronisation“. */
 data class NextcloudLink(

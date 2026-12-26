@@ -1,7 +1,7 @@
 package de.spritbuch.garage
 
-import de.spritbuch.app.Expense
 import de.spritbuch.app.CsvImport
+import de.spritbuch.app.Expense
 import de.spritbuch.app.Refuel
 import de.spritbuch.app.Reminder
 import de.spritbuch.app.SyncData

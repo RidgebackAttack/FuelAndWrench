@@ -2,6 +2,8 @@ package de.spritbuch.app
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,8 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.InputStream
-import java.io.OutputStream
 
 /** „Fahrzeug prüfen“ gegen nachgebaute Fahrzeuge. */
 @RunWith(RobolectricTestRunner::class)

@@ -11,13 +11,13 @@ import de.spritbuch.app.ServiceImport
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.odometer
-import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Base64
 import java.util.TimeZone
 import kotlin.math.abs
+import kotlinx.serialization.Serializable
 
 /** Art der Datei; [slug] geht zwischen Oberfläche und Server hin und her. */
 enum class Kind(val slug: String) { REFUELS("betankungen"), COSTS("kosten"), SERVICES("service"), BANK("konto") }

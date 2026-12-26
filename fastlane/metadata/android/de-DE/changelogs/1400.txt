@@ -1,0 +1,2 @@
+• Programmcode aufgeräumt: Betankungsformular neu gegliedert, Altlasten entfernt – Bedienung und Aussehen bleiben gleich
+• Bon einlesen: Wird nur die Menge übernommen, passen Preis und Gesamtbetrag jetzt immer zusammen

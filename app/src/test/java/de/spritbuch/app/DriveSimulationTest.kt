@@ -1,6 +1,7 @@
 package de.spritbuch.app
 
 import de.spritbuch.app.DriveSimulation.Adapter
+import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.math.abs
 
 /** Ganze Fahrten im Festeinbau, gegen einen nachgebauten Adapter. */
 @RunWith(RobolectricTestRunner::class)

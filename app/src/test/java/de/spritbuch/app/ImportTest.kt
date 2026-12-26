@@ -1,9 +1,9 @@
 package de.spritbuch.app
 
+import java.util.Calendar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
-import java.util.Calendar
 
 class ImportTest {
     @Test

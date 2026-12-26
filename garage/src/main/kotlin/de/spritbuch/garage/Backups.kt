@@ -4,6 +4,10 @@ import de.spritbuch.app.BackupZip
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.bringBack
 import de.spritbuch.app.count
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.IsoFields
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -12,10 +16,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.slf4j.LoggerFactory
-import java.io.File
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.temporal.IsoFields
 
 /** Aufgehobener Stand; [name] = Tag und Änderungszähler. */
 @Serializable

@@ -10,6 +10,11 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,11 +27,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
-import java.util.concurrent.TimeUnit
 
 /**
  * Dawarich (selbst betriebener Standortverlauf): Streckenpunkte der laufenden Fahrt an den eigenen Server.
@@ -94,7 +94,7 @@ object Dawarich {
             if (l.hasAccuracy()) l.accuracy else null,
             if (l.hasAltitude()) l.altitude else null,
             if (l.hasSpeed()) l.speed else null,
-            if (android.os.Build.VERSION.SDK_INT >= 26 && l.hasVerticalAccuracy()) l.verticalAccuracyMeters else null,
+            if (l.hasVerticalAccuracy()) l.verticalAccuracyMeters else null,
         )
         synchronized(lock) { runCatching { queue(ctx).appendText(f.toString() + "\n") } }
         val every = Prefs(ctx).dawarichEvery

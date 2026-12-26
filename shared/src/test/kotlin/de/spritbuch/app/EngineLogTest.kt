@@ -30,7 +30,7 @@ class EngineLogTest {
 
     @Test fun warmingUp() {
         val log = recorder().log { t0 + it }
-        assertTrue(abs(log.coolant!!.warmAfter!! - 530_000) <= 20_000 && abs(log.oil!!.warmAfter!! - 726_000) <= 20_000, "${log.coolant!!.warmAfter} ${log.oil!!.warmAfter}")
+        assertTrue(abs(log.coolant!!.warmAfter!! - 530_000) <= 20_000 && abs(log.oil!!.warmAfter!! - 726_000) <= 20_000, "${log.coolant.warmAfter} ${log.oil!!.warmAfter}")
         fun of(vararg c: Int) = EngineRecorder().apply { c.forEachIndexed { i, v -> coolant(i * 10_000L, v) } }.log { it }.coolant!!.warmAfter
         assertNull(of(75, 78, 82, 90), "warm gestartet")
         assertNull(of(10, 20, 40), "nicht warm geworden")

@@ -20,9 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.util.Calendar
 import java.util.TimeZone
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Zeitraum für die Verlaufs-Diagramme (Verbrauch, Preise); gilt für alle Fahrzeuge und bleibt gespeichert. */
 data class ChartRange(val kind: String = LAST30, val from: Long = 0, val to: Long = 0) {

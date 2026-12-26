@@ -3,12 +3,12 @@ package de.spritbuch.garage.importing
 import de.spritbuch.app.CsvImport
 import de.spritbuch.app.Options
 import de.spritbuch.app.ServiceImport
-import org.w3c.dom.Element
-import org.w3c.dom.Node
 import java.io.ByteArrayInputStream
 import java.util.TimeZone
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+import org.w3c.dom.Node
 
 /** Umsatz eines Kontoauszugs; Abbuchungen sind negativ. */
 class Booking(val date: Long, val payee: String, val purpose: String, val amount: Double)

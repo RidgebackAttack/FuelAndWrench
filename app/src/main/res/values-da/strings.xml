@@ -1023,7 +1023,6 @@
     <string name="trips_empty_title">Ingen ture endnu</string>
     <string name="trips_empty_text">Ture indføres automatisk, når kørebogen er slået til under Indstillinger → OBD2, og køretøjet forbindes.</string>
     <string name="trips_month_sum">%1$s · %2$s</string>
-    <string name="trip_driver_is">Fører: %1$s</string>
     <string name="trip_driver">Fører</string>
     <string name="trip_from">Start</string>
     <string name="trip_to">Mål</string>

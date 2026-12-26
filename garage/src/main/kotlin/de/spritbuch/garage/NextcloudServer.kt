@@ -1,7 +1,5 @@
 package de.spritbuch.garage
 
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
@@ -10,6 +8,8 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** Nextcloud-Server: Adressen zusammensetzen, erkennen und anmelden – gleiche Regeln wie in der App. */
 object NextcloudServer {

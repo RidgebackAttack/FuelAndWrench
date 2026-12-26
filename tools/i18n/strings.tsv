@@ -1062,7 +1062,6 @@ trips_empty_text	Trips are entered automatically once the trip log is enabled un
 trips_month_sum	%1$s · %2$s	%1$s · %2$s	%1$s · %2$s
 pl_trips#one	%d trip	%d Fahrt	%d tur
 pl_trips#other	%d trips	%d Fahrten	%d ture
-trip_driver_is	Driver: %1$s	Fahrer: %1$s	Fører: %1$s
 trip_driver	Driver	Fahrer	Fører
 trip_from	Start	Start	Start
 trip_to	Destination	Ziel	Mål

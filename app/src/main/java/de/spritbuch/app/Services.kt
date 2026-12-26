@@ -18,6 +18,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
+import java.util.Locale
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,8 +34,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.FormBody
 import okhttp3.Request
-import java.util.Locale
-import kotlin.coroutines.resume
 
 class App : Application() {
     lateinit var repo: Repository
@@ -105,7 +105,7 @@ object ReminderChecker {
         },
         st.remainingDays?.let { d ->
             val date = r.dueDate?.date() ?: ""
-            if (d < 0) str(R.string.rem_date_over, date) else plural(R.plurals.pl_rem_date_left, d.toInt(), d, date)
+            if (d < 0) str(R.string.rem_date_over, date) else plural(R.plurals.pl_rem_date_left, d, d, date)
         },
     ).joinToString(" · ")
 
@@ -113,7 +113,7 @@ object ReminderChecker {
     fun short(r: Reminder, st: ReminderState, unit: String): String {
         if (st.overdue) return str(R.string.rem_short_over) + (r.dueDate?.let { " · " + (if (r.byExpiry) it.date() else it.monthYear()) } ?: "")
         val km = st.remainingKm?.let { str(R.string.rem_left_km, it.dist(unit)) }
-        val time = st.remainingDays?.let { d -> timeLeft(d.toInt()) }
+        val time = st.remainingDays?.let { d -> timeLeft(d) }
         val date = r.dueDate?.let { if (r.byExpiry) it.date() else it.monthYear() }
         return when {
             km != null && time != null -> "$km · $time ($date)"
@@ -266,7 +266,7 @@ object LocationHelper {
                 .header("User-Agent", "FuelAndWrench-Android/1.0")
                 .post(FormBody.Builder().add("data", q).build())
                 .build()
-            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null }
+            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body.string() else null }
                 ?: return@runCatching null
             val elements = Json.parseToJsonElement(body).jsonObject["elements"]?.jsonArray ?: return@runCatching null
             val best = elements.map { it.jsonObject }.minByOrNull { e ->
@@ -298,7 +298,7 @@ object LocationHelper {
             val req = Request.Builder().url(url)
                 .header("User-Agent", "FuelAndWrench-Android (https://github.com/RidgebackAttack/FuelAndWrench)")
                 .build()
-            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null }
+            val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body.string() else null }
                 ?: return@runCatching null
             val a = Json.parseToJsonElement(body).jsonObject["address"]?.jsonObject ?: return@runCatching null
             fun f(vararg k: String) = k.firstNotNullOfOrNull { a[it]?.jsonPrimitive?.contentOrNull?.takeIf { s -> s.isNotBlank() } }

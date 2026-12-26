@@ -1,7 +1,7 @@
 package de.spritbuch.garage
 
-import jakarta.mail.Authenticator
 import jakarta.mail.AuthenticationFailedException
+import jakarta.mail.Authenticator
 import jakarta.mail.Message as MimeType
 import jakarta.mail.MessagingException
 import jakarta.mail.PasswordAuthentication
@@ -12,8 +12,8 @@ import jakarta.mail.internet.InternetAddress
 import jakarta.mail.internet.MimeBodyPart
 import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
-import kotlinx.serialization.Serializable
 import java.util.Properties
+import kotlinx.serialization.Serializable
 
 /** Zugang zum Mailserver (SMTP). [security]: „starttls“, „ssl“ oder „none“ (nur im eigenen Netz). */
 @Serializable

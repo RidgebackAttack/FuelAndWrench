@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-import androidx.compose.foundation.selection.toggleable
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -21,14 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -274,7 +274,7 @@ fun WizardScreen(nav: NavController) {
                 1 -> {
                     H(str(R.string.wiz_data_title))
                     P(str(R.string.wiz_data_text))
-                    WizOption(Icons.Default.NoteAdd, str(R.string.wiz_data_new), str(R.string.wiz_data_new_sub)) { next() }
+                    WizOption(Icons.AutoMirrored.Filled.NoteAdd, str(R.string.wiz_data_new), str(R.string.wiz_data_new_sub)) { next() }
                     WizOption(Icons.Default.Cloud, str(R.string.wiz_data_sync), str(R.string.wiz_data_sync_sub)) { nav.navigate("settings/sync") }
                     WizOption(Icons.Default.Backup, str(R.string.wiz_data_backup), str(R.string.wiz_data_backup_sub)) { nav.navigate("settings/backup") }
                     WizOption(Icons.Default.FileUpload, str(R.string.wiz_data_import), str(R.string.wiz_data_import_sub)) { }

@@ -15,11 +15,11 @@ import de.spritbuch.app.filterRecords
 import de.spritbuch.app.mergeRecords
 import de.spritbuch.app.mergeVehicles
 import de.spritbuch.app.withoutTombstonesBefore
+import java.sql.Connection
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import java.sql.Connection
 
 /**
  * Datenbestand je Konto. Jeder Datensatz liegt als JSON in `records`; beim Speichern gelten genau

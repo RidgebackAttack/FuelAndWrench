@@ -3,11 +3,11 @@ package de.spritbuch.app
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Ab Android 17 brauchen Apps eine Erlaubnis, um Geräte im eigenen Netzwerk zu erreichen – etwa eine

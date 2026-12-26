@@ -1,20 +1,26 @@
 package de.spritbuch.garage
 
+import de.spritbuch.app.DeviceInfo
+import de.spritbuch.app.GarageInfo
 import de.spritbuch.app.SyncData
+import de.spritbuch.app.SyncRequest
+import de.spritbuch.app.count
+import de.spritbuch.app.isEmpty
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.EntityTagVersion
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
-import io.ktor.server.http.content.staticResources
 import io.ktor.server.auth.Authentication
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.basic
 import io.ktor.server.auth.bearer
 import io.ktor.server.auth.principal
 import io.ktor.server.auth.session
-import io.ktor.http.content.EntityTagVersion
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.compression.Compression
 import io.ktor.server.plugins.compression.condition
 import io.ktor.server.plugins.compression.gzip
@@ -24,8 +30,8 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
 import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.statuspages.StatusPages
-import io.ktor.server.request.receive
 import io.ktor.server.request.path
+import io.ktor.server.request.receive
 import io.ktor.server.request.receiveParameters
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondRedirect
@@ -42,19 +48,13 @@ import io.ktor.server.sessions.cookie
 import io.ktor.server.sessions.get
 import io.ktor.server.sessions.sessions
 import io.ktor.server.sessions.set
-import io.ktor.serialization.kotlinx.json.json
-import de.spritbuch.app.DeviceInfo
-import de.spritbuch.app.GarageInfo
-import de.spritbuch.app.SyncRequest
-import de.spritbuch.app.isEmpty
-import de.spritbuch.app.count
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.slf4j.LoggerFactory
-import java.util.concurrent.ConcurrentHashMap
 
 /** Angemeldet im Browser. */
 @Serializable

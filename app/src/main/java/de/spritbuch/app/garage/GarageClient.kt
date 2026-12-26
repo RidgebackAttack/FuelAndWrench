@@ -12,6 +12,8 @@ import de.spritbuch.app.SyncResponse
 import de.spritbuch.app.httpMessage
 import de.spritbuch.app.str
 import de.spritbuch.app.writeSafely
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -19,8 +21,6 @@ import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.io.File
-import java.io.IOException
 
 // Garage, der eigene Server zu Fuel & Wrench: Einträge gehen einzeln hin und her statt als ganze Datei.
 // Fotos, Belege und Strecken laufen wie bei Nextcloud über WebDAV. Angebunden ist das nur in SyncManager.exchange.
@@ -36,14 +36,14 @@ class GarageClient(private val base: String, private val key: String) : GarageAp
         val body = json.encodeToString(SyncRequest.serializer(), request).toRequestBody("application/json".toMediaType())
         return Http.sync.newCall(request("sync").post(body).build()).execute().use {
             if (!it.isSuccessful) throw IOException(httpMessage(it.code))
-            json.decodeFromString(SyncResponse.serializer(), it.body?.string().orEmpty())
+            json.decodeFromString(SyncResponse.serializer(), it.body.string())
         }
     }
 
     /** Geräte des Kontos mit ihrem Zustand (ab Garage 0.13). */
     fun devices(): List<DeviceInfo> = Http.short.newCall(request("devices").get().build()).execute().use {
         if (!it.isSuccessful) throw IOException(httpMessage(it.code))
-        json.decodeFromString(ListSerializer(DeviceInfo.serializer()), it.body?.string().orEmpty())
+        json.decodeFromString(ListSerializer(DeviceInfo.serializer()), it.body.string())
     }
 
     /** Ist das ein Garage-Server? null = nicht feststellbar (Serverfehler, Schlüssel ungültig). Ohne Verbindung: [IOException]. */
@@ -51,7 +51,7 @@ class GarageClient(private val base: String, private val key: String) : GarageAp
         when {
             it.code >= 500 || it.code == 401 -> null
             !it.isSuccessful -> false
-            else -> runCatching { json.decodeFromString(GarageInfo.serializer(), it.body?.string().orEmpty()).garage.isNotEmpty() }.getOrDefault(false)
+            else -> runCatching { json.decodeFromString(GarageInfo.serializer(), it.body.string()).garage.isNotEmpty() }.getOrDefault(false)
         }
     }
 
