@@ -101,8 +101,8 @@ class ManualScreenshots {
         step("27f-live-land") {
             org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
             ObdPrefs.setWays(ctx, DemoData.CAR, DriveSimulation.WAYS)
-            Prefs(ctx).run { liveSize = LiveSize.LARGE; liveX = 0.02f; liveY = 0.95f }
-            LiveTile(ctx).run { toggle(DemoData.CAR); demoValues() }
+            Prefs(ctx).run { liveValues = fourValues; liveX = 0.02f; liveY = 0.95f }
+            LiveTile(ctx).run { toggle(DemoData.CAR); demoValues(boost = 192); demoValues() }
             overlayShot = true
         }
     }
@@ -467,6 +467,8 @@ class ManualScreenshots {
         chart.performTouchInput { click(at(20f)) }
     }
 
+    private val fourValues = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY).map { it.name }.toSet()
+
     private fun LiveTile.demoValues(coolant: Int = 84, oil: Int = 71, boost: Int = 131) = update(
         mapOf(EngineValue.RPM to 1800, EngineValue.COOLANT to coolant, EngineValue.OIL to oil, EngineValue.BOOST to boost, EngineValue.RAIL to 1240, EngineValue.BATTERY to 1431), 97,
     )
@@ -481,13 +483,12 @@ class ManualScreenshots {
         step("27b-live-tile") { tile.toggle(DemoData.CAR); tile.demoValues(); overlayShot = true }
         step("27c-live-hot") { tile.demoValues(coolant = 114, oil = 96); overlayShot = true }
         step("27c-live-close") { tile.demoValues(); (overlays().single() as LiveTileView).closable = true; overlayShot = true }
-        val four = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY)
         step("27g-live-four") {
-            Prefs(ctx).run { liveValues = four.map { it.name }.toSet(); liveX = 0.1f }
+            (overlays().single() as LiveTileView).closable = false
+            Prefs(ctx).run { liveValues = fourValues; liveRows = 2; liveX = 0.1f }
             tile.demoValues(boost = 192); tile.demoValues()
             overlayShot = true
         }
-        step("27h-live-rows") { Prefs(ctx).liveRows = 2; tile.demoValues(); overlayShot = true }
         tile.close()
         step("27d-live-settings") {
             go("settings"); waitText(s(R.string.set_maintenance))
