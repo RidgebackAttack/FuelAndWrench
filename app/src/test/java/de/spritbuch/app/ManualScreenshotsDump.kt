@@ -63,7 +63,7 @@ class ManualScreenshotsDump {
             db.vehicles().upsert(Vehicle(id = "x-ev", name = "Stromer", vehicleType = "Auto", driveType = "Elektro", defaultFuelType = ELECTRIC, batteryCapacity = 60.0))
             for (i in 0..8) db.refuels().upsert(Refuel(id = "x-l$i", vehicleId = "x-ev", timestamp = 1_780_000_000_000 + i * 86_400_000L * 9, odometer = 1000 + i * 300, amount = 50.0 + i, totalPrice = 15.0 + i, fuelType = ELECTRIC, chargeLocation = listOf("Zuhause", "AC", "DC")[i % 3], tireType = "Sommerreifen", routeType = listOf("Stadt", "Autobahn")[i % 2], drivingStyle = listOf("Sparsam", "Normal")[i % 2]))
         }
-        Prefs(ctx).run { wizardSeen = true; tripDayView = true }
+        Prefs(ctx).run { wizardSeen = true; tripDayView = true; setTabShown(Tabs.TRIPS, true) }
         val scenario = ActivityScenario.launch<MainActivity>(Intent(ctx, MainActivity::class.java))
         rule.waitUntil(10_000) { rule.onAllNodesWithText(DemoData.CAR_NAME).fetchSemanticsNodes().isNotEmpty() }
         shot("fahrzeuge") { }
