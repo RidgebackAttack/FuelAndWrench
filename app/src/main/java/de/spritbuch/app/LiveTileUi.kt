@@ -98,7 +98,10 @@ fun LiveTileCard(vehicles: List<Vehicle>) {
             var rows by remember { mutableIntStateOf(prefs.liveRows) }
             val arrangements = listOf(str(R.string.live_one_row), str(R.string.live_two_rows))
             Text(str(R.string.live_rows), style = small, color = muted)
-            SegmentedChoice(arrangements, arrangements[rows - 1]) { l -> rows = arrangements.indexOf(l) + 1; prefs.liveRows = rows }
+            SegmentedChoice(arrangements, arrangements[rows - 1]) { l ->
+                // Antippen der gewählten Anordnung hebt sie nicht auf
+                if (l.isNotEmpty()) { rows = arrangements.indexOf(l) + 1; prefs.liveRows = rows }
+            }
             var size by remember { mutableStateOf(prefs.liveSize) }
             val sizes = LiveSize.entries.associateWith { str(it.label) }
             Text(str(R.string.live_size), style = small, color = muted)
