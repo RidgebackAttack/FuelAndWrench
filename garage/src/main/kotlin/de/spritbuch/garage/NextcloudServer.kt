@@ -3,7 +3,6 @@ package de.spritbuch.garage
 import java.io.IOException
 import java.net.URI
 import java.net.URLDecoder
-import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -37,7 +36,7 @@ object NextcloudServer {
 
     /** Pfad-Teile URL-kodieren, Schrägstriche bleiben erhalten. */
     fun encodePath(path: String): String =
-        path.split("/").filter { it.isNotEmpty() }.joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+        path.split("/").filter { it.isNotEmpty() }.joinToString("/") { urlEncode(it).replace("+", "%20") }
 
     fun decode(s: String): String = URLDecoder.decode(s.replace("+", "%2B"), "UTF-8")
 
@@ -78,7 +77,7 @@ object NextcloudServer {
     fun poll(l: Login): LoginResult? {
         val r = http.send(
             request(l.endpoint).header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString("token=" + URLEncoder.encode(l.token, "UTF-8"))).build(),
+                .POST(HttpRequest.BodyPublishers.ofString("token=" + urlEncode(l.token))).build(),
             HttpResponse.BodyHandlers.ofString(),
         )
         return if (r.statusCode() == 200) json.decodeFromString(LoginResult.serializer(), r.body()) else null
