@@ -115,7 +115,7 @@ class VehicleCheckTest {
     @Test fun refusedListGetsABreak() {
         val s = ObdSession(adapter(BMW, FakeDde { emptyMap() }), bmw = true, method = "", ways = DriveSimulation.WAYS)
         runBlocking { repeat(10) { assertEquals(emptyMap<EngineValue, Int>(), s.read(setOf(EngineValue.BOOST))) } }
-        assertEquals(1, asked.count { it == Dde.CLEAR_LIST })
+        assertEquals("ein Versuch auf beiden Wegen", listOf(1, 1), listOf("10", "STPX").map { way -> asked.count { "2C01F303" in it && it.startsWith(way) } })
     }
 
     /** Der genormte Wert endet bei 255 kPa; ob der BMW-Wert bis 6 oder 10 bar reicht, verrät der Vergleich im Stand. */
