@@ -485,8 +485,13 @@ class ManualScreenshots {
         step("27c-live-close") { tile.demoValues(); (overlays().single() as LiveTileView).closable = true; overlayShot = true }
         step("27g-live-four") {
             (overlays().single() as LiveTileView).closable = false
-            Prefs(ctx).run { liveValues = fourValues; liveRows = 2; liveX = 0.1f }
+            Prefs(ctx).run { liveValues = fourValues; liveLayout = LiveLayout.TWO_ROWS; liveX = 0.1f }
             tile.demoValues(boost = 192); tile.demoValues()
+            overlayShot = true
+        }
+        step("27h-live-column") {
+            Prefs(ctx).run { liveValues = fourValues + LiveValue.SPEED.name; liveLayout = LiveLayout.COLUMN; liveX = 1f; liveY = 0.5f }
+            tile.demoValues()
             overlayShot = true
         }
         tile.close()

@@ -17,6 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
@@ -133,15 +134,15 @@ class LiveTileTest {
     @Test fun valuesAgeAndVehiclesWithoutOil() {
         tile.toggle(CAR)
         tile.update(mapOf(EngineValue.RPM to 1500, EngineValue.COOLANT to 62, EngineValue.OIL to 48), null)
-        assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
+        assertEquals("Öl 48 °C, Kühlmittel 62 °C", overlays().single().contentDescription)
         tile.update(mapOf(EngineValue.RPM to 1500), null)
-        assertEquals("Öl 48°, Kühlmittel 62°", overlays().single().contentDescription)
+        assertEquals("Öl 48 °C, Kühlmittel 62 °C", overlays().single().contentDescription)
         pass(40)
         assertEquals("Öl –, Kühlmittel –", overlays().single().contentDescription)
         tile.toggle(CAR)
         tile.toggle("motorrad")
         tile.update(mapOf(EngineValue.RPM to 4200, EngineValue.COOLANT to 85), null)
-        assertEquals("Kühlmittel 85°, Drehzahl 4.200", overlays().single().contentDescription)
+        assertEquals("Kühlmittel 85 °C, Drehzahl 4.200 U/min", overlays().single().contentDescription)
     }
 
     /** Auswahl in den Einstellungen: gilt sofort, und nur, was das Fahrzeug liefert. */
@@ -152,10 +153,10 @@ class LiveTileTest {
             tile.update(mapOf(EngineValue.BOOST to boost, EngineValue.BATTERY to battery), kmh)
             return overlays().single().contentDescription.toString()
         }
-        assertEquals("Ladedruck 1,9, Batterie 14,3, Tempo 97", shown(188, 1430, 97))
-        assertEquals("Ladedruck 0,4, Batterie 11,8, Tempo 50", shown(41, 1180, 50))
+        assertEquals("Ladedruck 1,9 bar, Batterie 14,3 V, Tempo 97 km/h", shown(188, 1430, 97))
+        assertEquals("Ladedruck 0,4 bar, Batterie 11,8 V, Tempo 50 km/h", shown(41, 1180, 50))
         tile.miles = true
-        assertEquals("Ladedruck 0,4, Batterie 11,8, Tempo 31", shown(41, 1180, 50))
+        assertEquals("Ladedruck 0,4 bar, Batterie 11,8 V, Tempo 31 mph", shown(41, 1180, 50))
     }
 
     @Test fun boostRemembersItsPeakUntilTheNextStart() {
@@ -177,21 +178,64 @@ class LiveTileTest {
         assertFalse(cell(1190).alarm)
     }
 
+    private fun choose(vararg values: LiveValue) { prefs.liveValues = values.map { it.name }.toSet() }
+    /** Größe der Kachel mit den jetzigen Einstellungen. */
+    private fun size(): Pair<Int, Int> { tile.update(emptyMap(), null); return overlays().single().run { measuredWidth to measuredHeight } }
+    private val screen get() = ctx.resources.displayMetrics.run { widthPixels to heightPixels }
+
     /** Zwei Reihen auf Wunsch; ohne Platz für alle nebeneinander auch von selbst. */
     @Test fun rowsOfTheTile() {
-        prefs.liveValues = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY).map { it.name }.toSet()
+        choose(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST, LiveValue.BATTERY)
         tile.toggle(CAR)
-        fun size() = overlays().single().run { measuredWidth to measuredHeight }
         val one = size()
-        prefs.liveRows = 2
-        tile.update(emptyMap(), null)
+        prefs.liveLayout = LiveLayout.TWO_ROWS
         val two = size()
         assertTrue("$one, $two", two.first < one.first * 0.6 && two.second > one.second * 1.8)
-        prefs.liveRows = 1
-        prefs.liveSize = LiveSize.entries.last()
-        prefs.liveValues = LiveValue.entries.map { it.name }.toSet()
-        tile.update(emptyMap(), null)
-        assertTrue("passt auf den Bildschirm: ${size()}", size().first <= ctx.resources.displayMetrics.widthPixels)
+    }
+
+    /** Die Spalte ist schmal, und Werte ohne Skala brauchen darin weniger Höhe. */
+    @Test fun column() {
+        prefs.liveLayout = LiveLayout.COLUMN
+        choose(LiveValue.OIL, LiveValue.COOLANT)
+        tile.toggle(CAR)
+        assertEquals(128 to 168, size())
+        choose(LiveValue.OIL, LiveValue.SPEED)
+        assertEquals(128 to 142, size())
+    }
+
+    /** Alles gewählt, in jeder Anordnung, Größe und Lage: Die Kachel passt auf den Bildschirm. */
+    @Test fun fitsTheScreen() {
+        choose(*LiveValue.entries.toTypedArray())
+        tile.toggle(CAR)
+        for (turn in listOf("land", "port")) {
+            RuntimeEnvironment.setQualifiers("+$turn")
+            tile.screenTurned()
+            for (layout in LiveLayout.entries) for (large in LiveSize.entries) {
+                prefs.liveLayout = layout
+                prefs.liveSize = large
+                val (width, height) = size()
+                assertTrue("$turn $layout $large: $width × $height auf $screen", width in 1..screen.first && height in 1..screen.second)
+            }
+        }
+    }
+
+    /** Am rechten Rand bleibt die Kachel dort, auch wenn sie breiter wird. */
+    @Test fun staysAtTheEdge() {
+        prefs.liveX = 1f
+        prefs.liveLayout = LiveLayout.COLUMN
+        tile.toggle(CAR)
+        fun right() = size().first + (overlays().single().layoutParams as WindowManager.LayoutParams).x
+        assertEquals(screen.first, right())
+        prefs.liveLayout = LiveLayout.ONE_ROW
+        assertEquals(screen.first, right())
+    }
+
+    @Test fun drawsOnlyWhatChanged() {
+        choose(LiveValue.COOLANT)
+        tile.toggle(CAR)
+        val view = shadowOf(overlays().single())
+        fun drawn(coolant: Int): Boolean { view.clearWasInvalidated(); tile.update(mapOf(EngineValue.COOLANT to coolant), null); return view.wasInvalidated() }
+        assertEquals(listOf(true, false, true), listOf(80, 80, 81).map(::drawn))
     }
 
     @Test fun dragAndClose() {

@@ -1,0 +1,5 @@
+• Live tile: new arrangement “One column”, narrow enough for the edge of the screen
+• Live tile: units after all values, in every arrangement
+• If the tile does not fit on the screen, it shrinks by itself, also after turning the device
+• Live tile only redraws when something has changed
+• “Check vehicle”: the log now also says when oil pressure can only be checked with the engine running

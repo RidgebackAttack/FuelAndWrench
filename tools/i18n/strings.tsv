@@ -1233,6 +1233,7 @@ live_values	The tile shows	Das zeigt die Kachel	Feltet viser
 live_rows	Arrangement	Anordnung	Placering
 live_one_row	One row	Eine Reihe	Én række
 live_two_rows	Two rows	Zwei Reihen	To rækker
+live_one_column	One column	Eine Spalte	Én kolonne
 live_size	Size	Größe	Størrelse
 live_small	Small	Klein	Lille
 live_medium	Medium	Mittel	Mellem

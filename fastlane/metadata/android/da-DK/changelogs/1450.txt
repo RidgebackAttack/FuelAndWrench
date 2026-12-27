@@ -1,0 +1,5 @@
+• Live-felt: ny placering »Én kolonne«, smal nok til kanten af skærmen
+• Live-felt: enheder efter alle værdier, i alle placeringer
+• Passer feltet ikke på skærmen, bliver det mindre af sig selv, også når skærmen drejes
+• Live-feltet tegnes kun igen, når noget har ændret sig
+• »Tjek køretøj«: protokollen siger nu også, når olietrykket kun kan kontrolleres med motoren i gang

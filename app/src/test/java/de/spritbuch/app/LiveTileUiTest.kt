@@ -40,10 +40,12 @@ class LiveTileUiTest {
 
     @Test fun tappingTheChosenArrangementKeepsIt() {
         tap("Eine Reihe")
-        assertEquals(1, prefs.liveRows)
+        assertEquals(LiveLayout.ONE_ROW, prefs.liveLayout)
+        tap("Eine Spalte")
+        tap("Eine Spalte")
+        assertEquals(LiveLayout.COLUMN, prefs.liveLayout)
         tap("Zwei Reihen")
-        tap("Zwei Reihen")
-        assertEquals(2, prefs.liveRows)
+        assertEquals(LiveLayout.TWO_ROWS, prefs.liveLayout)
         tap("Mittel")
         assertEquals(LiveSize.MEDIUM, prefs.liveSize)
     }
@@ -59,8 +61,11 @@ class LiveTileUiTest {
 
     /** Ein ungültiger Wert aus 1.39.0 darf die Kachel nicht lahmlegen. */
     @Test fun damagedSettingIsHealed() {
-        prefs.liveRows = 0
-        assertEquals(1, prefs.liveRows)
+        fun stored(number: Int): LiveLayout {
+            ctx.getSharedPreferences("spritbuch", Context.MODE_PRIVATE).edit().putInt("liveRows", number).commit()
+            return prefs.liveLayout
+        }
+        assertEquals(listOf(LiveLayout.ONE_ROW, LiveLayout.ONE_ROW, LiveLayout.TWO_ROWS, LiveLayout.COLUMN, LiveLayout.COLUMN), listOf(0, 1, 2, 3, 9).map(::stored))
     }
 
     private companion object { const val CAR = "auto" }

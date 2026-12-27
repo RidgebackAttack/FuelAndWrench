@@ -215,10 +215,10 @@ class Prefs(ctx: Context) {
     var liveValues: Set<String>
         get() = sp.getStringSet("liveValues", null)?.toSet() ?: emptySet()
         set(v) = sp.edit { putStringSet("liveValues", v) }
-    /** Reihen der [LiveTile]: 1 oder 2. */
-    var liveRows: Int
-        get() = sp.getInt("liveRows", 1).coerceIn(1, 2)
-        set(v) = sp.edit { putInt("liveRows", v) }
+    /** Anordnung der [LiveTile], gespeichert als Nummer ab 1. */
+    var liveLayout: LiveLayout
+        get() = LiveLayout.entries[(sp.getInt("liveRows", 1) - 1).coerceIn(LiveLayout.entries.indices)]
+        set(v) = sp.edit { putInt("liveRows", v.ordinal + 1) }
     /** [LiveTile]: Verhalten beim Motorstart, Größe und Lage (Anteil des freien Platzes, 0–1). */
     var liveStart: LiveTile.Start
         get() = LiveTile.Start.entries.firstOrNull { it.name == sp.getString("liveStart", null) } ?: LiveTile.Start.MANUAL

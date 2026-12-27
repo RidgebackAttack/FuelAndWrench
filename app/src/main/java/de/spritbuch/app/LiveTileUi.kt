@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -95,17 +94,8 @@ fun LiveTileCard(vehicles: List<Vehicle>) {
             }
             if (start == LiveTile.Start.ASK) Text(str(R.string.live_ask_info), style = small, color = muted)
             ValueChoice(mine)
-            var rows by remember { mutableIntStateOf(prefs.liveRows) }
-            val arrangements = listOf(str(R.string.live_one_row), str(R.string.live_two_rows))
-            Text(str(R.string.live_rows), style = small, color = muted)
-            SegmentedChoice(arrangements, arrangements[rows - 1]) { l ->
-                // Antippen der gewählten Anordnung hebt sie nicht auf
-                if (l.isNotEmpty()) { rows = arrangements.indexOf(l) + 1; prefs.liveRows = rows }
-            }
-            var size by remember { mutableStateOf(prefs.liveSize) }
-            val sizes = LiveSize.entries.associateWith { str(it.label) }
-            Text(str(R.string.live_size), style = small, color = muted)
-            SegmentedChoice(sizes.values.toList(), sizes.getValue(size)) { l -> sizes.entries.firstOrNull { it.value == l }?.let { size = it.key; prefs.liveSize = it.key } }
+            Segments(R.string.live_rows, LiveLayout.entries, LiveLayout::label, prefs.liveLayout) { prefs.liveLayout = it }
+            Segments(R.string.live_size, LiveSize.entries, LiveSize::label, prefs.liveSize) { prefs.liveSize = it }
             for (v in mine) key(v.id) {
                 if (mine.size > 1) Text(v.name, style = MaterialTheme.typography.titleSmall)
                 val ways = remember { ObdPrefs.ways(ctx, v.id) }
@@ -114,6 +104,18 @@ fun LiveTileCard(vehicles: List<Vehicle>) {
                 if (EngineValue.BATTERY in ways) BatteryField(ObdPrefs.batteryLimit(ctx, v.id)) { ObdPrefs.setBatteryLimit(ctx, v.id, it) }
             }
         }
+    }
+}
+
+/** Auswahl unter [options], von denen immer genau eine gilt; [current] = bisher gewählt. */
+@Composable
+private fun <T> Segments(title: Int, options: List<T>, label: (T) -> Int, current: T, onChange: (T) -> Unit) {
+    var chosen by remember { mutableStateOf(current) }
+    val names = options.map { str(label(it)) }
+    Text(str(title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SegmentedChoice(names, names[options.indexOf(chosen)]) { name ->
+        // Antippen der gewählten Möglichkeit meldet "" und hebt sie nicht auf
+        options.getOrNull(names.indexOf(name))?.let { chosen = it; onChange(it) }
     }
 }
 

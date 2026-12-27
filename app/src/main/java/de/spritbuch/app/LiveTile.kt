@@ -101,17 +101,21 @@ class LiveTile(private val ctx: Context) {
         refill()
     }
 
-    /** Werte neu zeichnen; mit anderer Auswahl in den Einstellungen ändert sich auch die Größe. */
-    private fun refill() {
-        val v = tile ?: return
+    /** Werte neu zeichnen; mit anderer Auswahl oder Anordnung in den Einstellungen ändert sich auch die Größe. */
+    private fun refill() { tile?.let { if (fill(it)) move(it) } }
+
+    /** Bildschirm gedreht: Die Kachel passt sich ihm an und behält ihre Lage im Verhältnis zum Rand. */
+    fun screenTurned() = onMain { tile?.let { fill(it); move(it) } }
+
+    /** Aktuelle Werte in die Kachel schreiben; true, wenn sich ihre Größe geändert hat. */
+    private fun fill(v: LiveTileView): Boolean {
         val before = v.measuredWidth to v.measuredHeight
-        v.fill(cells.cells(vehicleId), prefs.liveRows, prefs.liveSize.scale)
+        v.fill(cells.cells(vehicleId), prefs.liveLayout, prefs.liveSize.scale)
         v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
-        if (v.measuredWidth to v.measuredHeight != before) screenTurned()
+        return v.measuredWidth to v.measuredHeight != before
     }
 
-    /** Bildschirm gedreht: Die Kachel behält ihre Lage im Verhältnis zum Rand. */
-    fun screenTurned() = onMain { tile?.let { v -> runCatching { windows.updateViewLayout(v, place(v, v.layoutParams as WindowManager.LayoutParams)) } } }
+    private fun move(v: LiveTileView) { runCatching { windows.updateViewLayout(v, place(v, v.layoutParams as WindowManager.LayoutParams)) } }
 
     /** Alles schließen, wenn der Dienst endet. */
     fun close() = onMain { main.removeCallbacks(hideLater); closeQuestion(); hide() }
@@ -131,8 +135,7 @@ class LiveTile(private val ctx: Context) {
         if (tile != null) return
         if (!allowed(ctx)) { DebugLog.info("Live-Kachel: Freigabe „Über anderen Apps anzeigen“ fehlt"); return }
         val v = LiveTileView(ctx)
-        v.fill(cells.cells(vehicleId), prefs.liveRows, prefs.liveSize.scale)
-        v.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        fill(v)
         val p = place(v, params(Gravity.TOP or Gravity.START))
         v.setOnTouchListener(Drag(v, p))
         if (!add(v, p)) return
@@ -283,6 +286,9 @@ class LiveTile(private val ctx: Context) {
             ObdPrefs.adapter(ctx, vehicleId).isNotEmpty() && (Prefs(ctx).fixedVehicle == vehicleId || ObdPrefs.counting(ctx, vehicleId))
     }
 }
+
+/** Anordnung der Felder; die Spalte ist schmal genug für den Rand des Bildschirms. */
+enum class LiveLayout(val label: Int) { ONE_ROW(R.string.live_one_row), TWO_ROWS(R.string.live_two_rows), COLUMN(R.string.live_one_column) }
 
 /** Größe der Live-Kachel. */
 enum class LiveSize(val scale: Float, val label: Int) { SMALL(0.8f, R.string.live_small), MEDIUM(1f, R.string.live_medium), LARGE(1.4f, R.string.live_large) }

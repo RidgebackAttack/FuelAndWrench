@@ -1190,6 +1190,7 @@
     <string name="live_rows">Placering</string>
     <string name="live_one_row">Én række</string>
     <string name="live_two_rows">To rækker</string>
+    <string name="live_one_column">Én kolonne</string>
     <string name="live_size">Størrelse</string>
     <string name="live_small">Lille</string>
     <string name="live_medium">Mellem</string>

@@ -52,21 +52,20 @@ class LiveCells(private val ctx: Context) {
     private fun cell(value: LiveValue, vehicleId: String): LiveTileView.Cell {
         val reading = readings[value]?.takeIf { SystemClock.elapsedRealtime() - it.at < STALE_MS }?.value
         val name = ctx.getString(value.label)
-        val number = when {
-            reading == null -> "–"
-            value.engine == null -> RouteSpeed.shown(reading, miles).toString()
-            else -> number(value.engine, reading)
+        val cell = when {
+            reading == null -> LiveTileView.Cell(name, "–")
+            value.engine == null -> LiveTileView.Cell(name, RouteSpeed.shown(reading, miles).toString(), speedUnit(miles))
+            else -> LiveTileView.Cell(name, number(value.engine, reading), value.engine.unitText())
         }
         return when (value) {
-            LiveValue.OIL -> temperature(name, reading, ObdPrefs.oilLimits(ctx, vehicleId))
-            LiveValue.COOLANT -> temperature(name, reading, ObdPrefs.coolantLimits(ctx, vehicleId))
-            LiveValue.BOOST -> LiveTileView.Cell(
-                name, number, if (reading == null) null else ctx.getString(R.string.live_max, number(EngineValue.BOOST, topBoost) + " bar"),
-                LiveTileView.Level(part(reading ?: 0, BOOST_SCALE), part(topBoost, BOOST_SCALE)),
+            LiveValue.OIL -> temperature(cell, reading, ObdPrefs.oilLimits(ctx, vehicleId))
+            LiveValue.COOLANT -> temperature(cell, reading, ObdPrefs.coolantLimits(ctx, vehicleId))
+            LiveValue.BOOST -> cell.copy(
+                scale = LiveTileView.Level(part(reading ?: 0, BOOST_SCALE), part(topBoost, BOOST_SCALE)),
+                word = reading?.let { ctx.getString(R.string.live_max, "${number(EngineValue.BOOST, topBoost)} ${cell.unit}") },
             )
-            LiveValue.BATTERY -> battery(name, number, reading, ObdPrefs.batteryLimit(ctx, vehicleId))
-            LiveValue.SPEED -> LiveTileView.Cell(name, number, speedUnit(miles))
-            else -> LiveTileView.Cell(name, number, value.engine!!.unitText())
+            LiveValue.BATTERY -> battery(cell, reading, ObdPrefs.batteryLimit(ctx, vehicleId))
+            else -> cell
         }
     }
 
@@ -75,7 +74,7 @@ class LiveCells(private val ctx: Context) {
 
     private fun part(value: Int, whole: Int) = (value.toFloat() / whole).coerceIn(0f, 1f)
 
-    private fun temperature(name: String, t: Int?, limits: TempLimits): LiveTileView.Cell {
+    private fun temperature(cell: LiveTileView.Cell, t: Int?, limits: TempLimits): LiveTileView.Cell {
         val zone = t?.let(limits::zone)
         val word = when (zone) {
             TempLimits.Zone.COLD -> R.string.live_cold
@@ -84,14 +83,14 @@ class LiveCells(private val ctx: Context) {
             null -> null
         }
         val (cold, ok, hot) = TempLimits.PARTS
-        return LiveTileView.Cell(
-            name, t?.let { "$it°" } ?: "–", word?.let(ctx::getString),
-            LiveTileView.Zones(listOf(LiveTileView.COLD to cold, LiveTileView.OK to ok, LiveTileView.BAD to hot), t?.let(limits::position)), alarm = zone == TempLimits.Zone.HOT,
+        return cell.copy(
+            scale = LiveTileView.Zones(listOf(LiveTileView.COLD to cold, LiveTileView.OK to ok, LiveTileView.BAD to hot), t?.let(limits::position)),
+            word = word?.let(ctx::getString), alarm = zone == TempLimits.Zone.HOT,
         )
     }
 
     /** Unter [limit] rot; darüber heißt es „lädt“, sobald die Lichtmaschine arbeitet. */
-    private fun battery(name: String, number: String, reading: Int?, limit: Int): LiveTileView.Cell {
+    private fun battery(cell: LiveTileView.Cell, reading: Int?, limit: Int): LiveTileView.Cell {
         val low = reading != null && reading < limit
         val word = when {
             reading == null -> null
@@ -100,7 +99,10 @@ class LiveCells(private val ctx: Context) {
             else -> R.string.live_fine
         }
         val mark = reading?.let { if (low) LOW_PART * part(it - (limit - 150), 150) else LOW_PART + (1 - LOW_PART) * part(it - limit, FULL_VOLTAGE - limit) }
-        return LiveTileView.Cell(name, number, word?.let(ctx::getString), LiveTileView.Zones(listOf(LiveTileView.BAD to LOW_PART, LiveTileView.OK to 1 - LOW_PART), mark), alarm = low)
+        return cell.copy(
+            scale = LiveTileView.Zones(listOf(LiveTileView.BAD to LOW_PART, LiveTileView.OK to 1 - LOW_PART), mark),
+            word = word?.let(ctx::getString), alarm = low,
+        )
     }
 
     private companion object {

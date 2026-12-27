@@ -1,0 +1,5 @@
+• Live-Kachel: neue Anordnung „Eine Spalte“, schmal genug für den Rand des Bildschirms
+• Live-Kachel: Einheiten hinter allen Werten, in jeder Anordnung
+• Passt die Kachel nicht auf den Bildschirm, wird sie von selbst kleiner; auch nach dem Drehen
+• Live-Kachel zeichnet nur noch neu, wenn sich etwas ändert
+• „Fahrzeug prüfen“: Auch das Protokoll sagt jetzt, wenn der Öldruck nur mit laufendem Motor prüfbar ist

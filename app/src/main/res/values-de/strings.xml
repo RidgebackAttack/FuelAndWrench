@@ -1190,6 +1190,7 @@
     <string name="live_rows">Anordnung</string>
     <string name="live_one_row">Eine Reihe</string>
     <string name="live_two_rows">Zwei Reihen</string>
+    <string name="live_one_column">Eine Spalte</string>
     <string name="live_size">Größe</string>
     <string name="live_small">Klein</string>
     <string name="live_medium">Mittel</string>
