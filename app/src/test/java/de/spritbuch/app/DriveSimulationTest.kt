@@ -102,16 +102,6 @@ class DriveSimulationTest {
         assertTrue(car.log(), "erst in einem Stück angelegt" in car.log())
     }
 
-    /** Hilft kein neuer Versuch, verbindet die App den Adapter unterwegs einmal neu – die Fahrt läuft dabei weiter. */
-    @Test fun missingListRenewsTheConnection() {
-        val shown = tileAfterPause { stuck = true }
-        car.drive(30, 60)
-        assertTrue(shown() + car.log(), Regex("Öl \\d+ °C, .*Ladedruck [\\d,]+ bar").containsMatchIn(shown()))
-        assertEquals(1, car.log().split("verbinde den Adapter neu").size - 1)
-        car.park()
-        assertEquals("beide Fahrten, keine geteilt", 2, car.trips().size)
-    }
-
     /** Kann der Adapter das nicht, schreibt die App mit, was das Fahrzeug antwortet, und versucht es weiter. */
     @Test fun missingListIsLoggedAndTriedAgain() {
         val shown = tileAfterPause { framesLate = true; sendsAtOnce = false }

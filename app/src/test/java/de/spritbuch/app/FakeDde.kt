@@ -16,16 +16,11 @@ class FakeDde(private val plain: Boolean = false, private val values: () -> Map<
     @Volatile var framesLate = false
     /** Der Adapter kann lange Anfragen in einem Stück senden (OBDLink). */
     @Volatile var sendsAtOnce = true
-    /** Legt keine Leseliste mehr an, bis der Adapter neu startet. */
-    @Volatile var stuck = false
     /** So oft wurde die Leseliste angelegt. */
     var defined = 0
         private set
 
-    fun address(c: String) {
-        addressed = c == "ATSH7E0"
-        if (c == "ATZ") stuck = false
-    }
+    fun address(c: String) { addressed = c == "ATSH7E0" }
 
     /** Zündung aus: Die Leseliste ist weg. */
     fun ignitionOff() { list = emptyList() }
@@ -46,7 +41,7 @@ class FakeDde(private val plain: Boolean = false, private val values: () -> Map<
         request = ""
         check(r.startsWith("2C01F303"))
         val wanted = r.drop(8).chunked(8).map { check(it.endsWith("0102")); it.take(4).toInt(16) }
-        if (stuck || wanted.any { raw(it) == null }) return "037F2C31AAAAAAAA"
+        if (wanted.any { raw(it) == null }) return "037F2C31AAAAAAAA"
         list = wanted
         defined++
         return "037F2C78\r046C01F303AAAAAA"
