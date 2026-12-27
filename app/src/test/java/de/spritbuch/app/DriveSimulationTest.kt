@@ -82,7 +82,7 @@ class DriveSimulationTest {
         car.drive(200, 60)
         assertTrue(car.log(), LiveTile.isShown.value)
         val shown = overlays().single().contentDescription
-        val (oil, water) = Regex("Öl (\\d+)°, Kühlmittel (\\d+)°").matchEntire(shown)?.groupValues?.drop(1)?.map(String::toDouble) ?: error("Kachel zeigt: $shown")
+        val (oil, water) = Regex("Öl (\\d+) °C, Kühlmittel (\\d+) °C").matchEntire(shown)?.groupValues?.drop(1)?.map(String::toDouble) ?: error("Kachel zeigt: $shown")
         assertTrue("Kühlmittel $water statt ${car.coolant}", abs(water - car.coolant) < 3)
         assertTrue("Öl $oil", abs(oil - (10 + (car.coolant - 10) * 0.8)) < 3)
         car.adapter = Adapter.GONE
