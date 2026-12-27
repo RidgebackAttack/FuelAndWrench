@@ -56,6 +56,8 @@ class ObdDriveService : Service() {
     /** Beobachtet das Losfahren, solange der Adapter schweigt. */
     private var watch: MotionWatch? = null
     private var lastSlowAt = 0L
+    /** Verbindung auf dieser Fahrt schon erneuert, weil Werte der Motorsteuerung ausblieben. */
+    private var listRenewed = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -151,7 +153,7 @@ class ObdDriveService : Service() {
         if (!resume) TripStore.all(this).takeIf { it.isNotEmpty() }?.let { left -> repo.launch(io) { saver.recover(left) } }
         val fixed = FixedInstall.vehicle(this) == vehicleId
         if (!fixed) {
-            if (!resume) { trip.begin(); lastSlowAt = 0 }
+            if (!resume) beginTrip()
             trip.startRoute()
         }
         val v = repo.db.vehicles().get(vehicleId)
@@ -166,6 +168,12 @@ class ObdDriveService : Service() {
         val myGen = gen
         withContext(NonCancellable) { saver.save(done) }
         if (gen == myGen) stopService()
+    }
+
+    private fun beginTrip(before: List<GeoPt> = emptyList()) {
+        trip.begin(before)
+        lastSlowAt = 0
+        listRenewed = false
     }
 
     private val inTime get() = scope.isActive && SystemClock.elapsedRealtime() - trip.startedAt < MAX_MS
@@ -263,6 +271,16 @@ class ObdDriveService : Service() {
         val values = ask { read(wanted) }.orEmpty() + (EngineValue.RPM to rpm)
         if (shown != null) live.update(values, if (LiveValue.SPEED in shown) ask { speed() } else null)
         trip.onEngine(at, values)
+        renewIfListLost()
+    }
+
+    /** Antwortet das Fahrzeug, kommen aber Werte der Motorsteuerung nicht zustande: Adapter einmal je Fahrt neu verbinden. */
+    private suspend fun renewIfListLost() {
+        if (listRenewed || session?.listLost != true) return
+        listRenewed = true
+        DebugLog.info("BMW-Abfrage: verbinde den Adapter neu")
+        dropSession()
+        delay(REOPEN_MS)
     }
 
     // ---- Festeinbau ----
@@ -367,8 +385,7 @@ class ObdDriveService : Service() {
             DebugLog.info("Festeinbau: " + (if (byGps) "fährt laut GPS, Adapter antwortet nicht" else "Motor an ($rpm 1/min)") + " – Fahrt beginnt")
             // Offene Fahrt (Gerät kurz aus und wieder an) sichern
             trip.finishOpen()?.let { repo.launch(io) { saver.save(it) } }
-            trip.begin(motion.take())
-            lastSlowAt = 0
+            beginTrip(motion.take())
             motion.set(false)
             trip.startRoute()
             live.tripStarted(vehicleId)

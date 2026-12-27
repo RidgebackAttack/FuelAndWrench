@@ -55,6 +55,8 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
     private var pause = 0
     /** So oft hintereinander ließ sie sich nicht anlegen. */
     private var misses = 0
+    /** Die Leseliste kommt auch nach mehreren Versuchen nicht zustande. */
+    val listLost get() = misses >= LIST_TRIES
 
     /** Motorwerte [wanted] auf den bekannten Wegen lesen; was nicht antwortet, fehlt. */
     suspend fun read(wanted: Set<EngineValue>): Map<EngineValue, Int> {
@@ -122,7 +124,7 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
         val (read, talk) = elm.recorded { currentList(values) ?: defineList(values) }
         if (read == null) {
             pause = LIST_PAUSE
-            if (misses++ < 3 || misses % 50 == 0) DebugLog.info("BMW-Abfrage: keine Werte ($misses. Versuch): ${talk.joinToString("; ")}")
+            if (misses++ < LIST_TRIES || misses % 50 == 0) DebugLog.info("BMW-Abfrage: keine Werte ($misses. Versuch): ${talk.joinToString("; ")}")
         } else if (misses > 0) {
             DebugLog.info("BMW-Abfrage: klappt wieder nach $misses Versuchen: ${talk.joinToString("; ")}")
             misses = 0
@@ -192,6 +194,7 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
 
     companion object {
         private const val LIST_PAUSE = 10
+        private const val LIST_TRIES = 3
 
         /** Verbinden, mit allem, was über dieses Fahrzeug schon bekannt ist. */
         suspend fun open(ctx: Context, vehicleId: String, device: BluetoothDevice): ObdSession {
