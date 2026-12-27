@@ -36,6 +36,24 @@ class Elm327(private val input: InputStream, private val output: OutputStream, p
         if (readPrompt(sb, timeoutMs)) sb.toString().trim() else sb.toString().trim() + " [timeout]"
     }.also { trace?.invoke("> $c  →  " + if (secret) "(nicht protokolliert)" else it.replace("\r", " | ")) }
 
+    /** [talk] ausführen; dazu alle Befehle mit Antwort und Dauer. */
+    suspend fun <T> recorded(talk: suspend () -> T): Pair<T, List<String>> {
+        val outer = trace
+        val lines = ArrayList<String>()
+        var at = SystemClock.elapsedRealtime()
+        trace = {
+            outer?.invoke(it)
+            val now = SystemClock.elapsedRealtime()
+            lines += "$it (${now - at} ms)"
+            at = now
+        }
+        try {
+            return talk() to lines
+        } finally {
+            trace = outer
+        }
+    }
+
     /** Alte Antworten verwerfen und Befehl senden – nimmt der Adapter nichts mehr an, bricht das Senden ab. */
     private suspend fun send(c: String) = BtGuard.run(SEND_MS, disconnect) {
         while (input.available() > 0) input.read()

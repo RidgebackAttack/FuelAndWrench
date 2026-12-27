@@ -24,6 +24,8 @@ object Dde {
 
     fun read(value: DdeValue) = "22%04X".format(value.did)
     fun define(values: List<DdeValue>) = "2C01F303" + values.joinToString("") { "%04X0102".format(it.did) }
+    /** [define] in einem Stück; das können nur Adapter mit OBDLink-Befehlssatz, andere antworten mit „?“. */
+    fun defineAtOnce(values: List<DdeValue>) = "STPX h:7E0, d:" + define(values)
 
     /** Werte aus der Antwort auf [request] ([read] oder [READ_LIST]); null, wenn sie nicht genau zu [values] passt. */
     fun parse(resp: String, request: String, values: List<DdeValue>): Map<DdeValue, Double>? {

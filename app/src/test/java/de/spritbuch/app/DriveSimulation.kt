@@ -49,7 +49,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var coolant = 10.0
     /** Ladedruck in kPa: ab 100 km/h 1,9 bar, sonst ein halbes. */
     private val boost get() = if (!engine) 0.0 else if (kmh >= 100) 190.0 else 50.0
-    private val dde = FakeDde { mapOf(DdeValue.OIL to 10.0 + (coolant - 10) * 0.8, DdeValue.PRESSURE_6 to AIR + boost, DdeValue.AMBIENT to AIR) }
+    val dde = FakeDde { mapOf(DdeValue.OIL to 10.0 + (coolant - 10) * 0.8, DdeValue.PRESSURE_6 to AIR + boost, DdeValue.AMBIENT to AIR) }
     private var lat = 54.0
     private val time = Accelerator()
     private var service = start()

@@ -12,18 +12,27 @@ class FakeDde(private val plain: Boolean = false, private val values: () -> Map<
     private var request = ""
     private var size = 0
     private var list: List<Int> = emptyList()
+    /** Folge-Rahmen kommen über eine träge Verbindung zu spät und werden verworfen. */
+    @Volatile var framesLate = false
+    /** Der Adapter kann lange Anfragen in einem Stück senden (OBDLink). */
+    @Volatile var sendsAtOnce = true
     /** So oft wurde die Leseliste angelegt. */
     var defined = 0
         private set
 
     fun address(c: String) { addressed = c == "ATSH7E0" }
 
+    /** Zündung aus: Die Leseliste ist weg. */
+    fun ignitionOff() { list = emptyList() }
+
     fun reply(c: String): String? = when {
+        c.startsWith(AT_ONCE) -> if (sendsAtOnce) define(c.removePrefix(AT_ONCE)) else "?"
         !addressed -> null
         c == Dde.READ_LIST -> if (list.isEmpty()) REFUSED else answer("62F303" + list.joinToString("") { raw(it)!! })
         c == Dde.CLEAR_LIST -> { list = emptyList(); "6C03F303" }
         c.startsWith("22") && c.length == 6 -> raw(c.drop(2).toInt(16))?.takeIf { plain }?.let { answer("62" + c.drop(2) + it) } ?: REFUSED
         c.startsWith("10") -> { size = 2 * c.substring(2, 4).toInt(16); request = c.drop(4); "300002AAAAAAAAAA" }
+        c.startsWith("2") && c.length == 16 && framesLate -> { request = ""; null }
         c.startsWith("2") && c.length == 16 && request.isNotEmpty() -> { request += c.drop(2); if (request.length >= size) define(request.take(size)) else "" }
         else -> null
     }
@@ -50,5 +59,8 @@ class FakeDde(private val plain: Boolean = false, private val values: () -> Map<
         return "%03X".format(hex.length / 2) + rows.withIndex().joinToString("") { (i, row) -> "\r%X:$row".format(i) }
     }
 
-    private companion object { const val REFUSED = "7F2231" }
+    private companion object {
+        const val REFUSED = "7F2231"
+        const val AT_ONCE = "STPX h:7E0, d:"
+    }
 }

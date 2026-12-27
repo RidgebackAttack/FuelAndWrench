@@ -53,6 +53,8 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
     private var ambient: Int? = null
     /** So viele Lesungen lang bleibt die Leseliste in Ruhe, nachdem sie sich nicht anlegen ließ. */
     private var pause = 0
+    /** So oft hintereinander ließ sie sich nicht anlegen. */
+    private var misses = 0
 
     /** Motorwerte [wanted] auf den bekannten Wegen lesen; was nicht antwortet, fehlt. */
     suspend fun read(wanted: Set<EngineValue>): Map<EngineValue, Int> {
@@ -117,16 +119,38 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
     /** Die Leseliste besteht, bis die Zündung ausgeht: nur anlegen, wenn sie (noch) nichts Passendes liefert. */
     private suspend fun readList(values: List<DdeValue>): Map<DdeValue, Double>? {
         if (pause > 0) { pause--; return null }
-        return (Dde.parse(elm.cmd(Dde.READ_LIST), Dde.READ_LIST, values) ?: defineList(values)).also { if (it == null) pause = LIST_PAUSE }
+        val (read, talk) = elm.recorded { currentList(values) ?: defineList(values) }
+        if (read == null) {
+            pause = LIST_PAUSE
+            if (misses++ < 3 || misses % 50 == 0) DebugLog.info("BMW-Abfrage: keine Werte ($misses. Versuch): ${talk.joinToString("; ")}")
+        } else if (misses > 0) {
+            DebugLog.info("BMW-Abfrage: klappt wieder nach $misses Versuchen: ${talk.joinToString("; ")}")
+            misses = 0
+        }
+        return read
     }
 
-    /** Leseliste mit [values] neu anlegen und lesen; nur innerhalb von [atEngine]. */
-    suspend fun defineList(values: List<DdeValue>): Map<DdeValue, Double>? {
+    private suspend fun currentList(values: List<DdeValue>) = Dde.parse(elm.cmd(Dde.READ_LIST), Dde.READ_LIST, values)
+
+    /**
+     * Leseliste mit [values] neu anlegen und lesen; nur innerhalb von [atEngine]. Die Anfrage passt nicht in einen Rahmen: Die
+     * App schickt die Rahmen einzeln, das kann jeder Adapter. Kommen sie der Motorsteuerung zu langsam, etwa über eine träge
+     * Bluetooth-Verbindung, soll der Adapter die Anfrage in einem Stück schicken.
+     */
+    suspend fun defineList(values: List<DdeValue>): Map<DdeValue, Double>? = defineInFrames(values) ?: defineAtOnce(values)
+
+    private suspend fun defineInFrames(values: List<DdeValue>): Map<DdeValue, Double>? {
         elm.cmd(Dde.CLEAR_LIST)
         elm.cmd("ATCAF0")
         ObdParse.longRequest(Dde.define(values)).forEach { elm.cmd(it) }
         elm.cmd("ATCAF1")
-        return Dde.parse(elm.cmd(Dde.READ_LIST), Dde.READ_LIST, values)
+        return currentList(values)
+    }
+
+    private suspend fun defineAtOnce(values: List<DdeValue>): Map<DdeValue, Double>? {
+        elm.cmd(Dde.CLEAR_LIST)
+        if ("?" in elm.cmd(Dde.defineAtOnce(values))) return null
+        return currentList(values)?.also { DebugLog.info("BMW-Abfrage: erst in einem Stück angelegt") }
     }
 
     /** FIN (genormte Abfrage 09 02) – nur, um die Marke zu erkennen; null, wenn das Fahrzeug sie nicht nennt. */

@@ -1,0 +1,2 @@
+• BMW: udebliver olietemperatur og ladetryk efter en pause, prøver appen nu en anden og hurtigere vej
+• Protokol: viser, hvad motorstyringen svarer, når olietemperatur og ladetryk mangler

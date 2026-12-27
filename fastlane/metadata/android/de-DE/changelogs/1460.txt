@@ -1,0 +1,2 @@
+• BMW: Blieben Öltemperatur und Ladedruck nach einer Pause aus, versucht es die App jetzt auf einem zweiten, schnelleren Weg
+• Protokoll: hält fest, was die Motorsteuerung antwortet, wenn Öltemperatur und Ladedruck fehlen

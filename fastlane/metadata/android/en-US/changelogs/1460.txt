@@ -1,0 +1,2 @@
+• BMW: if oil temperature and boost pressure stay away after a break, the app now tries a second, faster way
+• Log: records what the engine control unit answers when oil temperature and boost pressure are missing

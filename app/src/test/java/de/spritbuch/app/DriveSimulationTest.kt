@@ -95,6 +95,43 @@ class DriveSimulationTest {
         assertTrue(overlays().isEmpty())
     }
 
+    /** Mit dem Ausschalten der Zündung ist die Leseliste weg; danach kommen Öl und Ladedruck wieder, auch über eine träge Verbindung. */
+    @Test fun oilAndBoostComeBackAfterAPause() {
+        val shown = tileAfterPause { framesLate = true }
+        assertTrue(shown(), Regex("Öl \\d+ °C, .*Ladedruck [\\d,]+ bar").containsMatchIn(shown()))
+        assertTrue(car.log(), "erst in einem Stück angelegt" in car.log())
+    }
+
+    /** Kann der Adapter das nicht, schreibt die App mit, was das Fahrzeug antwortet, und versucht es weiter. */
+    @Test fun missingListIsLoggedAndTriedAgain() {
+        val shown = tileAfterPause { framesLate = true; sendsAtOnce = false }
+        assertTrue(shown(), shown().startsWith("Öl –, Kühlmittel ") && "Ladedruck –" in shown())
+        assertTrue(car.log(), Regex("keine Werte \\(1\\. Versuch\\): .*2C03F303  →  6C03F303 \\(\\d+ ms\\)").containsMatchIn(car.log()))
+        car.dde.framesLate = false
+        car.drive(30, 60)
+        assertTrue(shown(), Regex("Öl \\d+ °C").containsMatchIn(shown()))
+        assertTrue(car.log(), "BMW-Abfrage: klappt wieder nach" in car.log())
+    }
+
+    /** Fahrt, Pause mit ausgeschalteter Zündung, dann eine neue Fahrt unter den Umständen [then]; liefert, was die Live-Kachel zeigt. */
+    private fun tileAfterPause(then: FakeDde.() -> Unit): () -> String {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        Prefs(car.ctx).run { liveStart = LiveTile.Start.AUTO; liveValues = setOf(LiveValue.OIL, LiveValue.COOLANT, LiveValue.BOOST).map { it.name }.toSet() }
+        val shown = { overlays().single().contentDescription.toString() }
+        car.engine = true
+        car.drive(30, 60)
+        assertTrue(shown(), Regex("Öl \\d+ °C").containsMatchIn(shown()))
+        car.park(10)
+        car.adapter = Adapter.SILENT
+        car.drive(300)
+        car.dde.ignitionOff()
+        car.dde.then()
+        car.adapter = Adapter.OK
+        car.engine = true
+        car.drive(40, 60)
+        return shown
+    }
+
     /** Nur mit sichtbarer Kachel liest die App die Temperaturen öfter; ohne Kachel und Aufzeichnung gar nicht. */
     @Test fun closedTileReadsLessOften() {
         org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
