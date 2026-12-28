@@ -96,7 +96,7 @@ fun DeviceSection(prefs: Prefs) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var vehicles by remember { mutableStateOf(listOf<Vehicle>()) }
-    LaunchedEffect(Unit) { vehicles = ctx.repo.db.vehicles().getAllRaw().filter { !it.deleted }.sortedBy { it.archived } }
+    LaunchedEffect(Unit) { vehicles = ctx.repo.db.vehicles().getAllRaw().filter { !it.deleted }.inOrder() }
     var visible by remember { mutableStateOf(prefs.visibleVehicles) }
     fun show(ids: Set<String>?) {
         visible = ids

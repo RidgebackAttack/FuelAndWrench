@@ -8,6 +8,7 @@ import de.spritbuch.app.SyncData
 import de.spritbuch.app.TireSet
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.computeStats
+import de.spritbuch.app.inOrder
 import de.spritbuch.app.odometer
 import de.spritbuch.garage.Texts
 import java.io.File
@@ -60,7 +61,7 @@ class Reports(data: SyncData, private val zone: ZoneId, private val year: Int?, 
     /** Kosten aller Fahrzeuge je Jahr. */
     fun overview(): Report = Report(
         Content.COSTS.title, "Alle Fahrzeuge", info(Content.COSTS, ""),
-        vehicles.sortedBy { it.name.lowercase() }.map { Section(it.name.ifBlank { "Fahrzeug" }, costs(it).blocks) }, zone,
+        vehicles.inOrder().map { Section(it.name.ifBlank { "Fahrzeug" }, costs(it).blocks) }, zone,
     )
 
     /** Fahrten im Zeitraum, für die Strecken als GPX. */

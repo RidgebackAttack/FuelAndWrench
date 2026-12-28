@@ -52,6 +52,14 @@ class FleetTest {
     }
 
     @Test
+    fun arrangingLeavesTheRestAlone() {
+        val d = base.copy(vehicles = listOf(car, Vehicle(id = "w", name = "Anhänger", updatedAt = 1)))
+        val x = Fleet(d).arrange(listOf("v", "w"), now).vehicles
+        assertEquals(listOf("v" to 1, "w" to 2), x.map { it.id to it.position })
+        assertEquals(car, x.first().copy(position = 0, positionUpdatedAt = 0))
+    }
+
+    @Test
     fun specsDocumentsAndDelete() {
         val s = Fleet(base).specs("v", listOf(SpecField(Specs.SECTION, "Motor"), SpecField("oil_spec", "5W-30"), SpecField("vin", " ")), now).vehicles.single()
         assertEquals(listOf(Specs.SECTION, "oil_spec"), Specs.of(s).map { it.k })

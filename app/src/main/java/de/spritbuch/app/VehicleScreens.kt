@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -168,10 +169,14 @@ private fun VehicleGrid(nav: NavController, vehicles: List<Vehicle>, refuels: Li
     // Spalten: so viele, wie Platz ist (je mind. 320 dp), aber nicht mehr als Fahrzeuge – sonst bleiben
     // auf dem Tablet leere Spalten und die Kacheln wirken verloren
     val fitting = ((windowWidth() - 20.dp) / 332.dp).toInt().coerceAtLeast(1)
+    val columns = if (!wide || single) 1 else minOf(fitting, active.size.coerceAtLeast(1))
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    val grid = rememberLazyGridState()
+    val drag = rememberVehicleDrag(active, grid, padding = 16.dp)
     LazyVerticalGrid(
-        columns = GridCells.Fixed(if (!wide || single) 1 else minOf(fitting, active.size.coerceAtLeast(1))),
-        modifier = modifier,
+        columns = GridCells.Fixed(columns),
+        modifier = modifier.vehicleDrag(drag),
+        state = grid,
         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -182,8 +187,10 @@ private fun VehicleGrid(nav: NavController, vehicles: List<Vehicle>, refuels: Li
             }
         }
         if (active.isEmpty()) item(span = full) { Text(str(R.string.all_archived)) }
-        gridItems(active, key = { it.id }) { v ->
-            VehicleHeroCard(nav, v, refuels, reminders, aspect = if (wide && !single) 2.4f else LARGE_PHOTO_ASPECT, horizontal = single)
+        gridItems(drag.arrange(active), key = { it.id }) { v ->
+            MovableCard(drag, v.id, sideways = columns > 1) {
+                VehicleHeroCard(nav, v, refuels, reminders, aspect = if (wide && !single) 2.4f else LARGE_PHOTO_ASPECT, horizontal = single)
+            }
         }
         if (archived.isNotEmpty()) item(key = "archive-header", span = full) { ArchiveHeader(archived.size, showArchived) { showArchived = !showArchived } }
         if (showArchived) gridItems(archived, key = { it.id }) { v ->

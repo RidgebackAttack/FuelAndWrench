@@ -12,6 +12,7 @@ import de.spritbuch.app.TemplateItem
 import de.spritbuch.app.UnitChange
 import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
+import de.spritbuch.app.arranged
 import de.spritbuch.app.defaultReminders
 import de.spritbuch.app.odometer
 import de.spritbuch.app.stampVehicleParts
@@ -32,6 +33,10 @@ data class VehicleForm(val vehicle: Vehicle, val huDue: Long? = null, val fuels:
 
 @Serializable
 data class SpecsForm(val fields: List<SpecField>)
+
+/** Neue Reihenfolge der Fahrzeuge (Kennungen). */
+@Serializable
+data class OrderForm(val ids: List<String>)
 
 @Serializable
 data class PhotoSaved(val version: Long)
@@ -115,6 +120,8 @@ class Fleet(private val data: SyncData) {
         return SyncData(vehicles = listOf(stampVehicleParts(edit(v), v, now).copy(updatedAt = now)))
     }
 
+    fun arrange(ids: List<String>, now: Long) = SyncData(vehicles = data.vehicles.arranged(ids, now))
+
     fun specs(id: String, fields: List<SpecField>, now: Long) = changed(id, now) { it.copy(specs = Specs.encode(fields)) }
 
     fun document(id: String, doc: VehicleDoc, now: Long): SyncData {
@@ -140,6 +147,7 @@ suspend fun ApplicationCall.change(g: Garage, message: String = "Gespeichert.", 
 fun Route.fleetApi(g: Garage) = route("/vehicles") {
     fun ApplicationCall.id(name: String = "id") = parameters[name].orEmpty()
     post { val f = call.receive<VehicleForm>(); call.change(g) { d, now -> Fleet(d).save(f, now) } }
+    post("/order") { val f = call.receive<OrderForm>(); call.change(g) { d, now -> Fleet(d).arrange(f.ids, now) } }
     delete("/{id}") { call.change(g, "Fahrzeug gelöscht.") { d, now -> Fleet(d).delete(call.id(), now) } }
     post("/{id}/specs") { val f = call.receive<SpecsForm>(); call.change(g) { d, now -> Fleet(d).specs(call.id(), f.fields, now) } }
     post("/{id}/documents") { val doc = call.receive<VehicleDoc>(); call.change(g) { d, now -> Fleet(d).document(call.id(), doc, now) } }

@@ -62,10 +62,14 @@ private val vehicleParts = listOf(
         { it.tireDoneUpdatedAt }, { it.tireSeasonDone },
         { v, f -> v.copy(tireSeasonDone = f.tireSeasonDone, tireDoneUpdatedAt = f.tireDoneUpdatedAt) }, { v, t -> v.copy(tireDoneUpdatedAt = t) },
     ),
+    VehiclePart(
+        { it.positionUpdatedAt }, { it.position },
+        { v, f -> v.copy(position = f.position, positionUpdatedAt = f.positionUpdatedAt) }, { v, t -> v.copy(positionUpdatedAt = t) },
+    ),
 )
 
 /**
- * Teile (Steckbrief, Dokumente, Fotos, Kilometerstand, Reifen erledigt) aus der Fassung mit dem jeweils
+ * Teile (Steckbrief, Dokumente, Fotos, Kilometerstand, Reifen erledigt, Platz in der Liste) aus der Fassung mit dem jeweils
  * neueren eigenen Zeitstempel übernehmen, alles andere aus [base]. Bei Gleichstand bleibt [base].
  */
 fun mergeVehicleParts(base: Vehicle, other: Vehicle): Vehicle =

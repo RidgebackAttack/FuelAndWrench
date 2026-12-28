@@ -128,6 +128,22 @@ class ApiTest {
     }
 
     @Test
+    fun arrangeVehiclesInBrowser() = testApplication {
+        application { garage(g) }
+        val c = g.users.createLocal("otto")
+        g.records.save(c.user.id, SyncData(vehicles = listOf("a", "b", "c").map { Vehicle(id = it, name = it, archived = it == "c", updatedAt = 1) }))
+        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
+        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
+        web.submitForm("/auth/local", parameters { append("name", "otto"); append("password", c.password); append("code", code) })
+        fun order() = state(g, c.user).data.vehicles.map { it.id }
+        assertEquals(listOf("a", "b", "c"), order())
+        val ok = web.post("/api/web/vehicles/order") { contentType(ContentType.Application.Json); setBody("""{"ids":["b","a"]}""") }
+        assertEquals(HttpStatusCode.OK, ok.status)
+        assertEquals(listOf("b", "a", "c"), order())
+        assertTrue(g.records.all(c.user.id).vehicles.all { it.updatedAt == 1L }, "Nur der Platz ist neu")
+    }
+
+    @Test
     fun appSignsInThroughTheBrowser() = testApplication {
         application { garage(g) }
         val c = g.users.createLocal("robert")

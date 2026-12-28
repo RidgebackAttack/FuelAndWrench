@@ -89,6 +89,9 @@ data class Vehicle(
     val tireDoneUpdatedAt: Long = 0,
     /** Zulassung: leer = ganzjährig, sonst Saison „MM-MM“ (z. B. „03-10“ = März bis Oktober). */
     val registration: String = "",
+    /** Frei gewählter Platz in der Fahrzeugliste ab 1, 0 = nicht eingeordnet (siehe [inOrder]); getrennt zusammengeführt. */
+    val position: Int = 0,
+    val positionUpdatedAt: Long = 0,
 ) {
     /** Alle Bilder mit ihren festgelegten Ausschnitten (erstes = Hauptbild). */
     fun images(): List<VehicleImage> =

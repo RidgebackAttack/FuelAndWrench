@@ -22,11 +22,11 @@ function renderSidebar() {
     const bike = v.vehicleType === 'Motorrad';
     const photo = photos(v)[0];
     const thumb = photo ? `<span class="thumb"><img src="${fileUrl('photos', photo.name)}" alt="" style="${posStyle(photo.thumb)}"></span>` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
-    return `<button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
+    return `<div class="veh-item"${v.archived ? '' : ` data-id="${esc(v.id)}"`}><button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
         <span class="chev">${svg(ICON.chev, 14)}</span>${thumb}
         <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
       <div class="cats" ${exp ? '' : 'hidden'}>${CATS.map(([k, t]) =>
-        `<a class="cat${route.v === v.id && route.view === k ? ' on' : ''}" href="${href(v.id, k)}">${t}</a>`).join('')}</div>`;
+        `<a class="cat${route.v === v.id && route.view === k ? ' on' : ''}" href="${href(v.id, k)}">${t}</a>`).join('')}</div></div>`;
   }).join('') + '<button type="button" class="cat add-veh" id="newVehicle">+ Fahrzeug</button>';
   document.getElementById('newVehicle').addEventListener('click', () => openVehicle());
   document.getElementById('navBottom').innerHTML = globals().map(([k, t, ic]) =>
@@ -42,6 +42,22 @@ function renderSidebar() {
     store.set('open', [...set]);
   }));
 }
+
+/** Neue Reihenfolge der Fahrzeuge gleich zeigen und speichern; schlägt das fehl, gilt wieder die alte. */
+async function saveOrder(ids) {
+  const before = S.data.vehicles, place = new Map(ids.map((id, i) => [id, i])), at = v => place.get(v.id) ?? ids.length;
+  S.data.vehicles = [...before].sort((a, b) => at(a) - at(b));
+  renderSidebar();
+  try {
+    await post('/api/web/vehicles/order', { ids });
+    await reload();
+  } catch (e) {
+    toast(e.message);
+    S.data.vehicles = before;
+    renderSidebar();
+  }
+}
+new VehicleDrag(document.getElementById('vehicles'), saveOrder);
 
 // ---------------- Ablauf ----------------
 const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs, auswertung: viewVehicleStats };
@@ -132,8 +148,6 @@ function render() {
     document.getElementById('refuels').innerHTML = refuelTable(v);
     bindTables();
   });
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
 }
 
 // ---------------- Abgleich-Anzeige ----------------
@@ -169,7 +183,7 @@ function renderSync() {
 async function refreshSync() {
   const before = S.sync;
   const now = await api('/api/web/sync-state');
-  const editing = document.querySelector('.overlay, .map.full') || document.activeElement?.matches('input, select') || route.view === 'einstellungen';
+  const editing = document.querySelector('.overlay, .map.full, .sorting') || document.activeElement?.matches('input, select') || route.view === 'einstellungen';
   if (before.nextcloud?.running && now.nextcloud && !now.nextcloud.running && now.nextcloud.lastOk) syncDoneUntil = Date.now() + 5000;
   if ((now.seq !== S.sync.seq || now.files !== S.sync.files) && !editing) return reload();
   // Zähler nur beim Neuladen übernehmen, sonst ginge der Hinweis auf neue Daten verloren
@@ -199,12 +213,13 @@ async function reload() {
   render();
 }
 
-window.addEventListener('hashchange', () => { parseHash(); nextPhoto(); drawn = {}; render(); });
-document.getElementById('menuToggle').addEventListener('click', () => {
-  const sb = document.getElementById('sidebar');
-  const open = sb.classList.toggle('open');
+/** Seitenleiste auf schmalen Bildschirmen auf- oder zuklappen. */
+function toggleMenu(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
   document.getElementById('menuToggle').setAttribute('aria-expanded', String(open));
-});
+}
+document.getElementById('menuToggle').addEventListener('click', () => toggleMenu(!document.getElementById('sidebar').classList.contains('open')));
+window.addEventListener('hashchange', () => { parseHash(); nextPhoto(); drawn = {}; render(); toggleMenu(false); });
 
 (async () => {
   try {

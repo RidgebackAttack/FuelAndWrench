@@ -182,7 +182,7 @@ class RefuelData(
                 vehicle = v,
                 lastOdometer = if (refuelId == null) repo.currentOdometer(vehicleId) else null,
                 brands = (repo.db.refuels().usedBrands() + Options.brands).distinctBy { it.lowercase() },
-                vehicles = if (refuelId == null) repo.db.vehicles().getAllRaw().filter { !it.deleted && !it.archived && Prefs(ctx).shows(it.id) } else emptyList(),
+                vehicles = if (refuelId == null) repo.db.vehicles().getAllRaw().filter { !it.deleted && !it.archived && Prefs(ctx).shows(it.id) }.inOrder() else emptyList(),
             )
         }
 

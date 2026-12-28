@@ -66,7 +66,8 @@ function consumption(v, fuel, per100) {
   return nf(per100, 2) + ` ${a}/100 ${d}`;
 }
 const live = list => (list || []).filter(x => !x.deleted);
-const vehicles = () => live(S.data.vehicles).sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'de'));
+/** Fahrzeuge in der gewählten Reihenfolge, Archivierte zuletzt (so geordnet kommen sie vom Server). */
+const vehicles = () => live(S.data.vehicles);
 const vehicle = id => S.data.vehicles.find(v => v.id === id);
 const of = (list, vid) => live(list).filter(x => x.vehicleId === vid);
 const fileUrl = (dir, name) => `/api/web/files/${dir}/${encodeURIComponent(name)}`;

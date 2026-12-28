@@ -23,6 +23,7 @@ import de.spritbuch.app.Vehicle
 import de.spritbuch.app.VehicleDoc
 import de.spritbuch.app.computeStats
 import de.spritbuch.app.distancesSincePrevious
+import de.spritbuch.app.inOrder
 import de.spritbuch.app.odometer
 import java.time.Instant
 import java.time.ZoneId
@@ -173,7 +174,7 @@ private fun analysis(v: Vehicle, refuels: List<Refuel>, services: List<ServiceEn
 fun state(g: Garage, u: User): WebState {
     // Vor den Daten gelesen: Was währenddessen dazukommt, bemerkt die Oberfläche beim nächsten Nachsehen
     val sync = syncState(g, u)
-    val data = g.records.all(u.id)
+    val data = g.records.all(u.id).let { it.copy(vehicles = it.vehicles.inOrder()) }
     val now = System.currentTimeMillis()
     val attachments = g.files.list(u.id, SyncFiles.ATTACHMENTS).map { it.name }.toSet()
     val summaries = data.vehicles.filter { !it.deleted }.associate { v ->

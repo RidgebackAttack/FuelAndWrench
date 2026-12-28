@@ -11,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -22,7 +23,8 @@ class Repository(
     /** Lebt so lange wie die App; ein Fehler in einer Aufgabe beendet nicht die anderen. */
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    val vehicles: Flow<List<Vehicle>> = db.vehicles().observeAll()
+    /** In der gewählten Reihenfolge, Archivierte zuletzt. */
+    val vehicles: Flow<List<Vehicle>> = db.vehicles().observeAll().map { it.inOrder() }
     val allRefuels: Flow<List<Refuel>> = db.refuels().observeAll()
     val allReminders: Flow<List<Reminder>> = db.reminders().observeAll()
 
@@ -378,6 +380,15 @@ class Repository(
     suspend fun setManualOdometer(vehicleId: String, km: Int) {
         val v = db.vehicles().get(vehicleId) ?: return
         saveVehicle(v.copy(manualOdometer = km))
+    }
+
+    /**
+     * Neue Reihenfolge der Fahrzeuge [ids]. Nur der Platz bekommt einen neuen Zeitstempel: Sonst setzte sich beim
+     * Abgleich auch der übrige, womöglich veraltete Stand dieses Geräts durch.
+     */
+    suspend fun arrangeVehicles(ids: List<String>) {
+        db.withTransaction { db.vehicles().getAll().arranged(ids, now()).forEach { db.vehicles().upsert(it) } }
+        changed()
     }
 
     suspend fun deleteVehicle(id: String) {
