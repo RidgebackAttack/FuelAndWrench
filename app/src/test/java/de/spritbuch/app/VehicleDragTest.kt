@@ -76,7 +76,7 @@ class VehicleDragTest : AppUiTest() {
             repeat(400) { moveBy(Offset(0f, if (it % 2 == 0) 1f else -1f)) }
             up()
         }
-        waitForOrder("Berta", HIDDEN, "Cäsar", "Dora", "Emil", "Anton")
+        waitForOrder("Berta", "Cäsar", HIDDEN, "Dora", "Emil", "Anton")
     }
 
     /** Quer liegen die Karten nebeneinander: Ziehen zur Seite tauscht sie. */

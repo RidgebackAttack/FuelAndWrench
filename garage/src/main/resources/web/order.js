@@ -3,7 +3,7 @@
 'use strict';
 
 /** So lange liegt der Finger still, bis das Fahrzeug sich löst; davor gehört die Bewegung dem Scrollen. */
-const HOLD_MS = 450, STILL_PX = 8;
+const HOLD_MS = 450, STILL_PX = 8, INDENT_PX = 24;
 
 /** Macht die Einträge mit data-id in [box] verschiebbar; [save] bekommt ihre Kennungen in der neuen Reihenfolge. */
 class VehicleDrag {
@@ -42,7 +42,8 @@ class VehicleDrag {
     this.ghost = button.cloneNode(true);
     this.ghost.classList.add('ghost');
     this.ghost.setAttribute('aria-hidden', 'true');
-    Object.assign(this.ghost.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px' });
+    // Etwas eingerückt, damit die Linie an der neuen Stelle links daneben zu sehen bleibt
+    Object.assign(this.ghost.style, { left: at.left + INDENT_PX + 'px', top: at.top + 'px', width: at.width - INDENT_PX + 'px' });
     document.body.append(this.ghost);
     this.item.classList.add('lifted');
     this.box.classList.add('sorting');

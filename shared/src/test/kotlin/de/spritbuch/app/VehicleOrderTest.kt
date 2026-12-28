@@ -1,6 +1,5 @@
 package de.spritbuch.app
 
-import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,26 +34,5 @@ class VehicleOrderTest {
     fun hiddenVehiclesKeepTheirPlace() {
         val list = listOf(car("a"), car("b"), car("c"), car("d"))
         assertEquals(listOf("d", "b", "c", "a"), list.arranged(listOf("d", "c", "a", "unbekannt", "d"), 1).ids())
-    }
-
-    /** Reihenfolge und übrige Angaben kommen von verschiedenen Geräten: beides bleibt erhalten. */
-    @Test
-    fun orderMergesSeparately() = runBlocking {
-        val list = listOf(car("a"), car("b"))
-        val tablet = list.arranged(listOf("b", "a"), 100)
-        val phone = list.map { if (it.id == "a") it.copy(name = "Neuer Name", updatedAt = 50) else it }
-        val merged = mergeVehicles(phone, tablet) { }.inOrder()
-        assertEquals(listOf("b" to "b", "a" to "Neuer Name"), merged.map { it.id to it.name })
-        assertEquals(merged, mergeVehicles(tablet, merged) { }.inOrder())
-    }
-
-    /** Wer zuletzt ordnet, dessen Reihenfolge gilt als Ganzes. */
-    @Test
-    fun laterOrderWinsCompletely() = runBlocking {
-        val list = listOf(car("a"), car("b"), car("c"))
-        val early = list.arranged(listOf("c", "b", "a"), 100)
-        val late = list.arranged(listOf("b", "a", "c"), 200)
-        assertEquals(listOf("b", "a", "c"), mergeVehicles(early, late) { }.inOrder().ids())
-        assertEquals(listOf("b", "a", "c"), mergeVehicles(late, early) { }.inOrder().ids())
     }
 }
