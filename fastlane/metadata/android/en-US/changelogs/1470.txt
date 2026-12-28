@@ -1,0 +1,3 @@
+• Choose the order of your vehicles: press and hold a vehicle in the list and drag it to where you want it
+• Applies on all devices after syncing, and in Garage (0.17.0 or later)
+• New vehicles go to the end, archived ones stay below

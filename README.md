@@ -30,6 +30,7 @@ Android-App zum Erfassen von Betankungen und Kraftstoffverbrauch, mit Synchronis
 - Sync über WebDAV (Nextcloud): automatisch nach jeder Änderung, beim Öffnen und alle 15 Min.; mehrere Geräte gleichzeitig (Zusammenführung pro Datensatz, ETag-Absicherung)
 - Import von Spritmonitor.de-CSV (getestet mit echtem Export) und anderen CSV-Dateien; Zahlencodes von Spritmonitor (Kraftstoff, Reifen, Fahrweise, Strecken) werden beim Import zugeordnet
 - Fahrzeuge archivieren (Daten bleiben erhalten, Erinnerungen pausiert)
+- Reihenfolge der Fahrzeuge frei wählbar (gedrückt halten und ziehen), auf allen Geräten gleich
 - Einheiten pro Fahrzeug: km oder Meilen, Liter oder US-/UK-Gallonen, Anzeige als l/100 km oder km/l bzw. mpg, Währung; Umstellung rechnet vorhandene Daten um
 - Keine Google-Dienste nötig
 

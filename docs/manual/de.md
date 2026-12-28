@@ -28,11 +28,14 @@ Beim ersten Start führt ein Assistent in acht Schritten durch die Einrichtung: 
 
 ## Fahrzeuge
 
+<img src="img/de/01b-vehicles-order.png" width="300" align="right">
 <img src="img/de/01-vehicles.png" width="300" align="right">
 
 Die Startseite zeigt alle Fahrzeuge mit Verbrauch und letzter Betankung. Über **+ Fahrzeug** legen Sie ein neues an: Name, Fahrzeugart (Auto oder Motorrad), Kraftstoff, Tankgröße und Kilometerstand beim Start genügen. Fotos, Einheiten (km/mi, l/gal) und Währung lassen sich später ergänzen.
 
-Ein Fahrzeug, das Sie nicht mehr fahren, können Sie **archivieren**: Die Daten bleiben erhalten, es taucht aber nicht mehr in Erinnerungen und Auswahllisten auf.
+Die **Reihenfolge** bestimmen Sie selbst: ein Fahrzeug gedrückt halten, bis es sich abhebt und die Doppelpfeile erscheinen, und an die gewünschte Stelle ziehen. Beim Loslassen ist sie gespeichert und gilt nach dem Abgleich auf allen Geräten. Ohne eigene Reihenfolge sortiert die App nach Namen; neue Fahrzeuge kommen ans Ende.
+
+Ein Fahrzeug, das Sie nicht mehr fahren, können Sie **archivieren**: Die Daten bleiben erhalten, es taucht aber nicht mehr in Erinnerungen und Auswahllisten auf. In der Liste steht es unter den anderen.
 
 <br clear="right">
 

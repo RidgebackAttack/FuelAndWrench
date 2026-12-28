@@ -1,0 +1,3 @@
+• Bestem selv køretøjernes rækkefølge: hold et køretøj nede på listen og træk det derhen, hvor du vil have det
+• Gælder på alle enheder efter synkronisering og i Garage (fra 0.17.0)
+• Nye køretøjer kommer sidst, arkiverede står nederst

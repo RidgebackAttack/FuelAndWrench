@@ -1,0 +1,3 @@
+• Reihenfolge der Fahrzeuge frei wählbar: Fahrzeug in der Liste gedrückt halten und an die gewünschte Stelle ziehen
+• Gilt nach dem Abgleich auf allen Geräten und in Garage (ab 0.17.0)
+• Neue Fahrzeuge kommen ans Ende, archivierte stehen darunter

@@ -28,11 +28,14 @@ Ved første start fører en assistent dig gennem opsætningen i otte trin: eksis
 
 ## Køretøjer
 
+<img src="img/da/01b-vehicles-order.png" width="300" align="right">
 <img src="img/da/01-vehicles.png" width="300" align="right">
 
 Startsiden viser alle køretøjer med forbrug og seneste tankning. Med **+ Køretøj** opretter du et nyt: navn, type (bil eller motorcykel), brændstof, tankstørrelse og kilometertal ved start er nok. Fotos, enheder (km/mi, l/gal) og valuta kan tilføjes senere.
 
-Et køretøj, du ikke længere kører, kan **arkiveres**: dataene bevares, men det vises ikke længere i påmindelser og valglister.
+**Rækkefølgen** bestemmer du selv: hold et køretøj nede, til det løfter sig og dobbeltpilene vises, og træk det derhen, hvor du vil have det. Når du slipper, er rækkefølgen gemt, og efter næste synkronisering gælder den på alle enheder. Uden egen rækkefølge sorteres efter navn; nye køretøjer kommer sidst.
+
+Et køretøj, du ikke længere kører, kan **arkiveres**: dataene bevares, men det vises ikke længere i påmindelser og valglister. På listen står det under de andre.
 
 <br clear="right">
 

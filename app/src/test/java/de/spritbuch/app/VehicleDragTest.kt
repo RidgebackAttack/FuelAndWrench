@@ -50,7 +50,8 @@ class VehicleDragTest : AppUiTest() {
 
     @Test fun draggedVehicleTakesItsNewPlace() {
         val up = node("Anton").positionInRoot - node("Berta").positionInRoot
-        card("Berta").performTouchInput { hold() }
+        card("Berta").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_000)
         assertTrue("Alle sichtbaren Karten zeigen den Griff", handles() >= 2)
         card("Berta").performTouchInput { drag(up); up() }
         waitForOrder("Berta", "Anton", HIDDEN, "Cäsar", "Dora", "Emil")

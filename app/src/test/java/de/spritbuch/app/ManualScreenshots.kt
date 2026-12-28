@@ -130,6 +130,10 @@ class ManualScreenshots {
         waitText(DemoData.CAR_NAME)
 
         step("01-vehicles") { }
+        // Fahrzeug gedrückt halten und nach oben ziehen; danach wieder zurück, damit die Reihenfolge bleibt
+        val bike = rule.onAllNodesWithText(DemoData.BIKE_NAME).onFirst()
+        step("01b-vehicles-order") { bike.performTouchInput { down(center); advanceEventTime(1_000); repeat(10) { moveBy(Offset(0f, height * -0.08f)) } } }
+        bike.performTouchInput { moveBy(Offset(0f, height * 0.8f)); up() }
         step("02-overview") { go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)) }
         step("03-overview-more") { click(s(R.string.tab_overview)); scrollTo(s(R.string.specs)) }
         step("03b-reminders") { click(s(R.string.tab_overview)); scrollTo(s(R.string.reminders)); runCatching { click(db.reminders().let { kotlinx.coroutines.runBlocking { it.forVehicle(DemoData.CAR) } }.first { it.byKm }.title) }; scrollTo(s(R.string.reminders)) }

@@ -67,7 +67,8 @@ Drehzahl, Ladedruck, Raildruck, Kühlmittel- und Öltemperatur, Öldruck und Bat
 ## Fahrzeuge, Steckbrief und Dokumente
 
 Anlegen, bearbeiten, archivieren und löschen; Fotos mit eigenem Ausschnitt für große Ansicht und Miniatur; Steckbrief mit
-Abschnitten zum Verschieben; Dokumente als Fotos oder PDF.
+Abschnitten zum Verschieben; Dokumente als Fotos oder PDF. Die Reihenfolge der Fahrzeuge gilt auch in der App: links in der
+Liste ziehen, an Handy und Tablet dafür gedrückt halten.
 
 ## Betankungen: Bon und Wechselkurs
 

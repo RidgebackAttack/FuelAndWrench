@@ -28,11 +28,14 @@ On first start an assistant guides you through the setup in eight steps: existin
 
 ## Vehicles
 
+<img src="img/en/01b-vehicles-order.png" width="300" align="right">
 <img src="img/en/01-vehicles.png" width="300" align="right">
 
 The start page lists all vehicles with consumption and last refuel. Tap **+ Vehicle** to add one: name, type (car or motorcycle), fuel, tank size and starting odometer are enough. Photos, units (km/mi, l/gal) and currency can be added later.
 
-A vehicle you no longer drive can be **archived**: its data stays, but it no longer shows up in reminders and pickers.
+You choose the **order**: press and hold a vehicle until it lifts and the double arrows appear, then drag it to where you want it. Letting go saves the order, and after the next sync it applies on all devices. Until you arrange them, vehicles are sorted by name; new ones go to the end.
+
+A vehicle you no longer drive can be **archived**: its data stays, but it no longer shows up in reminders and pickers. In the list it stays below the others.
 
 <br clear="right">
 
