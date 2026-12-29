@@ -139,7 +139,6 @@ function editSpecs(v) {
       if (i > 0) moveTo(i, Math.max(0, p));
     };
     const add = (row, focus = true) => { rows.push(row); draw(); if (focus) [...box.querySelectorAll('.srow')].pop().querySelector('input')?.focus(); };
-    let dragged = null;
     function draw() {
       const free = Object.keys(names).filter(k => !rows.some(r => r.k === k));
       box.innerHTML = `<div class="srows">${rows.map((r, i) => {
@@ -147,29 +146,22 @@ function editSpecs(v) {
         const input = (key, ph, list = '') => `<input data-key="${key}" value="${esc(r[key])}" placeholder="${ph}" aria-label="${ph}" ${list}>`;
         const body = kind === 'section' ? input('v', 'Überschrift, z. B. Hinterachsdifferential') : kind === 'sub' ? input('v', 'Zwischenüberschrift, z. B. Öl') : kind === 'line' ? '<hr aria-label="Linie">'
           : r.k === SPEC.custom ? input('label', 'Bezeichnung', 'list="specLabels"') + input('v', 'Wert') : `<span>${esc(names[r.k] || r.k)}</span>` + input('v', r.k === 'oil_spec' ? 'z. B. 5W-30, LL-04' : r.k.startsWith('tire_pressure') ? 'z. B. 2,5 bar' : 'Wert');
-        return `<div class="srow ${kind}" data-i="${i}"><button type="button" class="grip" draggable="true" title="Ziehen oder mit den Pfeiltasten verschieben" aria-label="Verschieben">⠿</button>${body}<button type="button" class="link danger" data-remove aria-label="Entfernen">×</button></div>`;
+        return `<div class="srow ${kind}" data-i="${i}"><button type="button" class="grip" title="Ziehen oder mit den Pfeiltasten verschieben" aria-label="Verschieben">⠿</button>${body}<button type="button" class="link danger" data-remove aria-label="Entfernen">×</button></div>`;
       }).join('') || '<p class="muted">Noch leer.</p>'}</div>
       <datalist id="specLabels">${S.options.specLabels.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
       <div class="actions">${free.length ? `<select data-add aria-label="Vorgegebenes Feld hinzufügen"><option value="">+ Vorgegebenes Feld</option>${free.map(k => `<option value="${k}">${esc(names[k])}</option>`).join('')}</select>` : ''}
         <button type="button" class="btn small" data-new-row="custom">+ Eigenes Feld</button><button type="button" class="btn small" data-new-row="section">+ Abschnitt</button>
         <button type="button" class="btn small" data-new-row="sub">+ Zwischenüberschrift</button><button type="button" class="btn small" data-new-row="line">+ Linie</button></div>`;
       box.querySelectorAll('.srow').forEach(el => {
-        const i = +el.dataset.i, grip = el.querySelector('.grip');
+        const i = +el.dataset.i;
         el.querySelectorAll('[data-key]').forEach(x => x.addEventListener('input', () => { rows[i][x.dataset.key] = x.value; }));
         el.querySelector('[data-remove]').addEventListener('click', () => { rows.splice(i, 1); draw(); });
-        grip.addEventListener('dragstart', e => { dragged = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(el, 10, 10); });
-        grip.addEventListener('keydown', e => { const dir = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!dir) return; e.preventDefault(); const r = rows[i]; step(i, dir); box.querySelectorAll('.grip')[rows.indexOf(r)].focus(); });
-        // Finger: HTML-Ziehen gibt es dort nicht
-        grip.addEventListener('touchmove', e => { e.preventDefault(); const t = document.elementFromPoint(e.touches[0].clientX, e.touches[0].clientY)?.closest('.srow'); mark(t); }, { passive: false });
-        grip.addEventListener('touchend', () => { const t = box.querySelector('.srow.over'); if (t) moveTo(i, +t.dataset.i + (+t.dataset.i > i ? 1 : 0)); mark(null); });
-        el.addEventListener('dragover', e => { if (dragged == null) return; e.preventDefault(); mark(el); });
-        el.addEventListener('drop', e => { e.preventDefault(); const from = dragged; dragged = null; if (from != null) moveTo(from, i > from ? i + 1 : i); });
+        el.querySelector('.grip').addEventListener('keydown', e => { const dir = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!dir) return; e.preventDefault(); const r = rows[i]; step(i, dir); box.querySelectorAll('.grip')[rows.indexOf(r)].focus(); });
       });
       box.querySelector('[data-add]')?.addEventListener('change', e => add({ k: e.target.value, v: '', label: '' }));
       box.querySelectorAll('[data-new-row]').forEach(b => b.addEventListener('click', () => add({ k: SPEC[b.dataset.newRow], v: b.dataset.newRow === 'line' ? '—' : '', label: '' })));
     }
-    const mark = el => box.querySelectorAll('.srow').forEach(x => x.classList.toggle('over', x === el));
-    box.addEventListener('dragend', () => { dragged = null; mark(null); });
+    new DragSort(box, { items: '.srow', handle: '.grip', span: i => end(i) - i, moved: moveTo });
     draw();
     return () => rows.map((r, i) => r.k === SPEC.section && !r.v.trim() ? { ...r, v: end(i) > i + 1 ? 'Neuer Abschnitt' : '' } : r.k === SPEC.custom ? { ...r, label: r.label.trim() || 'Eigenes Feld', v: r.v.trim() } : { ...r, v: r.v.trim() });
   } });

@@ -47,12 +47,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .veh { display: flex; align-items: center; gap: 9px; width: 100%; border: none; background: none; padding: 7px 8px; border-radius: 10px; font-weight: 600; text-align: left; cursor: pointer; }
 .veh { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .veh:hover, .cat:hover { background: var(--hover); }
-/* Fahrzeug an eine andere Stelle ziehen */
+/* Einträge an eine andere Stelle ziehen */
 .sorting, .sorting * { cursor: grabbing; }
-.veh-item { position: relative; } .veh-item.lifted { opacity: .35; }
-.veh-item.before::before, .veh-item.after::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--gold); }
-.veh-item.before::before { top: -2px; } .veh-item.after::after { bottom: -2px; }
-.veh.ghost { position: fixed; z-index: 60; pointer-events: none; background: var(--panel); box-shadow: 0 0 0 2px var(--gold), 0 8px 20px #0004; }
+.veh-item, .srow { position: relative; } .lifted { opacity: .35; }
+.drop-before::before, .drop-after::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--gold); }
+.drop-before::before { top: -4px; } .drop-after::after { bottom: -4px; }
+.ghost { position: fixed; z-index: 60; pointer-events: none; background: var(--panel); box-shadow: 0 0 0 2px var(--gold), 0 8px 20px #0004; }
 .veh.on { background: var(--selected); }
 .veh .thumb img { position: absolute; object-fit: cover; }
 .veh .thumb { position: relative; overflow: hidden; width: 30px; height: 30px; border-radius: 8px; object-fit: cover; flex: none; background: var(--well); display: grid; place-items: center; }
@@ -348,7 +348,6 @@ button.add-veh { border: none; background: none; text-align: left; color: var(--
 .srow.section, .srow.sub, .srow.line { grid-template-columns: 28px 1fr 28px; }
 .srow.section { margin-top: 10px; } .srow.section input { font-weight: 650; font-size: 16px; } .srow.sub { padding-left: 14px; } .srow.sub input { font-weight: 600; }
 .srow hr { width: 100%; border: none; border-top: 2px solid var(--line); }
-.srow.over { box-shadow: 0 0 0 2px var(--gold); }
 .fld .srow input { margin: 0; }
 .grip { border: none; background: none; color: var(--muted); cursor: grab; padding: 4px; touch-action: none; }
 .dialog .actions select { width: auto; margin: 0; }
