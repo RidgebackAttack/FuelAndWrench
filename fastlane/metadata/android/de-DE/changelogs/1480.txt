@@ -1,3 +1,3 @@
-• Etwas schnellerer Start, auch beim ersten Öffnen eines Fahrzeugs
+• Start abgestimmt: Auch der Code für Fahrzeugliste und Fahrzeugseite wird jetzt schon bei der Installation übersetzt
 • Sprachausgabe: Die Knöpfe zum Anlegen und Tanken werden jetzt vorgelesen
 • Aufgeräumt: nicht mehr gebrauchter Code entfernt

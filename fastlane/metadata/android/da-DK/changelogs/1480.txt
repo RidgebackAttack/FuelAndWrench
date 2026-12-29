@@ -1,3 +1,3 @@
-• Lidt hurtigere start, også når et køretøj åbnes første gang
+• Starten er afstemt: koden til køretøjslisten og køretøjssiden forberedes nu også ved installationen
 • Skærmlæser: knapperne til at oprette og tanke læses nu op
 • Oprydning: kode, der ikke længere bruges, er fjernet
