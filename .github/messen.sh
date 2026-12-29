@@ -4,7 +4,8 @@ set -x
 ARG="-PbaselineProfile --no-daemon -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
 fehler() {
   grep -E "went wrong|FAILED|^e: |> " /tmp/g.txt | tail -30
-  find baselineprofile/build -path '*connected*' -name 'TEST-*.xml' | xargs cat | grep -A12 "<failure" | cut -c1-600 | head -60
+  find baselineprofile/build -path '*connected*' -name 'TEST-*.xml' -print0 | xargs -0 cat | grep -A12 "<failure" | cut -c1-600 | head -60
+  adb logcat -d | grep -E "TestRunner|Benchmark|fuelandwrench|StartupBench" | tail -60
   adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | head -60
   adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -40
   exit 1
