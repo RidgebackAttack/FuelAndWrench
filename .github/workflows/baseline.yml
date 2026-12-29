@@ -16,7 +16,7 @@ permissions:
 jobs:
   profile:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
         with:
@@ -44,19 +44,12 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle :app:generateGithubReleaseBaselineProfile -PbaselineProfile --no-daemon
+          script: bash .github/messen.sh
 
-      - name: Profil übernehmen
-        run: |
-          gen=$(find app/src -path '*generated/baselineProfiles/baseline-prof.txt' | head -1)
-          test -n "$gen"
-          cat app/src/main/baseline-prof.txt "$gen" | sort -u > /tmp/profile.txt
-          mv /tmp/profile.txt app/src/main/baseline-prof.txt
-          wc -l app/src/main/baseline-prof.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/baseline-prof.txt
-          git diff --cached --quiet || git commit -m "Startprofil aktualisiert (automatisch gemessen)"
-          # Während der Messung kann jemand weitergearbeitet haben
-          git pull --rebase
-          git push
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: messung
+          path: |
+            /tmp/neu
+            /tmp/messung.txt

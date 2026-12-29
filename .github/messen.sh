@@ -1,0 +1,24 @@
+#!/bin/bash
+# Nur zur Prüfung (Zweig startmessung): Startzeit in mehreren Fassungen auf demselben Emulator
+set -x
+ARG="-PbaselineProfile --no-daemon -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
+messen() {
+  gradle :baselineprofile:connectedGithubBenchmarkReleaseAndroidTest $ARG 2>&1 | tail -40
+  find baselineprofile/build -name '*enchmarkData.json' | while read f; do python3 .github/auswertung.py "$1" "$f"; done
+  ls -la app/build/outputs/apk/github/benchmarkRelease/*.apk
+  find baselineprofile/build -name '*enchmarkData.json' -delete
+}
+adb root; sleep 3
+P=app/src/main/baseline-prof.txt
+messen "A alt"
+gradle :app:generateGithubReleaseBaselineProfile $ARG 2>&1 | tail -40
+find app/src -path '*generated/baselineProfiles*' -type f | xargs wc -l
+G=$(dirname $(find app/src -path '*generated/baselineProfiles/baseline-prof.txt' | head -1))
+mkdir -p /tmp/neu app/src/main/baselineProfiles; cp $G/*.txt /tmp/neu/; rm -rf $G; rm $P
+cp /tmp/neu/baseline-prof.txt app/src/main/baselineProfiles/
+messen "B neues Profil"
+cp /tmp/neu/startup-prof.txt app/src/main/baselineProfiles/
+messen "C neues Profil + Startprofil"
+sed -i 's/^-keep class de.spritbuch.app.\*\* { \*; }/-keep,allowoptimization,allowshrinking class de.spritbuch.app.** { *; }/' app/proguard-rules.pro; head -4 app/proguard-rules.pro
+messen "D wie C + eigener Code optimiert"
+grep -h "MESSUNG" /tmp/messung.txt
