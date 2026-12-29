@@ -67,20 +67,18 @@ class Records(private val db: Db) {
     fun save(userId: String, changes: SyncData): Long = db.tx { c -> apply(c, userId, changes) }
 
     /** Löschvermerke entfernen, die älter als [cutoff] sind (wie in der App nach einem Jahr). */
-    fun purge(userId: String, cutoff: Long): Int = db.tx { c -> purge(c, userId, cutoff) }
-
-    private fun purge(c: Connection, userId: String, cutoff: Long): Int {
+    private fun purge(c: Connection, userId: String, cutoff: Long) {
         val all = changesSince(c, userId, 0)
         val keep = all.withoutTombstonesBefore(cutoff)
-        fun <T> drop(k: Kind<T>, before: List<T>, after: List<T>): Int {
-            val gone = before.map(k.id).toSet() - after.map(k.id).toSet()
-            gone.forEach { c.update("DELETE FROM records WHERE user_id = ? AND kind = ? AND id = ?", userId, k.name, it) }
-            return gone.size
-        }
-        return drop(VEHICLES, all.vehicles, keep.vehicles) + drop(REFUELS, all.refuels, keep.refuels) +
-            drop(REMINDERS, all.reminders, keep.reminders) + drop(SERVICES, all.services, keep.services) +
-            drop(TIRE_SETS, all.tireSets, keep.tireSets) + drop(EXPENSES, all.expenses, keep.expenses) +
-            drop(TRIPS, all.trips, keep.trips)
+        fun <T> drop(k: Kind<T>, before: List<T>, after: List<T>) = (before.map(k.id).toSet() - after.map(k.id).toSet())
+            .forEach { c.update("DELETE FROM records WHERE user_id = ? AND kind = ? AND id = ?", userId, k.name, it) }
+        drop(VEHICLES, all.vehicles, keep.vehicles)
+        drop(REFUELS, all.refuels, keep.refuels)
+        drop(REMINDERS, all.reminders, keep.reminders)
+        drop(SERVICES, all.services, keep.services)
+        drop(TIRE_SETS, all.tireSets, keep.tireSets)
+        drop(EXPENSES, all.expenses, keep.expenses)
+        drop(TRIPS, all.trips, keep.trips)
     }
 
     /** Änderungen nach den Regeln aus `shared` übernehmen; liefert den neuen Stand des Änderungszählers. */

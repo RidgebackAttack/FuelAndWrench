@@ -22,7 +22,7 @@ import org.slf4j.LoggerFactory
 @Serializable
 data class UserView(
     val id: String, val name: String, val admin: Boolean, val self: Boolean, val oidc: Boolean, val local: Boolean,
-    val email: String?, val createdAt: Long, val vehicles: Int, val devices: List<DeviceView>,
+    val email: String?, val vehicles: Int, val devices: List<DeviceView>,
     /** Version des Profilbilds; null = keines. */
     val photo: Long?,
 )
@@ -147,7 +147,7 @@ suspend fun ApplicationCall.admin(): User? {
 private fun ApplicationCall.target(g: Garage): User = requireNotNull(g.users.byId(parameters["id"].orEmpty())) { "Diesen Benutzer gibt es nicht." }
 
 private fun User.view(g: Garage, me: User) = UserView(
-    id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, email, createdAt,
+    id, name, admin, id == me.id, oidcSub != null, hasLocalLogin, email,
     g.records.all(id).vehicles.count { !it.deleted }, g.users.devices(id).map { it.view() }, g.files.avatarVersion(id),
 )
 

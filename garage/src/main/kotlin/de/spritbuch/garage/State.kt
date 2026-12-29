@@ -85,7 +85,7 @@ data class AnalysisView(val distances: Map<String, Int>, val forecast: CostForec
 data class PhotoView(val name: String, val large: String, val thumb: String)
 
 @Serializable
-data class DeviceView(val id: String, val name: String, val createdAt: Long, val lastSeen: Long, val status: DeviceStatus?)
+data class DeviceView(val id: String, val name: String, val lastSeen: Long, val status: DeviceStatus?)
 
 /** Alles, was die Weboberfläche beim Öffnen braucht. */
 @Serializable
@@ -152,7 +152,7 @@ data class SyncState(val seq: Long, val files: Int, val nextcloud: NextcloudStat
 fun syncState(g: Garage, u: User) =
     SyncState(g.records.seq(u.id), FileStore.DIRS.sumOf { g.files.list(u.id, it).size }, g.nextcloud.status(u.id))
 
-fun Device.view() = DeviceView(id, name, createdAt, lastSeen, status)
+fun Device.view() = DeviceView(id, name, lastSeen, status)
 
 private fun analysis(v: Vehicle, refuels: List<Refuel>, services: List<ServiceEntry>, expenses: List<Expense>, now: Long): AnalysisView {
     val distances = distancesSincePrevious(refuels)

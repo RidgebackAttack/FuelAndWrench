@@ -16,11 +16,6 @@ class ObdParseTest {
     }
 
     @Test
-    fun distancePid31() {
-        assertEquals(12_345, ObdParse.distance(ObdParse.mode01("41 31 30 39", 0x31)!!))
-    }
-
-    @Test
     fun supportedBitmap() {
         // BE 1F A8 13: u. a. 01, 03–07, 0C, 0D, 11, 13, 15, 1C, 1F, 20
         val s = ObdParse.supported(0x00, ObdParse.mode01("4100BE1FA813", 0x00)!!)

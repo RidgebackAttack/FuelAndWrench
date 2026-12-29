@@ -72,9 +72,4 @@ object Options {
     val serviceCategories = listOf("Wartung", "Reparatur", "Reifen", "HU/AU", OIL_TOPUP, "Pflege", "Zubehör", "Sonstiges")
     /** Ergebnis der Hauptuntersuchung: ohne/geringe Mängel (Plakette) oder erhebliche Mängel (Nachprüfung). */
     val huResults = listOf(HU_OK, HU_MINOR, HU_MAJOR)
-    fun unit(fuelType: String): String = when (fuelType) {
-        "Strom" -> "kWh"
-        "CNG" -> "kg"
-        else -> "l"
-    }
 }

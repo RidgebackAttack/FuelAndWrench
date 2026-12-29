@@ -71,7 +71,7 @@ object StorageCleanup {
 object DataCheck {
     enum class Kind { ODO_BACKWARDS, OVER_TANK, DUPLICATE, FUTURE }
 
-    data class Issue(val vehicleId: String, val refuel: Refuel, val kind: Kind, val text: String) {
+    data class Issue(val refuel: Refuel, val kind: Kind, val text: String) {
         val key: String get() = "${refuel.id}:$kind"
     }
 
@@ -83,22 +83,22 @@ object DataCheck {
         list.forEachIndexed { i, r ->
             val prev = maxSoFar
             if (r.odometer > 0 && prev != null && r.odometer < prev.odometer) {
-                out += Issue(v.id, r, Kind.ODO_BACKWARDS,
+                out += Issue(r, Kind.ODO_BACKWARDS,
                     str(R.string.check_odo_backwards, r.odometer.dist(du), prev.odometer.dist(du), prev.timestamp.date()))
             }
             if (r.odometer > 0 && (prev == null || r.odometer > prev.odometer)) maxSoFar = r
             val cap = v.tankCapacity
             if (cap != null && cap > 0 && !r.isCharge && Units.isLiquid(r.fuelType) && r.amount > cap * 1.05) {
                 val unit = Units.amount(v, r.fuelType)
-                out += Issue(v.id, r, Kind.OVER_TANK, str(R.string.check_over_tank, "${r.amount.fmt(2)} $unit", "${cap.fmt(0)} $unit"))
+                out += Issue(r, Kind.OVER_TANK, str(R.string.check_over_tank, "${r.amount.fmt(2)} $unit", "${cap.fmt(0)} $unit"))
             }
             val before = list.getOrNull(i - 1)
             if (before != null && before.odometer == r.odometer && abs(before.amount - r.amount) < 0.01 &&
                 r.timestamp - before.timestamp < 10 * 60 * 1000
             ) {
-                out += Issue(v.id, r, Kind.DUPLICATE, str(R.string.check_duplicate))
+                out += Issue(r, Kind.DUPLICATE, str(R.string.check_duplicate))
             }
-            if (r.timestamp > now + 24L * 60 * 60 * 1000) out += Issue(v.id, r, Kind.FUTURE, str(R.string.check_future))
+            if (r.timestamp > now + 24L * 60 * 60 * 1000) out += Issue(r, Kind.FUTURE, str(R.string.check_future))
         }
         return out
     }

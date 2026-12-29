@@ -287,7 +287,7 @@ private fun AddButton(nav: NavController, vehicleId: String, tab: String, electr
     }
     ExtendedFloatingActionButton(
         onClick = { nav.navigate("$route/$vehicleId/new") },
-        icon = { Icon(icon, contentDescription = null) },
+        icon = { Icon(icon, contentDescription = str(label)) },
         text = { Text(str(label)) },
     )
 }

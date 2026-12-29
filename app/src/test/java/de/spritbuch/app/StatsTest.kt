@@ -58,7 +58,6 @@ class StatsTest {
         ))
         close(3.0, s.avg)
         close(1.7, s.avgElectric)
-        close(1.8, s.lastElectric)
         close(27.0, s.totalElectric)
         close(60.0, s.totalAmount)
         // Kosten pro 100 km: Sprit 30·1,7/1000·100 = 5,10 plus Strom 5,10/1000·100 = 0,51

@@ -18,7 +18,6 @@ data class Stats(
     val obcCount: Int = 0,
     /** Plug-in-Hybrid: Stromverbrauch zusätzlich zum Kraftstoff (kWh je 100 Strecke). */
     val avgElectric: Double? = null,
-    val lastElectric: Double? = null,
     /** Geladene Energie gesamt (kWh). */
     val totalElectric: Double = 0.0,
     /** Verbrauch ab Akku (aus Akkustand und Kapazität), ohne Ladeverluste. */
@@ -62,7 +61,6 @@ fun computeStats(refuels: List<Refuel>, batteryCapacity: Double? = null): Stats 
         distance = if (sorted.size >= 2) sorted.last().odometer - sorted.first().odometer else 0,
         perRefuel = f.perRefuel + e.perRefuel,
         avgElectric = if (fuel.isNotEmpty()) e.avg else null,
-        lastElectric = if (fuel.isNotEmpty()) e.last else null,
         totalElectric = elec.sumOf { it.amount },
         batteryAvg = battery,
     )
