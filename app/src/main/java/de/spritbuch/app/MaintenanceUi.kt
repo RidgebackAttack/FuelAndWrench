@@ -42,7 +42,7 @@ fun ChecksScreen(nav: NavController) {
     val refuels by repo.allRefuels.collectAsStateWithLifecycle(emptyList())
     val scope = rememberCoroutineScope()
     val issues = remember(vehicles, refuels) {
-        vehicles.filter { Prefs(ctx).shows(it.id) }.flatMap { v -> DataCheck.open(ctx, v, refuels).map { v to it } }
+        vehicles.filter { Prefs(ctx).shows(it.id) }.flatMap { v -> DataCheck.open(v, refuels).map { v to it } }
     }
     Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.check_title)) }, navigationIcon = { BackButton(nav) }) }) { pad ->
         LazyColumn(

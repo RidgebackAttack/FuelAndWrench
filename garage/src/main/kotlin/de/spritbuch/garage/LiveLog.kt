@@ -48,8 +48,8 @@ class LiveLogAppender : AppenderBase<ILoggingEvent>() {
 }
 
 /** Protokoll für Verwalter: Meldungen nach der Nummer [after], damit die Seite nur Neues holt. */
-fun Route.logApi(g: Garage) = get("/log") {
-    call.admin(g) ?: return@get
+fun Route.logApi() = get("/log") {
+    call.admin() ?: return@get
     call.respond(LogView(LiveLog.after(call.request.queryParameters["after"]?.toLongOrNull() ?: 0)))
 }
 

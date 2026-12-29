@@ -70,7 +70,7 @@ fun Route.webApi(g: Garage) = route("/api/web") {
     backupApi(g)
     userApi(g)
     accountApi(g)
-    logApi(g)
+    logApi()
 }
 
 /** Fotos, Belege und Strecken sowie Vorschaubilder dazu. */

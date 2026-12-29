@@ -143,7 +143,7 @@ fun TripDayScreen(nav: NavController, vehicleId: String, day: Int) {
                 contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item { DaySummary(v, g) }
+                item { DaySummary(g) }
                 val vv = v
                 if (vv != null) g.ordered.reversed().forEach { t ->
                     item(key = t.id) { TripCard(vv, t, all.getOrNull(all.indexOf(t) + 1), onOpenMap = { nav.navigate("tripMap/$it") }) }
@@ -155,7 +155,7 @@ fun TripDayScreen(nav: NavController, vehicleId: String, day: Int) {
 
 /** „09:12 – 17:40 · 3 Fahrten · 2 h 10 min Fahrt · 1 h 5 min Pause“ */
 @Composable
-private fun DaySummary(v: Vehicle?, g: TripGroup) {
+private fun DaySummary(g: TripGroup) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text("${g.start.time()} – ${g.end.time()} · ${plural(R.plurals.pl_trips, g.trips.size)}", style = MaterialTheme.typography.titleSmall)
         val parts = listOfNotNull(

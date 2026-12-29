@@ -28,7 +28,7 @@ class DossierTest {
         repo.db.refuels().upsert(Refuel(vehicleId = "v1", odometer = 10_000, amount = 40.0, totalPrice = 70.0))
         // Robolectric kann kein echtes PDF erzeugen – dieselbe Seitengestaltung wird als Bilder geprüft
         val dir = kotlin.io.path.createTempDirectory("akte").toFile()
-        Dossier.render(ctx, v, Dossier.BitmapPages(dir, "seite", 1f))
+        Dossier.render(ctx, v, BitmapPages(dir, "seite", 1f))
         val pages = dir.listFiles()!!.filter { it.name.endsWith(".png") }
         assertTrue("Seiten: ${pages.size}", pages.size >= 2)
     }

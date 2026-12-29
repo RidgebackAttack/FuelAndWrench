@@ -140,10 +140,6 @@ object ObdParse {
 
     fun reply11(resp: String, id: Int): IntArray? = payload(frames11(resp, id))
 
-    /** Absender von Antworten mit 11-Bit-Kennung 700–7FF. */
-    fun responders11(resp: String): Set<Int> =
-        lines(resp).filter { it.length in 5..19 }.mapNotNull { it.substring(0, 3).toIntOrNull(16) }.filter { it in 0x700..0x7FF }.toSet()
-
     /** K-Line (ISO 14230, Kopfzeilen an): Format, Ziel, Absender, [Länge], Daten, Prüfsumme → (Absender, Daten). */
     fun kwp(resp: String): List<Pair<Int, IntArray>> = lines(resp).mapNotNull { l ->
         val b = bytes(l)

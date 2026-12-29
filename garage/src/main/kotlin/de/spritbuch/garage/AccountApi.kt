@@ -83,11 +83,11 @@ fun Route.accountApi(g: Garage) {
     }
 
     get("/mail") {
-        call.admin(g) ?: return@get
+        call.admin() ?: return@get
         call.respond(MailView(withContext(Dispatchers.IO) { g.mailer.config() }?.copy(password = "")))
     }
     post("/mail") {
-        call.admin(g) ?: return@post
+        call.admin() ?: return@post
         val f = call.receive<MailConfig>()
         withContext(Dispatchers.IO) {
             val c = f.copy(host = f.host.trim(), username = f.username.trim(), from = Mailer.address(f.from), fromName = f.fromName.trim().ifEmpty { "Garage" })
@@ -103,12 +103,12 @@ fun Route.accountApi(g: Garage) {
         call.respond(Message(true, "Gespeichert."))
     }
     delete("/mail") {
-        call.admin(g) ?: return@delete
+        call.admin() ?: return@delete
         withContext(Dispatchers.IO) { g.mailer.save(null) }
         call.respond(Message(true, "Mailversand abgeschaltet."))
     }
     post("/mail/test") {
-        call.admin(g) ?: return@post
+        call.admin() ?: return@post
         val to = Mailer.address(call.receive<EmailForm>().email)
         withContext(Dispatchers.IO) { g.letters.test(to) }
         call.respond(Message(true, "Testmail an $to verschickt."))

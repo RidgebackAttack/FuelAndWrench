@@ -37,7 +37,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import de.spritbuch.app.BuildConfig
 
 /** Einstellungen: ohne [section] die Übersicht, sonst der einzelne Bereich. */
 @OptIn(ExperimentalMaterial3Api::class)

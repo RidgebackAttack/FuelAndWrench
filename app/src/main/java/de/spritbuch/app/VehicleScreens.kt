@@ -3,6 +3,7 @@ package de.spritbuch.app
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -112,6 +113,8 @@ fun VehicleListScreen(nav: NavController) {
     remember(allVehicles.isNotEmpty()) { if (allVehicles.isNotEmpty()) PhotoRotation.listShown(allVehicles); 0 }
     LaunchedEffect(Unit) { UpdateChecker.check(ctx) }
     val snackbar = remember { SnackbarHostState() }
+    // Meldet Android, ab wann die App wirklich bereit ist: Danach richtet es sich beim Beschleunigen des Starts
+    ReportDrawnWhen { stored != null && refuels != null && reminders != null }
 
     Scaffold(
         topBar = { VehicleListBar(nav, snackbar) },

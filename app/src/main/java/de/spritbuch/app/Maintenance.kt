@@ -129,8 +129,7 @@ object DataCheck {
     }
 
     /** Offene Auffälligkeiten (ohne die als „passt so“ markierten). */
-    @Suppress("UNUSED_PARAMETER")
-    fun open(ctx: Context, v: Vehicle, refuels: List<Refuel>): List<Issue> =
+    fun open(v: Vehicle, refuels: List<Refuel>): List<Issue> =
         check(v, refuels).filter { !isOk(it.refuel, it.kind) }
 }
 

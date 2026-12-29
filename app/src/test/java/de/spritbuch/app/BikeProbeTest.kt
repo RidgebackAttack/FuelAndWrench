@@ -23,11 +23,10 @@ class BikeProbeTest {
         assertArrayEquals(intArrayOf(0x62, 0x01, 0x23, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46), ObdParse.reply29(multi, 0x60))
     }
 
-    @Test fun reply11AndResponders() {
+    @Test fun reply11PicksItsSender() {
         val r = "7E8037F3E11\r768027E00"
-        assertEquals(setOf(0x7E8, 0x768), ObdParse.responders11(r))
         assertArrayEquals(intArrayOf(0x7E, 0x00), ObdParse.reply11(r, 0x768))
-        assertEquals(emptySet<Int>(), ObdParse.responders11("NO DATA"))
+        assertNull(ObdParse.reply11("NO DATA", 0x768))
     }
 
     @Test fun kwpLines() {

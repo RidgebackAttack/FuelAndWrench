@@ -46,13 +46,13 @@ private val log = LoggerFactory.getLogger("garage")
 /** Benutzerverwaltung für Verwalter. */
 fun Route.userApi(g: Garage) = route("/users") {
     get {
-        val me = call.admin(g) ?: return@get
+        val me = call.admin() ?: return@get
         call.respond(withContext(Dispatchers.IO) {
             UserList(g.users.all().map { it.view(g, me) }, oidc = g.oidc != null, local = g.cfg.localLogin, mail = g.mailer.config() != null)
         })
     }
     post {
-        val me = call.admin(g) ?: return@post
+        val me = call.admin() ?: return@post
         val f = call.receive<UserForm>()
         call.respond(withContext(Dispatchers.IO) {
             val email = f.email.trim().ifEmpty { null }?.let(Mailer::address)
@@ -68,11 +68,11 @@ fun Route.userApi(g: Garage) = route("/users") {
         log.info("Benutzer ${f.name.trim()} angelegt von ${me.name}")
     }
     get("/{id}/photo") {
-        call.admin(g) ?: return@get
+        call.admin() ?: return@get
         call.respondAvatar(g, withContext(Dispatchers.IO) { call.target(g).id })
     }
     post("/{id}") {
-        val me = call.admin(g) ?: return@post
+        val me = call.admin() ?: return@post
         val f = call.receive<UserForm>()
         withContext(Dispatchers.IO) {
             val u = call.target(g)
@@ -85,7 +85,7 @@ fun Route.userApi(g: Garage) = route("/users") {
         call.respond(UserSaved("Gespeichert."))
     }
     delete("/{id}") {
-        val me = call.admin(g) ?: return@delete
+        val me = call.admin() ?: return@delete
         withContext(Dispatchers.IO) {
             val u = call.target(g)
             require(u.id != me.id) { "Das eigene Konto lässt sich hier nicht löschen." }
@@ -97,7 +97,7 @@ fun Route.userApi(g: Garage) = route("/users") {
     }
     ownLogins(g)
     delete("/{id}/devices/{device}") {
-        call.admin(g) ?: return@delete
+        call.admin() ?: return@delete
         withContext(Dispatchers.IO) { g.users.removeDevice(call.target(g).id, call.parameters["device"].orEmpty()) }
         call.respond(UserSaved("Gerät entfernt."))
     }
@@ -107,7 +107,7 @@ fun Route.userApi(g: Garage) = route("/users") {
 private fun Route.ownLogins(g: Garage) {
     // Neu vergeben, auch zum ersten Mal
     post("/{id}/login") {
-        val me = call.admin(g) ?: return@post
+        val me = call.admin() ?: return@post
         call.respond(withContext(Dispatchers.IO) {
             val u = call.target(g)
             log.info("Neue Zugangsdaten für ${u.name} von ${me.name}")
@@ -116,7 +116,7 @@ private fun Route.ownLogins(g: Garage) {
     }
     // Einladung (erneut) schicken: neues Passwort und neuer Code, sobald der Link benutzt wird
     post("/{id}/invite") {
-        val me = call.admin(g) ?: return@post
+        val me = call.admin() ?: return@post
         withContext(Dispatchers.IO) {
             val u = call.target(g)
             require(g.cfg.localLogin) { "Eigene Passwörter sind auf diesem Server abgeschaltet." }
@@ -126,7 +126,7 @@ private fun Route.ownLogins(g: Garage) {
         call.respond(UserSaved("Einladung verschickt."))
     }
     delete("/{id}/login") {
-        call.admin(g) ?: return@delete
+        call.admin() ?: return@delete
         withContext(Dispatchers.IO) {
             val u = call.target(g)
             require(g.oidc != null) { "Ohne eigenes Passwort käme „${u.name}“ nicht mehr hinein." }
@@ -137,7 +137,7 @@ private fun Route.ownLogins(g: Garage) {
 }
 
 /** Angemeldeter Verwalter; alle anderen bekommen eine Absage, und die Anfrage ist beantwortet. */
-suspend fun ApplicationCall.admin(g: Garage): User? {
+suspend fun ApplicationCall.admin(): User? {
     val u = webUser()
     if (u.admin) return u
     respond(HttpStatusCode.Forbidden, Message(false, "Nur für Verwalter."))

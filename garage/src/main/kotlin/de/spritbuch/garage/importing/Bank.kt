@@ -2,7 +2,6 @@ package de.spritbuch.garage.importing
 
 import de.spritbuch.app.CsvImport
 import de.spritbuch.app.Options
-import de.spritbuch.app.ServiceImport
 import java.io.ByteArrayInputStream
 import java.util.TimeZone
 import javax.xml.XMLConstants
