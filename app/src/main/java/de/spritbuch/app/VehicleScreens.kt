@@ -121,7 +121,8 @@ fun VehicleListScreen(nav: NavController) {
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { nav.navigate("vehicleEdit/new") },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                // Nur diesen Text liest die Sprachausgabe vor, den daneben nicht
+                icon = { Icon(Icons.Default.Add, contentDescription = str(R.string.vehicle)) },
                 text = { Text(str(R.string.vehicle)) },
             )
         },

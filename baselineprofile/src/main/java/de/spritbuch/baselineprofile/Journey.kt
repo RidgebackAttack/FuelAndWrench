@@ -33,13 +33,13 @@ private fun MacrobenchmarkScope.backToList() = repeat(2) {
 /** Beim ersten Mal wie ein neuer Nutzer: Assistent überspringen und Fahrzeuge anlegen (der Emulator spricht Englisch). */
 fun MacrobenchmarkScope.prepare() {
     device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
-    pressHome()
     startActivityAndWait()
-    if (device.wait(Until.hasObject(By.text(VEHICLES.first())), 3_000)) return
-    tap(By.textStartsWith("Do not show automatically"))
-    tap(By.text("Skip"))
-    for (name in VEHICLES) {
-        tap(By.text("Vehicle"))
+    if (device.wait(Until.hasObject(By.text("Skip")), 3_000)) {
+        tap(By.textStartsWith("Do not show automatically"))
+        tap(By.text("Skip"))
+    }
+    for (name in VEHICLES) if (!device.wait(Until.hasObject(By.text(name)), 1_000)) {
+        tap(By.desc("Vehicle"))
         find(By.clazz(EditText::class.java)).text = name
         tap(By.desc("Save"))
         find(By.text("Overview"))
