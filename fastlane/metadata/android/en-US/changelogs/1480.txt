@@ -1,0 +1,3 @@
+• Slightly faster start, also when opening a vehicle for the first time
+• Screen reader: the buttons for adding vehicles and refuels are now read out
+• Clean-up: removed code that was no longer needed

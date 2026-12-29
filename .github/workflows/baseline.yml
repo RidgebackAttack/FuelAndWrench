@@ -44,15 +44,10 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle :app:generateGithubReleaseBaselineProfile -PbaselineProfile --no-daemon
+          script: bash baselineprofile/messen.sh
 
       - name: Profil übernehmen
         run: |
-          gen=$(find app/src -path '*generated/baselineProfiles/baseline-prof.txt' | head -1)
-          test -n "$gen"
-          cat app/src/main/baseline-prof.txt "$gen" | sort -u > /tmp/profile.txt
-          mv /tmp/profile.txt app/src/main/baseline-prof.txt
-          wc -l app/src/main/baseline-prof.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/src/main/baseline-prof.txt

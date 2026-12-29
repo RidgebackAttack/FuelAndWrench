@@ -14,15 +14,6 @@ import org.junit.runner.RunWith
 class BaselineProfileGenerator {
     @get:Rule val rule = BaselineProfileRule()
 
-    /** Bis die Liste steht: Dieser Code kommt zusätzlich nach vorne in die App-Datei (Startprofil). */
-    @Test
-    fun startup() = rule.collect(APP, includeInStartupProfile = true) {
-        prepare()
-        killProcess()
-        startActivityAndWait()
-        waitForList()
-    }
-
     @Test
     fun everyday() = rule.collect(APP) {
         prepare()
