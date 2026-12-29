@@ -22,7 +22,7 @@ function renderSidebar() {
     const bike = v.vehicleType === 'Motorrad';
     const photo = photos(v)[0];
     const thumb = photo ? `<span class="thumb"><img src="${fileUrl('photos', photo.name)}" alt="" style="${posStyle(photo.thumb)}"></span>` : `<span class="thumb">${svg(bike ? ICON.bike : ICON.car)}</span>`;
-    return `<div class="veh-item"${v.archived ? '' : ` data-id="${esc(v.id)}"`}><button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
+    return `<div class="veh-item${v.archived ? ' archived' : ''}"><button class="veh${route.v === v.id ? ' on' : ''}" aria-expanded="${exp}" data-veh="${esc(v.id)}">
         <span class="chev">${svg(ICON.chev, 14)}</span>${thumb}
         <span>${esc(v.name || 'Fahrzeug')}</span>${v.archived ? '<span class="pill">archiviert</span>' : ''}</button>
       <div class="cats" ${exp ? '' : 'hidden'}>${CATS.map(([k, t]) =>
@@ -43,10 +43,11 @@ function renderSidebar() {
   }));
 }
 
-/** Neue Reihenfolge der Fahrzeuge gleich zeigen und speichern; schlägt das fehl, gilt wieder die alte. */
-async function saveOrder(ids) {
-  const before = S.data.vehicles, place = new Map(ids.map((id, i) => [id, i])), at = v => place.get(v.id) ?? ids.length;
-  S.data.vehicles = [...before].sort((a, b) => at(a) - at(b));
+/** Fahrzeug an eine andere Stelle: gleich zeigen und speichern; schlägt das fehl, gilt wieder die alte Reihenfolge. */
+async function moveVehicle(from, to) {
+  const before = S.data.vehicles, order = vehicles().filter(v => !v.archived), ids = order.map(v => v.id);
+  ids.splice(to > from ? to - 1 : to, 0, ...ids.splice(from, 1));
+  S.data.vehicles = [...ids.map(vehicle), ...before.filter(v => !ids.includes(v.id))];
   renderSidebar();
   try {
     await post('/api/web/vehicles/order', { ids });
@@ -57,7 +58,9 @@ async function saveOrder(ids) {
     renderSidebar();
   }
 }
-new VehicleDrag(document.getElementById('vehicles'), saveOrder);
+new DragSort(document.getElementById('vehicles'), {
+  items: '.veh-item:not(.archived)', handle: '.veh', picture: x => x.querySelector('.veh'), hold: 450, moved: moveVehicle,
+});
 
 // ---------------- Ablauf ----------------
 const VIEWS = { uebersicht: viewOverview, steckbrief: viewSpecs, betankungen: viewRefuels, service: viewServices, reifen: viewTires, fahrtenbuch: viewTrips, kosten: viewCosts, dokumente: viewDocs, auswertung: viewVehicleStats };

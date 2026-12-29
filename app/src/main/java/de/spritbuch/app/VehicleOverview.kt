@@ -59,8 +59,7 @@ fun Rows.overviewHead(nav: NavController, d: DetailData) {
     }
     // Auffälligkeiten in den Betankungen (z. B. Tippfehler beim Kilometerstand)
     item(key = "checks") {
-        val ctx = LocalContext.current
-        val n = remember(v, d.refuels) { DataCheck.open(ctx, v, d.refuels).size }
+        val n = remember(v, d.refuels) { DataCheck.open(v, d.refuels).size }
         if (n > 0) Card(
             onClick = { nav.navigate("checks") },
             modifier = Modifier.fillMaxWidth(),
