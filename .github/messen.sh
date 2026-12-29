@@ -3,7 +3,7 @@
 set -x
 ARG="-PbaselineProfile --no-daemon -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
 messen() {
-  gradle :baselineprofile:connectedGithubBenchmarkReleaseAndroidTest $ARG 2>&1 | tail -40
+  gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest $ARG 2>&1 | tail -40
   find baselineprofile/build -name '*enchmarkData.json' | while read f; do python3 .github/auswertung.py "$1" "$f"; done
   ls -la app/build/outputs/apk/github/benchmarkRelease/*.apk
   find baselineprofile/build -name '*enchmarkData.json' -delete
