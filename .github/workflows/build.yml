@@ -26,12 +26,18 @@ jobs:
           -dontwarn **
           -ignorewarnings
           -keep class de.spritbuch.garage.MainKt { public static void main(java.lang.String[]); }
-          -keep class !de.spritbuch.** { *; }
+          -keep class de.spritbuch.garage.WebKt { public static void garage(...); }
+          -keep class de.spritbuch.garage.LiveLogAppender { *; }
+          -keepclassmembers class * extends kotlin.coroutines.jvm.internal.BaseContinuationImpl { *; }
+          -keepclassmembers class * extends kotlin.jvm.internal.Lambda { *; }
+          -keepclassmembers class **$$serializer { *; }
+          -keepclassmembers class * { *** Companion; }
+          -keepclassmembers class de.spritbuch.** { kotlinx.serialization.KSerializer serializer(...); }
           -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
           -printusage /tmp/usage.txt
           P
           ls $L | grep -E "garage|shared"
           CP=$(ls $L/*.jar | grep -vE "/(garage|shared)" | sed 's/^/--classpath /' | tr '\n' ' ')
-          java -cp /tmp/r8.jar com.android.tools.r8.R8 --classfile --release --lib $JAVA_HOME $CP --pg-conf /tmp/r.pro --output /tmp/o.jar $(ls $L/garage*.jar $L/shared*.jar) 2>&1 | grep -v "^Warning\|^Missing" | head -30
+          java -cp /tmp/r8.jar com.android.tools.r8.R8 --classfile --release --lib $JAVA_HOME $CP --pg-conf /tmp/r.pro --output /tmp/o.jar $(ls $L/garage*.jar $L/shared*.jar) 2>&1 | grep -v "^Warning\|^Missing\|^Info" | head -30
           echo "=== USAGE ==="
           grep -vE "synthetic|erializer|component[0-9]+|copy\(|copy-|hashCode\(|toString\(|equals\(|clinit" /tmp/usage.txt | head -6000
