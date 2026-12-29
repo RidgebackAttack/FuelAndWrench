@@ -149,7 +149,7 @@ object UpdateInstaller {
         data object Idle : State
         data class Loading(val info: UpdateInfo, val done: Long, val total: Long) : State
         data class Ready(val info: UpdateInfo) : State
-        data class Failed(val info: UpdateInfo, val message: String) : State
+        data class Failed(val message: String) : State
     }
 
     val state = MutableStateFlow<State>(State.Idle)
@@ -188,7 +188,7 @@ object UpdateInstaller {
                 }
                 if (!fits(app, part)) {
                     part.delete()
-                    state.value = State.Failed(info, str(R.string.update_bad_file))
+                    state.value = State.Failed(str(R.string.update_bad_file))
                     return@launch
                 }
                 file(app).delete()
@@ -202,7 +202,7 @@ object UpdateInstaller {
             } catch (e: Exception) {
                 DebugLog.info("Update: ${e.javaClass.simpleName} ${e.message}")
                 part.delete()
-                state.value = State.Failed(info, str(R.string.update_failed))
+                state.value = State.Failed(str(R.string.update_failed))
             }
         }
     }

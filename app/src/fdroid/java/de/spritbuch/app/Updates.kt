@@ -19,7 +19,7 @@ object UpdateInstaller {
         data object Idle : State
         data class Loading(val info: UpdateInfo, val done: Long, val total: Long) : State
         data class Ready(val info: UpdateInfo) : State
-        data class Failed(val info: UpdateInfo, val message: String) : State
+        data class Failed(val message: String) : State
     }
 
     val state = MutableStateFlow<State>(State.Idle)
