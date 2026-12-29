@@ -2,8 +2,15 @@
 # Nur zur Prüfung (Zweig startmessung): Startzeit in mehreren Fassungen auf demselben Emulator
 set -x
 ARG="-PbaselineProfile --no-daemon -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR"
+fehler() {
+  grep -E "went wrong|FAILED|^e: |> " /tmp/g.txt | tail -30
+  find baselineprofile/build -path '*connected*' -name 'TEST-*.xml' | xargs cat | grep -A12 "<failure" | cut -c1-600 | head -60
+  adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | head -60
+  adb logcat -d | grep -E "AndroidRuntime|FATAL" | tail -40
+  exit 1
+}
 messen() {
-  gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest $ARG 2>&1 | tail -40
+  gradle :baselineprofile:connectedBenchmarkReleaseAndroidTest $ARG > /tmp/g.txt 2>&1 || fehler
   find baselineprofile/build -name '*enchmarkData.json' | while read f; do python3 .github/auswertung.py "$1" "$f"; done
   ls -la app/build/outputs/apk/github/benchmarkRelease/*.apk
   find baselineprofile/build -name '*enchmarkData.json' -delete
@@ -11,7 +18,7 @@ messen() {
 adb root; sleep 3
 P=app/src/main/baseline-prof.txt
 messen "A alt"
-gradle :app:generateGithubReleaseBaselineProfile $ARG 2>&1 | tail -40
+gradle :app:generateGithubReleaseBaselineProfile $ARG > /tmp/g.txt 2>&1 || fehler
 find app/src -path '*generated/baselineProfiles*' -type f | xargs wc -l
 G=$(dirname $(find app/src -path '*generated/baselineProfiles/baseline-prof.txt' | head -1))
 mkdir -p /tmp/neu app/src/main/baselineProfiles; cp $G/*.txt /tmp/neu/; rm -rf $G; rm $P
