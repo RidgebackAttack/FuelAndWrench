@@ -25,6 +25,11 @@ private fun MacrobenchmarkScope.back() {
     device.waitForIdle()
 }
 
+/** Das allererste Fahrzeug öffnet sich noch einmal von selbst; dann führt erst das zweite Zurück zur Liste. */
+private fun MacrobenchmarkScope.backToList() = repeat(2) {
+    if (!device.wait(Until.hasObject(By.desc("Settings")), 3_000)) back()
+}
+
 /** Beim ersten Mal wie ein neuer Nutzer: Assistent überspringen und Fahrzeuge anlegen (der Emulator spricht Englisch). */
 fun MacrobenchmarkScope.prepare() {
     device.executeShellCommand("pm grant $APP android.permission.POST_NOTIFICATIONS")
@@ -38,7 +43,7 @@ fun MacrobenchmarkScope.prepare() {
         find(By.clazz(EditText::class.java)).text = name
         tap(By.desc("Save"))
         find(By.text("Overview"))
-        back()
+        backToList()
     }
     waitForList()
 }
