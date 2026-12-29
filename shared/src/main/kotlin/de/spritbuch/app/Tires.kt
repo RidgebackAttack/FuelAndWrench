@@ -20,12 +20,8 @@ enum class TreadKind { MOUNTED, STORED, MEASURED, NEW, MOVED }
 /** Quelle eines Profilwerts: Zeitpunkt und Art des Eintrags. */
 data class TreadSource(val ts: Long, val kind: TreadKind)
 
-data class SetTread(
-    val entry: ServiceEntry,
-    val values: Map<String, Double>,
-    val stored: Boolean,
-    val sources: Map<String, TreadSource> = emptyMap(),
-)
+/** Bekannte Profiltiefe je Position und woher sie stammt. */
+data class SetTread(val values: Map<String, Double>, val sources: Map<String, TreadSource>)
 
 /** Letzte bekannte Profiltiefe eines Radsatzes (beim Einlagern gemessen oder beim Montieren). */
 fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
@@ -39,7 +35,6 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
     // Je Position der jüngste Wert – so bleibt nach dem Erneuern einer Achse das Profil der anderen erhalten
     val merged = mutableMapOf<String, Double>()
     val sources = mutableMapOf<String, TreadSource>()
-    var first: Pair<ServiceEntry, Boolean>? = null
     for (s in tireHistory.sortedByDescending { it.timestamp }) {
         val t = TreadCodec.parse(s.treadDepth)
         val parts = buildList {
@@ -48,7 +43,6 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
         }
         for ((stored, m) in parts) {
             if (m.isEmpty()) continue
-            if (first == null) first = s to stored
             val renewedHere = s.renewedAxleList()
             fun kindOf(pos: String) = when {
                 stored -> TreadKind.STORED
@@ -62,9 +56,9 @@ fun lastTreadOf(set: TireSet, tireHistory: List<ServiceEntry>): SetTread? {
             m.forEach { (k, mm) -> if (merged.putIfAbsent(k, mm) == null) sources[k] = TreadSource(s.timestamp, kindOf(k)) }
         }
     }
-    val (entry, stored) = first ?: return null
+    if (merged.isEmpty()) return null
     val order = listOf("VL", "VR", "HL", "HR", "V", "H")
-    return SetTread(entry, merged.toSortedMap(compareBy { order.indexOf(it).let { i -> if (i < 0) 99 else i } }), stored, sources)
+    return SetTread(merged.toSortedMap(compareBy { order.indexOf(it).let { i -> if (i < 0) 99 else i } }), sources)
 }
 
 /** Zurzeit montierter Radsatz nach dem letzten Radwechsel; null, wenn keiner bekannt ist oder nur abmontiert wurde. */

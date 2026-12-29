@@ -47,9 +47,6 @@ object ObdParse {
     fun odometer(b: IntArray): Double? =
         if (b.size < 4) null else ((b[0].toLong() shl 24) or (b[1].toLong() shl 16) or (b[2].toLong() shl 8) or b[3].toLong()) / 10.0
 
-    /** PID 31: Strecke seit dem Löschen der Fehlerspeicher in km. */
-    fun distance(b: IntArray): Int? = if (b.size < 2) null else b[0] * 256 + b[1]
-
     /** Unterstützte PIDs aus einer Bitmaske (Antwort auf 0100, 0120, …). */
     fun supported(base: Int, b: IntArray): List<Int> =
         (0 until 32).filter { i -> b.size == 4 && (b[i / 8] shr (7 - i % 8)) and 1 == 1 }.map { base + 1 + it }

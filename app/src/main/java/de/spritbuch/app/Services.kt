@@ -176,7 +176,7 @@ object ReminderChecker {
     }
 }
 
-data class Station(val brand: String?, val address: String?, val lat: Double? = null, val lon: Double? = null)
+data class Station(val brand: String?, val address: String?)
 
 object LocationHelper {
     private val http = Http.short
@@ -287,7 +287,7 @@ object LocationHelper {
             // Viele Tankstellen sind in OSM ohne (vollständige) Adresse eingetragen → über Nominatim ergänzen
             val address = if (street.isNotBlank() && city.isNotBlank()) "$street, $city"
             else osmAddress(sLat, sLon) ?: listOf(street, city).filter { it.isNotBlank() }.joinToString(", ").ifBlank { null }
-            Station(brand, address, sLat, sLon)
+            Station(brand, address)
         }.getOrNull()
     }
 
