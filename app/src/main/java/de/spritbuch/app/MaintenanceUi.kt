@@ -89,7 +89,7 @@ private fun CheckPart(nav: NavController) {
     val ctx = LocalContext.current
     val vehicles by ctx.repo.vehicles.collectAsStateWithLifecycle(emptyList())
     val refuels by ctx.repo.allRefuels.collectAsStateWithLifecycle(emptyList())
-    val issues = remember(vehicles, refuels) { vehicles.filter { Prefs(ctx).shows(it.id) }.sumOf { DataCheck.open(ctx, it, refuels).size } }
+    val issues = remember(vehicles, refuels) { vehicles.filter { Prefs(ctx).shows(it.id) }.sumOf { DataCheck.open(it, refuels).size } }
     SectionTitle(str(R.string.check_title))
     Text(if (issues == 0) str(R.string.check_none) else plural(R.plurals.pl_check_issues, issues), style = MaterialTheme.typography.bodyMedium)
     OutlinedButton(onClick = { nav.navigate("checks") }) { Text(str(R.string.check_open)) }
