@@ -1,0 +1,2 @@
+• Digitale kvitteringer: kvitteringer i tabelform læses nu helt, også når enheden står under mængden eller beløbet under »Total«
+• Tankstationens adresse genkendes også, når den står på én linje

@@ -48,6 +48,43 @@ class ReceiptParserTest {
         assertNull(empty.total)
     }
 
+    /** Bon als Tabelle: „Liter“ steht unter der Menge, der Preis ohne „/l“ und auf Cent gerundet, die Adresse in einer Zeile. */
+    @Test
+    fun tableReceipt() {
+        val web = "star Tankstelle, Musterdamm 7, 12345 Musterstadt\n24.12.2026 15:03\nBeleg Nr.: 100\nKassenbon\nMenge\nSt. Preis\nPreis\nUSt.\n" +
+            "40.10\nLiter\n1,80 EUR\n72,14 EUR\n19%\nGesamt\n72,14 EUR\nPDF herunterladen"
+        val cells = "star Tankstelle, Musterdamm 7, 12345 Musterstadt\n24.12.2026 15:03\nMenge\tSt. Preis\tPreis\tUSt.\n" +
+            "40.10 Liter\t1,80 EUR\t72,14 EUR\t19%\nGesamt\t72,14 EUR"
+        // Texterkennung des Bildes: Spalten nebeneinander, Reste neben der Menge
+        val image = "star\nstar Tankstelle, Musterdamm 24.12.2026 15:03\n7,12345 Musterstadt Beleg Nr.: 100\nKassenbon\n\nMenge St. Preis Preis USt.\n\n" +
+            "40.10 9\n\nLiter 1,80 EUR 72,14 EUR 19%\n\nGesamt 72,14 EUR"
+        for (text in listOf(web, cells, image)) {
+            val r = ReceiptParser.parse(text, nowYear = 2026)
+            close(40.10, r.amount)
+            assertEquals(1.799, r.pricePerUnit!!, 1e-9)
+            close(72.14, r.total)
+            assertEquals(Triple(2026, 12, 24), r.date)
+            assertEquals("Star", r.station)
+            assertEquals("Musterdamm 7, 12345 Musterstadt", r.address)
+        }
+    }
+
+    /** Die Menge wird nur aus Zahlen erschlossen, die zusammen den Betrag ergeben, und nie auf einem Bon ohne Liter. */
+    @Test
+    fun amountIsNotGuessed() {
+        assertNull(ReceiptParser.parse("Liter\n40,10\n1,95\nSumme 72,14", nowYear = 2026).amount)
+        assertNull(ReceiptParser.parse("Kaffee 2,50\n4,00\nSumme 10,00", nowYear = 2026).amount)
+        assertNull(ReceiptParser.parse("Liter\n1,00 x 72,14\nSumme 72,14", nowYear = 2026).amount)
+        // Menge und Preis vertauscht: Der Preis ist die Zahl mit drei Nachkommastellen
+        close(15.0, ReceiptParser.parse("Preis je Liter\n1,799\n15,00\nSumme 26,99", nowYear = 2026).amount)
+    }
+
+    @Test
+    fun dateIsNoTotal() {
+        val r = ReceiptParser.parse("Menge 11,10\nGesamt\n24.12.2026\nBar 24.12.2026 19,98", nowYear = 2026)
+        close(19.98, r.total)
+    }
+
     @Test
     fun totalAndAmountOnly() {
         val text = """

@@ -43,17 +43,28 @@ object ReceiptParser {
     }
 
     private const val NUM = """(\d{1,4}(?:[.,]\d{3})*[.,]\d{2,3})"""
+    private const val MONEY = """(\d{1,5}(?:[.,]\d{3})*[.,]\d{2})(?![.,]?\d)"""
+    private const val CURRENCY = """(?:€|eur|euro|kr\.?|dkk|chf|£|\$)"""
     private val amountRe = Regex("""$NUM\s*(?:l|ltr|liter|litre|lt)\b""", RegexOption.IGNORE_CASE)
     private val amountKeyRe = Regex("""(?:menge|mængde|volume|quantity)\D{0,12}$NUM""", RegexOption.IGNORE_CASE)
-    private val ppuRe = Regex("""$NUM\s*(?:€|eur|euro|kr\.?|dkk|chf|£|\$)?\s*/\s*(?:l|ltr|liter|litre)\b""", RegexOption.IGNORE_CASE)
+    private val ppuRe = Regex("""$NUM\s*$CURRENCY?\s*/\s*(?:l|ltr|liter|litre)\b""", RegexOption.IGNORE_CASE)
     private val ppuKeyRe = Regex("""(?:€|eur|kr\.?|dkk)\s*/\s*(?:l|ltr|liter)\D{0,6}$NUM""", RegexOption.IGNORE_CASE)
     private val totalKeyRe = Regex(
         """(summe|gesamt|total|betrag|zu zahlen|zahlbetrag|i alt|at betale|amount|bar|ec[- ]?karte|girocard|kartenzahlung|visa|mastercard|dankort)""",
         RegexOption.IGNORE_CASE,
     )
     private val kwhRe = Regex("""$NUM\s*kwh\b""", RegexOption.IGNORE_CASE)
-    private val kwhPriceRe = Regex("""$NUM\s*(?:€|eur|euro|kr\.?|dkk|chf)?\s*/\s*kwh\b""", RegexOption.IGNORE_CASE)
-    private val moneyRe = Regex("""(\d{1,5}(?:[.,]\d{3})*[.,]\d{2})(?!\d)""")
+    private val kwhPriceRe = Regex("""$NUM\s*$CURRENCY?\s*/\s*kwh\b""", RegexOption.IGNORE_CASE)
+    private val moneyRe = Regex(MONEY)
+
+    /** Zeile, in der nur ein Betrag steht: So setzen Webseiten den Wert unter „Gesamt“. */
+    private val moneyLineRe = Regex("""$CURRENCY\s*$MONEY|$MONEY\s*$CURRENCY""", RegexOption.IGNORE_CASE)
+    private val literRe = Regex("""(?<!\p{L})(?:liter|litre|ltr)\b""", RegexOption.IGNORE_CASE)
+
+    /** Einzelne Dezimalzahl, kein Teil eines Datums oder eines Betrags mit Tausenderpunkt. */
+    private val decimalRe = Regex("""(?<![\d.,:])\d{1,4}[.,](\d{2,3})(?![.,:]?\d)""")
+    private val fuelAmounts = 1.0..500.0
+    private val fuelPrices = 0.3..30.0
     private val dateRe = Regex("""\b(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})\b""")
 
     fun num(s: String): Double? {
@@ -95,13 +106,12 @@ object ReceiptParser {
         val isCharge = kwh.isNotEmpty() || kwhPrice.isNotEmpty()
 
         val amounts = if (isCharge) kwh else ((amountRe.findAll(text).map { it.groupValues[1] } + amountKeyRe.findAll(text).map { it.groupValues[1] })
-            .mapNotNull { num(it) }.filter { it in 1.0..500.0 }.toList())
+            .mapNotNull { num(it) }.filter { it in fuelAmounts }.toList())
         val ppus = if (isCharge) kwhPrice else ((ppuRe.findAll(text).map { it.groupValues[1] } + ppuKeyRe.findAll(text).map { it.groupValues[1] })
-            .mapNotNull { num(it) }.filter { it in 0.3..30.0 }.toList())
-        val totalsOnKeyLines = lines.filter { totalKeyRe.containsMatchIn(it) }
-            .flatMap { l -> moneyRe.findAll(l).mapNotNull { num(it.groupValues[1]) }.toList() }
-            .filter { it in 1.0..5000.0 }
-        val allMoney = moneyRe.findAll(text).mapNotNull { num(it.groupValues[1]) }.filter { it in 1.0..5000.0 }.toList()
+            .mapNotNull { num(it) }.filter { it in fuelPrices }.toList())
+        val totalsOnKeyLines = lines.withIndex().filter { (_, line) -> totalKeyRe.containsMatchIn(line) }
+            .flatMap { (i, line) -> money(line).ifEmpty { lines.getOrNull(i + 1)?.takeIf(moneyLineRe::matches)?.let(::money).orEmpty() } }
+        val allMoney = money(text)
 
         var amount = amounts.firstOrNull()
         var ppu = ppus.firstOrNull()
@@ -115,8 +125,10 @@ object ReceiptParser {
                 ?: (Math.round(expected * 100) / 100.0)
         } else {
             total = totalsOnKeyLines.maxOrNull()
-            if (amount == null && ppu != null && total != null) amount = Math.round(total / ppu * 100) / 100.0
-            if (ppu == null && amount != null && total != null && amount > 0) ppu = Math.round(total / amount * 1000) / 1000.0
+            if (total != null) {
+                if (amount == null) amount = amountInTable(text, total) ?: ppu?.let { Math.round(total / it * 100) / 100.0 }
+                if (ppu == null && amount != null) ppu = Math.round(total / amount * 1000) / 1000.0
+            }
         }
 
         val date = dateRe.findAll(text).mapNotNull { m ->
@@ -131,6 +143,28 @@ object ReceiptParser {
             amount, ppu, total, date, if (isCharge) ELECTRIC else fuelType(text),
             station(lines, isCharge, ownStations), address(lines),
         )
+    }
+
+    private fun money(text: String): List<Double> =
+        moneyRe.findAll(text).mapNotNull { num(it.groupValues[1]) }.filter { it in 1.0..5000.0 }.toList()
+
+    private class Decimal(val value: Double, val places: Int)
+
+    /**
+     * Menge aus einer Tabelle, in der die Einheit nicht neben der Zahl steht („40,10“, darunter „Liter“): die Zahl,
+     * die mit einer zweiten als Preis den Gesamtbetrag ergibt. Der Preis darf auf seine letzte Stelle gerundet sein
+     * und hat nie weniger Nachkommastellen als die Menge; bleibt es offen, steht die Menge vor dem Preis.
+     */
+    private fun amountInTable(text: String, total: Double): Double? {
+        if (!literRe.containsMatchIn(text)) return null
+        val numbers = decimalRe.findAll(text).mapNotNull { m -> num(m.value)?.let { Decimal(it, m.groupValues[1].length) } }
+            .filter { it.value != total }.toList()
+        fun off(amount: Decimal, price: Decimal) = kotlin.math.abs(amount.value * price.value - total)
+        fun rounding(amount: Decimal, price: Decimal) = amount.value * (if (price.places == 2) 0.005 else 0.0005) + 0.02
+        return numbers.filter { it.value in fuelAmounts }
+            .flatMap { a -> numbers.filter { it !== a && it.value in fuelPrices && it.places >= a.places }.map { a to it } }
+            .filter { (a, p) -> off(a, p) <= rounding(a, p) }
+            .minByOrNull { (a, p) -> off(a, p) }?.first?.value
     }
 
     /** Marke aus den ersten Zeilen (dort steht sie auf dem Bon); nur bekannte Marken, ganze Wörter. */
@@ -150,9 +184,23 @@ object ReceiptParser {
         }
     }
 
-    /** Straße + PLZ/Ort aus dem Kopf (5-stellige PLZ wie in DE, 4-stellige wie in DK). */
+    /** Was digitale Bons neben die Adresse setzen: Datum, Uhrzeit und Belegnummer. */
+    private val besideAddressRe = Regex(
+        """\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b(?:beleg|bon|rechnung)s?[- ]?(?:nr|nummer)\b\.?:?\s*\S+""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** „Straße 7, 12345 Ort“ in einer Zeile, auch mit einem Namen davor oder vor der Hausnummer umbrochen. */
+    private val addressLineRe = Regex(
+        """(?:^|,)[ \t]*(\p{L}[\p{L}\d .\-]*?)\s+(\d{1,4} ?[a-zA-Z]?(?: ?- ?\d{1,4} ?[a-zA-Z]?)?),\s*(?:[A-Z]{1,2}-)?(\d{4,5}) +(\p{L}[\p{L} .\-]*)$""",
+        RegexOption.MULTILINE,
+    )
+
+    /** Straße + PLZ/Ort aus dem Kopf (5-stellige PLZ wie in DE, 4-stellige wie in DK), untereinander oder in einer Zeile. */
     fun address(lines: List<String>): String? {
         val head = lines.take(10)
+        addressLineRe.find(head.joinToString("\n") { it.replace(besideAddressRe, "").trim() })
+            ?.destructured?.let { (street, number, zip, city) -> return "$street $number, $zip $city" }
         val idx = head.indexOfFirst { Regex("""^(?:[A-Z]{1,2}-)?\d{4,5}\s+\p{L}[\p{L} .\-]+$""").matches(it.trim()) }
         if (idx < 0) return null
         val city = head[idx].trim().replace(Regex("""\s+"""), " ")

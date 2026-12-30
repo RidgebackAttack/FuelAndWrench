@@ -1,0 +1,2 @@
+• Digitale Bons: Belege in Tabellenform werden jetzt ganz gelesen, auch wenn die Einheit unter der Menge oder der Betrag unter „Gesamt“ steht
+• Die Adresse der Tankstelle wird auch erkannt, wenn sie in einer Zeile steht

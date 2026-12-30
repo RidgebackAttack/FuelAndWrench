@@ -1,0 +1,2 @@
+• Digital receipts: receipts laid out as a table are now read completely, even if the unit is below the amount or the sum is below “Total”
+• The station's address is also recognised when it is written on one line
