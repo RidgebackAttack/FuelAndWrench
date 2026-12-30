@@ -1,2 +1,4 @@
-• Digital receipts: receipts laid out as a table are now read completely, even if the unit is below the amount or the sum is below “Total”
-• The station's address is also recognised when it is written on one line
+• Receipts: the app now looks for the three numbers that fit together (amount × price = total) instead of expecting them in fixed places. It can therefore also read tables, receipts with shopping, AdBlue or a discount, and many Danish receipts
+• With a discount, the amount actually paid counts
+• Single misread digits are corrected
+• Address, date and brand are recognised in more formats

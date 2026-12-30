@@ -1,2 +1,4 @@
-• Digitale Bons: Belege in Tabellenform werden jetzt ganz gelesen, auch wenn die Einheit unter der Menge oder der Betrag unter „Gesamt“ steht
-• Die Adresse der Tankstelle wird auch erkannt, wenn sie in einer Zeile steht
+• Kassenbons: Die App sucht jetzt die drei Zahlen, die zusammenpassen (Menge × Preis = Betrag), statt sie an festen Stellen zu erwarten. So liest sie auch Tabellen, Bons mit Einkauf, AdBlue oder Rabatt und viele dänische Bons
+• Bei Rabatt zählt der bezahlte Betrag
+• Einzelne falsch gelesene Ziffern werden berichtigt
+• Adresse, Datum und Marke werden in mehr Schreibweisen erkannt

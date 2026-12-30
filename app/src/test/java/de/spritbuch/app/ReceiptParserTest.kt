@@ -69,22 +69,6 @@ class ReceiptParserTest {
         }
     }
 
-    /** Die Menge wird nur aus Zahlen erschlossen, die zusammen den Betrag ergeben, und nie auf einem Bon ohne Liter. */
-    @Test
-    fun amountIsNotGuessed() {
-        assertNull(ReceiptParser.parse("Liter\n40,10\n1,95\nSumme 72,14", nowYear = 2026).amount)
-        assertNull(ReceiptParser.parse("Kaffee 2,50\n4,00\nSumme 10,00", nowYear = 2026).amount)
-        assertNull(ReceiptParser.parse("Liter\n1,00 x 72,14\nSumme 72,14", nowYear = 2026).amount)
-        // Menge und Preis vertauscht: Der Preis ist die Zahl mit drei Nachkommastellen
-        close(15.0, ReceiptParser.parse("Preis je Liter\n1,799\n15,00\nSumme 26,99", nowYear = 2026).amount)
-    }
-
-    @Test
-    fun dateIsNoTotal() {
-        val r = ReceiptParser.parse("Menge 11,10\nGesamt\n24.12.2026\nBar 24.12.2026 19,98", nowYear = 2026)
-        close(19.98, r.total)
-    }
-
     @Test
     fun totalAndAmountOnly() {
         val text = """

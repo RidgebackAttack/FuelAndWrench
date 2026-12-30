@@ -1,2 +1,4 @@
-• Digitale kvitteringer: kvitteringer i tabelform læses nu helt, også når enheden står under mængden eller beløbet under »Total«
-• Tankstationens adresse genkendes også, når den står på én linje
+• Kvitteringer: appen leder nu efter de tre tal, der passer sammen (mængde × pris = beløb), i stedet for at vente dem på faste steder. Så læser den også tabeller, kvitteringer med indkøb, AdBlue eller rabat og mange danske kvitteringer
+• Ved rabat gælder det betalte beløb
+• Enkelte fejllæste cifre rettes
+• Adresse, dato og mærke genkendes i flere skrivemåder
