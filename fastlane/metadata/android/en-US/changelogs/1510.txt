@@ -1,0 +1,2 @@
+• OBD2 adapter: choose per vehicle which engine values the app reads and records. It no longer asks for deselected ones; they are missing in new trips, in the sync and in the live tile
+• Oil pressure is back, but only if the vehicle really measures it. The app recognises the fixed value of a switch and leaves it out, also in saved trips. Run the check with the engine running for this

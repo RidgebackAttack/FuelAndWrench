@@ -848,12 +848,13 @@
     <string name="vehicle_check_standard">genormte Abfrage</string>
     <string name="vehicle_check_bmw">BMW-Abfrage</string>
     <string name="vehicle_check_none">nicht verfügbar</string>
-    <string name="vehicle_check_saved">Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.</string>
+    <string name="vehicle_check_engine_needed">nur mit laufendem Motor prüfbar</string>
+    <string name="vehicle_check_saved">Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf. Einzelne wählen Sie auf der Seite „OBD2-Adapter“ beim Fahrzeug ab.</string>
     <string name="obd_km_now">Kilometerstand laut Tacho</string>
     <string name="obd_bmw">BMW-Steuergeräte durchsuchen</string>
     <string name="obd_bmw_info">Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.</string>
     <string name="obd_connect_failed">Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?</string>
-    <string name="obd_auto_info">Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.</string>
+    <string name="obd_auto_info">Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen.</string>
     <string name="obd_trigger">Fahrt erkennen an</string>
     <string name="obd_trigger_bike">Fahrt erkennen an (z. B. Helm-Headset)</string>
     <string name="obd_none">nicht gewählt</string>
@@ -864,6 +865,8 @@
     <string name="obd_km_count_info">Für Fahrzeuge, die ihren Stand nicht herausgeben: Die App summiert die gefahrene Strecke aus der Geschwindigkeit und gleicht sich bei jedem Stand ab, den Sie beim Tanken eingeben.</string>
     <string name="obd_km_counted">Gezählt: %1$s · seit Eingabe am %2$s: +%3$s · Abgleich %4$s</string>
     <string name="obd_last">Zuletzt gelesen: %1$s · %2$s</string>
+    <string name="obd_values">Diese Werte aufzeichnen</string>
+    <string name="obd_values_info">Abgewählte Werte liest die App nicht mehr aus dem Fahrzeug. Sie fehlen dann in neuen Fahrten, beim Abgleich und in der Live-Kachel. Nur die Drehzahl liest sie weiter, um Fahrten zu erkennen, speichert sie aber nicht.</string>
     <string name="obd_test_link">Fahrzeug prüfen</string>
     <string name="obd_reading">Lese Kilometerstand vom Fahrzeug …</string>
     <string name="obd_read_failed">Keine Antwort – Zündung an?</string>
@@ -1080,6 +1083,7 @@
     <string name="curve_rpm_unit">U/min</string>
     <string name="curve_coolant">Kühlmittel</string>
     <string name="curve_oil">Öl</string>
+    <string name="curve_oil_pressure">Öldruck</string>
     <string name="curve_boost">Ladedruck</string>
     <string name="curve_rail">Raildruck</string>
     <string name="curve_intake">Ansaugluft</string>

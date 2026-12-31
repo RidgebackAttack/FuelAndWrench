@@ -9,9 +9,11 @@ import kotlin.math.roundToInt
  * ganzen Zahlen: [divisor] davon sind eine Einheit, angezeigt wird sie mit [digits] Nachkommastellen. [tolerance] ist die
  * zulässige Abweichung der gespeicherten Kurve (Spitzen bleiben dadurch erhalten), [axis] der mindestens gezeigte Bereich.
  * [lowest]: Aufschlussreich ist der niedrigste statt des höchsten Werts. [unit] fehlt, wenn sie je Sprache anders heißt.
+ * Außerhalb von [real] ist es keine Messung, sondern ein Füllwert der Motorsteuerung.
  */
 enum class EngineValue(
-    val key: String, val unit: String?, val tolerance: Double, val divisor: Int = 1, val digits: Int = 0, val axis: IntRange = 0..10, val lowest: Boolean = false,
+    val key: String, val unit: String?, val tolerance: Double, val divisor: Int = 1, val digits: Int = 0, val axis: IntRange = 0..10,
+    val lowest: Boolean = false, val real: IntRange = Int.MIN_VALUE..Int.MAX_VALUE,
 ) {
     RPM("rpm", null, 40.0),
     /** Über dem Luftdruck. */
@@ -20,10 +22,12 @@ enum class EngineValue(
     RAIL("rail", "bar", 20.0),
     COOLANT("coolant", "°C", 0.9),
     OIL("oil", "°C", 0.9),
+    /** Mancher Motor hat nur einen Schalter; bei laufendem Motor meldet seine Steuerung dann einen festen, viel zu hohen Druck. */
+    OIL_PRESSURE("oilPressure", "bar", 8.0, divisor = 100, digits = 1, axis = 0..100, lowest = true, real = 0..800),
     /** Angesaugte Luft; je nach Motor vor oder hinter dem Ladeluftkühler gemessen. */
     INTAKE("intake", "°C", 0.9),
     /** Abgas zwischen Turbolader und Katalysator. */
-    EXHAUST("exhaust", "°C", 8.0),
+    EXHAUST("exhaust", "°C", 8.0, real = -40..1200),
     /** Genormter Ersatz für [EXHAUST]: gemessen oder berechnet, das entscheidet der Hersteller. */
     CATALYST("catalyst", "°C", 8.0),
     /** Unter 11 V ist eine Autobatterie leer, deshalb beginnt die Achse dort. */
@@ -116,7 +120,7 @@ data class EngineLog(val curves: Map<EngineValue, EngineCurve> = emptyMap()) {
     }.joinToString("\n").ifEmpty { null }
 
     companion object {
-        /** Gegenstück zu [encode]; Unlesbares und unbekannte Werte bleiben weg. */
+        /** Gegenstück zu [encode]; Unlesbares, unbekannte Werte und Füllwerte bleiben weg. */
         fun decode(s: String?) = EngineLog(
             s.orEmpty().lines().mapNotNull { line ->
                 val (name, times, values) = line.split(' ').takeIf { it.size == 3 } ?: return@mapNotNull null
@@ -124,7 +128,7 @@ data class EngineLog(val curves: Map<EngineValue, EngineCurve> = emptyMap()) {
                 runCatching {
                     val t = Route.decodeTimes(times)
                     val v = Route.decodeValues(values)
-                    require(t.size == v.size && t.isNotEmpty())
+                    require(t.size == v.size && t.isNotEmpty() && v.all { it in value.real })
                     value to t.zip(v, ::Sample)
                 }.getOrNull()
             }.groupBy({ it.first }, { it.second }).mapValues { EngineCurve(it.value) },

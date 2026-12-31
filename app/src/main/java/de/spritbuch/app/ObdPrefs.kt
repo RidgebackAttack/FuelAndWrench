@@ -49,8 +49,20 @@ object ObdPrefs {
     fun method(ctx: Context, vehicleId: String): String = sp(ctx).getString("method.$vehicleId", "") ?: ""
     fun setMethod(ctx: Context, vehicleId: String, m: String) = sp(ctx).edit { putString("method.$vehicleId", m) }
 
-    /** Motorwerte, die das Fahrzeug herausgibt. Bis App 1.38 war nur der Weg zur Öltemperatur gespeichert. */
-    fun ways(ctx: Context, vehicleId: String): EngineWays =
+    /** Motorwerte, die die App liest: alles Gefundene ohne das Abgewählte. */
+    fun ways(ctx: Context, vehicleId: String): EngineWays = foundWays(ctx, vehicleId) - unwanted(ctx, vehicleId)
+
+    /** Motorwerte, die in den Einstellungen zur Wahl stehen: Die Drehzahl gibt jedes Fahrzeug heraus. */
+    fun available(ctx: Context, vehicleId: String): List<EngineValue> = (foundWays(ctx, vehicleId).ways.keys + EngineValue.RPM).sorted()
+
+    /** Abgewählte Motorwerte. Die Drehzahl liest die App trotzdem, weil sie daran Fahrten erkennt, zeichnet sie aber nicht auf. */
+    fun unwanted(ctx: Context, vehicleId: String): Set<EngineValue> =
+        sp(ctx).getStringSet("unwanted.$vehicleId", null).orEmpty().mapNotNull(EngineValue::of).toSet()
+    fun setUnwanted(ctx: Context, vehicleId: String, values: Set<EngineValue>) =
+        sp(ctx).edit { putStringSet("unwanted.$vehicleId", values.map { it.key }.toSet()) }
+
+    /** Motorwerte, die das Fahrzeug laut „Fahrzeug prüfen“ herausgibt. Bis App 1.38 war nur der Weg zur Öltemperatur gespeichert. */
+    fun foundWays(ctx: Context, vehicleId: String): EngineWays =
         sp(ctx).getString("ways.$vehicleId", null)?.let(EngineWays::decode)
             ?: EngineWays().run { copy(ways = ways + EngineWays.decode("oil=" + sp(ctx).getString("oil.$vehicleId", "")).ways) }
     fun setWays(ctx: Context, vehicleId: String, ways: EngineWays) = sp(ctx).edit { putString("ways.$vehicleId", ways.encode()); remove("oil.$vehicleId") }

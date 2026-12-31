@@ -887,12 +887,13 @@ vehicle_check_oil	Oil temperature	Öltemperatur	Olietemperatur
 vehicle_check_standard	standard query	genormte Abfrage	standardforespørgsel
 vehicle_check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
 vehicle_check_none	not available	nicht verfügbar	ikke tilgængelig
-vehicle_check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
+vehicle_check_engine_needed	can only be checked with the engine running	nur mit laufendem Motor prüfbar	kan kun tjekkes med motoren i gang
+vehicle_check_saved	The app remembers the result and records these values on trips. You can deselect individual ones on the vehicle’s card on the “OBD2 adapter” page.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf. Einzelne wählen Sie auf der Seite „OBD2-Adapter“ beim Fahrzeug ab.	Appen husker resultatet og optager disse værdier på ture. Enkelte kan du fravælge ved køretøjet på siden »OBD2-adapter«.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
 obd_bmw_info	For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.	Für BMW der F-Reihe. Sucht den Kilometerstand in den Steuergeräten und dauert einige Minuten. Zündung so lange anlassen.	Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.
 obd_connect_failed	No connection to the adapter. Is it plugged in and switched on?	Keine Verbindung zum Adapter. Steckt er und ist die Zündung an?	Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?
-obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.	Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen. Nichts davon verlässt das Gerät.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.
+obd_auto_info	While your phone is connected to the car's hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically.	Solange Ihr Handy mit der Freisprecheinrichtung oder dem Helm-Headset verbunden ist, liest die App den Kilometerstand über den OBD2-Adapter mit. Neue Einträge bekommen ihn dann gleich eingetragen.	Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme.
 obd_trigger	Detect drive by	Fahrt erkennen an	Genkend kørsel ved
 obd_trigger_bike	Detect ride by (e.g. helmet headset)	Fahrt erkennen an (z. B. Helm-Headset)	Genkend kørsel ved (f.eks. hjelmheadset)
 obd_none	not selected	nicht gewählt	ikke valgt
@@ -903,6 +904,8 @@ obd_km_count	Count via speed	Mitzählen über die Geschwindigkeit	Tæl via hasti
 obd_km_count_info	For vehicles that do not reveal their odometer: the app adds up the distance from the speed and calibrates itself with every odometer you enter when refuelling.	Für Fahrzeuge, die ihren Stand nicht herausgeben: Die App summiert die gefahrene Strecke aus der Geschwindigkeit und gleicht sich bei jedem Stand ab, den Sie beim Tanken eingeben.	For køretøjer, der ikke oplyser kilometertallet: Appen lægger strækningen sammen ud fra hastigheden og justerer sig ved hvert kilometertal, du indtaster ved tankning.
 obd_km_counted	Counted: %1$s · since entry on %2$s: +%3$s · calibration %4$s	Gezählt: %1$s · seit Eingabe am %2$s: +%3$s · Abgleich %4$s	Talt: %1$s · siden indtastning %2$s: +%3$s · justering %4$s
 obd_last	Last read: %1$s · %2$s	Zuletzt gelesen: %1$s · %2$s	Sidst læst: %1$s · %2$s
+obd_values	Record these values	Diese Werte aufzeichnen	Optag disse værdier
+obd_values_info	The app no longer reads deselected values from the vehicle. They are then missing in new trips, in the sync and in the live tile. Only the engine speed is still read to detect trips, but not saved.	Abgewählte Werte liest die App nicht mehr aus dem Fahrzeug. Sie fehlen dann in neuen Fahrten, beim Abgleich und in der Live-Kachel. Nur die Drehzahl liest sie weiter, um Fahrten zu erkennen, speichert sie aber nicht.	Fravalgte værdier læser appen ikke længere fra køretøjet. De mangler så i nye ture, i synkroniseringen og i live-feltet. Kun omdrejningerne læses fortsat for at genkende ture, men gemmes ikke.
 obd_test_link	Check vehicle	Fahrzeug prüfen	Tjek køretøj
 obd_reading	Reading odometer from the vehicle …	Lese Kilometerstand vom Fahrzeug …	Læser kilometertal fra køretøjet …
 obd_read_failed	No answer – ignition on?	Keine Antwort – Zündung an?	Intet svar – tænding slået til?
@@ -1121,6 +1124,7 @@ curve_rpm	Engine speed	Drehzahl	Omdrejninger
 curve_rpm_unit	rpm	U/min	o/min
 curve_coolant	Coolant	Kühlmittel	Kølevæske
 curve_oil	Oil	Öl	Olie
+curve_oil_pressure	Oil pressure	Öldruck	Olietryk
 curve_boost	Boost	Ladedruck	Ladetryk
 curve_rail	Rail pressure	Raildruck	Railtryk
 curve_intake	Intake air	Ansaugluft	Indsugning

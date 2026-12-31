@@ -260,9 +260,10 @@ class ObdDriveService : Service() {
         val slow = at - lastSlowAt >= (if (shown != null) LIVE_MS else SLOW_MS)
         if (slow) lastSlowAt = at
         val wanted = (if (all) EngineValue.entries else shown.orEmpty().mapNotNull { it.engine }).filter { slow || it in FAST }.toSet() - EngineValue.RPM
-        val values = ask { read(wanted) }.orEmpty() + (EngineValue.RPM to rpm)
+        // Die Auswahl in den Einstellungen gilt sofort
+        val values = ask { ways = ObdPrefs.ways(this@ObdDriveService, vehicleId); read(wanted) }.orEmpty() + (EngineValue.RPM to rpm)
         if (shown != null) live.update(values, if (LiveValue.SPEED in shown) ask { speed() } else null)
-        trip.onEngine(at, values)
+        trip.onEngine(at, values - ObdPrefs.unwanted(this, vehicleId))
     }
 
     // ---- Festeinbau ----

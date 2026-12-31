@@ -524,6 +524,8 @@ class ManualScreenshots {
         ObdPrefs.setAdapter(ctx, DemoData.CAR, obd.address)
         ObdPrefs.setTrigger(ctx, DemoData.CAR, car.address)
         ObdPrefs.setKmMode(ctx, DemoData.CAR, ObdPrefs.KM_READ)
+        ObdPrefs.setWays(ctx, DemoData.CAR, DriveSimulation.WAYS)
+        ObdPrefs.setUnwanted(ctx, DemoData.CAR, setOf(EngineValue.RAIL, EngineValue.INTAKE, EngineValue.BATTERY))
         ObdPrefs.setTrigger(ctx, DemoData.BIKE, helmet.address)
         val km = kotlinx.coroutines.runBlocking { ctx.repo.currentOdometer(DemoData.CAR) } + 42
         ObdPrefs.setLast(ctx, DemoData.CAR, km, System.currentTimeMillis() - 3 * 60_000L)

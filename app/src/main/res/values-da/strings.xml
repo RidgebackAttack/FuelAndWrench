@@ -848,12 +848,13 @@
     <string name="vehicle_check_standard">standardforespørgsel</string>
     <string name="vehicle_check_bmw">BMW-forespørgsel</string>
     <string name="vehicle_check_none">ikke tilgængelig</string>
-    <string name="vehicle_check_saved">Appen husker resultatet og optager disse værdier på ture.</string>
+    <string name="vehicle_check_engine_needed">kan kun tjekkes med motoren i gang</string>
+    <string name="vehicle_check_saved">Appen husker resultatet og optager disse værdier på ture. Enkelte kan du fravælge ved køretøjet på siden »OBD2-adapter«.</string>
     <string name="obd_km_now">Kilometertal ifølge instrumentet</string>
     <string name="obd_bmw">Gennemsøg BMW-styreenheder</string>
     <string name="obd_bmw_info">Til BMW F-serien. Leder efter kilometertallet i styreenhederne og tager nogle minutter. Lad tændingen være slået til imens.</string>
     <string name="obd_connect_failed">Ingen forbindelse til adapteren. Sidder den i, og er tændingen slået til?</string>
-    <string name="obd_auto_info">Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme. Intet af det forlader enheden.</string>
+    <string name="obd_auto_info">Mens din telefon er forbundet med bilens håndfri eller hjelmens headset, læser appen kilometertallet via OBD2-adapteren. Nye registreringer får det så udfyldt med det samme.</string>
     <string name="obd_trigger">Genkend kørsel ved</string>
     <string name="obd_trigger_bike">Genkend kørsel ved (f.eks. hjelmheadset)</string>
     <string name="obd_none">ikke valgt</string>
@@ -864,6 +865,8 @@
     <string name="obd_km_count_info">For køretøjer, der ikke oplyser kilometertallet: Appen lægger strækningen sammen ud fra hastigheden og justerer sig ved hvert kilometertal, du indtaster ved tankning.</string>
     <string name="obd_km_counted">Talt: %1$s · siden indtastning %2$s: +%3$s · justering %4$s</string>
     <string name="obd_last">Sidst læst: %1$s · %2$s</string>
+    <string name="obd_values">Optag disse værdier</string>
+    <string name="obd_values_info">Fravalgte værdier læser appen ikke længere fra køretøjet. De mangler så i nye ture, i synkroniseringen og i live-feltet. Kun omdrejningerne læses fortsat for at genkende ture, men gemmes ikke.</string>
     <string name="obd_test_link">Tjek køretøj</string>
     <string name="obd_reading">Læser kilometertal fra køretøjet …</string>
     <string name="obd_read_failed">Intet svar – tænding slået til?</string>
@@ -1080,6 +1083,7 @@
     <string name="curve_rpm_unit">o/min</string>
     <string name="curve_coolant">Kølevæske</string>
     <string name="curve_oil">Olie</string>
+    <string name="curve_oil_pressure">Olietryk</string>
     <string name="curve_boost">Ladetryk</string>
     <string name="curve_rail">Railtryk</string>
     <string name="curve_intake">Indsugning</string>

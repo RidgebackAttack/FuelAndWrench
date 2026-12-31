@@ -1,0 +1,2 @@
+• OBD2-adapter: vælg pr. køretøj, hvilke motorværdier appen læser og optager. Fravalgte spørger den ikke efter; de mangler i nye ture, i synkroniseringen og i live-feltet
+• Olietryk er tilbage, men kun når køretøjet faktisk måler det. Den faste værdi fra en kontakt genkendes og udelades, også i gemte ture. Kør tjekket med motoren i gang

@@ -91,7 +91,7 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
             val air = ambient ?: pid(0x33)?.firstOrNull()?.also { ambient = it }
             if (air == null) null else manifold()?.let { (it - air).coerceAtLeast(0) }
         }
-        EngineValue.EXHAUST -> null
+        EngineValue.OIL_PRESSURE, EngineValue.EXHAUST -> null
     }
 
     /** Druck im Saugrohr in kPa, absolut (PID 0B); endet bei 255. */
@@ -104,7 +104,7 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
             // Ladedruck: Druck im Saugrohr über dem Luftdruck
             2 -> (parts[0] - parts[1]).roundToInt().coerceAtLeast(0)
             else -> null
-        }
+        }?.takeIf { it in value.real }
     }
 
     /** Anfragen nur an die Motorsteuerung statt an alle Steuergeräte. */

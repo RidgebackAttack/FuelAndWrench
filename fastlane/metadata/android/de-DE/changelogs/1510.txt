@@ -1,0 +1,2 @@
+• OBD2-Adapter: Je Fahrzeug wählen Sie, welche Motorwerte die App liest und aufzeichnet. Abgewählte fragt sie nicht mehr ab; sie fehlen in neuen Fahrten, beim Abgleich und in der Live-Kachel
+• Öldruck wieder dabei, aber nur, wenn das Fahrzeug ihn wirklich misst. Den festen Wert eines Schalters erkennt die App und lässt ihn weg, auch in gespeicherten Fahrten. Prüfen Sie dafür mit laufendem Motor

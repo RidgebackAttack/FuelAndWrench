@@ -112,10 +112,10 @@ class VehicleCheckTest {
     @Test fun listIsDefinedOncePerIgnition() {
         val dde = FakeDde { mapOf(DdeValue.OIL to 50.0, DdeValue.PRESSURE_6 to 290.0, DdeValue.AMBIENT to 100.0, DdeValue.EXHAUST to 455.0) }
         val s = ObdSession(adapter(BMW, dde), bmw = true, method = "", ways = DriveSimulation.WAYS)
-        runBlocking { 
+        runBlocking {
             val dynamic = mapOf(EngineValue.OIL to 50, EngineValue.BOOST to 190, EngineValue.EXHAUST to 455)
             repeat(5) { assertEquals(dynamic, s.read(dynamic.keys)) }
-         }
+        }
         assertEquals(1, dde.defined)
     }
 
@@ -150,12 +150,57 @@ class VehicleCheckTest {
         for (nothing in listOf("NO DATA", "413C0000", "413CFFFF")) assertEquals(nothing, emptyMap<EngineValue, ReadWay>(), exhaust(OTHER, mapOf("013C" to nothing)))
     }
 
+    /**
+     * Mancher Motor hat nur einen Schalter: Als Messwert gilt der Öldruck erst, wenn er bei laufendem Motor glaubhaft ist –
+     * nicht bei 0 und nicht beim festen Füllwert.
+     */
+    @Test fun oilPressureNeedsARunningEngine() {
+        val idling = mapOf("010C" to "410C0C80")
+        fun result(kpa: Double, extra: Map<String, String> = emptyMap(), known: EngineWays = EngineWays()) =
+            runBlocking { VehicleCheck(adapter(BMW, FakeDde(plain = true) { mapOf(DdeValue.OIL_PRESSURE to kpa) }, extra), { log += it }) {}.run(Vehicle(name = "Kombi"), maybeBmw = true, known) }!!
+        fun VehicleCheck.Result.row() = rows.singleOrNull { it.name == R.string.curve_oil_pressure }
+        val off = result(0.0)
+        assertEquals(R.string.vehicle_check_engine_needed, off.row()!!.missing)
+        assertFalse(EngineValue.OIL_PRESSURE in off.ways)
+        val on = result(182.0, idling)
+        assertEquals("1,8 bar", on.row()!!.text)
+        assertEquals(ReadWay.BMW, on.ways[EngineValue.OIL_PRESSURE])
+        assertTrue("bleibt bekannt", EngineValue.OIL_PRESSURE in result(0.0, known = on.ways).ways)
+        for (switch in listOf(0.0, 950.0)) {
+            val r = result(switch, idling, known = on.ways)
+            assertNull("$switch kPa", r.row())
+            assertFalse("$switch kPa", EngineValue.OIL_PRESSURE in r.ways)
+        }
+    }
+
+    /** Ein Füllwert kommt auch dann nicht in die Fahrt, wenn der Öldruck von früher als bekannt gilt. */
+    @Test fun fillValuesAreNotRead() {
+        fun read(kpa: Double) = runBlocking {
+            ObdSession(adapter(BMW, FakeDde { mapOf(DdeValue.OIL_PRESSURE to kpa) }), bmw = true, method = "", ways = EngineWays(mapOf(EngineValue.OIL_PRESSURE to ReadWay.BMW_LIST)))
+                .read(setOf(EngineValue.OIL_PRESSURE))
+        }
+        assertEquals(mapOf(EngineValue.OIL_PRESSURE to 310), read(310.0))
+        assertEquals(emptyMap<EngineValue, Int>(), read(950.0))
+    }
+
+    /** Abgewähltes wird nicht gelesen, bleibt aber wählbar und übersteht eine neue Prüfung. */
+    @Test fun unwantedValues() {
+        ObdPrefs.setWays(ctx, "v", DriveSimulation.WAYS)
+        ObdPrefs.setUnwanted(ctx, "v", setOf(EngineValue.RPM, EngineValue.BOOST, EngineValue.BATTERY))
+        assertEquals(listOf(DdeValue.OIL, DdeValue.EXHAUST), ObdPrefs.ways(ctx, "v").list)
+        ObdPrefs.setWays(ctx, "v", DriveSimulation.WAYS)
+        val ways = ObdPrefs.ways(ctx, "v")
+        assertFalse(EngineValue.BOOST in ways || EngineValue.BATTERY in ways)
+        assertEquals((DriveSimulation.WAYS.ways.keys + EngineValue.RPM).sorted(), ObdPrefs.available(ctx, "v"))
+        assertTrue("je Fahrzeug", EngineValue.COOLANT in ObdPrefs.ways(ctx, "anderes") && ObdPrefs.unwanted(ctx, "anderes").isEmpty())
+    }
+
     @Test fun waysAreRemembered() {
         assertEquals("ohne Prüfung nur das Kühlmittel", EngineWays(), ObdPrefs.ways(ctx, "neu"))
         val ways = EngineWays(DriveSimulation.WAYS.ways, wideBoost = true)
         ObdPrefs.setWays(ctx, "v", ways)
         assertEquals(ways, ObdPrefs.ways(ctx, "v"))
-        assertEquals("Unbekanntes aus einer anderen Version", EngineWays(mapOf(EngineValue.OIL to ReadWay.BMW)), EngineWays.decode("oil=bmw;oilPressure=bmw-list;rail=neu"))
+        assertEquals("Unbekanntes aus einer anderen Version", EngineWays(mapOf(EngineValue.OIL to ReadWay.BMW)), EngineWays.decode("oil=bmw;turbo=pid;rail=neu"))
     }
 
     @Test fun vinFormats() {

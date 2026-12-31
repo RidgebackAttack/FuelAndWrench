@@ -23,6 +23,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,15 +50,17 @@ fun ObdSection(nav: NavController) {
     if (devices.isEmpty()) Text(str(R.string.obd_no_devices), style = MaterialTheme.typography.bodySmall)
     // Festeinbau: höchstens ein Fahrzeug je Gerät
     var fixed by remember { mutableStateOf(Prefs(ctx).fixedVehicle) }
+    // Zählt mit, damit die Live-Kachel nur anbietet, was die App noch liest
+    var choices by remember { mutableIntStateOf(0) }
     vehicles.filter { !it.archived }.forEach { v ->
-        ObdVehicleCard(v, devices, fixed == v.id) { on ->
+        ObdVehicleCard(v, devices, fixed == v.id, onValues = { choices++ }) { on ->
             fixed = if (on) v.id else ""
             Prefs(ctx).fixedVehicle = fixed
             FixedInstall.ensure(ctx)
         }
     }
     TripLogCard()
-    LiveTileCard(vehicles.filter { !it.archived })
+    key(choices) { LiveTileCard(vehicles.filter { !it.archived }) }
     Text(str(R.string.obd_pair_hint), style = MaterialTheme.typography.bodySmall)
     TextButton(onClick = { nav.navigate("settings/obdtest") }) {
         Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -66,7 +70,7 @@ fun ObdSection(nav: NavController) {
 }
 
 @Composable
-private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Boolean, onFixed: (Boolean) -> Unit) {
+private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Boolean, onValues: () -> Unit, onFixed: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     var adapter by remember(v.id) { mutableStateOf(ObdPrefs.adapter(ctx, v.id)) }
     var trigger by remember(v.id) { mutableStateOf(ObdPrefs.trigger(ctx, v.id)) }
@@ -110,8 +114,27 @@ private fun ObdVehicleCard(v: Vehicle, devices: List<BluetoothDevice>, fixed: Bo
                 str(R.string.obd_last, ObdPrefs.lastKm(ctx, v.id).toKmOf(v), at.dateTime()),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (adapter.isNotEmpty()) RecordedValues(v, onValues)
         }
     }
+}
+
+/** Welche der gefundenen Motorwerte die App liest und zu den Fahrten speichert. */
+@Composable
+private fun RecordedValues(v: Vehicle, onChange: () -> Unit) {
+    val ctx = LocalContext.current
+    val small = MaterialTheme.typography.bodySmall
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val available = remember(v.id) { ObdPrefs.available(ctx, v.id) }
+    var chosen by remember(v.id) { mutableStateOf(available.toSet() - ObdPrefs.unwanted(ctx, v.id)) }
+    Text(str(R.string.obd_values), style = small, color = muted)
+    MultiChips(available, chosen, { str(it.label) }) {
+        chosen = it
+        // Was diesmal nicht zur Wahl steht, findet eine spätere Prüfung vielleicht wieder
+        ObdPrefs.setUnwanted(ctx, v.id, ObdPrefs.unwanted(ctx, v.id) - available.toSet() + (available - it))
+        onChange()
+    }
+    Text(str(R.string.obd_values_info), style = small, color = muted)
 }
 
 /** Festeinbau: Hinweis mit Knopf, solange die App nicht von der Akku-Optimierung ausgenommen ist. */

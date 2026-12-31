@@ -62,6 +62,23 @@ class DriveSimulationTest {
         assertNull("nur eine Abgastemperatur", e[EngineValue.CATALYST])
     }
 
+    /** Abgewählte Werte fragt die App nicht ab und zeichnet sie nicht auf; die Auswahl gilt schon während der Fahrt. */
+    @Test fun unwantedValuesStayInTheVehicle() {
+        ObdPrefs.setUnwanted(car.ctx, DriveSimulation.CAR, setOf(EngineValue.RPM, EngineValue.COOLANT, EngineValue.BOOST))
+        car.engine = true
+        car.drive(300, 50)
+        assertEquals("Kühlmittel", 0, car.coolantReads)
+        ObdPrefs.setUnwanted(car.ctx, DriveSimulation.CAR, setOf(EngineValue.RPM, EngineValue.BOOST))
+        car.drive(300, 50)
+        car.park()
+        assertTrue("wieder gewählt", car.coolantReads > 0)
+        val t = car.trips().single()
+        assertEquals("Fahrt trotzdem erkannt", 8, t.distance)
+        val e = Route.engine(car.ctx, t.id)
+        assertEquals(DriveSimulation.WAYS.ways.keys - EngineValue.BOOST, e.curves.keys)
+        assertTrue("erst ab der Wahl", e[EngineValue.COOLANT]!!.sections.first().first().t > t.startTime + 280_000)
+    }
+
     @Test fun engineValuesSurviveAPowerCut() {
         Prefs(car.ctx).tripMergeMin = 60
         car.engine = true

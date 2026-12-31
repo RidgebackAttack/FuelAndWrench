@@ -134,6 +134,7 @@ private fun EngineValue.tint(dark: Boolean): Color? = when (this) {
     EngineValue.RAIL -> Color(if (dark) 0xFF4DB6AC else 0xFF00796B)
     EngineValue.COOLANT -> Color(if (dark) 0xFF5A9BF0 else 0xFF2F6FD0)
     EngineValue.OIL -> Color(if (dark) 0xFFCF8E1F else 0xFFB86E00)
+    EngineValue.OIL_PRESSURE -> Color(if (dark) 0xFFDD92CF else 0xFFA03D8F)
     EngineValue.INTAKE -> Color(if (dark) 0xFF9FB0C3 else 0xFF5D6D7E)
     // Ein Fahrzeug hat nur einen der beiden
     EngineValue.EXHAUST, EngineValue.CATALYST -> Color(if (dark) 0xFFE58A9B else 0xFFB3405A)

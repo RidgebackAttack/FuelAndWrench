@@ -159,6 +159,18 @@ class LiveTileTest {
         assertEquals("Ladedruck 0,4 bar, Batterie 11,8 V, Tempo 31 mph", shown(41, 1180, 50))
     }
 
+    /** Was die App nicht mehr liest, steht für die Kachel nicht zur Wahl; ganz leer wird sie nie. */
+    @Test fun unwantedValuesLeaveTheTile() {
+        choose(LiveValue.OIL, LiveValue.BOOST)
+        fun shown() = LiveValue.chosen(ctx, CAR)
+        ObdPrefs.setUnwanted(ctx, CAR, setOf(EngineValue.BOOST))
+        assertEquals(setOf(LiveValue.OIL), shown())
+        ObdPrefs.setUnwanted(ctx, CAR, setOf(EngineValue.BOOST, EngineValue.OIL))
+        assertEquals(setOf(LiveValue.COOLANT, LiveValue.RPM), shown())
+        ObdPrefs.setUnwanted(ctx, CAR, EngineValue.entries.toSet())
+        assertEquals(setOf(LiveValue.SPEED), shown())
+    }
+
     @Test fun boostRemembersItsPeakUntilTheNextStart() {
         val cells = LiveCells(ctx)
         prefs.liveValues = setOf(LiveValue.BOOST.name)

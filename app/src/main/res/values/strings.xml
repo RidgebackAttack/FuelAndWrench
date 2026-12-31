@@ -848,12 +848,13 @@
     <string name="vehicle_check_standard">standard query</string>
     <string name="vehicle_check_bmw">BMW query</string>
     <string name="vehicle_check_none">not available</string>
-    <string name="vehicle_check_saved">The app remembers the result and records these values on trips.</string>
+    <string name="vehicle_check_engine_needed">can only be checked with the engine running</string>
+    <string name="vehicle_check_saved">The app remembers the result and records these values on trips. You can deselect individual ones on the vehicle’s card on the “OBD2 adapter” page.</string>
     <string name="obd_km_now">Odometer as shown on the dash</string>
     <string name="obd_bmw">Search BMW control units</string>
     <string name="obd_bmw_info">For BMW F models. Looks for the odometer in the control units, takes a few minutes. Keep the ignition on.</string>
     <string name="obd_connect_failed">No connection to the adapter. Is it plugged in and switched on?</string>
-    <string name="obd_auto_info">While your phone is connected to the car\'s hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically. Nothing is sent anywhere.</string>
+    <string name="obd_auto_info">While your phone is connected to the car\'s hands-free kit or your helmet headset, the app reads the odometer through the OBD2 adapter. New entries then get it filled in automatically.</string>
     <string name="obd_trigger">Detect drive by</string>
     <string name="obd_trigger_bike">Detect ride by (e.g. helmet headset)</string>
     <string name="obd_none">not selected</string>
@@ -864,6 +865,8 @@
     <string name="obd_km_count_info">For vehicles that do not reveal their odometer: the app adds up the distance from the speed and calibrates itself with every odometer you enter when refuelling.</string>
     <string name="obd_km_counted">Counted: %1$s · since entry on %2$s: +%3$s · calibration %4$s</string>
     <string name="obd_last">Last read: %1$s · %2$s</string>
+    <string name="obd_values">Record these values</string>
+    <string name="obd_values_info">The app no longer reads deselected values from the vehicle. They are then missing in new trips, in the sync and in the live tile. Only the engine speed is still read to detect trips, but not saved.</string>
     <string name="obd_test_link">Check vehicle</string>
     <string name="obd_reading">Reading odometer from the vehicle …</string>
     <string name="obd_read_failed">No answer – ignition on?</string>
@@ -1080,6 +1083,7 @@
     <string name="curve_rpm_unit">rpm</string>
     <string name="curve_coolant">Coolant</string>
     <string name="curve_oil">Oil</string>
+    <string name="curve_oil_pressure">Oil pressure</string>
     <string name="curve_boost">Boost</string>
     <string name="curve_rail">Rail pressure</string>
     <string name="curve_intake">Intake air</string>

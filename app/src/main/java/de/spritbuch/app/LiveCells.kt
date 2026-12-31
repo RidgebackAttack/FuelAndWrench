@@ -7,24 +7,26 @@ import java.util.EnumMap
 
 /** Was die Live-Kachel zeigen kann, in der Reihenfolge der Felder; [engine] = null: die Geschwindigkeit. */
 enum class LiveValue(val engine: EngineValue?) {
-    OIL(EngineValue.OIL), COOLANT(EngineValue.COOLANT), BOOST(EngineValue.BOOST), RAIL(EngineValue.RAIL), INTAKE(EngineValue.INTAKE),
-    EXHAUST(EngineValue.EXHAUST), CATALYST(EngineValue.CATALYST), BATTERY(EngineValue.BATTERY), RPM(EngineValue.RPM), SPEED(null);
+    OIL(EngineValue.OIL), COOLANT(EngineValue.COOLANT), BOOST(EngineValue.BOOST), RAIL(EngineValue.RAIL), OIL_PRESSURE(EngineValue.OIL_PRESSURE),
+    INTAKE(EngineValue.INTAKE), EXHAUST(EngineValue.EXHAUST), CATALYST(EngineValue.CATALYST), BATTERY(EngineValue.BATTERY), RPM(EngineValue.RPM), SPEED(null);
 
     @get:StringRes
     val label: Int get() = engine?.label ?: R.string.curve_speed
 
     companion object {
-        /** Was [vehicleId] liefert, soweit „Fahrzeug prüfen“ es gefunden hat. */
+        /** Was die App von [vehicleId] liest. */
         fun available(ctx: Context, vehicleId: String): List<LiveValue> {
-            val ways = ObdPrefs.ways(ctx, vehicleId)
-            return entries.filter { it == RPM || it == SPEED || it.engine!! in ways }
+            val read = ObdPrefs.available(ctx, vehicleId) - ObdPrefs.unwanted(ctx, vehicleId)
+            return entries.filter { it.engine == null || it.engine in read }
         }
 
         /** In den Einstellungen gewählt; ohne Auswahl die Temperaturen oder, wo es keine Öltemperatur gibt, Kühlmittel und Drehzahl. */
         fun chosen(ctx: Context, vehicleId: String): Set<LiveValue> {
             val available = available(ctx, vehicleId)
             val keys = Prefs(ctx).liveValues
-            return available.filter { it.name in keys }.ifEmpty { listOf(COOLANT, if (OIL in available) OIL else RPM) }.toSet()
+            return available.filter { it.name in keys }
+                .ifEmpty { listOf(COOLANT, if (OIL in available) OIL else RPM).filter { it in available } }
+                .ifEmpty { listOf(SPEED) }.toSet()
         }
     }
 }

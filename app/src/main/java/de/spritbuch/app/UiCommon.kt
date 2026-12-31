@@ -288,15 +288,18 @@ fun SingleChips(options: List<String>, selected: String, onSelect: (String) -> U
     }
 }
 
+@Composable
+fun MultiChips(options: List<String>, selected: Set<String>, onChange: (Set<String>) -> Unit) = MultiChips(options, selected, { lbl(it) }, onChange)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MultiChips(options: List<String>, selected: Set<String>, onChange: (Set<String>) -> Unit) {
+fun <T> MultiChips(options: List<T>, selected: Set<T>, label: @Composable (T) -> String, onChange: (Set<T>) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { o ->
             FilterChip(
                 selected = o in selected,
                 onClick = { onChange(if (o in selected) selected - o else selected + o) },
-                label = { Text(lbl(o)) },
+                label = { Text(label(o)) },
             )
         }
     }

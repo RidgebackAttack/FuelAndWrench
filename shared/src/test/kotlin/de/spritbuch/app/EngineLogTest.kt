@@ -4,6 +4,7 @@ import de.spritbuch.app.EngineValue.BATTERY
 import de.spritbuch.app.EngineValue.BOOST
 import de.spritbuch.app.EngineValue.COOLANT
 import de.spritbuch.app.EngineValue.OIL
+import de.spritbuch.app.EngineValue.OIL_PRESSURE
 import de.spritbuch.app.EngineValue.RAIL
 import de.spritbuch.app.EngineValue.RPM
 import java.util.Locale
@@ -80,6 +81,13 @@ class EngineLogTest {
         assertEquals(EngineLog(), EngineLog.decode(null))
         assertEquals(EngineLog(), EngineLog.decode("rpm ?"))
         assertEquals(EngineLog(), EngineLog.decode("turbine ? ?\nrpm ?? ?"))
+    }
+
+    /** Der feste Wert eines Öldruckschalters ist keine Messung und verschwindet auch aus schon gespeicherten Fahrten. */
+    @Test fun fillValuesAreDropped() {
+        fun saved(bar100: Int) = EngineRecorder().apply { repeat(3) { add(OIL, it * 10_000L, 80); add(OIL_PRESSURE, it * 10_000L, bar100) } }.log { t0 + it }.encode()
+        assertEquals(310, EngineLog.decode(saved(310))[OIL_PRESSURE]!!.max)
+        assertEquals(setOf(OIL), EngineLog.decode(saved(950)).curves.keys)
     }
 
     @Test fun axisHasRoundLines() {

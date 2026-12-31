@@ -4,8 +4,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,7 +16,6 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -100,7 +97,7 @@ fun LiveTileCard(vehicles: List<Vehicle>) {
                 if (mine.size > 1) Text(v.name, style = MaterialTheme.typography.titleSmall)
                 val ways = remember { ObdPrefs.ways(ctx, v.id) }
                 if (EngineValue.OIL in ways) LimitFields(str(R.string.curve_oil), ObdPrefs.oilLimits(ctx, v.id)) { ObdPrefs.setOilLimits(ctx, v.id, it) }
-                LimitFields(str(R.string.curve_coolant), ObdPrefs.coolantLimits(ctx, v.id)) { ObdPrefs.setCoolantLimits(ctx, v.id, it) }
+                if (EngineValue.COOLANT in ways) LimitFields(str(R.string.curve_coolant), ObdPrefs.coolantLimits(ctx, v.id)) { ObdPrefs.setCoolantLimits(ctx, v.id, it) }
                 if (EngineValue.BATTERY in ways) BatteryField(ObdPrefs.batteryLimit(ctx, v.id)) { ObdPrefs.setBatteryLimit(ctx, v.id, it) }
             }
         }
@@ -119,22 +116,15 @@ private fun <T> Segments(title: Int, options: List<T>, label: (T) -> Int, curren
     }
 }
 
-/** Welche Werte die Kachel zeigt: alles, was die Fahrzeuge dieses Geräts liefern; einer bleibt immer stehen. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Welche Werte die Kachel zeigt: alles, was die App aus den Fahrzeugen dieses Geräts liest; einer bleibt immer stehen. */
 @Composable
 private fun ValueChoice(vehicles: List<Vehicle>) {
     val ctx = LocalContext.current
     val available = remember(vehicles) { vehicles.flatMap { LiveValue.available(ctx, it.id) }.distinct().sorted() }
     var chosen by remember(vehicles) { mutableStateOf(LiveValue.chosen(ctx, vehicles.first().id)) }
     Text(str(R.string.live_values), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (value in available) FilterChip(
-            selected = value in chosen, label = { Text(str(value.label)) },
-            onClick = {
-                val next = if (value in chosen) chosen - value else chosen + value
-                if (next.isNotEmpty()) { chosen = next; Prefs(ctx).liveValues = next.map { it.name }.toSet() }
-            },
-        )
+    MultiChips(available, chosen, { str(it.label) }) { next ->
+        if (next.isNotEmpty()) { chosen = next; Prefs(ctx).liveValues = next.map { it.name }.toSet() }
     }
 }
 
