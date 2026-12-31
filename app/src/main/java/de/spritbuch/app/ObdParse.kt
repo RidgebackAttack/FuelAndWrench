@@ -37,11 +37,14 @@ object ObdParse {
     /** PID 0C: Drehzahl in 1/min. */
     fun rpm(b: IntArray): Int? = if (b.size < 2) null else ((b[0] shl 8) or b[1]) / 4
 
-    /** PID 05 und 5C: Kühlmittel- und Öltemperatur in °C. */
+    /** PID 05, 0F und 5C: Temperatur von Kühlmittel, Ansaugluft und Öl in °C. */
     fun celsius(b: IntArray): Int? = b.firstOrNull()?.minus(40)
 
     /** PID 23 (Raildruck in 0,1 bar) und 42 (Spannung in mV): zwei Bytes, geteilt durch 10. */
     fun tenth(b: IntArray): Int? = if (b.size < 2) null else (((b[0] shl 8) or b[1]) / 10.0).roundToInt()
+
+    /** PID 3C: Temperatur am Katalysator, 0,1 °C ab −40; an den Enden des Bereichs fehlt der Fühler. */
+    fun catalyst(b: IntArray): Int? = if (b.size < 2) null else (((b[0] shl 8) or b[1]) / 10.0 - 40).roundToInt().takeIf { it in -39..1200 }
 
     /** PID A6: Kilometerstand in 0,1 km. */
     fun odometer(b: IntArray): Double? =

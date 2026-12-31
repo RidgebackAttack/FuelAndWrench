@@ -148,7 +148,7 @@ class LiveTileTest {
     /** Auswahl in den Einstellungen: gilt sofort, und nur, was das Fahrzeug liefert. */
     @Test fun chosenValues() {
         tile.toggle(CAR)
-        prefs.liveValues = setOf(LiveValue.BOOST, LiveValue.OIL_PRESSURE, LiveValue.BATTERY, LiveValue.SPEED).map { it.name }.toSet()
+        prefs.liveValues = setOf(LiveValue.BOOST, LiveValue.CATALYST, LiveValue.BATTERY, LiveValue.SPEED).map { it.name }.toSet()
         fun shown(boost: Int, battery: Int, kmh: Int): String {
             tile.update(mapOf(EngineValue.BOOST to boost, EngineValue.BATTERY to battery), kmh)
             return overlays().single().contentDescription.toString()

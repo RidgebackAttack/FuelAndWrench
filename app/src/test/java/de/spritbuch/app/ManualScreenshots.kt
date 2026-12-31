@@ -252,7 +252,8 @@ class ManualScreenshots {
                 VehicleCheck.Row(R.string.curve_rpm, "0 " + s(R.string.curve_rpm_unit)), VehicleCheck.Row(R.string.vehicle_check_speed, "0 km/h"),
                 VehicleCheck.Row(R.string.vehicle_check_coolant, "10 °C"), VehicleCheck.Row(R.string.vehicle_check_oil, "10 °C", ReadWay.BMW_LIST),
                 VehicleCheck.Row(R.string.curve_boost, EngineValue.BOOST.text(0), ReadWay.BMW_LIST), VehicleCheck.Row(R.string.curve_rail, EngineValue.RAIL.text(4)),
-                VehicleCheck.Row(R.string.curve_oil_pressure, null, ReadWay.BMW, R.string.vehicle_check_engine_needed), VehicleCheck.Row(R.string.curve_battery, EngineValue.BATTERY.text(1246)),
+                VehicleCheck.Row(R.string.curve_intake, EngineValue.INTAKE.text(8)), VehicleCheck.Row(R.string.curve_exhaust, EngineValue.EXHAUST.text(12), ReadWay.BMW_LIST),
+                VehicleCheck.Row(R.string.curve_battery, EngineValue.BATTERY.text(1246)),
                 VehicleCheck.Row(R.string.obd_km_mode, 153_973.dist("km"), ReadWay.BMW),
             )
             go("settings"); waitText(s(R.string.set_maintenance)); go("settings/obdtest"); waitText(s(R.string.vehicle_check_run)); scrollTo(s(R.string.vehicle_check_saved)) }
@@ -400,6 +401,7 @@ class ManualScreenshots {
             var gear = 0
             var before = 0
             var boost = 0.0
+            var exhaust = 60.0
             for (t in start..route.last().t step 1000) {
                 if (speed.points.zipWithNext().any { (a, b) -> b.t - a.t >= Route.PAUSE_MS && t in a.t..b.t }) continue
                 val kmh = speed.at(t).kmh ?: 0
@@ -411,12 +413,15 @@ class ManualScreenshots {
                 val at = t - start
                 val rpm = maxOf(790 + (t / 1000 % 3).toInt() * 15, rpm(gear))
                 boost += (minOf(195.0, faster * 30.0 + (rpm - 900).coerceAtLeast(0) * 0.05) - boost) * 0.35
+                exhaust += (190 + boost * 1.6 + rpm * 0.03 - exhaust) * 0.03
                 add(EngineValue.RPM, at, rpm)
+                add(EngineValue.EXHAUST, at, exhaust.toInt())
                 add(EngineValue.BOOST, at, boost.toInt())
                 add(EngineValue.RAIL, at, 280 + rpm / 6 + (boost * 5).toInt())
                 if (at % 10_000 == 0L) {
                     add(EngineValue.COOLANT, at, (89 - 80 * kotlin.math.exp(-at / 330_000.0)).toInt())
                     add(EngineValue.OIL, at, (99 - 90 * kotlin.math.exp(-at / 520_000.0)).toInt())
+                    add(EngineValue.INTAKE, at, (9 + 14 * kotlin.math.exp(-kmh / 25.0)).toInt())
                     add(EngineValue.BATTERY, at, if (at == 0L) 1214 else 1448 - (at / 60_000).toInt().coerceAtMost(30))
                 }
             }

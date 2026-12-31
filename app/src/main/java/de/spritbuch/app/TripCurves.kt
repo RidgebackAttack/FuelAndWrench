@@ -88,7 +88,7 @@ private class Curve(
     val tint: Color = Color.Unspecified,
 ) {
     /** Kühlmittel und Öl teilen sich auf Wunsch ein Feld. */
-    val isTemperature get() = value?.isTemperature == true
+    val warmsUp get() = value?.warmsUp == true
     /** Name und Farbe vor den Kennwerten: Mehrere Werte haben dieselbe Einheit. */
     val isNamed get() = value != null && value != EngineValue.RPM
     fun line(v: Int) = value?.line(v, appLocale()) ?: v.toString()
@@ -109,7 +109,7 @@ private fun curves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Bool
         val part = remember(curve, speed) { curve?.between(from, to)?.takeIf { it.sections.isNotEmpty() } } ?: return null
         val facts = listOfNotNull(
             if (value.lowest) str(R.string.curve_min, value.text(part.min)) else str(R.string.curve_max, value.text(part.max)),
-            if (value.isTemperature) curve?.warmAfter?.let { str(R.string.curve_warm, EngineCurve.WARM, RouteSpeed.duration(it)) } else "Ø " + value.text(part.mean),
+            if (value.warmsUp) curve?.warmAfter?.let { str(R.string.curve_warm, EngineCurve.WARM, RouteSpeed.duration(it)) } else "Ø " + value.text(part.mean),
         )
         return Curve(value.key, str(value.label), part.sections, value::text, facts, part::at, value = value, tint = value.tint(dark) ?: MaterialTheme.colorScheme.primary)
     }
@@ -134,7 +134,9 @@ private fun EngineValue.tint(dark: Boolean): Color? = when (this) {
     EngineValue.RAIL -> Color(if (dark) 0xFF4DB6AC else 0xFF00796B)
     EngineValue.COOLANT -> Color(if (dark) 0xFF5A9BF0 else 0xFF2F6FD0)
     EngineValue.OIL -> Color(if (dark) 0xFFCF8E1F else 0xFFB86E00)
-    EngineValue.OIL_PRESSURE -> Color(if (dark) 0xFFE58A9B else 0xFFB3405A)
+    EngineValue.INTAKE -> Color(if (dark) 0xFF9FB0C3 else 0xFF5D6D7E)
+    // Ein Fahrzeug hat nur einen der beiden
+    EngineValue.EXHAUST, EngineValue.CATALYST -> Color(if (dark) 0xFFE58A9B else 0xFFB3405A)
     EngineValue.BATTERY -> Color(if (dark) 0xFF9CB85A else 0xFF56721A)
 }
 
@@ -153,15 +155,16 @@ fun TripCurves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Boolean,
     var keys by remember { mutableStateOf(prefs.tripCurves) }
     var joined by remember { mutableStateOf(prefs.tripTempsJoined) }
     val shown = curves.filter { it.key in keys }.ifEmpty { curves.take(1) }
-    val temperatures = shown.filter { it.isTemperature }
+    val temperatures = shown.filter { it.warmsUp }
     val lanes = if (joined && temperatures.size > 1) (shown - temperatures.toSet()).map { listOf(it) } + listOf(temperatures) else shown.map { listOf(it) }
     // Zwei Knöpfe neben der Uhrzeit passen nur auf breite Bildschirme
     val linksBelow = focus.window.zoomed && temperatures.size > 1 && windowWidth() < 440.dp
     fun value(c: Curve) = selected?.let { c.at(it.t) }?.let(c.text) ?: "–"
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier.background(MaterialTheme.colorScheme.surface).heightIn(max = maxHeight * MORE_HEIGHT)) {
-        // Die Schalter stehen in einer Reihe, wenn sie breit genug werden, sonst in zweien
-        val perRow = if (curves.size <= 4 || (maxWidth - 32.dp) / curves.size >= SWITCH_WIDTH) curves.size else (curves.size + 1) / 2
+        // So wenige Reihen von Schaltern, wie deren Breite zulässt; bis zu vier passen immer nebeneinander
+        val rows = (1..curves.size).first { n -> perRow(curves.size, n) <= 4 || (maxWidth - 32.dp) / perRow(curves.size, n) >= SWITCH_WIDTH }
+        val perRow = perRow(curves.size, rows)
         Column(Modifier.verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (curves.size > 1) CurveSwitches(curves, perRow, shown, ::value) { c ->
                 // Eine Kurve bleibt immer stehen
@@ -183,7 +186,7 @@ fun TripCurves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Boolean,
             }
             if (linksBelow) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)) { links() }
             // Was nach Schaltern, Uhrzeit, Zeitachse und Kennwerten übrig ist, teilen sich die Felder
-            val free = maxHeight - (if (linksBelow) 148.dp else 124.dp) - (if (perRow < curves.size) 50.dp else 0.dp) - lanes.fold(0.dp) { sum, l -> sum + factsHeight(l) }
+            val free = maxHeight - (if (linksBelow) 148.dp else 124.dp) - 50.dp * (rows - 1) - lanes.fold(0.dp) { sum, l -> sum + factsHeight(l) }
             CurveChart(lanes, speed, focus, scrolls = scroll.maxValue in 1 until Int.MAX_VALUE, (free / lanes.size).coerceIn(32.dp, if (lanes.size == 1) 100.dp else 66.dp))
         }
     }
@@ -192,6 +195,9 @@ fun TripCurves(speed: RouteSpeed, engine: EngineLog, trip: Trip, miles: Boolean,
 /** Mit vielen Kurven darf der Verlauf so viel höher werden als vorgesehen; darüber hinaus lässt er sich schieben. */
 private const val MORE_HEIGHT = 1.25f
 private val SWITCH_WIDTH = 84.dp
+
+/** So viele Schalter stehen nebeneinander, wenn sich [curves] auf [rows] Reihen verteilen. */
+private fun perRow(curves: Int, rows: Int) = (curves + rows - 1) / rows
 
 @Composable
 private fun Link(text: Int, onClick: () -> Unit) = Text(

@@ -848,7 +848,6 @@
     <string name="vehicle_check_standard">standard query</string>
     <string name="vehicle_check_bmw">BMW query</string>
     <string name="vehicle_check_none">not available</string>
-    <string name="vehicle_check_engine_needed">can only be checked with the engine running</string>
     <string name="vehicle_check_saved">The app remembers the result and records these values on trips.</string>
     <string name="obd_km_now">Odometer as shown on the dash</string>
     <string name="obd_bmw">Search BMW control units</string>
@@ -1083,7 +1082,9 @@
     <string name="curve_oil">Oil</string>
     <string name="curve_boost">Boost</string>
     <string name="curve_rail">Rail pressure</string>
-    <string name="curve_oil_pressure">Oil pressure</string>
+    <string name="curve_intake">Intake air</string>
+    <string name="curve_exhaust">Exhaust gas</string>
+    <string name="curve_catalyst">Catalyst</string>
     <string name="curve_battery">Battery</string>
     <string name="temps_split">Separate temperatures</string>
     <string name="temps_join">Combine temperatures</string>

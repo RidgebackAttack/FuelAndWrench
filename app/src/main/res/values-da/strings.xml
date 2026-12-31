@@ -848,7 +848,6 @@
     <string name="vehicle_check_standard">standardforespørgsel</string>
     <string name="vehicle_check_bmw">BMW-forespørgsel</string>
     <string name="vehicle_check_none">ikke tilgængelig</string>
-    <string name="vehicle_check_engine_needed">kan kun tjekkes med motoren i gang</string>
     <string name="vehicle_check_saved">Appen husker resultatet og optager disse værdier på ture.</string>
     <string name="obd_km_now">Kilometertal ifølge instrumentet</string>
     <string name="obd_bmw">Gennemsøg BMW-styreenheder</string>
@@ -1083,7 +1082,9 @@
     <string name="curve_oil">Olie</string>
     <string name="curve_boost">Ladetryk</string>
     <string name="curve_rail">Railtryk</string>
-    <string name="curve_oil_pressure">Olietryk</string>
+    <string name="curve_intake">Indsugning</string>
+    <string name="curve_exhaust">Udstødning</string>
+    <string name="curve_catalyst">Katalysator</string>
     <string name="curve_battery">Batteri</string>
     <string name="temps_split">Del temperaturerne</string>
     <string name="temps_join">Saml temperaturerne</string>

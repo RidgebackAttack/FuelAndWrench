@@ -1,0 +1,4 @@
+• Kørebog og live-felt: temperaturen på indsugningsluft og udstødning. På BMW-dieselbiler i F-serien måles udstødningen før katalysatoren; på andre køretøjer viser appen standardtemperaturen ved katalysatoren
+• Kør »Tjek køretøj« én gang
+• Olietryk fjernet: Værdien var kun en pladsholder fra motorstyringen
+• Knapperne til kurverne kan læses også med mange værdier

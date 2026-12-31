@@ -16,7 +16,7 @@ data class EngineWays(val ways: Map<EngineValue, ReadWay> = mapOf(EngineValue.CO
     /** Werte der Motorsteuerung, aus denen [value] entsteht; leer, wenn er genormt oder gar nicht gelesen wird. */
     fun dde(value: EngineValue): List<DdeValue> = if (this[value].let { it == null || it == ReadWay.STANDARD }) emptyList() else when (value) {
         EngineValue.OIL -> listOf(DdeValue.OIL)
-        EngineValue.OIL_PRESSURE -> listOf(DdeValue.OIL_PRESSURE)
+        EngineValue.EXHAUST -> listOf(DdeValue.EXHAUST)
         EngineValue.BOOST -> listOf(if (wideBoost) DdeValue.PRESSURE_10 else DdeValue.PRESSURE_6, DdeValue.AMBIENT)
         else -> emptyList()
     }
@@ -50,7 +50,9 @@ val EngineValue.label: Int
         EngineValue.RAIL -> R.string.curve_rail
         EngineValue.COOLANT -> R.string.curve_coolant
         EngineValue.OIL -> R.string.curve_oil
-        EngineValue.OIL_PRESSURE -> R.string.curve_oil_pressure
+        EngineValue.INTAKE -> R.string.curve_intake
+        EngineValue.EXHAUST -> R.string.curve_exhaust
+        EngineValue.CATALYST -> R.string.curve_catalyst
         EngineValue.BATTERY -> R.string.curve_battery
     }
 

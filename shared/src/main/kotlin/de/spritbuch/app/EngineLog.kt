@@ -20,11 +20,17 @@ enum class EngineValue(
     RAIL("rail", "bar", 20.0),
     COOLANT("coolant", "°C", 0.9),
     OIL("oil", "°C", 0.9),
-    OIL_PRESSURE("oilPressure", "bar", 8.0, divisor = 100, digits = 1, axis = 0..100, lowest = true),
+    /** Angesaugte Luft; je nach Motor vor oder hinter dem Ladeluftkühler gemessen. */
+    INTAKE("intake", "°C", 0.9),
+    /** Abgas zwischen Turbolader und Katalysator. */
+    EXHAUST("exhaust", "°C", 8.0),
+    /** Genormter Ersatz für [EXHAUST]: gemessen oder berechnet, das entscheidet der Hersteller. */
+    CATALYST("catalyst", "°C", 8.0),
     /** Unter 11 V ist eine Autobatterie leer, deshalb beginnt die Achse dort. */
     BATTERY("battery", "V", 4.0, divisor = 100, digits = 1, axis = 1100..1450, lowest = true);
 
-    val isTemperature get() = this == COOLANT || this == OIL
+    /** Der Motor muss dafür erst warm werden. */
+    val warmsUp get() = this == COOLANT || this == OIL
 
     /** Zahl ohne Einheit. */
     fun number(value: Int, locale: Locale, digits: Int = this.digits): String = "%,.${digits}f".format(locale, value.toDouble() / divisor)

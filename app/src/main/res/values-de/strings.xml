@@ -848,7 +848,6 @@
     <string name="vehicle_check_standard">genormte Abfrage</string>
     <string name="vehicle_check_bmw">BMW-Abfrage</string>
     <string name="vehicle_check_none">nicht verfügbar</string>
-    <string name="vehicle_check_engine_needed">nur mit laufendem Motor prüfbar</string>
     <string name="vehicle_check_saved">Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.</string>
     <string name="obd_km_now">Kilometerstand laut Tacho</string>
     <string name="obd_bmw">BMW-Steuergeräte durchsuchen</string>
@@ -1083,7 +1082,9 @@
     <string name="curve_oil">Öl</string>
     <string name="curve_boost">Ladedruck</string>
     <string name="curve_rail">Raildruck</string>
-    <string name="curve_oil_pressure">Öldruck</string>
+    <string name="curve_intake">Ansaugluft</string>
+    <string name="curve_exhaust">Abgas</string>
+    <string name="curve_catalyst">Katalysator</string>
     <string name="curve_battery">Batterie</string>
     <string name="temps_split">Temperaturen trennen</string>
     <string name="temps_join">Temperaturen vereinen</string>

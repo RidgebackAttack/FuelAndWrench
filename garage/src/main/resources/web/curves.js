@@ -31,7 +31,7 @@ function placeAt(sections, t) {
 }
 
 /** Kühlmittel und Öl teilen sich auf Wunsch ein Feld. */
-const isTemperature = c => c.key === 'coolant' || c.key === 'oil';
+const warmsUp = c => c.key === 'coolant' || c.key === 'oil';
 /** Name und Farbe vor den Kennwerten: Mehrere Werte haben dieselbe Einheit. */
 const isNamed = c => c.key !== 'speed' && c.key !== 'rpm';
 
@@ -83,7 +83,7 @@ class CurveChart {
   }
 
   build() {
-    const n = this.curves.length, switches = `<div class="curves" style="--per-row:${n > 4 ? Math.ceil(n / 2) : n};--all:${n}">${this.curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>`;
+    const n = this.curves.length, switches = `<div class="curves" style="--per-row:${Math.ceil(n / Math.ceil(n / 4))};--all:${n}">${this.curves.map(c => `<button type="button"><span>${esc(c.name)}</span><b>–</b></button>`).join('')}</div>`;
     this.box.hidden = false;
     this.box.innerHTML = `${n > 1 ? switches : ''}
     <div class="speed-line"><div class="speed-now"></div><button type="button" class="step" aria-label="Verlauf verkleinern">−</button><button type="button" class="step" aria-label="Verlauf vergrößern">+</button><button type="button" class="link" hidden>Ganze Fahrt</button><button type="button" class="link" hidden></button></div><svg tabindex="0" role="img"><g></g><g></g></svg>`;
@@ -104,8 +104,8 @@ class CurveChart {
 
   /** Felder: je Kurve eines, die Temperaturen auf Wunsch zusammen. */
   get sets() {
-    const warm = this.shown.filter(isTemperature);
-    return this.joined && warm.length > 1 ? [...this.shown.filter(c => !isTemperature(c)).map(c => [c]), warm] : this.shown.map(c => [c]);
+    const warm = this.shown.filter(warmsUp);
+    return this.joined && warm.length > 1 ? [...this.shown.filter(c => !warmsUp(c)).map(c => [c]), warm] : this.shown.map(c => [c]);
   }
 
   /** Platz für die Kennwerte über einem Feld, je Kurve eine Zeile. */
@@ -134,7 +134,7 @@ class CurveChart {
     this.width = this.svg.clientWidth;
     const { sets, shown, joined, svg, from, span } = this, { LEFT, FOOT } = CurveChart;
     const height = [100, 76, 62][sets.length - 1] ?? 52, all = sets.reduce((sum, set) => sum + CurveChart.factsHeight(set) + height, FOOT);
-    this.join.hidden = shown.filter(isTemperature).length < 2;
+    this.join.hidden = shown.filter(warmsUp).length < 2;
     this.join.textContent = joined ? 'Temperaturen trennen' : 'Temperaturen vereinen';
     svg.setAttribute('height', all);
     svg.setAttribute('aria-label', shown.map(c => c.name).join(', ') + ' im Verlauf der Fahrt');

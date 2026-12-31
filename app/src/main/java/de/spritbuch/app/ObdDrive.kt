@@ -491,8 +491,8 @@ class ObdDriveService : Service() {
         // Festeinbau: Drehzahl jede Sekunde (Fahrtbeginn und -ende), Kilometerstand alle 30 s
         private const val RPM_MS = 1_000L
         private const val FIXED_KM_MS = 30_000L
-        // Motorwerte: Drücke springen und werden jede Sekunde gelesen, die trägen seltener, mit Live-Kachel öfter
-        private val FAST = setOf(EngineValue.BOOST, EngineValue.RAIL)
+        // Motorwerte: Drücke springen und werden jede Sekunde gelesen, das Abgas steht in derselben Leseliste; die trägen seltener, mit Live-Kachel öfter
+        private val FAST = setOf(EngineValue.BOOST, EngineValue.RAIL, EngineValue.EXHAUST)
         private const val SLOW_MS = 10_000L
         private const val LIVE_MS = 3_000L
         private const val RETRY_MS = 30_000L

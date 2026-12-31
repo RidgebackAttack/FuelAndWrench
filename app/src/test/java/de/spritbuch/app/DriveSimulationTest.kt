@@ -57,7 +57,9 @@ class DriveSimulationTest {
         assertEquals("Ladedruck folgt dem Gas", listOf(50, 190), listOf(e[EngineValue.BOOST]!!.at(t.startTime + 120_000), e[EngineValue.BOOST]!!.max))
         assertEquals("Raildruck in bar", listOf(1100, 1800), listOf(e[EngineValue.RAIL]!!.at(t.startTime + 120_000), e[EngineValue.RAIL]!!.max))
         assertEquals("Batterie", 1430, e[EngineValue.BATTERY]!!.at(t.startTime + 120_000))
-        assertNull(e[EngineValue.OIL_PRESSURE])
+        assertEquals("Ansaugluft", 18, e[EngineValue.INTAKE]!!.at(t.startTime + 120_000))
+        assertEquals("Abgas folgt dem Gas", listOf(300, 510), listOf(e[EngineValue.EXHAUST]!!.at(t.startTime + 120_000), e[EngineValue.EXHAUST]!!.max))
+        assertNull("nur eine Abgastemperatur", e[EngineValue.CATALYST])
     }
 
     @Test fun engineValuesSurviveAPowerCut() {

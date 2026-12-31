@@ -9,8 +9,8 @@ enum class DdeValue(val did: Int, val convert: (Int) -> Double) {
     PRESSURE_10(0x4841, { it * 1000.0 / 0xFFFF }),
     /** Luftdruck in kPa. */
     AMBIENT(0x4CF0, { it * 200.0 / 0xFFFF }),
-    /** kPa; ob ein Motor den Druck misst oder nur einen Schalter hat, zeigt erst der Versuch. */
-    OIL_PRESSURE(0x4B5E, { it / 10.0 }),
+    /** Abgas vor dem Katalysator in °C. */
+    EXHAUST(0x44F2, { it * 0.031281 - 50 }),
 }
 
 /**

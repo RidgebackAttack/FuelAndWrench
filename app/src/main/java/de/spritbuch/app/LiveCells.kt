@@ -7,8 +7,8 @@ import java.util.EnumMap
 
 /** Was die Live-Kachel zeigen kann, in der Reihenfolge der Felder; [engine] = null: die Geschwindigkeit. */
 enum class LiveValue(val engine: EngineValue?) {
-    OIL(EngineValue.OIL), COOLANT(EngineValue.COOLANT), BOOST(EngineValue.BOOST), RAIL(EngineValue.RAIL), OIL_PRESSURE(EngineValue.OIL_PRESSURE),
-    BATTERY(EngineValue.BATTERY), RPM(EngineValue.RPM), SPEED(null);
+    OIL(EngineValue.OIL), COOLANT(EngineValue.COOLANT), BOOST(EngineValue.BOOST), RAIL(EngineValue.RAIL), INTAKE(EngineValue.INTAKE),
+    EXHAUST(EngineValue.EXHAUST), CATALYST(EngineValue.CATALYST), BATTERY(EngineValue.BATTERY), RPM(EngineValue.RPM), SPEED(null);
 
     @get:StringRes
     val label: Int get() = engine?.label ?: R.string.curve_speed

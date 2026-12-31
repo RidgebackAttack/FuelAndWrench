@@ -887,7 +887,6 @@ vehicle_check_oil	Oil temperature	Öltemperatur	Olietemperatur
 vehicle_check_standard	standard query	genormte Abfrage	standardforespørgsel
 vehicle_check_bmw	BMW query	BMW-Abfrage	BMW-forespørgsel
 vehicle_check_none	not available	nicht verfügbar	ikke tilgængelig
-vehicle_check_engine_needed	can only be checked with the engine running	nur mit laufendem Motor prüfbar	kan kun tjekkes med motoren i gang
 vehicle_check_saved	The app remembers the result and records these values on trips.	Die App merkt sich das Ergebnis und zeichnet diese Werte bei Fahrten auf.	Appen husker resultatet og optager disse værdier på ture.
 obd_km_now	Odometer as shown on the dash	Kilometerstand laut Tacho	Kilometertal ifølge instrumentet
 obd_bmw	Search BMW control units	BMW-Steuergeräte durchsuchen	Gennemsøg BMW-styreenheder
@@ -1124,7 +1123,9 @@ curve_coolant	Coolant	Kühlmittel	Kølevæske
 curve_oil	Oil	Öl	Olie
 curve_boost	Boost	Ladedruck	Ladetryk
 curve_rail	Rail pressure	Raildruck	Railtryk
-curve_oil_pressure	Oil pressure	Öldruck	Olietryk
+curve_intake	Intake air	Ansaugluft	Indsugning
+curve_exhaust	Exhaust gas	Abgas	Udstødning
+curve_catalyst	Catalyst	Katalysator	Katalysator
 curve_battery	Battery	Batterie	Batteri
 temps_split	Separate temperatures	Temperaturen trennen	Del temperaturerne
 temps_join	Combine temperatures	Temperaturen vereinen	Saml temperaturerne

@@ -49,7 +49,9 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
     @Volatile var coolant = 10.0
     /** Ladedruck in kPa: ab 100 km/h 1,9 bar, sonst ein halbes. */
     private val boost get() = if (!engine) 0.0 else if (kmh >= 100) 190.0 else 50.0
-    val dde = FakeDde { mapOf(DdeValue.OIL to 10.0 + (coolant - 10) * 0.8, DdeValue.PRESSURE_6 to AIR + boost, DdeValue.AMBIENT to AIR) }
+    /** Abgas in °C. */
+    private val exhaust get() = if (engine) 150.0 + 3 * kmh else 40.0
+    val dde = FakeDde { mapOf(DdeValue.OIL to 10.0 + (coolant - 10) * 0.8, DdeValue.PRESSURE_6 to AIR + boost, DdeValue.AMBIENT to AIR, DdeValue.EXHAUST to exhaust) }
     private var lat = 54.0
     private val time = Accelerator()
     private var service = start()
@@ -172,6 +174,7 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
             c == "010D" -> "410D%02X".format(kmh)
             c == "0105" -> { coolantReads++; "4105%02X".format(coolant.toInt() + 40) }
             c == "0123" -> "4123%04X".format(if (engine) 6000 + kmh * 100 else 0)
+            c == "010F" -> "410F3A"
             c == "0142" -> "4142%04X".format(if (engine) 14_300 else 12_500)
             c == "01A6" && givesKm -> "41A6%08X".format((odometer * 10).roundToInt())
             else -> dde.reply(c) ?: "NO DATA"
@@ -180,11 +183,12 @@ class DriveSimulation(private val odometerAtStart: Double = 150_000.0) {
 
     companion object {
         const val CAR = "sim-car"
-        /** Wie ein BMW-Diesel: Öl und Ladedruck über die Leseliste, alles andere genormt. */
+        /** Wie ein BMW-Diesel: Öl, Ladedruck und Abgas über die Leseliste, alles andere genormt. */
         val WAYS = EngineWays(
             mapOf(
                 EngineValue.COOLANT to ReadWay.STANDARD, EngineValue.OIL to ReadWay.BMW_LIST, EngineValue.BOOST to ReadWay.BMW_LIST,
-                EngineValue.RAIL to ReadWay.STANDARD, EngineValue.BATTERY to ReadWay.STANDARD,
+                EngineValue.EXHAUST to ReadWay.BMW_LIST, EngineValue.RAIL to ReadWay.STANDARD, EngineValue.INTAKE to ReadWay.STANDARD,
+                EngineValue.BATTERY to ReadWay.STANDARD,
             ),
         )
         /** Luftdruck in kPa. */

@@ -103,7 +103,7 @@ data class TrackView(val parts: List<List<LatLon>>, val pauses: List<Pause>, val
             fun text(v: Int) = "${value.number(v, Locale.GERMAN)} $unit"
             val facts = listOfNotNull(
                 if (value.lowest) Texts.of("curve_min", text(curve.min)) else Texts.of("curve_max", text(curve.max)),
-                if (value.isTemperature) e[value]?.warmAfter?.let { Texts.of("curve_warm", EngineCurve.WARM, RouteSpeed.duration(it)) } else "Ø " + text(curve.mean),
+                if (value.warmsUp) e[value]?.warmAfter?.let { Texts.of("curve_warm", EngineCurve.WARM, RouteSpeed.duration(it)) } else "Ø " + text(curve.mean),
             )
             Curve(
                 value.key, Texts.of("curve_" + value.name.lowercase()), unit, value.divisor, value.digits, value.axis.let { listOf(it.first, it.last) },

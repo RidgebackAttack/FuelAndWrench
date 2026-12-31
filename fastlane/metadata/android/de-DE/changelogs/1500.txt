@@ -1,0 +1,4 @@
+• Fahrtenbuch und Live-Kachel: Temperatur von Ansaugluft und Abgas. Bei BMW-Dieseln der F-Reihe kommt das Abgas von vor dem Katalysator, bei anderen Fahrzeugen zeigt die App die genormte Katalysatortemperatur
+• Dafür einmal „Fahrzeug prüfen“ ausführen
+• Öldruck entfernt: Der Wert war nur ein Füllwert der Motorsteuerung
+• Schalter der Kurven bleiben auch bei vielen Werten lesbar

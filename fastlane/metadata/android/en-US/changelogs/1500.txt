@@ -1,0 +1,4 @@
+• Trip log and live tile: intake air and exhaust temperature. On BMW F series diesels the exhaust is measured before the catalyst; on other vehicles the app shows the standard catalyst temperature
+• Run “Check vehicle” once for this
+• Oil pressure removed: the value was only a placeholder from the engine control unit
+• The switches of the curves stay readable even with many values

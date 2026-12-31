@@ -83,13 +83,15 @@ class ObdSession(private val elm: Elm327, var bmw: Boolean, var method: String, 
         EngineValue.RPM -> rpm()
         EngineValue.COOLANT -> pid(0x05)?.let(ObdParse::celsius)
         EngineValue.OIL -> pid(0x5C)?.let(ObdParse::celsius)
+        EngineValue.INTAKE -> pid(0x0F)?.let(ObdParse::celsius)
+        EngineValue.CATALYST -> pid(0x3C)?.let(ObdParse::catalyst)
         EngineValue.RAIL -> pid(0x23)?.let(ObdParse::tenth)
         EngineValue.BATTERY -> pid(0x42)?.let(ObdParse::tenth)
         EngineValue.BOOST -> {
             val air = ambient ?: pid(0x33)?.firstOrNull()?.also { ambient = it }
             if (air == null) null else manifold()?.let { (it - air).coerceAtLeast(0) }
         }
-        EngineValue.OIL_PRESSURE -> null
+        EngineValue.EXHAUST -> null
     }
 
     /** Druck im Saugrohr in kPa, absolut (PID 0B); endet bei 255. */
