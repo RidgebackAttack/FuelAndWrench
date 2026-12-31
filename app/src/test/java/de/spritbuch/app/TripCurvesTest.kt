@@ -99,7 +99,7 @@ class TripCurvesTest {
         engine = EngineRecorder().apply {
             for (s in 0L..3000 step 10) EngineValue.entries.forEach { add(it, s * 1000, it.axis.last + (s % 100).toInt()) }
         }.log { START + it }
-        maxHeight = 180.dp
+        maxHeight = 240.dp
         EngineValue.entries.forEach { rule.onNodeWithText(ctx.getString(it.label)).performClick() }
         val all = rule.onNodeWithContentDescription(ctx.getString(EngineValue.BATTERY.label), substring = true)
         val top = all.fetchSemanticsNode().positionInRoot.y
