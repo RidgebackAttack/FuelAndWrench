@@ -274,6 +274,7 @@ class ManualScreenshots {
             rule.onAllNodes(hasText(s(R.string.trip_split), substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
             dialogOpen()
             rule.onNode(hasText(s(R.string.trip_split_place)) and hasSetTextAction()).performTextReplacement("Rasthof, Musterstadt")
+            repeat(50) { Thread.sleep(100); turn() } // Kartenkacheln laden in Echtzeit
             dialogOpen()
         }
         step("24c-trips-day") {
@@ -580,12 +581,15 @@ class ManualScreenshots {
     /** Auf ein Dialogfenster warten und es aufnehmen; nicht auf „idle“, das ein blinkender Cursor verhindern kann. */
     private fun dialogOpen() {
         val deadline = System.currentTimeMillis() + 10_000
-        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-        fun turn() { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-        // Compose-Uhr und Hauptschleife abwechselnd weiterdrehen, bis das Dialogfenster steht
         while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) { Thread.sleep(50); turn() }
         repeat(6) { turn() }
         dialogShot = true
+    }
+
+    /** Compose-Uhr und Hauptschleife gemeinsam ein Stück weiterdrehen. */
+    private fun turn() {
+        rule.mainClock.advanceTimeBy(100)
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
     }
 
     private fun captureDialog(): Bitmap? {
