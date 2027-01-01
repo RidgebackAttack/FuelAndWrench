@@ -240,7 +240,7 @@ Beginnt innerhalb von 30 Minuten (einstellbar unter **Pausen gehören zur Fahrt 
 
 **Fahrt aufteilen:** Umgekehrt macht **Fahrt aufteilen** aus einer geöffneten Fahrt zwei. Gab es unterwegs eine Pause ab 5 Minuten, ist sie schon ausgewählt (bei mehreren die längste): Die erste Fahrt endet an ihrem Beginn, die zweite startet an ihrem Ende, und die Pause fällt heraus. Ohne Pause oder mit **Andere Stelle** schieben Sie einen Regler über die Strecke; trennen Sie an einem kürzeren Halt, fällt auch dessen Standzeit heraus. Die Karte zeigt beide Teile in eigener Farbe, darunter stehen Zeiten, Kilometer und Orte. Den Kilometerstand an der Trennstelle berechnet die App aus der Strecke; Beginn und Ende der ganzen Fahrt bleiben gleich. Den **Ort dazwischen** schlägt sie vor, wenn unter **Standort** die Adresssuche eingeschaltet ist. Strecke, Geschwindigkeit und Motorwerte gehen in die jeweilige Fahrt über. Nötig ist eine aufgezeichnete Strecke mit Uhrzeiten (ab Version 1.26 oder aus GPX). Mit **Mit vorheriger Fahrt vereinen** machen Sie das Aufteilen rückgängig.
 
-<img src="img/de/24k-trip-split.png" width="300">
+<img src="img/de/24b-trip-open.png" width="300"> <img src="img/de/24k-trip-split.png" width="300">
 
 **Fehlende Kilometer:** Schließt der Kilometerstand einer Fahrt nicht an die vorige an, steht dazwischen zum Beispiel „12 km nicht aufgezeichnet“. Mit **Nachtragen** legen Sie dafür eine Fahrt an; Kilometerstände, Orte und Zeitraum sind vorbelegt.
 

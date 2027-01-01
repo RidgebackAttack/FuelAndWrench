@@ -240,7 +240,7 @@ If a new trip with the same vehicle starts within 30 minutes (adjustable under *
 
 **Split trip:** The other way round, **Split trip** turns an opened trip into two. If there was a break of 5 minutes or more on the way, it is already selected (the longest one if there are several): the first trip ends where the break starts, the second begins where it ends, and the break is dropped. Without a break, or with **Another spot**, you move a slider along the route; if you split at a shorter stop, its standing time is dropped as well. The map shows both parts in their own colour, with times, distances and places below. The app calculates the odometer reading at the split from the route; start and end of the whole trip stay the same. It suggests the **Place in between** if address lookup is enabled under **Location**. Route, speed and engine values move to the respective trip. This needs a recorded route with times (from version 1.26 or from GPX). **Merge with previous trip** undoes the split.
 
-<img src="img/en/24k-trip-split.png" width="300">
+<img src="img/en/24b-trip-open.png" width="300"> <img src="img/en/24k-trip-split.png" width="300">
 
 **Missing distance:** If the odometer reading of a drive does not follow on from the previous one, a note such as “12 km not recorded” appears in between. **Add** creates a drive for it; readings, places and period are filled in.
 
