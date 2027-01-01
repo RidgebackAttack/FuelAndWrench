@@ -69,8 +69,8 @@ class TripApiTest {
         assertEquals(listOf(engine(1500, t0), engine(2500, t0 + 50 * min)), listOf(tracks.engine(a.id), tracks.engine(b.id)))
         assertFailsWith<IllegalArgumentException> { splitOf(data.copy(trips = x.trips), tracks, "t") }
         // Ältere Strecken haben keine Uhrzeiten
-        tracks.save("o", bends(0.0, 0).map { it.copy(t = 0) })
-        assertFailsWith<IllegalArgumentException> { splitOf(data, tracks, "o") }
+        tracks.save("p", bends(0.0, 0).map { it.copy(t = 0) })
+        assertFailsWith<IllegalArgumentException> { splitOf(base.copy(trips = listOf(old.copy(id = "p"))), tracks, "p") }
     }
 
     @Test
