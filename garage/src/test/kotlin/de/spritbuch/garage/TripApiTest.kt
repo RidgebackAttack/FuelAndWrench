@@ -9,6 +9,14 @@ import de.spritbuch.app.Sample
 import de.spritbuch.app.SyncData
 import de.spritbuch.app.Trip
 import de.spritbuch.app.Vehicle
+import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
+import io.ktor.server.testing.testApplication
 import java.time.Instant
 import java.util.Base64
 import kotlin.test.Test
@@ -23,6 +31,8 @@ class TripApiTest {
     private val min = 60_000L
     private val base = SyncData(vehicles = listOf(Vehicle(id = "v", manualOdometer = 5000)))
     private fun line(from: Double, start: Long) = (0..20).map { GeoPt(54.0 + from + it * 0.01, 9.0, start + it * min) }
+    /** Kurvig, damit beim Speichern alle Punkte bleiben. */
+    private fun bends(from: Double, start: Long) = line(from, start).mapIndexed { i, p -> p.copy(lon = p.lon + i % 2 * 0.01) }
 
     @Test
     fun mergeJoinsTracksAndCountsThePause() {
@@ -45,8 +55,6 @@ class TripApiTest {
         val trip = Trip(id = "t", vehicleId = "v", startTime = t0, endTime = t0 + 70 * min, startKm = 100, endKm = 142, startPlace = "A", endPlace = "C", route = true, pauseMs = 30 * min)
         val old = Trip(id = "o", vehicleId = "v", startTime = t0 - 90 * min, endTime = t0 - 70 * min, startKm = 80, endKm = 100, startPlace = "X", endPlace = "B", route = true)
         fun engine(rpm: Int, from: Long) = EngineLog(mapOf(EngineValue.RPM to EngineCurve(listOf(listOf(Sample(from, rpm), Sample(from + 20 * min, rpm))))))
-        /** Kurvig, damit beim Speichern alle Punkte bleiben. */
-        fun bends(from: Double, start: Long) = line(from, start).mapIndexed { i, p -> p.copy(lon = p.lon + i % 2 * 0.01) }
         tracks.save("t", bends(0.0, t0) + bends(0.2, t0 + 50 * min), engine(1500, t0) + engine(2500, t0 + 50 * min))
         tracks.save("o", bends(0.0, old.startTime))
         val data = base.copy(trips = listOf(trip, old))
@@ -71,6 +79,30 @@ class TripApiTest {
         // Ältere Strecken haben keine Uhrzeiten
         tracks.save("p", bends(0.0, 0).map { it.copy(t = 0) })
         assertFailsWith<IllegalArgumentException> { splitOf(base.copy(trips = listOf(old.copy(id = "p"))), tracks, "p") }
+    }
+
+    @Test
+    fun splitInTheBrowser() = testApplication {
+        val g = Garage(testConfig(), testDb())
+        application { garage(g) }
+        val (u, web) = browser(g, "jana")
+        val own = Tracks(g.files, u.id)
+        own.save("t", bends(0.0, t0) + bends(0.2, t0 + 50 * min))
+        g.records.save(u.id, base.copy(trips = listOf(Trip(id = "t", vehicleId = "v", startTime = t0, endTime = t0 + 70 * min, startKm = 100, endKm = 142, route = true, updatedAt = 1))))
+        suspend fun split(at: Long) = web.post("/api/web/trips/split") {
+            contentType(ContentType.Application.Json)
+            setBody(Records.json.encodeToString(SplitForm.serializer(), SplitForm("t", at, "B")))
+        }
+        val view = Records.json.decodeFromString(SplitView.serializer(), web.get("/api/web/trips/t/split").bodyAsText())
+        assertEquals(HttpStatusCode.OK, split(view.rests.single { it.pause }.from).status)
+        val (old, new) = g.records.all(u.id).trips.partition { it.deleted }
+        assertEquals(listOf("t"), old.map { it.id })
+        val (a, b) = new.sortedBy { it.startTime }
+        assertEquals(listOf("B", "B"), listOf(a.endPlace, b.startPlace))
+        assertEquals(listOf(0, 21, 21), listOf("t", a.id, b.id).map { own.load(it).size })
+        // Zweimal geht nicht
+        assertEquals(HttpStatusCode.BadRequest, split(t0 + 10 * min).status)
+        assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/trips/t/split").status)
     }
 
     @Test

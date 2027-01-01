@@ -2,8 +2,6 @@ package de.spritbuch.garage
 
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.HttpClient
-import io.ktor.client.plugins.cookies.HttpCookies
-import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -12,7 +10,6 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.parameters
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.net.InetSocketAddress
@@ -74,10 +71,7 @@ class NextcloudServerTest {
 
     private suspend fun ApplicationTestBuilder.web(): HttpClient {
         application { garage(g) }
-        val c = g.users.createLocal("martin")
-        val web = createClient { install(HttpCookies) }
-        web.submitForm("/auth/local", parameters { append("name", "martin"); append("password", c.password); append("code", Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)) })
-        return web
+        return browser(g, "martin").second
     }
 
     private suspend fun HttpClient.send(path: String, f: NextcloudForm): HttpResponse =

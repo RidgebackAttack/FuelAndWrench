@@ -6,7 +6,6 @@ import de.spritbuch.app.SyncData
 import de.spritbuch.app.Vehicle
 import io.ktor.client.HttpClient
 import io.ktor.client.request.delete
-import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -16,8 +15,6 @@ import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.http.parameters
-import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import java.awt.Color
 import java.awt.Font
@@ -38,20 +35,13 @@ import org.apache.pdfbox.pdmodel.font.Standard14Fonts
 class BackupAndReceiptTest {
     private val g = Garage(testConfig(), testDb())
 
-    private suspend fun ApplicationTestBuilder.browser(name: String): Pair<User, HttpClient> {
-        val c = g.users.createLocal(name)
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", name); append("password", c.password); append("code", code) })
-        return c.user to web
-    }
     private suspend fun HttpClient.send(path: String, body: ByteArray): HttpResponse = post("/api/web/$path") { contentType(ContentType.Application.OctetStream); setBody(body) }
 
     @Test
     fun backupMovesToAnotherAccountAndKeepsNewerEntries() = testApplication {
         application { garage(g) }
-        val (a, webA) = browser("anna")
-        val (b, webB) = browser("bert")
+        val (a, webA) = browser(g, "anna")
+        val (b, webB) = browser(g, "bert")
         g.files.write(a.id, "attachments", "x.pdf", byteArrayOf(1, 2, 3))
         g.records.save(a.id, SyncData(
             vehicles = listOf(Vehicle(id = "v", name = "Kombi", updatedAt = 5)), refuels = listOf(Refuel(id = "r", vehicleId = "v", note = "alt", updatedAt = 5)),
@@ -86,7 +76,7 @@ class BackupAndReceiptTest {
     @Test
     fun receiptIsReadOnTheServer() = testApplication {
         application { garage(g) }
-        val (u, web) = browser("paul")
+        val (u, web) = browser(g, "paul")
         g.records.save(u.id, SyncData(vehicles = listOf(Vehicle(id = "v", name = "Kombi", defaultFuelType = "Diesel", updatedAt = 1))))
         val year = java.time.LocalDate.now().year
         val r = web.send("receipt/v", photo(listOf("SHELL Station", "Musterweg 12", "24937 Flensburg", "Datum 05.01.$year", "Diesel", "40,00 l", "1,629 EUR/l", "Summe 65,16 EUR")))
@@ -98,8 +88,8 @@ class BackupAndReceiptTest {
     @Test
     fun profilePhotoIsPrivate() = testApplication {
         application { garage(g) }
-        val (rita, web) = browser("rita")
-        val (_, other) = browser("tom")
+        val (rita, web) = browser(g, "rita")
+        val (_, other) = browser(g, "tom")
         assertEquals(HttpStatusCode.NotFound, web.get("/api/web/account/photo").status)
         assertEquals(HttpStatusCode.BadRequest, web.send("account/photo", "%PDF-1.4".toByteArray()).status)
         val image = photo(listOf("Rita"))
@@ -116,7 +106,7 @@ class BackupAndReceiptTest {
     @Test
     fun pdfReceiptIsRead() = testApplication {
         application { garage(g) }
-        val (u, web) = browser("petra")
+        val (u, web) = browser(g, "petra")
         g.records.save(u.id, SyncData(vehicles = listOf(Vehicle(id = "v", name = "Kombi", defaultFuelType = "Diesel", updatedAt = 1))))
         val pdf = PDDocument().use { doc ->
             val page = PDPage().also { doc.addPage(it) }

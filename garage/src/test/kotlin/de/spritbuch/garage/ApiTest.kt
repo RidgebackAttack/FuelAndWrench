@@ -89,10 +89,7 @@ class ApiTest {
     @Test
     fun webStateAfterLocalLogin() = testApplication {
         application { garage(g) }
-        val c = g.users.createLocal("martin")
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", "martin"); append("password", c.password); append("code", code) })
+        val (_, web) = browser(g, "martin")
         val st = web.get("/api/web/state")
         assertEquals(HttpStatusCode.OK, st.status)
         assertTrue("\"user\":\"martin\"" in st.bodyAsText())
@@ -106,18 +103,15 @@ class ApiTest {
     @Test
     fun editInBrowser() = testApplication {
         application { garage(g) }
-        val c = g.users.createLocal("inga")
-        g.records.save(c.user.id, SyncData(vehicles = listOf(de.spritbuch.app.Vehicle(id = "v1", updatedAt = 1))))
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", "inga"); append("password", c.password); append("code", code) })
+        val (u, web) = browser(g, "inga")
+        g.records.save(u.id, SyncData(vehicles = listOf(de.spritbuch.app.Vehicle(id = "v1", updatedAt = 1))))
         fun body(d: SyncData) = Records.json.encodeToString(SyncData.serializer(), d)
         val ok = web.post("/api/web/save") {
             contentType(ContentType.Application.Json)
             setBody(body(SyncData(refuels = listOf(Refuel(id = "neu", vehicleId = "v1", odometer = 100, updatedAt = 1)))))
         }
         assertEquals(HttpStatusCode.OK, ok.status)
-        val saved = g.records.all(c.user.id).refuels.single()
+        val saved = g.records.all(u.id).refuels.single()
         assertTrue(saved.updatedAt > 1, "Zeitstempel setzt der Server")
         // Fremdes Fahrzeug wird abgelehnt
         val bad = web.post("/api/web/save") {
@@ -130,17 +124,14 @@ class ApiTest {
     @Test
     fun arrangeVehiclesInBrowser() = testApplication {
         application { garage(g) }
-        val c = g.users.createLocal("otto")
-        g.records.save(c.user.id, SyncData(vehicles = listOf("a", "b", "c").map { Vehicle(id = it, name = it, archived = it == "c", updatedAt = 1) }))
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", "otto"); append("password", c.password); append("code", code) })
-        fun order() = state(g, c.user).data.vehicles.map { it.id }
+        val (u, web) = browser(g, "otto")
+        g.records.save(u.id, SyncData(vehicles = listOf("a", "b", "c").map { Vehicle(id = it, name = it, archived = it == "c", updatedAt = 1) }))
+        fun order() = state(g, u).data.vehicles.map { it.id }
         assertEquals(listOf("a", "b", "c"), order())
         val ok = web.post("/api/web/vehicles/order") { contentType(ContentType.Application.Json); setBody("""{"ids":["b","a"]}""") }
         assertEquals(HttpStatusCode.OK, ok.status)
         assertEquals(listOf("b", "a", "c"), order())
-        assertTrue(g.records.all(c.user.id).vehicles.all { it.updatedAt == 1L }, "Nur der Platz ist neu")
+        assertTrue(g.records.all(u.id).vehicles.all { it.updatedAt == 1L }, "Nur der Platz ist neu")
     }
 
     @Test
@@ -226,11 +217,11 @@ class ApiTest {
     @Test
     fun exportInEveryFormat() = testApplication {
         application { garage(g) }
-        val c = g.users.createLocal("erna")
+        val (u, web) = browser(g, "erna")
         val other = g.users.createLocal("otto").user
         g.records.save(other.id, SyncData(vehicles = listOf(Vehicle(id = "fremd", updatedAt = 1))))
         val docs = VehicleDoc.encodeList(listOf(VehicleDoc(files = listOf("schein.pdf"))))
-        g.records.save(c.user.id, SyncData(
+        g.records.save(u.id, SyncData(
             vehicles = listOf(Vehicle(id = "v", name = "Müllers Kombi", documents = docs, updatedAt = 1)),
             refuels = listOf(
                 Refuel(id = "r1", vehicleId = "v", timestamp = 1_700_000_000_000, odometer = 1000, amount = 40.0, totalPrice = 70.0, stationBrand = "A & B <C>", updatedAt = 1),
@@ -238,11 +229,8 @@ class ApiTest {
             ),
             trips = listOf(Trip(id = "t", vehicleId = "v", startTime = 1_780_000_000_000, endTime = 1_780_000_600_000, endKm = 9, route = true, updatedAt = 1)),
         ))
-        g.files.write(c.user.id, "routes", "t.poly", "_p~iF~ps|U_ulLnnqC".toByteArray())
-        g.files.write(c.user.id, "attachments", "schein.pdf", byteArrayOf(7))
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", "erna"); append("password", c.password); append("code", code) })
+        g.files.write(u.id, "routes", "t.poly", "_p~iF~ps|U_ulLnnqC".toByteArray())
+        g.files.write(u.id, "attachments", "schein.pdf", byteArrayOf(7))
 
         val start = mapOf("pdf" to "%PDF", "odt" to "PK", "ods" to "PK", "docx" to "PK", "xlsx" to "PK")
         for (content in Content.entries) for ((ext, magic) in start) {
@@ -258,12 +246,12 @@ class ApiTest {
         assertTrue(";1500;30,50;" in lines[1] && ";55,25;6,10;" in lines[1], lines[1])
         assertTrue("<trkpt lat=\"38.5\"" in web.get("/api/web/export/fahrtenbuch?vehicle=v&format=gpx").bodyAsText())
         // Vorschau: erste Seite eines echten PDF als Bild; beschädigte Datei ohne Vorschau
-        g.files.write(c.user.id, "attachments", "akte.pdf", web.get("/api/web/export/akte?vehicle=v&format=pdf").readRawBytes())
+        g.files.write(u.id, "attachments", "akte.pdf", web.get("/api/web/export/akte?vehicle=v&format=pdf").readRawBytes())
         val preview = web.get("/api/web/preview/akte.pdf")
         assertEquals(ContentType.Image.JPEG, preview.contentType())
         assertEquals(560, javax.imageio.ImageIO.read(preview.readRawBytes().inputStream()).height)
         assertEquals(HttpStatusCode.NotFound, web.get("/api/web/preview/schein.pdf").status)
-        assertEquals(listOf("akte.pdf.jpg"), g.files.preview(c.user.id, "akte.pdf").parentFile.list()?.toList())
+        assertEquals(listOf("akte.pdf.jpg"), g.files.preview(u.id, "akte.pdf").parentFile.list()?.toList())
         assertEquals(HttpStatusCode.OK, web.get("/api/web/export/dokumente?vehicle=v&format=zip").status)
         assertEquals(HttpStatusCode.OK, web.get("/api/web/export/auswertung?format=pdf").status)
         assertEquals(HttpStatusCode.BadRequest, web.get("/api/web/export/akte?vehicle=fremd&format=pdf").status)
@@ -273,20 +261,17 @@ class ApiTest {
     @Test
     fun importThroughTheBrowser() = testApplication {
         application { garage(g) }
-        val c = g.users.createLocal("ida")
-        g.records.save(c.user.id, SyncData(vehicles = listOf(Vehicle(id = "v", updatedAt = 1))))
-        val web = createClient { install(io.ktor.client.plugins.cookies.HttpCookies) }
-        val code = Totp.codeAt(c.totpSecret, System.currentTimeMillis() / 1000 / 30)
-        web.submitForm("/auth/local", parameters { append("name", "ida"); append("password", c.password); append("code", code) })
+        val (u, web) = browser(g, "ida")
+        g.records.save(u.id, SyncData(vehicles = listOf(Vehicle(id = "v", updatedAt = 1))))
         suspend fun post(path: String, body: String = "{}") = web.post("/api/web/import$path") { contentType(ContentType.Application.Json); setBody(body) }
         val csv = java.util.Base64.getEncoder().encodeToString("Datum;Kostenart;Gesamtkosten\n01.02.2026;Parkgebühren;4,50\n".toByteArray())
         val shown = post("/preview", """{"vehicleId":"v","data":"$csv"}""").bodyAsText()
-        assertTrue(g.records.all(c.user.id).expenses.isEmpty(), "Vorschau speichert nichts")
+        assertTrue(g.records.all(u.id).expenses.isEmpty(), "Vorschau speichert nichts")
         val items = Regex(""""items":(\[.*?\])""").find(shown)!!.groupValues[1]
         assertEquals(HttpStatusCode.OK, post("", """{"items":$items}""").status)
-        assertEquals("Parken" to 4.5, g.records.all(c.user.id).expenses.single().let { it.category to it.amount })
+        assertEquals("Parken" to 4.5, g.records.all(u.id).expenses.single().let { it.category to it.amount })
         assertEquals(HttpStatusCode.OK, post("/undo").status)
-        assertTrue(g.records.all(c.user.id).expenses.single().deleted)
+        assertTrue(g.records.all(u.id).expenses.single().deleted)
         assertEquals(HttpStatusCode.BadRequest, post("/undo").status)
     }
 }
