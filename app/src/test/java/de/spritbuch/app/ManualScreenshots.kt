@@ -274,8 +274,10 @@ class ManualScreenshots {
             rule.onAllNodes(hasText(s(R.string.trip_split), substring = true) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
             dialogOpen()
             rule.onNode(hasText(s(R.string.trip_split_place)) and hasSetTextAction()).performTextReplacement("Rasthof, Musterstadt")
-            repeat(50) { Thread.sleep(100); turn() } // Kartenkacheln laden in Echtzeit
             dialogOpen()
+            // Die Karte fordert ihre Kacheln erst beim Zeichnen an und lädt sie in Echtzeit
+            captureDialog()
+            repeat(50) { Thread.sleep(100); turn() }
         }
         step("24c-trips-day") {
             Prefs(ctx).useOverpass = true
