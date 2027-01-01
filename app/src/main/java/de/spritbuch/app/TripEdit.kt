@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMerge
+import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -34,23 +37,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Fahrer und Orte nachtragen oder korrigieren; Fahrt löschen. */
 @Composable
 internal fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?, onOpenMap: () -> Unit, onClose: () -> Unit) {
-    val repo = LocalContext.current.repo
-    val scope = rememberCoroutineScope()
+    val change = rememberChange(onClose)
     var driver by remember { mutableStateOf(t.driver) }
     var from by remember { mutableStateOf(t.startPlace) }
     var to by remember { mutableStateOf(t.endPlace) }
     var confirmDelete by remember { mutableStateOf(false) }
     fun edited() = t.copy(driver = driver.trim(), startPlace = from.trim(), endPlace = to.trim())
+    val possible = remember(t, pts) { pts?.let { TripSplit.of(t, it) } }
+    var splitting by remember { mutableStateOf<TripSplit?>(null) }
+    splitting?.let { split ->
+        TripSplitDialog(v, split, onCancel = { splitting = null }) { parts -> change { splitTrip(t.id, parts) } }
+        return
+    }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("${t.startTime.dayDate()}, ${t.startTime.time()} – ${t.endTime.time()}") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val du = Units.dist(v)
                 Text(
                     "${String.format(appLocale(), "%,d", t.startKm)} → ${t.endKm.dist(du)} · ${t.distance.dist(du)} · ${tripDuration(v, t)}",
@@ -63,20 +74,37 @@ internal fun TripEditDialog(v: Vehicle, t: Trip, prev: Trip?, pts: List<GeoPt>?,
                 OutlinedTextField(driver, { driver = it }, label = { Text(str(R.string.trip_driver)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(from, { from = it }, label = { Text(str(R.string.trip_from)) }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(to, { to = it }, label = { Text(str(R.string.trip_to)) }, modifier = Modifier.fillMaxWidth())
-                if (prev != null) MergeWithPrevious(v, t, prev) { scope.launch { repo.mergeTrips(prev, edited()) }; onClose() }
+                if (prev != null) MergeWithPrevious(v, t, prev) { change { mergeTrips(prev, edited()) } }
+                if (pts != null && possible != null) SplitTrip(possible) { splitting = TripSplit.of(edited(), pts) }
                 if (confirmDelete) Text(str(R.string.trip_delete_confirm), color = MaterialTheme.colorScheme.error)
             }
         },
         confirmButton = {
-            TextButton(onClick = { scope.launch { repo.saveTrip(edited()) }; onClose() }) { Text(str(R.string.save)) }
+            TextButton(onClick = { change { saveTrip(edited()) } }) { Text(str(R.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = {
-                if (!confirmDelete) confirmDelete = true
-                else { scope.launch { repo.deleteTrip(t.id) }; onClose() }
-            }) { Text(str(R.string.delete), color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { if (confirmDelete) change { deleteTrip(t.id) } else confirmDelete = true }) {
+                Text(str(R.string.delete), color = MaterialTheme.colorScheme.error)
+            }
         },
     )
+}
+
+/** Änderung im Hintergrund zu Ende führen, auch wenn die Fahrt dabei aus der Liste verschwindet, danach den Dialog schließen. */
+@Composable
+private fun rememberChange(onDone: () -> Unit): (suspend Repository.() -> Unit) -> Unit {
+    val repo = LocalContext.current.repo
+    val scope = rememberCoroutineScope()
+    var running by remember { mutableStateOf(false) }
+    return { change ->
+        if (!running) {
+            running = true
+            scope.launch {
+                withContext(NonCancellable + Dispatchers.IO) { repo.change() }
+                onDone()
+            }
+        }
+    }
 }
 
 /** Kleine Karte; antippen öffnet sie groß und zoombar. */
@@ -105,14 +133,24 @@ private fun ShareGpx(v: Vehicle, t: Trip) {
 private fun MergeWithPrevious(v: Vehicle, t: Trip, prev: Trip, onMerge: () -> Unit) {
     val gap = ((t.startTime - prev.endTime) / 60_000L).coerceAtLeast(0)
     val day = if (dayKey(prev.startTime) != dayKey(t.startTime)) prev.startTime.dayDate() + ", " else ""
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onMerge).padding(vertical = 6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) { ActionLabel(Icons.AutoMirrored.Filled.CallMerge, str(R.string.trip_merge_prev)) }
-        Text(
-            listOf("$day${prev.startTime.time()} – ${prev.endTime.time()}", prev.distance.dist(Units.dist(v)), str(R.string.trip_merge_gap, durText(gap))).joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    Action(
+        Icons.AutoMirrored.Filled.CallMerge, str(R.string.trip_merge_prev),
+        listOf("$day${prev.startTime.time()} – ${prev.endTime.time()}", prev.distance.dist(Units.dist(v)), str(R.string.trip_merge_gap, durText(gap))).joinToString(" · "),
+        onMerge,
+    )
 }
+
+/** Gegenstück dazu; nennt die Pause, an der getrennt würde. */
+@Composable
+private fun SplitTrip(split: TripSplit, onSplit: () -> Unit) =
+    Action(Icons.AutoMirrored.Filled.CallSplit, str(R.string.trip_split), split.longestPause?.let { "${it.text()} · ${durText(it.ms / 60_000)}" }, onSplit)
+
+@Composable
+private fun Action(icon: ImageVector, text: String, detail: String?, onClick: () -> Unit) =
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { ActionLabel(icon, text) }
+        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 
 @Composable
 private fun ActionLabel(icon: ImageVector, text: String) {

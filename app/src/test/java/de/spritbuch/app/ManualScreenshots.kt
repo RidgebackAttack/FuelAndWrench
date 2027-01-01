@@ -16,6 +16,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.test.core.app.ActivityScenario
@@ -154,16 +156,7 @@ class ManualScreenshots {
         step("08-odometer-prompt", idle = false) {
             rule.onAllNodes(hasText(s(R.string.scan_receipt), substring = true) and hasClickAction()).onFirst()
                 .performSemanticsAction(SemanticsActions.OnClick)
-            // Auf das Dialogfenster warten; nicht auf „idle“, das ein blinkender Cursor verhindern kann
-            val deadline = System.currentTimeMillis() + 10_000
-            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-            // Compose-Uhr und Hauptschleife abwechselnd weiterdrehen, bis das Dialogfenster steht
-            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
-                rule.mainClock.advanceTimeBy(100)
-                looper.idleFor(java.time.Duration.ofMillis(100))
-            }
-            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-            dialogShot = true
+            dialogOpen()
         }
         // QR-Code gescannt, Seite ohne direktes PDF: das Browserfenster der App (Inhalt bleibt hier leer)
         step("08b-receipt-window", idle = false) {
@@ -181,13 +174,7 @@ class ManualScreenshots {
                     sa.receiveResult(req.intent, android.app.Activity.RESULT_OK, Intent().putExtra("SCAN_RESULT", "https://bon.example.org/de/4711"))
                 }
             }
-            val deadline = System.currentTimeMillis() + 10_000
-            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
-                Thread.sleep(50); rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100))
-            }
-            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-            dialogShot = true
+            dialogOpen()
         }
         step("09-refuel-foreign") { go("refuelEdit/${DemoData.CAR}/${DemoData.DK_REFUEL}"); waitText(s(R.string.fx_currency)) }
         step("10-service-hu") { go("serviceEdit/${DemoData.CAR}/${DemoData.HU}"); waitText(s(R.string.hu_result)) }
@@ -279,16 +266,17 @@ class ManualScreenshots {
         step("24b-trip-open", idle = false) {
             rule.onAllNodes(hasText("Hafenstraße", substring = true) and hasClickAction()).onFirst()
                 .performSemanticsAction(SemanticsActions.OnClick)
-            val deadline = System.currentTimeMillis() + 10_000
-            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
-                rule.mainClock.advanceTimeBy(100)
-                looper.idleFor(java.time.Duration.ofMillis(100))
-            }
-            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-            dialogShot = true
+            dialogOpen()
+        }
+        step("24k-trip-split", idle = false) {
+            // Aus der geöffneten Fahrt heraus; die Orte der Beispielfahrten sind erfunden, deshalb keine Adresssuche
+            Prefs(ctx).useOverpass = false
+            click(s(R.string.trip_split))
+            rule.onNode(hasText(s(R.string.trip_split_place)) and hasSetTextAction()).performTextReplacement("Rasthof, Musterstadt")
+            dialogOpen()
         }
         step("24c-trips-day") {
+            Prefs(ctx).useOverpass = true
             org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
             Prefs(ctx).tripDayView = true
             go("vehicle/${DemoData.CAR}"); waitText(s(R.string.tab_overview)); click(s(R.string.tab_trips))
@@ -343,14 +331,7 @@ class ManualScreenshots {
                     sa.receiveResult(req.intent, android.app.Activity.RESULT_OK, Intent().setData(android.net.Uri.fromFile(gpx)))
                 }
             }
-            val deadline = System.currentTimeMillis() + 10_000
-            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
-            while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) {
-                rule.mainClock.advanceTimeBy(100)
-                looper.idleFor(java.time.Duration.ofMillis(100))
-            }
-            repeat(6) { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
-            dialogShot = true
+            dialogOpen()
         }
 
         // Beispiel der Fahrzeugakte mit den Testdaten
@@ -594,6 +575,17 @@ class ManualScreenshots {
 
     /** Nächste Aufnahme zeigt einen Dialog: Fenster des Dialogs über den abgedunkelten Bildschirm legen. */
     private var dialogShot = false
+
+    /** Auf ein Dialogfenster warten und es aufnehmen; nicht auf „idle“, das ein blinkender Cursor verhindern kann. */
+    private fun dialogOpen() {
+        val deadline = System.currentTimeMillis() + 10_000
+        val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+        fun turn() { rule.mainClock.advanceTimeBy(100); looper.idleFor(java.time.Duration.ofMillis(100)) }
+        // Compose-Uhr und Hauptschleife abwechselnd weiterdrehen, bis das Dialogfenster steht
+        while (org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing != true && System.currentTimeMillis() < deadline) { Thread.sleep(50); turn() }
+        repeat(6) { turn() }
+        dialogShot = true
+    }
 
     private fun captureDialog(): Bitmap? {
         val d = org.robolectric.shadows.ShadowDialog.getLatestDialog() ?: return null

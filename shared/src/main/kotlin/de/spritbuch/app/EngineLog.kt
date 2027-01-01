@@ -114,6 +114,9 @@ data class EngineLog(val curves: Map<EngineValue, EngineCurve> = emptyMap()) {
         (curves.keys + next.curves.keys).associateWith { EngineCurve(this[it]?.sections.orEmpty() + next[it]?.sections.orEmpty()) },
     )
 
+    /** Nur das Stück zwischen [from] und [to], siehe [EngineCurve.between]. */
+    fun between(from: Long, to: Long) = EngineLog(curves.mapValues { it.value.between(from, to) }.filterValues { it.sections.isNotEmpty() })
+
     /** Je Abschnitt eine Zeile: Name, Uhrzeiten und Werte; null ohne Messung. */
     fun encode(): String? = curves.toSortedMap().flatMap { (value, curve) ->
         curve.sections.map { part -> "${value.key} ${Route.encodeTimes(part.map { it.t })} ${Route.encodeValues(part.map { it.value })}" }

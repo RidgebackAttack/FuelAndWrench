@@ -16,16 +16,15 @@ class TripPlaces(private val ctx: Context, private val scope: CoroutineScope) {
     suspend fun locate(): Location? = runCatching { LocationHelper.current(ctx, TripStart.FRESH_MS) }.getOrNull()
 
     /** Ort eines Punkts; null, wenn Orte ausgeschaltet sind oder der Punkt fehlt. */
-    fun at(p: GeoPt?): Deferred<String>? = if (p == null || !on) null else scope.async { TripLog.place(ctx, p.toLocation()) }
+    fun at(p: GeoPt?): Deferred<String>? = if (p == null || !on) null else scope.async { TripLog.place(ctx, p) }
 
     /** Ort, an dem das Fahrzeug jetzt steht; [found] erfährt die Position. */
     fun here(found: (GeoPt) -> Unit): Deferred<String>? = if (!on) null else scope.async {
         val fix = locate() ?: return@async ""
-        found(fix.toPoint(now()))
-        TripLog.place(ctx, fix)
+        val p = fix.toPoint(now())
+        found(p)
+        TripLog.place(ctx, p)
     }
-
-    private fun GeoPt.toLocation() = Location("store").also { it.latitude = lat; it.longitude = lon }
 }
 
 /** Zustand der laufenden Fahrt – Lesungen, Strecke und Motorwerte –, bis sie [TripSaver] ins Fahrtenbuch einträgt. */

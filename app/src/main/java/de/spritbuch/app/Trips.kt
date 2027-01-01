@@ -188,7 +188,6 @@ internal fun TripCard(
     selected: Boolean? = null, onToggle: () -> Unit = {}, onLong: () -> Unit = {},
 ) {
     var edit by remember { mutableStateOf(false) }
-    val du = Units.dist(v)
     val pts = rememberRoute(t)
     val haptic = LocalHapticFeedback.current
     Card(
@@ -209,13 +208,7 @@ internal fun TripCard(
                 else Icon(Icons.Default.Route, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row {
-                    Text("${t.startTime.time()} – ${t.endTime.time()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text((if (t.estimated) "≈ " else "") + t.distance.dist(du), fontWeight = FontWeight.SemiBold)
-                }
-                if (t.startPlace.isNotBlank() || t.endPlace.isNotBlank()) {
-                    Text("${t.startPlace.ifBlank { "?" }} → ${t.endPlace.ifBlank { "?" }}", style = MaterialTheme.typography.bodyMedium)
-                }
+                TripLines(t, Units.dist(v))
                 Text(
                     listOfNotNull(tripDuration(v, t), t.driver.takeIf { it.isNotBlank() }, if (t.estimated) str(R.string.trip_estimated) else null).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -224,6 +217,18 @@ internal fun TripCard(
         }
     }
     if (edit) TripEditDialog(v, t, prev, pts, onOpenMap = { edit = false; onOpenMap(t.id) }) { edit = false }
+}
+
+/** Uhrzeiten, Entfernung und Orte einer Fahrt. */
+@Composable
+internal fun TripLines(t: Trip, unit: String) {
+    Row {
+        Text("${t.startTime.time()} – ${t.endTime.time()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text((if (t.estimated) "≈ " else "") + t.distance.dist(unit), fontWeight = FontWeight.SemiBold)
+    }
+    if (t.startPlace.isNotBlank() || t.endPlace.isNotBlank()) {
+        Text("${t.startPlace.ifBlank { "?" }} → ${t.endPlace.ifBlank { "?" }}", style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 /** Tageskarte in der Liste (Einstellung „Ganzen Tag als eine Fahrt“). */

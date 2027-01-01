@@ -1057,6 +1057,15 @@
     <string name="trip_pause">%1$s Pause</string>
     <string name="trip_merge_prev">Mit vorheriger Fahrt vereinen</string>
     <string name="trip_merge_gap">%1$s davor</string>
+    <string name="trip_split">Fahrt aufteilen</string>
+    <string name="trip_split_where">Hier trennen</string>
+    <string name="trip_split_pause">Pause %1$s – %2$s</string>
+    <string name="trip_split_other">Andere Stelle</string>
+    <string name="trip_split_spot">Stelle auf der Strecke</string>
+    <string name="trip_split_place">Ort dazwischen</string>
+    <string name="trip_split_out">%1$s entfällt</string>
+    <string name="trip_split_kept">%1$s bleibt enthalten</string>
+    <string name="trip_split_do">Aufteilen</string>
     <string name="trip_merge_min">Pausen gehören zur Fahrt bis</string>
     <string name="trip_merge_info">Beginnt innerhalb dieser Zeit eine neue Fahrt mit demselben Fahrzeug, wird sie an die vorige angehängt. 0 = nie.</string>
     <string name="trip_estimated">aus GPS geschätzt</string>

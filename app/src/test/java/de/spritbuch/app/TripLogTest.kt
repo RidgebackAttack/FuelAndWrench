@@ -143,6 +143,30 @@ class TripMergeTest {
         val m = ctx.repo.mergeTrips(ctx.repo.previousTrip(b)!!, b)
         assertEquals(45L, m.pauseMinutes)
     }
+
+    @Test fun splittingMovesRouteAndEngineValues() = runBlocking {
+        val t0 = 1_800_000_000_000L
+        fun track(from: Int, at: Long) = (0..10).map { GeoPt(54.0 + (from + it) * 0.01, 9.0 + (it % 2) * 0.01, t0 + (at + it) * min) }
+        fun engine(at: Long) = EngineLog(mapOf(EngineValue.RPM to EngineCurve(listOf(listOf(Sample(t0 + at * min, 900), Sample(t0 + (at + 10) * min, 2100))))))
+        val whole = Trip(id = "w", vehicleId = "m1", startTime = t0, endTime = t0 + 50 * min, startKm = 100, endKm = 120, startPlace = "A", endPlace = "C", route = true, pauseMs = 30 * min)
+        Route.save(ctx, "w", track(0, 0) + track(10, 40), engine(0) + engine(40))
+        ctx.repo.saveTrip(whole)
+        val split = TripSplit.of(whole, Route.load(ctx, "w")!!)!!
+        ctx.repo.splitTrip("w", split.at(split.pauses.single().from.t, "B"))
+        val (first, second) = ctx.repo.db.trips().forVehicle("m1").sortedBy { it.startTime }
+        assertEquals(listOf("A", "B", "B", "C"), listOf(first.startPlace, first.endPlace, second.startPlace, second.endPlace))
+        assertEquals(listOf(t0 + 10 * min, t0 + 40 * min), listOf(first.endTime, second.startTime))
+        assertEquals(listOf(first.endTime, second.startTime), listOf(Route.load(ctx, first.id)!!.last().t, Route.load(ctx, second.id)!!.first().t))
+        assertEquals(listOf(engine(0), engine(40)), listOf(Route.engine(ctx, first.id), Route.engine(ctx, second.id)))
+        assertTrue(ctx.repo.db.trips().get("w")!!.deleted && Route.files(ctx, "w").none { it.exists() })
+        // Inzwischen auf einem anderen Gerät gelöscht oder schon aufgeteilt: nichts doppelt anlegen
+        ctx.repo.splitTrip("w", split.at(split.range.first))
+        assertEquals(2, ctx.repo.db.trips().forVehicle("m1").size)
+        // Vereinen macht es rückgängig
+        val m = ctx.repo.mergeTrips(first, second)
+        assertEquals(listOf(whole.startKm, whole.endKm, whole.pauseMs), listOf(m.startKm, m.endKm, m.pauseMs))
+        assertEquals(engine(0) + engine(40), Route.engine(ctx, m.id))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

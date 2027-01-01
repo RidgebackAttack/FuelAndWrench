@@ -246,7 +246,7 @@ object LocationHelper {
     }
 
     @Suppress("DEPRECATION")
-    suspend fun address(ctx: Context, lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
+    private suspend fun androidAddress(ctx: Context, lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
         runCatching {
             if (!Geocoder.isPresent()) return@runCatching null
             val a = Geocoder(ctx, appLocale()).getFromLocation(lat, lon, 1)?.firstOrNull() ?: return@runCatching null
@@ -291,8 +291,14 @@ object LocationHelper {
         }.getOrNull()
     }
 
-    /** Adresse zu Koordinaten über OpenStreetMap Nominatim (Rückwärtssuche). */
-    suspend fun osmAddress(lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
+    /** Adresse, wie unter „Standort“ eingestellt: über OpenStreetMap, sonst mit dem Dienst von Android; null = aus oder nichts gefunden. */
+    suspend fun address(ctx: Context, lat: Double, lon: Double): String? {
+        val p = Prefs(ctx)
+        return (if (p.useOverpass) osmAddress(lat, lon) else null) ?: if (p.useGeocoder) androidAddress(ctx, lat, lon) else null
+    }
+
+    /** Rückwärtssuche über OpenStreetMap Nominatim. */
+    private suspend fun osmAddress(lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
         runCatching {
             val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1" +
                 "&accept-language=${appLocale().language}&lat=${"%.6f".format(Locale.US, lat)}&lon=${"%.6f".format(Locale.US, lon)}"

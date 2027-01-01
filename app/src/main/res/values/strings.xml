@@ -1057,6 +1057,15 @@
     <string name="trip_pause">%1$s break</string>
     <string name="trip_merge_prev">Merge with previous trip</string>
     <string name="trip_merge_gap">%1$s before</string>
+    <string name="trip_split">Split trip</string>
+    <string name="trip_split_where">Split here</string>
+    <string name="trip_split_pause">Break %1$s – %2$s</string>
+    <string name="trip_split_other">Another spot</string>
+    <string name="trip_split_spot">Spot on the route</string>
+    <string name="trip_split_place">Place in between</string>
+    <string name="trip_split_out">%1$s dropped</string>
+    <string name="trip_split_kept">%1$s stays included</string>
+    <string name="trip_split_do">Split</string>
     <string name="trip_merge_min">Breaks belong to the trip up to</string>
     <string name="trip_merge_info">If a new trip with the same vehicle starts within this time, it is added to the previous one. 0 = never.</string>
     <string name="trip_estimated">estimated from GPS</string>

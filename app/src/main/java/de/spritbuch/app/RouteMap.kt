@@ -140,7 +140,6 @@ fun RouteMap(
 ) {
     val pinBg = MaterialTheme.colorScheme.surface.toArgb()
     val pinText = MaterialTheme.colorScheme.onSurface.toArgb()
-    val density = LocalDensity.current.density
     val ctx = LocalContext.current
     val mapView = rememberMapView(interactive)
     val shownSection = rememberUpdatedState(section)
@@ -153,21 +152,11 @@ fun RouteMap(
                 val geo = pts.map { GeoPoint(it.lat, it.lon) }
                 // Jede Fahrt und jeder Abschnitt nach einer Pause in der nächsten Farbe, mit weißem Rand darunter
                 val parts = segments.flatMap { Route.splitAtPauses(it) }.filter { it.size >= 2 }
-                fun line(seg: List<GeoPt>, color: Int, width: Float) = Polyline(mv).apply {
-                    setPoints(seg.map { GeoPoint(it.lat, it.lon) })
-                    outlinePaint.color = color
-                    outlinePaint.strokeWidth = width * density
-                    outlinePaint.strokeCap = Paint.Cap.ROUND
-                    outlinePaint.strokeJoin = Paint.Join.ROUND
-                }
-                for (seg in parts) mv.overlays.add(line(seg, android.graphics.Color.WHITE, 7f))
-                if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, ::line, shownSection::value, onStop))
-                else for ((i, seg) in parts.withIndex()) mv.overlays.add(line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
-                fun dot(p: GeoPoint, color: Int) = routeDot(mv, color, android.graphics.Color.WHITE).apply { position = p }
-                if (pins.isEmpty()) {
-                    mv.overlays.add(dot(geo.first(), ROUTE_START.toArgb()))
-                    mv.overlays.add(dot(geo.last(), ROUTE_END.toArgb()))
-                } else for (pin in pins) {
+                for (seg in parts) mv.overlays.add(mv.line(seg, android.graphics.Color.WHITE, 7f))
+                if (speed != null) mv.overlays.addAll(speedOverlays(mv, speed, pinBg, pinText, mv::line, shownSection::value, onStop))
+                else for ((i, seg) in parts.withIndex()) mv.overlays.add(mv.line(seg, ROUTE_COLORS[i % ROUTE_COLORS.size].toArgb(), 4f))
+                if (pins.isEmpty()) mv.overlays.addAll(mv.ends(geo))
+                else for (pin in pins) {
                     val color = when (pin.kind) {
                         TripPin.Kind.START -> ROUTE_START
                         TripPin.Kind.PAUSE -> ROUTE_PAUSE
@@ -195,6 +184,47 @@ fun RouteMap(
         },
     )
 }
+
+/** Farben der beiden Fahrten beim Aufteilen. */
+internal val SPLIT_COLORS = listOf(ROUTE_COLORS[0], ROUTE_COLORS[2])
+
+/** Kleine Karte beim Aufteilen einer Fahrt: beide Teile in ihrer Farbe, dazwischen die Trennstelle; sie darf wandern. */
+@Composable
+fun SplitMap(first: List<GeoPt>, second: List<GeoPt>, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val mapView = rememberMapView(interactive = false)
+    val white = android.graphics.Color.WHITE
+    val lines = remember { (listOf(white to 7f) + SPLIT_COLORS.map { it.toArgb() to 4f }).map { (color, width) -> mapView.line(emptyList(), color, width) } }
+    val cut = remember { routeDot(mapView, 0xFF1B1B1F.toInt(), white) }
+    AndroidView(
+        factory = { mapView },
+        modifier = modifier.clipToBounds(),
+        update = { mv ->
+            val whole = first + second
+            if (mv.overlays.isEmpty()) {
+                val geo = whole.map { GeoPoint(it.lat, it.lon) }
+                mv.overlays.addAll(lines + mv.ends(geo) + cut + CopyrightOverlay(ctx).apply { setTextSize(10) })
+                mv.fitRoute(BoundingBox.fromGeoPointsSafe(geo))
+            }
+            lines.zip(listOf(whole, first, second)) { line, pts -> line.setPoints(pts.map { GeoPoint(it.lat, it.lon) }) }
+            cut.position = first.last().let { GeoPoint(it.lat, it.lon) }
+            mv.invalidate()
+        },
+    )
+}
+
+/** Streckenlinie; [width] in dp. */
+private fun MapView.line(pts: List<GeoPt>, color: Int, width: Float) = Polyline(this).apply {
+    setPoints(pts.map { GeoPoint(it.lat, it.lon) })
+    outlinePaint.color = color
+    outlinePaint.strokeWidth = width * resources.displayMetrics.density
+    outlinePaint.strokeCap = Paint.Cap.ROUND
+    outlinePaint.strokeJoin = Paint.Join.ROUND
+}
+
+/** Punkte für Start und Ziel. */
+private fun MapView.ends(geo: List<GeoPoint>) = listOf(geo.first() to ROUTE_START, geo.last() to ROUTE_END)
+    .map { (at, color) -> routeDot(this, color.toArgb(), android.graphics.Color.WHITE).apply { position = at } }
 
 /** Ganze Strecke zeigen, auch nachdem die Karte ihre Größe geändert hat – solange niemand selbst gezoomt hat. */
 private fun MapView.fitRoute(box: BoundingBox) {

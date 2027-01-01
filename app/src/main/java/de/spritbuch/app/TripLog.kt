@@ -3,7 +3,6 @@ package de.spritbuch.app
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Location
 import android.os.Build
 import androidx.core.content.ContextCompat
 import java.io.File
@@ -26,14 +25,9 @@ object TripLog {
     /** Streckenverlauf: wie Orte, eigener Schalter. */
     fun routeOn(ctx: Context) = on(ctx) && Prefs(ctx).tripRoute && hasBackgroundLocation(ctx)
 
-    /** Ort als Adresse (mit Geocoder) oder sonst als Koordinaten. */
-    suspend fun place(ctx: Context, loc: Location): String {
-        // Wie beim Tanken: OpenStreetMap, sonst Android-Geocoder – je nach Einstellung unter „Standort“
-        val p = Prefs(ctx)
-        val addr = (if (p.useOverpass) LocationHelper.osmAddress(loc.latitude, loc.longitude) else null)
-            ?: (if (p.useGeocoder) LocationHelper.address(ctx, loc.latitude, loc.longitude) else null)
-        return addr ?: String.format(Locale.ROOT, "%.5f, %.5f", loc.latitude, loc.longitude)
-    }
+    /** Ort als Adresse oder sonst als Koordinaten. */
+    suspend fun place(ctx: Context, p: GeoPt): String =
+        LocationHelper.address(ctx, p.lat, p.lon) ?: String.format(Locale.ROOT, "%.5f, %.5f", p.lat, p.lon)
 
     /** Fahrt aus zwei Ständen (km); null, wenn sich nichts bewegt hat. */
     fun build(v: Vehicle?, start: Long, end: Long, km: TripKm.Span, from: String, to: String, driver: String): Trip? {

@@ -60,7 +60,7 @@ class StationFinder(private val ctx: Context, private val scope: CoroutineScope,
         // Der Bon steht für die tatsächliche Tankstelle (Kartendaten können veraltet sein):
         // Betreiber und Adresse vom Bon haben Vorrang, GPS füllt nur, was dort fehlt
         if (form.scanStation == null) st?.brand?.let { form.brand = it }
-        if (form.scanAddress == null) (st?.address ?: address(loc.latitude, loc.longitude))?.let { form.address = it }
+        if (form.scanAddress == null) (st?.address ?: LocationHelper.address(ctx, loc.latitude, loc.longitude))?.let { form.address = it }
         info = str(
             when {
                 !prefs.useOverpass -> R.string.loc_taken_no_search
@@ -72,7 +72,7 @@ class StationFinder(private val ctx: Context, private val scope: CoroutineScope,
 
     /** Adresse zu den schon eingetragenen Koordinaten. */
     fun findAddress(lat: Double, lon: Double) = search {
-        val found = address(lat, lon)
+        val found = LocationHelper.address(ctx, lat, lon)
         if (found != null) form.address = found
         info = when {
             found != null -> null
@@ -80,10 +80,6 @@ class StationFinder(private val ctx: Context, private val scope: CoroutineScope,
             else -> str(R.string.addr_not_found)
         }
     }
-
-    private suspend fun address(lat: Double, lon: Double): String? =
-        (if (prefs.useOverpass) LocationHelper.osmAddress(lat, lon) else null)
-            ?: if (prefs.useGeocoder) LocationHelper.address(ctx, lat, lon) else null
 }
 
 /** Standort bestimmen, vorher bei Bedarf um die Berechtigung bitten. */

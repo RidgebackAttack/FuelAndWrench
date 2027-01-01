@@ -1057,6 +1057,15 @@
     <string name="trip_pause">%1$s pause</string>
     <string name="trip_merge_prev">Sammenlæg med forrige tur</string>
     <string name="trip_merge_gap">%1$s før</string>
+    <string name="trip_split">Del turen</string>
+    <string name="trip_split_where">Del her</string>
+    <string name="trip_split_pause">Pause %1$s – %2$s</string>
+    <string name="trip_split_other">Et andet sted</string>
+    <string name="trip_split_spot">Sted på ruten</string>
+    <string name="trip_split_place">Sted imellem</string>
+    <string name="trip_split_out">%1$s udgår</string>
+    <string name="trip_split_kept">%1$s bevares</string>
+    <string name="trip_split_do">Del</string>
     <string name="trip_merge_min">Pauser hører til turen op til</string>
     <string name="trip_merge_info">Starter en ny tur med samme køretøj inden for denne tid, føjes den til den forrige. 0 = aldrig.</string>
     <string name="trip_estimated">anslået ud fra GPS</string>

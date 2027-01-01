@@ -66,14 +66,28 @@ class Repository(
         val pts = (Route.load(ctx, first.id).orEmpty()) + (Route.load(ctx, second.id).orEmpty())
         val merged = mergedTrip(first, second, hasRoute = pts.size >= 2)
         if (merged.route) Route.save(ctx, merged.id, pts, Route.engine(ctx, first.id) + Route.engine(ctx, second.id))
+        replaceTrips(listOf(first, second), listOf(merged))
+        return merged
+    }
+
+    /** Fahrt [id] aufteilen ([TripSplit]); Strecke und Motorwerte gehen an die jeweilige neue Fahrt. */
+    suspend fun splitTrip(id: String, parts: TripSplit.Parts) {
+        val whole = db.trips().get(id)?.takeIf { !it.deleted } ?: return
+        val engine = Route.engine(ctx, id)
+        val new = listOf(parts.first, parts.second)
+        new.forEach { Route.save(ctx, it.trip.id, it.track, it.engine(engine)) }
+        replaceTrips(listOf(whole), new.map { it.trip })
+    }
+
+    /** Fahrten samt ihren Strecken durch andere ersetzen, deren Strecken schon gespeichert sind. */
+    private suspend fun replaceTrips(old: List<Trip>, new: List<Trip>) {
         val t = now()
         db.withTransaction {
-            db.trips().upsert(merged.copy(updatedAt = t))
-            listOf(first, second).forEach { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) }
+            new.forEach { db.trips().upsert(it.copy(updatedAt = t)) }
+            old.forEach { db.trips().upsert(it.copy(deleted = true, updatedAt = t)) }
         }
-        listOf(first, second).forEach { Route.delete(ctx, it.id); RouteThumbs.delete(ctx, it.id) }
+        old.forEach { Route.delete(ctx, it.id); RouteThumbs.delete(ctx, it.id) }
         changed()
-        return merged
     }
 
     /** Neue Fahrt nach kurzer Pause an die vorige anhängen (Einstellung „Pausen gehören zur Fahrt bis …“). */
