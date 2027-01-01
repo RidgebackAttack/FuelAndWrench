@@ -22,7 +22,7 @@ class TripSplit private constructor(
     }
 
     /** Beide Fahrten; [rest] = was dazwischen herausfällt. */
-    class Parts(val first: Part, val second: Part, val rest: Rest?)
+    data class Parts(val first: Part, val second: Part, val rest: Rest?)
 
     /** Strecke mit allen Halten. */
     val points: List<GeoPt> get() = speed.points

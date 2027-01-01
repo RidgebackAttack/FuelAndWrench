@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,39 +41,54 @@ import kotlinx.coroutines.delay
 /** „Pause 11:25 – 12:00“ */
 internal fun TripSplit.Rest.text() = str(R.string.trip_split_pause, from.t.time(), to.t.time())
 
-/** Fahrt in zwei aufteilen: an einer Pause, die dabei herausfällt, oder an einer anderen Stelle der Strecke. */
+/** Gewählte Trennstelle: eine Pause, die dabei herausfällt, oder eine andere Stelle der Strecke; dazu der Ort dort. */
+@Stable
+internal class SplitChoice(val split: TripSplit) {
+    /** null = andere Stelle, siehe [spot] */
+    var pause by mutableStateOf(split.longestPause)
+    var spot by mutableLongStateOf((split.range.first + split.range.last) / 2)
+    /** Gefundene Adresse; gilt, solange nichts eingetippt ist. */
+    var found by mutableStateOf("")
+    private var typed by mutableStateOf<String?>(null)
+    var place: String
+        get() = typed ?: found
+        set(v) { typed = v }
+    val parts by derivedStateOf { split.at(pause?.from?.t ?: spot, place.trim()) }
+}
+
+/** Fahrt in zwei aufteilen. */
 @Composable
 internal fun TripSplitDialog(v: Vehicle, split: TripSplit, onCancel: () -> Unit, onSplit: (TripSplit.Parts) -> Unit) {
-    val ctx = LocalContext.current
-    var pause by remember { mutableStateOf(split.longestPause) } // null = andere Stelle
-    var spot by remember { mutableLongStateOf((split.range.first + split.range.last) / 2) }
-    var found by remember { mutableStateOf("") }
-    var typed by remember { mutableStateOf<String?>(null) }
-    val place = typed ?: found
-    val parts = remember(pause, spot, place) { split.at(pause?.from?.t ?: spot, place.trim()) }
-    val stop = parts.first.track.last()
-    LaunchedEffect(stop.t) {
-        found = ""
-        delay(LOOKUP_DELAY_MS)
-        found = LocationHelper.address(ctx, stop.lat, stop.lon).orEmpty()
-    }
+    val choice = remember(split) { SplitChoice(split) }
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(str(R.string.trip_split)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SplitMap(parts.first.track, parts.second.track, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(8.dp)))
-                if (split.pauses.isNotEmpty()) PauseChips(split.pauses, pause) { pause = it }
-                if (pause == null) SpotSlider(split.range, spot) { spot = it }
-                PartLines(v, parts.first, SPLIT_COLORS[0])
-                parts.rest?.let { Note(str(R.string.trip_split_out, it.length())) }
-                PartLines(v, parts.second, SPLIT_COLORS[1])
-                OutlinedTextField(place, { typed = it }, label = { Text(str(R.string.trip_split_place)) }, modifier = Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSplit(parts) }) { Text(str(R.string.trip_split_do)) } },
+        text = { SplitFields(v, choice) },
+        confirmButton = { TextButton(onClick = { onSplit(choice.parts) }) { Text(str(R.string.trip_split_do)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(str(R.string.cancel)) } },
     )
+}
+
+/** Karte, Auswahl der Stelle und die beiden Fahrten, die dabei entstehen. */
+@Composable
+internal fun SplitFields(v: Vehicle, c: SplitChoice) {
+    val ctx = LocalContext.current
+    val (first, second, rest) = c.parts
+    val stop = first.track.last()
+    LaunchedEffect(stop.t) {
+        c.found = ""
+        delay(LOOKUP_DELAY_MS)
+        c.found = LocationHelper.address(ctx, stop.lat, stop.lon).orEmpty()
+    }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SplitMap(first.track, second.track, Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(8.dp)))
+        if (c.split.pauses.isNotEmpty()) PauseChips(c.split.pauses, c.pause) { c.pause = it }
+        if (c.pause == null) SpotSlider(c.split.range, c.spot) { c.spot = it }
+        PartLines(v, first, SPLIT_COLORS[0])
+        if (rest != null) Note(str(R.string.trip_split_out, rest.length()))
+        PartLines(v, second, SPLIT_COLORS[1])
+        OutlinedTextField(c.place, { c.place = it }, label = { Text(str(R.string.trip_split_place)) }, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 /** Adresse erst suchen, wenn die Stelle beim Schieben feststeht. */

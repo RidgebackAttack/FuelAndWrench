@@ -271,7 +271,8 @@ class ManualScreenshots {
         step("24k-trip-split", idle = false) {
             // Aus der geöffneten Fahrt heraus; die Orte der Beispielfahrten sind erfunden, deshalb keine Adresssuche
             Prefs(ctx).useOverpass = false
-            click(s(R.string.trip_split))
+            rule.onAllNodes(hasText(s(R.string.trip_split)) and hasClickAction()).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+            dialogOpen()
             rule.onNode(hasText(s(R.string.trip_split_place)) and hasSetTextAction()).performTextReplacement("Rasthof, Musterstadt")
             dialogOpen()
         }
