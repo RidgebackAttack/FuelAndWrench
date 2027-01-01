@@ -64,6 +64,7 @@ class TripSplitUiTest {
         text(R.string.trip_split_spot).assertExists()
         rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performSemanticsAction(SemanticsActions.SetProgress) { it(9f * 60) }
         // Der Regler beginnt eine Minute nach dem Start: So lang ist jede Fahrt mindestens
-        assertEquals(listOf(t0 + 10 * min, 1010), choice.parts.second.trip.run { listOf(startTime, startKm) })
+        val second = choice.parts.second.trip
+        assertEquals(t0 + 10 * min to 1010, second.startTime to second.startKm)
     }
 }
