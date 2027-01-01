@@ -1,0 +1,3 @@
+• Trip log: a trip can be split into two. If there was a break on the way, the app splits exactly there and drops the break; otherwise you choose the spot on the route
+• Route, speed and engine values move to the respective trip, and the app calculates the odometer reading in between. “Merge with previous trip” undoes it
+• Also available in the Garage web app (from 0.20.0)

@@ -1,0 +1,3 @@
+• Fahrtenbuch: Eine Fahrt lässt sich in zwei aufteilen. Gab es unterwegs eine Pause, trennt die App genau dort und lässt die Pause weg; sonst wählen Sie die Stelle auf der Strecke
+• Strecke, Geschwindigkeit und Motorwerte gehen in die jeweilige Fahrt über, den Kilometerstand dazwischen berechnet die App. „Mit vorheriger Fahrt vereinen“ macht es rückgängig
+• Geht auch in der WebApp Garage (ab 0.20.0)

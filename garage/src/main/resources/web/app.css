@@ -267,6 +267,12 @@ tr.editable:hover td, tr.editable:focus td { background: var(--hover); }
 .fld .check input { margin: 0; }
 .dialog .note { font-size: 14px; }
 .box { margin: 10px 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; }
+/* Fahrt aufteilen */
+.dialog .map { height: 190px; margin: 6px 0 12px; }
+.dialog .map.leaflet-container { cursor: grab; }
+.halves > div { position: relative; margin: 6px 0; padding-left: 20px; }
+.halves i { position: absolute; left: 0; top: 5px; width: 10px; height: 10px; border-radius: 50%; }
+.halves p { display: flex; justify-content: space-between; gap: 10px; margin: 0; }
 .hint { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); }
 .hint:empty { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -334,7 +340,7 @@ button.add-veh { border: none; background: none; text-align: left; color: var(--
 .crops { display: flex; gap: 14px; align-items: flex-start; margin-top: 6px; }
 .crop { margin: 0; } .crop.large { flex: 3; } .crop.thumb { flex: 1.1; }
 .crop figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
-.crop input[type=range] { padding: 0; accent-color: var(--gold); }
+input[type=range] { padding: 0; accent-color: var(--gold); }
 .frame { position: relative; overflow: hidden; border-radius: 12px; background: var(--well); cursor: grab; touch-action: none; }
 .frame:active { cursor: grabbing; } .large .frame { aspect-ratio: 2; } .thumb .frame { aspect-ratio: 1; }
 .frame img, .mini img { position: absolute; object-fit: cover; user-select: none; max-width: none; }

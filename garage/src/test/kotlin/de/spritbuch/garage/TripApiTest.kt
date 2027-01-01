@@ -40,6 +40,40 @@ class TripApiTest {
     }
 
     @Test
+    fun splitDropsThePause() {
+        // 20 Minuten Fahrt, 30 Minuten Pause, 20 Minuten Fahrt; die Pause liegt am Zielort einer früheren Fahrt
+        val trip = Trip(id = "t", vehicleId = "v", startTime = t0, endTime = t0 + 70 * min, startKm = 100, endKm = 142, startPlace = "A", endPlace = "C", route = true, pauseMs = 30 * min)
+        val old = Trip(id = "o", vehicleId = "v", startTime = t0 - 90 * min, endTime = t0 - 70 * min, startKm = 80, endKm = 100, startPlace = "X", endPlace = "B", route = true)
+        fun engine(rpm: Int, from: Long) = EngineLog(mapOf(EngineValue.RPM to EngineCurve(listOf(listOf(Sample(from, rpm), Sample(from + 20 * min, rpm))))))
+        /** Kurvig, damit beim Speichern alle Punkte bleiben. */
+        fun bends(from: Double, start: Long) = line(from, start).mapIndexed { i, p -> p.copy(lon = p.lon + i % 2 * 0.01) }
+        tracks.save("t", bends(0.0, t0) + bends(0.2, t0 + 50 * min), engine(1500, t0) + engine(2500, t0 + 50 * min))
+        tracks.save("o", bends(0.0, old.startTime))
+        val data = base.copy(trips = listOf(trip, old))
+
+        val view = SplitView.of(splitOf(data, tracks, "t"), KnownPlaces(data.trips, tracks))
+        val pause = view.rests.single()
+        assertEquals(listOf(t0 + 20 * min, t0 + 50 * min, true), listOf(pause.from, pause.to, pause.pause))
+        assertEquals(listOf(100.0, 142.0), listOf(view.points.first().km, view.points.last().km))
+        assertEquals(setOf("A", "B", "C", "X"), view.places.map { it.name }.toSet())
+        assertEquals(view.points.single { it.t == pause.from }.at, view.places.single { it.name == "B" }.at)
+
+        val x = splitTrip(data, tracks, SplitForm("t", pause.from, " B "), 9)
+        assertEquals(listOf("t"), x.trips.filter { it.deleted }.map { it.id })
+        val (a, b) = x.trips.filter { !it.deleted }
+        assertEquals(listOf(t0, t0 + 20 * min, t0 + 50 * min, t0 + 70 * min), listOf(a.startTime, a.endTime, b.startTime, b.endTime))
+        assertEquals(listOf(100, 121, 121, 142), listOf(a.startKm, a.endKm, b.startKm, b.endKm))
+        assertEquals(listOf("A", "B", "B", "C"), listOf(a.startPlace, a.endPlace, b.startPlace, b.endPlace))
+        assertEquals(listOf(0L, 0L, 9L, 9L), listOf(a.pauseMs, b.pauseMs, a.updatedAt, b.updatedAt))
+        assertEquals(listOf(a.endTime, b.startTime), listOf(tracks.load(a.id).last().t, tracks.load(b.id).first().t))
+        assertEquals(listOf(engine(1500, t0), engine(2500, t0 + 50 * min)), listOf(tracks.engine(a.id), tracks.engine(b.id)))
+        assertFailsWith<IllegalArgumentException> { splitOf(data.copy(trips = x.trips), tracks, "t") }
+        // Ältere Strecken haben keine Uhrzeiten
+        tracks.save("o", bends(0.0, 0).map { it.copy(t = 0) })
+        assertFailsWith<IllegalArgumentException> { splitOf(data, tracks, "o") }
+    }
+
+    @Test
     fun speedStaysWithTheTrack() {
         tracks.save("t", (0..20).map { GeoPt(54.0 + it * 0.001, 9.0, t0 + it * 5_000L, if (it < 10) 50 else 100) })
         val p = tracks.load("t")

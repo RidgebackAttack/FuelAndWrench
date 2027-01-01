@@ -1,0 +1,3 @@
+• Kørebog: En tur kan deles i to. Var der en pause undervejs, deler appen præcis der og udelader pausen; ellers vælger du stedet på ruten
+• Rute, hastighed og motorværdier følger med til den pågældende tur, og appen beregner kilometertallet imellem. „Sammenlæg med forrige tur“ fortryder det
+• Findes også i webappen Garage (fra 0.20.0)

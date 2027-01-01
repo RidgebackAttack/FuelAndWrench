@@ -196,7 +196,7 @@ class FormDialog {
 
   /** [action] ausführen, danach schließen und neu laden; ein Fehler bleibt im Dialog stehen. */
   async run(action) {
-    const buttons = this.all('.foot .btn');
+    const buttons = this.all('.btn:not(:disabled)');
     buttons.forEach(b => { b.disabled = true; });
     try {
       const result = await action();

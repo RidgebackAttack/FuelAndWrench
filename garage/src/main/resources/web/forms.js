@@ -121,7 +121,7 @@ const FORMS = {
       field('startTime', 'Beginn', 'datetime', { req: true }), field('endTime', 'Ende', 'datetime', { req: true }),
       field('startKm', `${dist(v)} am Beginn`, 'int', { req: true }), field('endKm', `${dist(v)} am Ende`, 'int', { req: true }),
       field('startPlace', 'Von'), field('endPlace', 'Nach'), field('driver', 'Fahrer', 'text', { wide: true }),
-      ...(!isNew && previousTrip(v, id) ? [mergeField(v, id)] : []),
+      ...(!isNew && previousTrip(v, id) ? [mergeField(v, id)] : []), ...(!isNew && S.routeOf[id] ? [splitField(v, id)] : []),
     ],
     fresh: v => { const t = Date.now(); return { startTime: t - 3600000, endTime: t, startKm: odoOf(v), endKm: odoOf(v) }; },
     // Von Hand geänderte Kilometer sind nicht mehr geschätzt

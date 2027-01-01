@@ -24,8 +24,8 @@ class TripSplit private constructor(
     /** Beide Fahrten; [rest] = was dazwischen herausfällt. */
     class Parts(val first: Part, val second: Part, val rest: Rest?)
 
-    /** Strecke mit allen Halten, an Pausen geteilt. */
-    val sections: List<List<GeoPt>> get() = speed.sections
+    /** Strecke mit allen Halten. */
+    val points: List<GeoPt> get() = speed.points
 
     /** Halte und Pausen, an denen getrennt werden kann. */
     val rests: List<Rest> = allRests.filter { it.from.t >= range.first && it.to.t <= range.last }
@@ -39,9 +39,9 @@ class TripSplit private constructor(
     }
 
     /** Weg bis zu jedem Punkt in Metern. */
-    private val ways = speed.points.zipWithNext(Route::meters).runningFold(0.0, Double::plus)
+    private val ways = points.zipWithNext(Route::meters).runningFold(0.0, Double::plus)
 
-    /** Kilometerstand an jedem Punkt von [sections]: die Kilometer der Fahrt, nach dem Weg verteilt. */
+    /** Kilometerstand an jedem Punkt von [points]: die Kilometer der Fahrt, nach dem Weg verteilt. */
     val odometer: List<Double> = ways.map { trip.startKm + if (ways.last() > 0) trip.distance * it / ways.last() else 0.0 }
 
     /** An der Stelle zum Zeitpunkt [t] trennen; [place] = Ort dort. */
@@ -59,21 +59,18 @@ class TripSplit private constructor(
 
     /** Neue Kennung, damit andere Geräte die neue Strecke sicher abholen. */
     private fun part(t: Trip, track: List<GeoPt>, window: LongRange): Part {
-        val inside = allRests.filter { it.from.t >= window.first && it.to.t <= window.last }
-        return Part(
-            t.copy(id = newId(), route = true, pauseMs = inside.sumOf(counted::getValue)), track,
-            inside.filter { it.isPause }.sumOf { it.ms }, window,
-        )
+        fun List<Rest>.inside() = filter { it.from.t >= window.first && it.to.t <= window.last }
+        return Part(t.copy(id = newId(), route = true, pauseMs = allRests.inside().sumOf(counted::getValue)), track, pauses.inside().sumOf { it.ms }, window)
     }
 
     /** Berechnete Geschwindigkeiten nicht als gemessene speichern. */
     private fun recorded(p: GeoPt) = if (speed.measured) p else p.copy(kmh = null)
 
     private fun odometer(t: Long): Double {
-        val i = speed.points.indexOfFirst { it.t >= t }
-        val b = speed.points[i]
+        val i = points.indexOfFirst { it.t >= t }
+        val b = points[i]
         if (b.t == t) return odometer[i]
-        val a = speed.points[i - 1]
+        val a = points[i - 1]
         return odometer[i - 1] + (odometer[i] - odometer[i - 1]) * (t - a.t) / (b.t - a.t)
     }
 

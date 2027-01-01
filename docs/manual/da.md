@@ -238,6 +238,10 @@ Med **Før kørebog** under **Indstillinger → OBD2-adapter** indfører appen h
 
 Starter en ny tur med samme køretøj inden for 30 minutter (kan indstilles under **Pauser hører til turen op til**), føjer appen den til den forrige; pausen vises, og gennemsnittet tæller kun køretiden. I en åbnet tur sammenlægger **Sammenlæg med forrige tur** den manuelt med turen før.
 
+**Del turen:** Omvendt gør **Del turen** en åbnet tur til to. Var der undervejs en pause på mindst 5 minutter, er den allerede valgt (ved flere den længste): Den første tur slutter, hvor pausen begynder, den anden starter, hvor den slutter, og pausen udgår. Uden pause eller med **Et andet sted** trækker du en skyder langs ruten; deler du ved et kortere stop, udgår ventetiden også. Kortet viser begge dele i hver sin farve, og nedenunder står tider, kilometer og steder. Kilometertallet ved delingen beregner appen ud fra ruten; start og slut på hele turen forbliver uændret. **Sted imellem** foreslår den, hvis adresseopslag er slået til under **Placering**. Rute, hastighed og motorværdier følger med til den pågældende tur. Det kræver en optaget rute med tidspunkter (fra version 1.26 eller fra GPX). **Sammenlæg med forrige tur** fortryder delingen.
+
+<img src="img/da/24k-trip-split.png" width="300">
+
 **Manglende kilometer:** Følger kilometertallet for en tur ikke efter den forrige, står der for eksempel »12 km ikke optaget« imellem. Med **Tilføj** opretter du en tur for det; kilometertal, steder og periode er udfyldt.
 
 <br clear="right">

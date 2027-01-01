@@ -62,7 +62,10 @@ Fahrten kommen als GPX-Datei mit Uhrzeiten dazu (z. B. aus Dawarich). Kilometers
 Orte aus den eigenen Fahrten; ein Kartendienst wird dafür nicht gefragt.
 
 Unter der Karte im Fahrtenbuch steht der Verlauf der Fahrt: Geschwindigkeit und, wenn die App sie über den Adapter gelesen hat,
-Drehzahl, Ladedruck, Raildruck, Kühlmittel- und Öltemperatur, Öldruck und Batteriespannung.
+Drehzahl, Ladedruck, Raildruck, Öldruck, Batteriespannung und die Temperaturen von Kühlmittel, Öl, Ansaugluft und Abgas.
+
+In der geöffneten Fahrt lässt sie sich mit der vorigen vereinen oder in zwei aufteilen: an einer Pause, die dabei herausfällt,
+oder an einer anderen Stelle der Strecke.
 
 ## Fahrzeuge, Steckbrief und Dokumente
 
